@@ -24,7 +24,7 @@ struct FFirebirdInput
     bool bCrouchPressed = false;
     bool bFireHeld = false;
     bool bFirePressed = false; // pressed this frame (a click fires at once; holding fans slower)
-    bool bAimHeld = false;     // right mouse / LB: down the sights
+    bool bAimHeld = false;     // right mouse / LT: down the sights
     bool bReload = false;      // pressed this frame
     bool bFist = false;        // pressed this frame
 };

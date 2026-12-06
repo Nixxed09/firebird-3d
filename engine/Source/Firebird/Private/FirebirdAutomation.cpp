@@ -54,7 +54,7 @@ void UFirebirdAutomation::TickController(AFirebirdCharacter* P)
         { EKeys::Gamepad_LeftY,   0.8f, TEXT("left_stick_up_moves_forward"), true },
         { EKeys::Gamepad_LeftY,  -0.8f, TEXT("left_stick_down_moves_backward"), true }
     };
-    // Exercise the shoulder button through the same viewport as a real controller.
+    // Exercise the left trigger through the same viewport as a real controller.
     if (Stage >= UE_ARRAY_COUNT(Cases))
     {
         P->bAutoDriven = false;
@@ -69,9 +69,7 @@ void UFirebirdAutomation::TickController(AFirebirdCharacter* P)
             }
             else
             {
-                const FKeyEvent Button(EKeys::Gamepad_LeftShoulder, FModifierKeysState(), 0u, false, 0, 0);
-                if (bHoldAim) Viewport->OnKeyDown(FGeometry(), Button);
-                else Viewport->OnKeyUp(FGeometry(), Button);
+                Viewport->OnAnalogValueChanged(FGeometry(), FAnalogInputEvent(EKeys::Gamepad_LeftTriggerAxis, FModifierKeysState(), 0u, false, 0, 0, bHoldAim ? 0.8f : 0.f));
             }
             StageT = 0.f;
             bControllerCaseStarted = true;
@@ -86,10 +84,10 @@ void UFirebirdAutomation::TickController(AFirebirdCharacter* P)
             return;
         }
         const float ExpectedFov = P->Fov * (bHoldAim ? P->AimZoom : 1.f);
-        Proof(bHoldAim ? TEXT("left_shoulder_aims") : TEXT("release_aim_restores_view"),
+        Proof(bHoldAim ? TEXT("left_trigger_aims") : TEXT("release_aim_restores_view"),
             FMath::IsNearlyEqual(P->Camera->FieldOfView, ExpectedFov, 1.f),
             FString::Printf(TEXT("FOV %.2f, expected %.2f"), P->Camera->FieldOfView, ExpectedFov));
-        if (bHoldAim) Proof(TEXT("left_shoulder_does_not_dash"), P->Dashes == 0, FString::Printf(TEXT("dashes %d"), P->Dashes));
+        if (bHoldAim) Proof(TEXT("left_trigger_does_not_dash"), P->Dashes == 0, FString::Printf(TEXT("dashes %d"), P->Dashes));
         Shot(bHoldAim ? TEXT("07-aim-held") : TEXT("08-aim-released"));
         bControllerCaseStarted = false;
         ++Stage;

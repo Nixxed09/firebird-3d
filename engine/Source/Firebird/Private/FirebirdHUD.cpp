@@ -87,9 +87,9 @@ void AFirebirdHUD::DrawControls(float X, float Y, float Alpha, bool bMouseRow)
         static const FRow Pad[] = {
             { TEXT("L STICK"), TEXT("Move") },          { TEXT("R STICK"), TEXT("Look and aim") },
             { TEXT("A"), TEXT("Jump") },                { TEXT("RT"), TEXT("Shoot sparks") },
-            { TEXT("RB"), TEXT("Dash (2 charges)") },    { TEXT("LT  or  X"), TEXT("Fist: free a cracked Hollow") },
+            { TEXT("RB"), TEXT("Dash (2 charges)") },    { TEXT("LB  or  X"), TEXT("Fist: free a cracked Hollow") },
             { TEXT("B / R3"), TEXT("Crouch / slide") },          { TEXT("START"), TEXT("Pause menu") },
-            { TEXT("LB"), TEXT("Aim down the sights") },         { TEXT("Y"), TEXT("Reload the drum") },
+            { TEXT("LT"), TEXT("Aim down the sights") },         { TEXT("Y"), TEXT("Reload the drum") },
             { TEXT("D-PAD < >"), TEXT("Look slower / faster") },
         };
         const int32 PadCount = UE_ARRAY_COUNT(Pad) - (bMouseRow ? 0 : 1);
@@ -241,7 +241,7 @@ void AFirebirdHUD::DrawHUD()
     if (Rel)
     {
         const UFirebirdSession* Ses = UFirebirdSession::Get(this);
-        const FString Prompt = (Ses && Ses->bUsingPad) ? TEXT("LT  -  RELEASE THE LIGHT") : TEXT("F  -  RELEASE THE LIGHT");
+        const FString Prompt = (Ses && Ses->bUsingPad) ? TEXT("LB  -  RELEASE THE LIGHT") : TEXT("F  -  RELEASE THE LIGHT");
         const float Pw = Measure(Prompt, 20.f).X + 36 * S;
         const float Pulse = 0.75f + 0.25f * FMath::Sin(GetWorld()->GetTimeSeconds() * 8.f);
         DrawRect(FLinearColor(0.06f, 0.03f, 0.01f, 0.8f), Cx - Pw * 0.5f, Cy + 34 * S, Pw, 38 * S);

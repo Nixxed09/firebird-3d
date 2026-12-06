@@ -369,9 +369,9 @@ void AFirebirdCharacter::ReadInput()
     auto Down = [PC](std::initializer_list<FKey> Keys) { for (const FKey& K : Keys) if (PC->IsInputKeyDown(K)) return true; return false; };
     auto Pressed = [PC](std::initializer_list<FKey> Keys) { for (const FKey& K : Keys) if (PC->WasInputKeyJustPressed(K)) return true; return false; };
     // Keyboard: RIGHT MOUSE aims, F / E / V / a side mouse button punch, R reloads.
-    // Pad: LB aims, RB dashes, A jumps, B/R3 crouch, RT shoots, LT/X punch, Y reloads, START opens the menu.
+    // Pad: LT aims, RB dashes, A jumps, B/R3 crouch, RT shoots, LB/X punch, Y reloads, START opens the menu.
     const bool bRtHeld = PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis) > 0.35f;
-    I.bAimHeld = Down({ EKeys::RightMouseButton, EKeys::Gamepad_LeftShoulder });
+    I.bAimHeld = Down({ EKeys::RightMouseButton, EKeys::Gamepad_LeftTrigger }) || PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis) > 0.35f;
     I.bJump = Pressed({ EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom });
     I.bDash = Pressed({ EKeys::LeftShift, EKeys::Gamepad_RightShoulder });
     I.bCrouchHeld = Down({ EKeys::LeftControl, EKeys::C, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_RightThumbstick });
@@ -380,7 +380,7 @@ void AFirebirdCharacter::ReadInput()
     I.bFirePressed = Pressed({ EKeys::LeftMouseButton, EKeys::Gamepad_RightTrigger }) || (bRtHeld && !bFireWasHeld);
     bFireWasHeld = I.bFireHeld;
     I.bReload = Pressed({ EKeys::R, EKeys::Gamepad_FaceButton_Top });
-    I.bFist = Pressed({ EKeys::F, EKeys::E, EKeys::V, EKeys::ThumbMouseButton, EKeys::ThumbMouseButton2, EKeys::Gamepad_LeftTrigger, EKeys::Gamepad_FaceButton_Left });
+    I.bFist = Pressed({ EKeys::F, EKeys::E, EKeys::V, EKeys::ThumbMouseButton, EKeys::ThumbMouseButton2, EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_FaceButton_Left });
     // down the sights the view is narrower, so the look slows by the same amount and aim stays steady
     I.Look *= FMath::Lerp(1.f, AimZoom, AimBlend);
     if (S && S->bInvertLook) I.Look.Y = -I.Look.Y;
@@ -1041,7 +1041,7 @@ void AFirebirdCharacter::UpdateView(float DeltaSeconds)
     const FVector ShakeV = FMath::VRand() * Shake * 2.f;
     Camera->SetRelativeLocation(FVector(0.f, 0.f, CamZ + FMath::Sin(BobPhase * 2.f) * 1.6f * BobAmt) + ShakeV);
 
-    // Hold right mouse / LB for a closer, steadier view down the sights; letting go eases back.
+    // Hold right mouse / LT for a closer, steadier view down the sights; letting go eases back.
     FovKick *= FMath::Exp(-DeltaSeconds * 7.f);
     const float TargetFov = Fov * FMath::Lerp(1.f, AimZoom, AimBlend) + FovKick + (DashT > 0.f ? 6.f : 0.f);
     Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, TargetFov, DeltaSeconds, 14.f));
