@@ -248,6 +248,57 @@ void AFirebirdCharacter::BuildBody()
     BodyGlow->SetCastShadows(false);
     BodyGlow->SetVolumetricScatteringIntensity(0.2f);
     BodyGlow->RegisterComponent();
+    BuildBodyGun();
+}
+
+// The same period revolver the player sees in first person, simplified for a figure across the room:
+// it sits in the right hand (the Fire clip raises that arm) and points along the forearm (UpdateBody).
+void AFirebirdCharacter::BuildBodyGun()
+{
+    USkeletalMeshComponent* Visual = GetMesh();
+    if (!Visual || !Visual->GetSkeletalMeshAsset() || Visual->GetBoneIndex(TEXT("hand_R")) == INDEX_NONE)
+    {
+        UE_LOG(LogFirebird, Error, TEXT("FB_BODY_GUN_MISSING no hand_R bone on the figure"));
+        return;
+    }
+    UMaterialInterface* Brass = FB::MakeSurface(this, FLinearColor(0.50f, 0.34f, 0.13f), 0.f, 0.42f, 1.f);
+    UMaterialInterface* Frame = FB::MakeSurface(this, FLinearColor(0.16f, 0.14f, 0.13f), 0.f, 0.33f, 1.f);
+    // a lighter gunmetal than the first-person one: at arena distance near-black steel vanishes against the armour
+    UMaterialInterface* Steel = FB::MakeSurface(this, FLinearColor(0.16f, 0.17f, 0.19f), 0.f, 0.3f, 1.f);
+    UMaterialInterface* Walnut = FB::MakeSurface(this, FLinearColor(0.20f, 0.085f, 0.035f), 0.f, 0.55f, 0.f);
+    UStaticMesh* Cyl = FB::Cylinder();
+    const FRotator AlongX(-90.f, 0.f, 0.f);
+
+    BodyGun = NewObject<USceneComponent>(this, TEXT("BodyGun"));
+    BodyGun->SetupAttachment(Visual, TEXT("hand_R"));
+    BodyGun->SetUsingAbsoluteLocation(true);   // UpdateBody places the grip in the fist
+    BodyGun->SetUsingAbsoluteRotation(true);   // and aims it along the forearm
+    BodyGun->SetUsingAbsoluteScale(true);      // the imported rig's bones carry a scale; without this the revolver fills the room
+    BodyGun->SetRelativeScale3D(FVector(1.6f));    // sized to the chunky gauntlet so it reads across the arena
+    BodyGun->RegisterComponent();
+    // x forward from the grip, z up: the grip sits in the palm, the barrel runs past the fingers
+    auto Part = [&](const TCHAR* Name, const FVector& Size, const FVector& At, UMaterialInterface* Mat, UStaticMesh* PartMesh = nullptr, const FRotator& Rot = FRotator::ZeroRotator)
+    {
+        UStaticMeshComponent* C = FB::AddPart(this, BodyGun, Name, Size, At, Mat, PartMesh);
+        C->SetRelativeRotation(Rot);
+        C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        C->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::WorldSpaceRepresentation);
+        return C;
+    };
+    const FVector G(0.f, 0.f, 3.f);   // lift the frame above the hand so the grip, not the frame, is in the fist
+    Part(TEXT("BodyRevolverFrame"), FVector(10.5f, 2.4f, 4.f), G + FVector(5.3f, 0.f, 3.1f), Frame);
+    Part(TEXT("BodyRevolverBarrel"), FVector(2.f, 2.f, 14.4f), G + FVector(17.6f, 0.f, 6.2f), Steel, Cyl, AlongX);
+    Part(TEXT("BodyRevolverRod"), FVector(1.2f, 1.2f, 8.5f), G + FVector(15.f, 0.f, 4.7f), Steel, Cyl, AlongX);
+    Part(TEXT("BodyRevolverSight"), FVector(1.2f, 0.4f, 1.1f), G + FVector(23.f, 0.f, 8.1f), Steel);
+    Part(TEXT("BodyRevolverCylinder"), FVector(5.f, 5.f, 5.4f), G + FVector(6.f, 0.f, 4.4f), Steel, Cyl, AlongX);
+    Part(TEXT("BodyRevolverHammer"), FVector(2.f, 1.2f, 1.6f), G + FVector(-0.6f, 0.f, 6.f), Steel);
+    Part(TEXT("BodyRevolverGuard"), FVector(5.4f, 0.8f, 0.6f), G + FVector(4.8f, 0.f, -1.7f), Brass);
+    Part(TEXT("BodyRevolverGrip"), FVector(3.2f, 2.8f, 9.f), G + FVector(-1.6f, 0.f, -2.4f), Walnut, nullptr, FRotator(-22.f, 0.f, 0.f));
+    Part(TEXT("BodyRevolverGripCap"), FVector(3.6f, 3.f, 0.9f), G + FVector(-3.4f, 0.f, -6.6f), Brass, nullptr, FRotator(-22.f, 0.f, 0.f));
+    BodyMuzzle = NewObject<USceneComponent>(this, TEXT("BodyMuzzle"));
+    BodyMuzzle->SetupAttachment(BodyGun);
+    BodyMuzzle->SetRelativeLocation(G + MuzzleLocal + FVector(1.f, 0.f, 0.f));
+    BodyMuzzle->RegisterComponent();
 }
 
 float AFirebirdCharacter::HorizontalSpeed() const
@@ -869,7 +920,8 @@ void AFirebirdCharacter::Multi_ShotFx_Implementation(FVector_NetQuantize Muzzle,
 {
     ++BodyShotSerial;
     if (IsLocallyControlled()) return;   // the shooter already drew it
-    ShotFx(Muzzle, Impact, Normal, bHitHollow);
+    // teammates see the flash leave the revolver in the figure's hand
+    ShotFx(BodyMuzzle && BodyGun->IsVisible() ? BodyMuzzle->GetComponentLocation() : FVector(Muzzle), Impact, Normal, bHitHollow);
 }
 
 void AFirebirdCharacter::Client_HitConfirm_Implementation(bool bBroke)
@@ -1014,6 +1066,21 @@ void AFirebirdCharacter::Server_Respawned_Implementation()
 void AFirebirdCharacter::UpdateBody(float DeltaSeconds)
 {
     if (BodyGlow) BodyGlow->SetIntensity(bDead ? 1.f : 8.f + 2.f * FMath::Sin(GetWorld()->GetTimeSeconds() * 2.f));
+    if (BodyGun)
+    {
+        // put away while down; otherwise held, pointing the way the forearm points (low at rest, level when the Fire clip raises the arm)
+        if (BodyGun->IsVisible() == bDead) BodyGun->SetVisibility(!bDead, true);
+        const USkeletalMeshComponent* Visual = GetMesh();
+        const FVector Hand = Visual->GetBoneLocation(TEXT("hand_R"));
+        FVector Dir = Hand - Visual->GetBoneLocation(TEXT("forearm_R"));
+        if (!Dir.Normalize()) Dir = GetActorForwardVector();
+        // keep the sights up: the gun's top faces the figure's up, or its back when the arm hangs straight down
+        FVector Up = GetActorUpVector();
+        if (FMath::Abs(Dir | Up) > 0.95f) Up = -GetActorForwardVector() * FMath::Sign(Dir | GetActorUpVector());
+        const FRotator Aim = FRotationMatrix::MakeFromXZ(Dir, Up).Rotator();
+        // hand_R starts at the wrist and runs 16 cm into the gauntlet: the grip sits mid-fist, not at the wrist
+        BodyGun->SetWorldLocationAndRotation(Hand + Dir * 8.f - Aim.RotateVector(FVector::UpVector) * 2.f, Aim);
+    }
 }
 
 // ---- the view -------------------------------------------------------------------------------

@@ -2,6 +2,19 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-08: the figure holds the revolver
+Asked: make it look like the character is holding a gun.
+Did: the figure teammates see now holds the same period revolver as the first-person view, in the
+right fist, aimed along the forearm (low at rest, level when the Fire clip raises the arm), put away
+while down. The old Spark Caster is no longer baked into the figure (`build_player_rig.py`, mesh
+re-imported). The gun ignores the rig's bone scale (without that it filled the room as an orange
+wedge), sits mid-fist rather than at the wrist, is 1.6x and lighter steel so it reads at range.
+Teammates' muzzle flashes leave its barrel.
+Proof: checked. `ue-capture.ps1 -Scenario motion` all ok, with new proofs `body_gun_held` and
+`body_gun_held_firing` (shown, scale 1.6, 8 cm from the hand bone) and a new side picture
+`12-held-from-the-right` (captures `motion-20261208-172917`). Not bot-played on LAN, not human-played.
+Sessions since Phoenix last played: unknown.
+
 ## 2026-11-12: a person graded the look-room pictures (Game Studio, rater "nix")
 Read from GamesOS `projects/firebird-coop/studio/raters/nix`. Pictures only, not a walk; no notes left.
 - Every picture of the old code-built course and arena he graded: **no** (11 of 11).

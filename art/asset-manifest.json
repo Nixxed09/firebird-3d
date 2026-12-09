@@ -300,8 +300,8 @@
     {
       "name": "SK_FB_Firebird",
       "description": "Articulated bronze Firebird, 21 bones and eleven in-place animation clips",
-      "triangles": 21276,
-      "mesh_parts": 185,
+      "triangles": 9176,
+      "mesh_parts": 110,
       "fbx": "exports/SK_FB_Firebird.fbx",
       "glb": "exports/SK_FB_Firebird.glb",
       "animations": [

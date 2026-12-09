@@ -142,6 +142,7 @@ public:
     float HorizontalSpeed() const;
     uint32 GetBodyPunchSerial() const { return BodyPunchSerial; }
     uint32 GetBodyShotSerial() const { return BodyShotSerial; }
+    const USceneComponent* GetBodyGun() const { return BodyGun; }
     // the owning computer puts its Firebird somewhere (movement is owned there)
     void TeleportOwned(const FVector& To, float Yaw);
 
@@ -196,6 +197,10 @@ private:
     // the figure other players see
     UPROPERTY() USceneComponent* Body;
     UPROPERTY() UPointLightComponent* BodyGlow;
+    // the revolver in the figure's right hand (teammates see it; hidden while down)
+    UPROPERTY() USceneComponent* BodyGun;
+    UPROPERTY() USceneComponent* BodyMuzzle;
+    void BuildBodyGun();
 
     float JumpBuffer = 0.f;
     bool bJumpConsumed = false;

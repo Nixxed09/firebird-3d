@@ -46,7 +46,8 @@ for s, side in ((-1, 'L'), (1, 'R')):
     armor_copy('SM_FB_FeatherWing', (s*.19, .16, 1.22), 'wing.'+side, (s*.85, .85, .85))
     armor_copy('SM_FB_EmberGauntlet', (s*.27, -.23, .91), 'hand.'+side,
                (.8, .8, .8) if s > 0 else (1, 1, 1), math.radians(65) if s > 0 else 0)
-armor_copy('SM_FB_SparkCaster', (.27, -.23, .93), 'hand.R', (.8, .8, .8))
+# No weapon is baked into the figure: the game puts the revolver in the right
+# fist at run time (AFirebirdCharacter::BuildBodyGun), so it matches first person.
 # A continuous belt and overlapping hip plates close the gap at the waist.
 player_parts.setdefault('pelvis', []).append(ring('Firebird waist belt', (0, 0, .79), .19, .035, .07, 'Bronze', 16))
 for s, side in ((-1, 'L'), (1, 'R')):

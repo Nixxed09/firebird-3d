@@ -896,10 +896,10 @@ void UFirebirdAutomation::TickMotion(AFirebirdCharacter* P, float Dt)
         if (Part->FirstPersonPrimitiveType == EFirstPersonPrimitiveType::FirstPerson) Part->SetVisibility(false);
     static const TCHAR* Names[] = { TEXT("01-idle"), TEXT("02-run"), TEXT("03-backpedal"),
         TEXT("04-strafe-left"), TEXT("05-strafe-right"), TEXT("06-crouch"), TEXT("07-jump"),
-        TEXT("08-fall"), TEXT("09-punch"), TEXT("10-fire"), TEXT("11-down") };
+        TEXT("08-fall"), TEXT("09-punch"), TEXT("10-fire"), TEXT("11-down"), TEXT("12-held-from-the-right") };
     if (Stage >= UE_ARRAY_COUNT(Names))
     {
-        if (Stage != 200) { Proof(TEXT("motion_views"), Shots.Num() == UE_ARRAY_COUNT(Names), TEXT("eleven poses captured from the native animation graph")); Finish(); Stage = 200; }
+        if (Stage != 200) { Proof(TEXT("motion_views"), Shots.Num() == UE_ARRAY_COUNT(Names), TEXT("eleven poses and a held-revolver side view captured from the native animation graph")); Finish(); Stage = 200; }
         return;
     }
     P->Input = FFirebirdInput();
@@ -937,8 +937,9 @@ void UFirebirdAutomation::TickMotion(AFirebirdCharacter* P, float Dt)
     I.bFireHeld = Stage == 9 && StageT > .30f && StageT < .36f;
     const FVector At = MotionModel->GetActorLocation();
     const float CameraRise = FMath::Max(0.f, At.Z - 94.f);
-    P->TeleportOwned(FVector(At.X - 260, At.Y - 220, 100 + CameraRise), 0);
-    AimAt(P, FVector(At.X, At.Y, 95 + CameraRise));
+    // the last view stands off the figure's right side, where the held revolver shows its length
+    P->TeleportOwned(Stage == 11 ? FVector(At.X - 40, At.Y - 230, 110) : FVector(At.X - 260, At.Y - 220, 100 + CameraRise), 0);
+    AimAt(P, Stage == 11 ? FVector(At.X - 20, At.Y, 100) : FVector(At.X, At.Y, 95 + CameraRise));
     const float CaptureTime = Stage == 0 ? 3.f : Stage == 6 || Stage == 8 || Stage == 9 ? .48f : Stage == 7 ? .3f : .7f;
     if (StageT > CaptureTime)
     {
@@ -972,6 +973,15 @@ void UFirebirdAutomation::TickMotion(AFirebirdCharacter* P, float Dt)
                     Screen.X > 20 && Screen.X < Width - 20 && Screen.Y > 20 && Screen.Y < Height - 20;
             }
             Proof(Stage == 6 ? TEXT("jump_framing") : TEXT("fall_framing"), bFramed, TEXT("head and both feet remain inside the review camera"));
+        }
+        if (Stage == 0 || Stage == 9)
+        {
+            const USceneComponent* Gun = MotionModel->GetBodyGun();
+            const float FromHand = Gun ? FVector::Dist(Gun->GetComponentLocation(), Mesh->GetBoneLocation(TEXT("hand_R"))) : -1.f;
+            const float GunScale = Gun ? Gun->GetComponentScale().GetMax() : 0.f;
+            Proof(Stage == 0 ? TEXT("body_gun_held") : TEXT("body_gun_held_firing"), Gun && Gun->IsVisible() && FromHand >= 0.f && FromHand < 15.f && GunScale < 2.f,
+                FString::Printf(TEXT("revolver %s at world scale %.2f, %.1f cm from the right hand, pointing %s"), Gun ? (Gun->IsVisible() ? TEXT("shown") : TEXT("hidden")) : TEXT("missing"),
+                    GunScale, FromHand, Gun ? *Gun->GetForwardVector().ToCompactString() : TEXT("-")));
         }
         if (Stage == 8) Proof(TEXT("layered_punch"), FVector::Dist(Hand, MotionHand) > 20.f,
             FString::Printf(TEXT("punch hand extended %.1f cm"), FVector::Dist(Hand, MotionHand)));
