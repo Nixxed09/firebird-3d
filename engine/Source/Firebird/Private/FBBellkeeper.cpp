@@ -36,7 +36,6 @@ void AFBBellkeeper::BeginPlay()
     AttackCooldown = 2.5f;   // the first toll comes after the wave has arrived
     if (bArtShell)
     {
-        GetMesh()->SetRelativeLocation(FVector(0, 0, -128));
         GetMesh()->SetRelativeScale3D(FVector(1.4f));
     }
     USceneComponent* Root = GetCapsuleComponent();

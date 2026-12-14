@@ -26,7 +26,6 @@ void AFBHound::BeginPlay()
     // before its colour. (Pictured 2026-12-14: the mesh's Y runs across the body.)
     if (bArtShell)
     {
-        GetMesh()->SetRelativeLocation(FVector(0, 0, -62));
         GetMesh()->SetRelativeScale3D(FVector(1.3f, .8f, .62f));
     }
     // A ridge of glowing shards down the back: the Hound's mark at a distance.

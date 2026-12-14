@@ -66,8 +66,11 @@ void AHollow::BuildShell()
     {
         USkeletalMeshComponent* Visual = GetMesh();
         Visual->SetSkeletalMesh(ArtMesh);
-        Visual->SetRelativeLocation(FVector(0, 0, -92));
+        Visual->SetRelativeLocation(FVector(0, 0, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
         Visual->SetRelativeRotation(FRotator(0, -90, 0));
+        // The fitted shell replaces the empty mesh after Character cached its pose.
+        // Network smoothing must restore the feet at the base of each kind's capsule.
+        CacheInitialMeshOffset(Visual->GetRelativeLocation(), Visual->GetRelativeRotation());
         Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Visual->SetCanEverAffectNavigation(false);
         Visual->SetAnimationMode(EAnimationMode::AnimationSingleNode);

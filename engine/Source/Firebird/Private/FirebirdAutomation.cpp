@@ -475,6 +475,8 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         }
         if (Hall->Winner >= 0)
         {
+            // The winning seat and its pawn's score replicate separately.
+            if (Rush && Guest && Hall->Winner == P->PlayerIndex+1 && P->HallScore < AFBHall::Goal && Hall->Countdown >= 10) return;
             if (Rival)
             {
                 Proof(TEXT("ai_scores"), Hall->Rival && Hall->Rival->HallScore == AFBHall::Goal && Hall->Winner == 2,

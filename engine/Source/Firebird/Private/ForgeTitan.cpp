@@ -7,7 +7,6 @@
 #include "FBAudio.h"
 #include "EmberProjectile.h"
 #include "Components/StaticMeshComponent.h"
-#include "Components/SkeletalMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
@@ -24,9 +23,6 @@ AForgeTitan::AForgeTitan()
 void AForgeTitan::BeginPlay()
 {
     Super::BeginPlay();
-    // The shell is fitted in BeginPlay, after Character cached its original mesh pose.
-    // Replicated movement must smooth back to the feet, facing the same way as the halo.
-    CacheInitialMeshOffset(GetMesh()->GetRelativeLocation(), GetMesh()->GetRelativeRotation());
     State = HasAuthority() ? EHollowState::Chase : State;
     GetCharacterMovement()->MaxWalkSpeed = 145.f;
     // A broken solar crown and orbiting shards distinguish the Titan even in silhouette.
