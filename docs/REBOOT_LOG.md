@@ -2,6 +2,26 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-14: Firebird opens in Ashgate
+Asked for easier LAN play, more modes, a shorter title, and a gameplay and graphics pass.
+Firebird now opens in the ruined hall. Play LAN lists open rooms first. Siege has three waves
+and shared healing. Spark Rush is a race to ten frees. The original course stays playable.
+Updated the HUD, crest, sidearm finish, sway and effects, added render scale and reduced
+per-frame effects work. The local Family Arcade title and cover now say Firebird. The internal
+ID and published build pin stay unchanged pending a household match.
+
+Proof status is **bot-played** in the local Windows Development package from f684623,
+build 00d2488c2f222ca5. The package includes the installed art packs and five existing local
+sound edits outside these commits. The extracted ZIP passed arcade-boot-check. Under
+`captures/ue`, frontend-20261214-003114, solo-20261214-003157, gun, feel, motion and
+controller passed. Two processes on one PC played through room discovery in
+siege-20261214-003250 (team clear) and rush-20261214-003424 (P2 won 10 to 8).
+arcade-coop-20261214-003607 passed through the arcade join path in 43 seconds.
+`fps-hall.txt` measured 104.9 FPS average at 1080p on an RTX 4070 SUPER for the title view.
+An editor startup GPU fault did not recur in the packaged checks. Human play and discovery
+between separate PCs remain unverified.
+Sessions since Phoenix last played: unknown.
+
 ## 2026-12-08: the figure holds the revolver
 Asked: make it look like the character is holding a gun.
 Did: the figure teammates see now holds the same period revolver as the first-person view, in the

@@ -5,23 +5,31 @@
 # Starts the game in a window on the map, lets the engine's CSV profiler record -Frames frames,
 # closes the game, and reports the last third of them (the first part is shaders and loading).
 # The camera is wherever the game starts: the first PlayerStart, behind the title menu.
-# This is the editor program running as a game, so a packaged build is a little faster.
+# Use -Packaged for the local Windows build instead of UnrealEditor -game.
 # Do not trust a number taken from the editor viewport: an editor in the background ticks 3 times a second.
 param(
     [Parameter(Mandatory = $true)][string]$Map,
     [int]$ResX = 1920, [int]$ResY = 1080,
     [int]$Frames = 3000,
     [int]$TimeoutSec = 600,
+    [switch]$Packaged,
     [string]$Exec = ""          # extra console commands to try a setting, e.g. -Exec "r.VolumetricCloud 0, r.ScreenPercentage 75"
 )
 . "$PSScriptRoot\ue-common.ps1"
 # A game started from the editor program writes its profile under the user folder, not the project.
 $csvDir = Join-Path $env:LOCALAPPDATA "UnrealEngine\5.8\Saved\Profiling\CSV"
-New-Item -ItemType Directory -Force $csvDir | Out-Null
-$before = @(Get-ChildItem $csvDir -Filter *.csv -ErrorAction SilentlyContinue | ForEach-Object FullName)
 $argList = @("`"$FBProject`"", $Map, "-game", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-NoSplash", "-nosound",
     "-novsync", "-csvCaptureFrames=$Frames", "-ExecCmds=`"t.MaxFPS 0$(if ($Exec) { ", $Exec" })`"")
-$p = Start-Process -FilePath $FBEditor -ArgumentList $argList -PassThru -WindowStyle Hidden
+$binary = $FBEditor
+if ($Packaged) {
+    $binary = Join-Path $FBRoot 'builds\windows\Firebird\Binaries\Win64\Firebird.exe'
+    $csvDir = Join-Path $FBRoot 'builds\windows\Firebird\Saved\Profiling\CSV'
+    $argList = $argList | Where-Object { $_ -ne "`"$FBProject`"" -and $_ -ne '-game' }
+}
+$argList += '-unattended'
+New-Item -ItemType Directory -Force $csvDir | Out-Null
+$before = @(Get-ChildItem $csvDir -Filter *.csv | ForEach-Object FullName)
+$p = Start-Process -FilePath $binary -ArgumentList $argList -PassThru -WindowStyle Hidden
 $p.PriorityClass = 'BelowNormal'
 $deadline = (Get-Date).AddSeconds($TimeoutSec)
 $csv = $null
