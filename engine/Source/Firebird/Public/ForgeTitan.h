@@ -1,0 +1,41 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "Hollow.h"
+#include "ForgeTitan.generated.h"
+
+// The same Hollow rules apply to the final release. Only the server moves
+// the encounter forward. Clients draw the pulse from the shared game clock.
+UCLASS()
+class FIREBIRD_API AForgeTitan : public AHollow
+{
+    GENERATED_BODY()
+public:
+    AForgeTitan();
+    virtual void BeginPlay() override;
+    virtual void Tick(float Dt) override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+    virtual bool TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebirdCharacter* By) override;
+    virtual void Think(float Dt) override;
+    static constexpr float PulseSpeed = 820.f;
+    float Radius() const;
+    UPROPERTY(Replicated) float LifeFraction = 1.f;
+    UPROPERTY(Replicated) bool bPulse = false;
+    UPROPERTY(Replicated) int32 MarkedSeat = -1;
+    UPROPERTY(Replicated) float PulseAt = -1.f;
+    UPROPERTY(Replicated) int32 Fans = 0;
+    UPROPERTY(Replicated) int32 Pulses = 0;
+private:
+    float Clock() const;
+    void BeginAttack(bool bRing);
+    void SweepPulse();
+    UPROPERTY() UStaticMeshComponent* WaveMesh;
+    UPROPERTY() UStaticMeshComponent* Halo;
+    UPROPERTY() UMaterialInstanceDynamic* HaloMaterial;
+    FVector AimPoint = FVector::ZeroVector;
+    float Cooldown = 1.f;
+    float RingUnit = 1.f;
+    int32 NextSeat = 0;
+    TSet<TWeakObjectPtr<AFirebirdCharacter>> Passed;
+    float PrevRadius = 0.f;
+    bool bNextRing = false;
+};

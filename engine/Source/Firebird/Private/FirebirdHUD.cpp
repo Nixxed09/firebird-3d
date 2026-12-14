@@ -4,6 +4,7 @@
 #include "Hollow.h"
 #include "FBRange.h"
 #include "FBHall.h"
+#include "ForgeTitan.h"
 #include "FirebirdSession.h"
 #include "FirebirdArcadeLan.h"
 #include "EngineUtils.h"
@@ -346,7 +347,7 @@ void AFirebirdHUD::DrawHUD()
             const FLinearColor Tint = AFirebirdCharacter::PlayerColor(T->PlayerIndex);
             DrawRect(FBUI::A(FBUI::Soot,.76f), M,Y,144*S,25*S);
             DrawRect(Tint,M,Y,3*S,25*S);
-            Txt(FString::Printf(TEXT("P%d%s"), T->PlayerIndex+1, T == P ? TEXT("  YOU") : TEXT("")),14,Tint,M+10*S,Y+3*S);
+            Txt(FString::Printf(TEXT("P%d%s"), T->PlayerIndex+1, T == P ? TEXT("  YOU") : Hall->Rival == T ? TEXT("  AI") : TEXT("")),14,Tint,M+10*S,Y+3*S);
             Txt(T->bDead ? TEXT("DOWN") : FString::FromInt(T->HallScore),14,FBUI::Cream,M+134*S,Y+3*S,2);
         }
         if (T == P) continue;
@@ -371,21 +372,50 @@ void AFirebirdHUD::DrawHUD()
         FString Goal;
         if (Hall->bWaiting) Goal = TEXT("Waiting for a friend    /    Join from Play LAN");
         else if (Hall->Winner >= 0) Goal = FString::Printf(TEXT("Next round in %d     /     %s for menu"), Hall->Countdown, bPad ? TEXT("START") : TEXT("ESC"));
+        else if (Hall->bFinale)
+        {
+            const auto* Boss = Hall->Titan;
+            Goal = FString::Printf(TEXT("THE FORGE TITAN RISES    /    %d"),Hall->Countdown);
+            if (IsValid(Boss))
+            {
+                const bool Windup = Boss->State == EHollowState::Windup;
+                const float Reach = FVector::Dist2D(Boss->GetActorLocation(),P->GetActorLocation()) - Boss->Radius();
+                Goal = Boss->LifeFraction > .5f ? TEXT("FORGE TITAN    /    I") : TEXT("FORGE TITAN    /    II");
+                FString Cue;
+                if (Boss->IsCracked()) Cue = bPad ? TEXT("Move close    /    LB to free the Titan") : TEXT("Move close    /    F to free the Titan");
+                else if (Boss->PulseAt >= 0 && Reach > 0)
+                    Cue = Reach < AForgeTitan::PulseSpeed*.39f ? TEXT("JUMP NOW") : TEXT("Jump over the red ring");
+                else if (Windup && Boss->bPulse) Cue = TEXT("Shockwave    /    Get ready to jump");
+                else if (Windup) Cue = Boss->MarkedSeat == P->PlayerIndex ? TEXT("Marked    /    Dodge sideways") : FString::Printf(TEXT("P%d marked    /    Move clear"),Boss->MarkedSeat+1);
+                const FLinearColor Tone = Boss->IsCracked() ? FBUI::Gold : FBUI::Ember;
+                DrawRect(FBUI::A(FBUI::Soot,.9f),Cx-185*S,Y+36*S,370*S,10*S);
+                DrawRect(Tone,Cx-182*S,Y+38*S,364*S*Boss->LifeFraction,6*S);
+                DrawRect(FBUI::Soot,Cx-S,Y+37*S,2*S,8*S);
+                if (!Cue.IsEmpty())
+                {
+                    const float Box = Measure(Cue,16).X + 30*S;
+                    DrawRect(FBUI::A(FBUI::Soot,.86f),Cx-Box/2,Y+50*S,Box,32*S);
+                    Txt(Cue,16,FBUI::Cream,Cx,Y+56*S,1);
+                }
+            }
+        }
         else if (Hall->Countdown > 0) Goal = FString::Printf(TEXT("%s    /    %d"), Rush ? TEXT("First to free 10 Hollows") : Hall->Wave ? TEXT("Wave clear!   Regroup") : TEXT("Defend the hall for 3 waves"), Hall->Countdown);
         else if (Rush) Goal = FString::Printf(TEXT("FIRST TO %d    /    FREE THE HOLLOWS"), AFBHall::Goal);
         else Goal = FString::Printf(TEXT("WAVE  %d / %d      |      %d LEFT"), Hall->Wave, AFBHall::Waves, Hall->Left);
         if (!Rush && !Hall->bWaiting && Hall->Wave == 0 && Hall->Countdown)
             Txt(bPad ? TEXT("LB near a cracked Hollow heals your team") : TEXT("F near a cracked Hollow heals your team"),16,FBUI::Aether,Cx,Y+46*S,1);
-        const float Pw = Measure(Goal,16).X + 46*S;
+        const float Pw = Hall->bFinale && Hall->Winner < 0 ? 370*S : Measure(Goal,16).X + 46*S;
         DrawRect(FBUI::A(FBUI::Soot,.84f),Cx-Pw/2,Y,Pw,37*S);
         DrawRect(Accent,Cx-Pw/2,Y,Pw,2*S);
         Txt(Goal,16,FBUI::Cream,Cx,Y+8*S,1);
         if (Hall->Winner >= 0)
         {
-            const FString Result = Hall->Winner == 0 ? TEXT("HALL RESTORED") : FString::Printf(TEXT("P%d WINS"), Hall->Winner);
+            const FString Result = Hall->RivalSkill ? (Hall->Winner == 1 ? TEXT("YOU WIN") : TEXT("RIVAL WINS")) :
+                Hall->Winner == 0 ? TEXT("HALL RESTORED") : FString::Printf(TEXT("P%d WINS"), Hall->Winner);
             DrawRect(FBUI::A(FBUI::Soot,.84f),0,Cy-70*S,W,140*S);
             Txt(Result,54,Accent,Cx,Cy-55*S,1);
-            Spaced(TEXT("A S H G A T E"),13,FBUI::Cream,Cx-74*S,Cy+26*S,4*S);
+            if (Hall->ReleasedBy) Txt(FString::Printf(TEXT("P%d FREED THE FORGE TITAN"),Hall->ReleasedBy),16,FBUI::Gold,Cx,Cy+25*S,1);
+            else Spaced(TEXT("A S H G A T E"),13,FBUI::Cream,Cx-74*S,Cy+26*S,4*S);
         }
     }
     const bool bWave = R && R->Wave > 0 && !R->bArenaClear;
@@ -522,6 +552,13 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         : TEXT("Back to the title menu. This run is not saved.");
     switch (S->Screen)
     {
+    case EFirebirdScreen::Rival:
+        Add(TEXT("ROOKIE"),TEXT("rookie"),TEXT("Slow reactions. Learn the hall and find your rhythm."));
+        Add(TEXT("RUNNER"),TEXT("runner"),TEXT("A quicker rival who moves between throws."));
+        Add(TEXT("VETERAN"),TEXT("veteran"),TEXT("Watches for cracked Hollows and takes careful aim."));
+        Add(TEXT("CHAMPION"),TEXT("champion"),TEXT("Reacts fast and dashes clear of incoming embers."));
+        Add(TEXT("BACK"),TEXT("back"),FString());
+        break;
     case EFirebirdScreen::Multiplayer:
     {
         const TArray<FFirebirdLanRoom> Rooms = S->Rooms();
@@ -535,7 +572,7 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
             It.bEnabled = R.bSameBuild && R.Players < R.MaxPlayers;
             It.Why = !R.bSameBuild ? R.BuildMessage : (R.Players >= R.MaxPlayers ? FString(UFirebirdArcadeLan::MSG_FULL) : FString::Printf(TEXT("Join %s's game."), *R.Host));
         }
-        Add(TEXT("HOST SIEGE"), TEXT("host"), TEXT("Defend Ashgate together. The first wave starts when a friend joins.")).Value = TEXT("CO-OP   /   3 WAVES");
+        Add(TEXT("HOST SIEGE"), TEXT("host"), TEXT("Survive three waves and free the Forge Titan. Starts when a friend joins.")).Value = TEXT("CO-OP   /   BOSS");
         Add(TEXT("HOST SPARK RUSH"), TEXT("rush"), TEXT("Race your friends to free ten Hollows. Each final hit scores a point.")).Value = TEXT("RACE   /   FIRST TO 10");
         Add(TEXT("HOST COURSE"), TEXT("host_course"), TEXT("Jump the furnace, slide under the gate and clear the arena together.")).Value = TEXT("CO-OP   /   TRAINING");
         Add(TEXT("BACK"), TEXT("back"), FString());
@@ -585,11 +622,12 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         break;
     default:
     {
-        Add(TEXT("SOLO SIEGE"), TEXT("play"), TEXT("Defend the ruined hall against three waves of Hollows."));
+        Add(TEXT("SOLO SIEGE"), TEXT("play"), TEXT("Defend the hall for three waves, then face the Forge Titan."));
         const int32 Open = S->Rooms().Num();
         FMenuItem& Multi = Add(TEXT("PLAY LAN"), TEXT("multiplayer"), TEXT("Play co-op or race friends on the same home network."));
         Multi.Value = TEXT("CO-OP + RACE");
         if (Open > 0) Multi.Value = Open == 1 ? FString(TEXT("1 GAME OPEN")) : FString::Printf(TEXT("%d GAMES OPEN"), Open);
+        Add(TEXT("SPARK RUSH VS AI"), TEXT("rival"), TEXT("Race a computer rival to ten Hollows. No connection needed."));
         Add(TEXT("TRAINING COURSE"), TEXT("course"), TEXT("Learn to jump, dash and slide on the way to the arena."));
         Add(TEXT("SETTINGS"), TEXT("settings"), TEXT("Look speed, sound and display."));
         Add(TEXT("CONTROLS"), TEXT("controls"), TEXT("What every key and button does."));
@@ -675,7 +713,7 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         DrawRect(FBUI::A(FBUI::Ember, In), L + 4.f * Sc, Ty + 122.f * Sc, Tw - 8.f * Sc, 3.f * Sc);
         FadeRight(FBUI::Ember, L + Tw - 4.f * Sc, Ty + 122.f * Sc, 180.f * Sc, 3.f * Sc, In, 0.f);
         Spaced(TEXT("SET THE LIGHT FREE"), 15.f, FBUI::A(FBUI::Brass, In), L + 5.f * Sc, Ty + 138.f * Sc, 7.f * Sc);
-        ListY = 270.f * Sc;
+        ListY = 248.f * Sc;
     }
     else
     {
@@ -685,6 +723,7 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         switch (S->Screen)
         {
         case EFirebirdScreen::Multiplayer: Name = TEXT("PLAY LAN"); Under = TEXT("2-4 players   /   Same Wi-Fi or wired network   /   One PC each"); break;
+        case EFirebirdScreen::Rival: Name = TEXT("SPARK RUSH"); Under = TEXT("Choose your AI rival    /    First to ten Hollows wins"); break;
         case EFirebirdScreen::Settings: Name = TEXT("SETTINGS"); Under = TEXT("Saved on this computer for you."); break;
         case EFirebirdScreen::Controls: Name = TEXT("CONTROLS"); break;
         case EFirebirdScreen::Quit: Name = TEXT("QUIT FIREBIRD?"); break;
@@ -711,7 +750,7 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
     BuildMenuItems(S);
     S->SelectedItem = FMath::Clamp(S->SelectedItem, 0, MenuItems.Num() - 1);
     ItemEase.SetNumZeroed(MenuItems.Num());
-    const float RowW = 600.f * Sc, RowH = (bMain ? 51.f : 48.f) * Sc, Size = bMain ? 30.f : 27.f;
+    const float RowW = 600.f * Sc, RowH = 48.f * Sc, Size = bMain ? 30.f : 27.f;
     const int32 First = FMath::Clamp(S->SelectedItem - 4, 0, FMath::Max(0, MenuItems.Num() - 6));
     float Y = ListY;
     for (int32 i = 0; i < MenuItems.Num(); ++i)

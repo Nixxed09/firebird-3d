@@ -779,7 +779,7 @@ void AFirebirdCharacter::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHei
 void AFirebirdCharacter::Hitstop(float RealSeconds)
 {
     // a hitstop slows the whole world, so it is a solo-only effect: in co-op it would freeze the others
-    if (GetNetMode() != NM_Standalone) return;
+    if (GetNetMode() != NM_Standalone || !IsPlayerControlled()) return;
     HitstopReal = FMath::Max(HitstopReal, RealSeconds);
     UGameplayStatics::SetGlobalTimeDilation(this, 0.05f);
 }
@@ -789,7 +789,7 @@ void AFirebirdCharacter::ShotFx(const FVector& Muzzle, const FVector& Impact, co
     const FVector Span = Impact - Muzzle;
     const FRotator Dir = Span.Rotation();
     // your own shot is heard dry and close (2D); a teammate's from where they stand
-    if (IsLocallyControlled()) FB::Sound2D(this, TEXT("spark_fire"), 0.75f);
+    if (IsLocallyControlled() && IsPlayerControlled()) FB::Sound2D(this, TEXT("spark_fire"), 0.75f);
     else FB::Sound(this, TEXT("spark_fire"), Muzzle, 0.9f);
     if (!Normal.IsNearlyZero()) FB::Sound(this, bHitHollow ? TEXT("spark_hit_hollow") : TEXT("spark_hit_wall"), Impact, 0.75f);
     // the round: a faint warm streak for a frame, enough to read where it went

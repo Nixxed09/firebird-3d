@@ -158,6 +158,11 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     }
     else if (Dir != 0) return;   // only settings answer to left and right
     else if (Action == Play) PlayAlone();
+    else if (Action == "rival") Go(EFirebirdScreen::Rival);
+    else if (Action == "rookie") PlayAlone(1);
+    else if (Action == "runner") PlayAlone(2);
+    else if (Action == "veteran") PlayAlone(3);
+    else if (Action == "champion") PlayAlone(4);
     else if (Action == Multiplayer)
     {
         Go(EFirebirdScreen::Multiplayer);
@@ -240,7 +245,7 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         else if (Cmd.Contains(TEXT("?rush"))) Activity = EFirebirdActivity::Rush;
     }
     else if (!FPlatformMisc::GetEnvironmentVariable(TEXT("ARCADE_JOIN")).IsEmpty()) Mode = EFirebirdSessionMode::Menu;   // joins at once (Tick)
-    else if (FParse::Param(*Cmd, TEXT("FBAuto")) && !Cmd.Contains(TEXT("FBScenario=menu")) && !Cmd.Contains(TEXT("FBScenario=frontend")) && !Cmd.Contains(TEXT("FBScenario=hall"))) Mode = EFirebirdSessionMode::Solo;
+    else if (FParse::Param(*Cmd, TEXT("FBAuto")) && !Cmd.Contains(TEXT("FBScenario=menu")) && !Cmd.Contains(TEXT("FBScenario=frontend")) && !Cmd.Contains(TEXT("FBScenario=hall")) && !Cmd.Contains(TEXT("FBScenario=rival"))) Mode = EFirebirdSessionMode::Solo;
     else
     {
         // a bare address to join (e.g. 192.168.1.20:27705) as the first word
@@ -286,10 +291,11 @@ TArray<FFirebirdLanRoom> UFirebirdSession::Rooms() const
     return Out;
 }
 
-void UFirebirdSession::PlayAlone()
+void UFirebirdSession::PlayAlone(int32 RivalLevel)
 {
     Mode = EFirebirdSessionMode::Solo;
-    Activity = EFirebirdActivity::Siege;
+    RivalSkill = RivalLevel;
+    Activity = RivalSkill ? EFirebirdActivity::Rush : EFirebirdActivity::Siege;
     bSoloHall = true;
     Status.Empty();
     if (UWorld* W = GetGameInstance()->GetWorld())
@@ -347,6 +353,7 @@ void UFirebirdSession::BackToMenu(const FString& Why)
     const bool bWasNetworked = Mode == EFirebirdSessionMode::Hosting || Mode == EFirebirdSessionMode::Joined;
     Mode = EFirebirdSessionMode::Menu;
     bSoloHall = false;
+    RivalSkill = 0;
     Status = Why;
     // the title menu, from the top; a pause ends with the game it paused
     bPaused = false;

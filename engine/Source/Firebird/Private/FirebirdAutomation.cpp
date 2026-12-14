@@ -2,6 +2,7 @@
 #include "Firebird.h"
 #include "FBRange.h"
 #include "FBHall.h"
+#include "ForgeTitan.h"
 #include "FirebirdCharacter.h"
 #include "Hollow.h"
 #include "FirebirdHUD.h"
@@ -149,7 +150,7 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
     {
     case 0:   // the title screen
         if (S->Mode != EFirebirdSessionMode::Menu || Hud->MenuItems.Num() == 0 || !Step(3.f)) break;
-        Proof(TEXT("title_items"), Labels() == TEXT("SOLO SIEGE, PLAY LAN, TRAINING COURSE, SETTINGS, CONTROLS, QUIT"), Labels());
+        Proof(TEXT("title_items"), Labels() == TEXT("SOLO SIEGE, PLAY LAN, SPARK RUSH VS AI, TRAINING COURSE, SETTINGS, CONTROLS, QUIT"), Labels());
         Shot(TEXT("01-title"));
         break;
     case 1: if (Step(0.3f)) Tap(EKeys::Down); break;
@@ -423,14 +424,21 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         return;
     }
     P->bAutoDriven = true;
-    if (Scenario == TEXT("hall") || Scenario == TEXT("solo"))
+    if (Scenario == TEXT("hall") || Scenario == TEXT("solo") || Scenario == TEXT("rival"))
     {
         auto* S = UFirebirdSession::Get(P);
         auto* Hall = AFBHall::Get(GetWorld());
-        const bool Rush = FParse::Param(FCommandLine::Get(), TEXT("FBRush"));
+        const bool Rival = Scenario == TEXT("rival");
+        const bool Rush = Rival || FParse::Param(FCommandLine::Get(), TEXT("FBRush"));
         const bool Guest = FParse::Param(FCommandLine::Get(), TEXT("FBGuest"));
-        const bool Solo = Scenario == TEXT("solo");
-        if (Solo && S && TotalT > 1.f && !Hall && !S->bSoloHall) S->Activate("play");
+        const bool Solo = Rival || Scenario == TEXT("solo");
+        if (Solo && S && TotalT > 1.f && !Hall && !S->bSoloHall)
+        {
+            if (!Rival) S->Activate("play");
+            else if (S->Screen != EFirebirdScreen::Rival) { S->Activate("rival"); Next(10); }
+            else if (StageT > .7f) { Shot(TEXT("01-rival")); S->Activate("veteran"); }
+            return;
+        }
         if (TotalT > 140.f)
         {
             Proof(TEXT("round_finished"), false, TEXT("timeout"));
@@ -456,19 +464,65 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         }
         if (!Hall || Hall->bWaiting) return;
         P->Input = FFirebirdInput();
+        if (Stage == 99)
+        {
+            if (Hall->Winner < 0 && Hall->Wave == 1)
+            {
+                Proof(TEXT("replay"), !Hall->bFinale && !Hall->Titan && !Hall->ReleasedBy && !P->HallScore,TEXT("new first wave"));
+                Finish();
+            }
+            return;
+        }
         if (Hall->Winner >= 0)
         {
+            if (Rival)
+            {
+                Proof(TEXT("ai_scores"), Hall->Rival && Hall->Rival->HallScore == AFBHall::Goal && Hall->Winner == 2,
+                    FString::Printf(TEXT("AI score %d"),Hall->Rival ? Hall->Rival->HallScore : -1));
+            }
+            if (!Rush)
+            {
+                Proof(TEXT("titan_fan"),bSawFan,TEXT("fan emitted"));
+                Proof(TEXT("titan_pulse"),bSawPulse,TEXT("ring expanded"));
+                Proof(TEXT("titan_freed"),bSawGold && Hall->ReleasedBy > 0,FString::Printf(TEXT("P%d"),Hall->ReleasedBy));
+            }
             Proof(TEXT("mode"), Hall->bRush == Rush, Rush ? TEXT("rush") : TEXT("siege"));
             Proof(TEXT("round_finished"), Rush ? Hall->Winner > 0 : Hall->Winner == 0 && Hall->Wave == AFBHall::Waves,
                 FString::Printf(TEXT("winner=%d wave=%d"), Hall->Winner, Hall->Wave));
             Proof(TEXT("player_joined"), GetWorld()->GetNetMode() == (Solo ? NM_Standalone : Guest ? NM_Client : NM_ListenServer),
                 FString::Printf(TEXT("P%d score=%d hits=%d"), P->PlayerIndex+1,P->HallScore,P->ConfirmedHits));
             Shot(TEXT("03-result"));
-            Finish();
+            if (Solo) Next(99);
+            else Finish();
             return;
         }
+        if (Rival && P->HallScore >= 3) return; // Leave the rest to the AI. No help or free points.
         AHollow* Best = nullptr;
         double Near = 1.e9;
+        if (auto* Boss = Hall->Titan; IsValid(Boss) && Boss->IsAlive())
+        {
+            const float D = FVector::Dist2D(P->GetActorLocation(),Boss->GetActorLocation());
+            AimAt(P,Boss->GetActorLocation());
+            if (!bSawFan && Boss->Fans) { bSawFan = true; Shot(TEXT("03-titan")); }
+            if (Boss->PulseAt >= 0)
+            {
+                const float Reach = D - Boss->Radius();
+                if (!bSawPulse && Boss->Radius() > 230) { bSawPulse = true; Shot(TEXT("04-pulse")); }
+                P->Input.bJump = Reach > 0 && Reach < AForgeTitan::PulseSpeed*.3f;
+            }
+            if (Boss->IsCracked())
+            {
+                if (!bSawGold) { bSawGold = true; Shot(TEXT("05-gold")); }
+                if (D > 210) P->Input.Move.Y = 1.f;
+                P->Input.bFist = D < 270;
+            }
+            else if (P->GetController()->LineOfSightTo(Boss))
+            {
+                P->Input.bFireHeld = Boss->LifeFraction > .5f || bSawPulse;
+            }
+            else { P->Input.Move.Y = .7f; P->Input.Move.X = .5f; }
+            return;
+        }
         for (TActorIterator<AHollow> It(GetWorld()); It; ++It)
         {
             const double Dist = P->GetDistanceTo(*It);
@@ -479,7 +533,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         {
             AimAt(P,Best->GetActorLocation()+FVector(0,0,22));
             P->Input.bFireHeld = true;
-            if (Stage == 0 && P->ConfirmedHits >= 2) { Shot(TEXT("02-fight")); Next(1); }
+            if ((Stage == 0 || Stage == 10) && P->ConfirmedHits >= 2) { Shot(TEXT("02-fight")); Next(1); }
         }
         else if (Hall->Wave && !Hall->Countdown)
         {

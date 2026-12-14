@@ -9,14 +9,16 @@ step) and the newest entry in [docs/REBOOT_LOG.md](docs/REBOOT_LOG.md).
 
 ## Run it
 
-On Windows, open **Start-Firebird.bat** in `builds/windows`. To play with friends,
-copy that whole folder to each PC. Everyone needs the same build on the same home
-network. One player chooses **Play LAN** and hosts. Everyone else chooses **Play
-LAN** and selects the host's name. Open rooms appear above the host choices.
+Open **Family Arcade → Firebird** on Windows. The tile installs the matching
+Windows package. One player chooses **Play LAN** and hosts. Others press the room
+under **Playing now** or select the host in **Play LAN**. Keep the host in the
+game. For a local development build, use `builds/windows/Start-Firebird.bat`.
+The [roadmap](docs/REBOOT_PLAN.md) separates LAN play from planned internet
+invites, player-like bots and campaign levels.
 
 | Mode | How to play |
 |---|---|
-| Siege | Solo or co-op. Clear three waves in Ashgate. Use the Ember Fist near a cracked Hollow to share healing with your team. |
+| Siege | Solo or co-op. Clear three waves, dodge the Forge Titan's embers, jump its red ring and free it when it turns gold. Use F or LB up close. Releasing a Hollow shares healing. |
 | Spark Rush | A LAN race. Each Hollow you finish scores one point. First to ten wins. |
 | Training Course | Solo or co-op. Learn the jumps, dash and slide, then take on the original arena. |
 

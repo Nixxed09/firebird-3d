@@ -15,7 +15,7 @@ enum class EFirebirdActivity : uint8 { Siege, Rush, Course };
 // Which menu screen is up. Main, Multiplayer and Quit belong to the title menu; Pause and
 // Leave to the pause menu (Esc or START in play); Settings and Controls are reached from both.
 UENUM()
-enum class EFirebirdScreen : uint8 { Main, Multiplayer, Settings, Controls, Quit, Pause, Leave, Count };
+enum class EFirebirdScreen : uint8 { Main, Multiplayer, Settings, Controls, Quit, Pause, Leave, Rival, Count };
 
 // How a game of Firebird starts and who is in it. Lives as long as the game
 // runs (across the level reload that starts hosting or joining).
@@ -42,7 +42,8 @@ public:
     EFirebirdSessionMode Mode = EFirebirdSessionMode::Menu;
     bool InMenu() const { return Mode == EFirebirdSessionMode::Menu || Mode == EFirebirdSessionMode::Joining; }
 
-    void PlayAlone();
+    void PlayAlone(int32 RivalLevel = 0);
+    int32 RivalSkill = 0;
     EFirebirdActivity Activity = EFirebirdActivity::Siege;
     bool bSoloHall = false;
     void Host(EFirebirdActivity Choice = EFirebirdActivity::Siege);

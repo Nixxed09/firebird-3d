@@ -5,6 +5,7 @@
 
 class AFirebirdCharacter;
 class AHollow;
+class AForgeTitan;
 
 // Only the host advances the round. Late arrivals get the same objective and results.
 UCLASS()
@@ -22,14 +23,23 @@ public:
     void Credit(AFirebirdCharacter* Player);
 
     UPROPERTY(Replicated) bool bRush = false;
+    int32 RivalSkill = 0;
+    UPROPERTY() AFirebirdCharacter* Rival = nullptr;
     UPROPERTY(Replicated) bool bWaiting = true;
     UPROPERTY(Replicated) int32 Countdown = 0;
     UPROPERTY(Replicated) int32 Wave = 0;
     UPROPERTY(Replicated) int32 Left = 0;
     UPROPERTY(Replicated) int32 Winner = -1; // 0 for team, otherwise player number
+    UPROPERTY(Replicated) AForgeTitan* Titan = nullptr;
+    UPROPERTY(Replicated) bool bFinale = false;
+    UPROPERTY(Replicated) int32 ReleasedBy = 0;
     UFUNCTION(NetMulticast, Unreliable) void Multi_Flare(FVector_NetQuantize At, bool bVictory);
 
 private:
+    void DriveRival(float Dt);
+    TWeakObjectPtr<AHollow> Focus;
+    float React = 0.f;
+    float Sidestep = 0.f;
     void ResetField();
     void EndRound(int32 Result);
     bool SpawnHollow(const TArray<AFirebirdCharacter*>& Players);

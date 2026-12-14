@@ -1,17 +1,88 @@
 # FIREBIRD reboot plan
 
-**Written:** 2026-11-10. **Owner:** Phoenix. **Status (2026-11-12):** Steps 0, 1B and 1C are
-done. Step 1D: the look room has had three more passes. Step 1E: judged by an agent on a direct
-instruction, "passes, with reservations" (see the log); frame rate measured at over 100 fps.
-Phoenix has still not walked it. Next: Phoenix walks it and says what he thinks, then Step 1F.
+**Owner** Phoenix. **Direction updated December 14, 2026.** The family asked for GitHub delivery
+through Family Arcade, then asked to document and build the expanded game. The sequence below
+supersedes the November step order and its look and distribution holds for this work.
+See [the latest build and test results](REBOOT_LOG.md) before deciding what is playable.
+
+## The game we want to come back to
+
+Dad opens Firebird and hosts Siege. A second player presses his room in Playing now.
+When the Titan marks one of them, the other calls out the jump. Either can free it.
+The hall fills with light and someone asks for another round. That last request is
+the measure of success. Ask each player what got confusing after the match, without
+first telling them how they were meant to play.
+
+The reference is the original game's punchy feedback and readable silhouettes in
+a grounded, turn-of-the-century Ashgate. Keep the ruined roof and arched window
+that Nix liked. Give each place a landmark, a route worth learning and a change
+the players cause together. Keep silhouettes readable against bright fire. Check
+controller and mouse, a slower PC, actual combat frame times and two views of
+the same fight. A frame rate over the title menu cannot answer those questions.
+
+### Build order and proof
+
+1. **One family library.** The installed game comes from a matching cooked Windows
+   package even on PCs that have Unreal. The editor is for making levels. Pull the
+   launcher integration once, then let the tile check for updated packages. Keep a
+   working build when offline and keep LAN independent of online services. Test a
+   first install, a second launch and a real household join in both directions.
+   Check three PCs with Phoenix, his brother and dad. Record who hosted, both build
+   numbers, discovery, shared result, what failed and whether anyone wanted a rematch.
+2. **Give Siege an ending.** The Forge Titan is a Hollow in the existing hall.
+   Three escalating waves lead into a rotating marked target, a fan of embers,
+   then an expanding red ring. Dodge sideways, jump the ring and approach the gold
+   shell. One Ember Fist frees it for everyone. Scale to the players present.
+   Require a solo clear, a LAN clear with matching release credit and a fresh round.
+   Keep the Training Course and Spark Rush working. The latter is a race to ten
+   releases or breaks, with friendly fire off.
+3. **One memorable new level.** Build the Molten Forge as the Furnace mission in
+   [the story](STORY_BIBLE.md). Introduce a fast Hollow Hound separately from a
+   heavy that rewards flanking. Preview new threats before mixing them. Give the
+   team a high route and a low rescue route. Have the forge cool and relight on
+   victory. Use authored geometry, animation, changing sound and light and a short
+   skippable boss entrance. Test whether a first-time player can find the objective.
+4. **Real rivals.** Start with Spar, then team battle and Capture the Flame. Add
+   computer Firebirds to fill empty seats. Four difficulties change reaction time,
+   positioning and teamwork. No knowledge through walls. Teammates should rescue,
+   defend and regroup. A human joining can take a bot's place between rounds.
+   The automation pilots in the current tests do not count as playable bots.
+5. **Private internet play.** Keep the local LAN protocol local. Build separate
+   friend invitations and short-lived join codes, authenticated party membership,
+   version checks, a relay for remote guests and a game-only install path for friends
+   without repository access. Test joining from a second household, revocation,
+   a dropped connection, rejoining, and a host leaving. Evaluate dedicated servers
+   only if matches should persist after the host leaves. No public matchmaking planned.
+6. **More reasons to return.** Add Survival and Boss Rush after the first two
+   encounters play differently. Grow the cooperative campaign with family-tested
+   missions, then persistent profiles, achievements, cosmetic armor and skins,
+   and unlockable abilities with clear roles. Preserve progress across updates.
+
+### Campaign ideas to test
+
+These are design candidates. The story bible still controls episode order, Riley's
+motives and how freeing a Hollow changes the city.
+
+| Place | What players do together |
+|---|---|
+| Burning Citadel | Choose between the roof and the street as fire cuts off the return route. |
+| Molten Forge | Cross moving machinery and free the Forge Titan. |
+| Frozen Cathedral | Follow the sound of a bell through broken glass and blue fire. |
+| Sky Fortress | Cross floating platforms while the Ash Dragon changes the safe landing spots. |
+| Hollow Depths | Free trapped allies while the Hollow Queen changes the arena around them. |
+| Overseer's Palace | Break the Reckoner's predictions, then face Riley adapting to familiar habits. |
+
+Use weather, breakable scenery, character animation, sound and cinematic lighting
+to signal what is changing. Give each new fantasy ability a distinct silhouette,
+impact and sound. A second arena earns its place by making the team choose differently.
 
 This is the plan for making FIREBIRD look and play like a modern shooter that
 Phoenix plays over the home network with his brother and dad. It replaces the
 roadmap in `FUN_AUDIT.md` section 7. Where another document disagrees with this
 one, this one wins.
 
-**If you are an AI agent starting a session, read sections 1 to 4, then do the
-first unfinished step in section 5. Do not skip ahead. Do not redesign the plan.**
+Read sections 1 to 4, the current build log and the December build order above.
+Section 5 retains the original implementation notes for each milestone.
 
 ---
 
@@ -28,8 +99,7 @@ Do these in order, every time.
    missing). It says what was done last and what is next. Then read Nix's grades:
    from `D:\TE-Code\ProductOS`, run
    `node GamesOS/tools/studio/summary.mjs GamesOS/projects/firebird-coop`.
-5. Find the first step in section 5 whose "Done when" is not yet true. Work on
-   that step only.
+5. Use the current build order and record outstanding household checks explicitly.
 6. At the end of the session, add an entry to `docs/REBOOT_LOG.md` (format in
    section 7) and commit.
 
@@ -58,8 +128,7 @@ Do these in order, every time.
 
 These exist because the last attempt broke each one.
 
-**R1. Look first.** Until Step 1 passes, no new gameplay, netcode, menus, sound
-or tooling. Only work that makes the one room look right.
+**R1. Check the look in play.** Review new encounters from player height in motion.
 
 **R2. A person decides.** Whether it looks good or plays well is decided by
 Phoenix looking at it or playing it. Never by a test, a bot or an AI reading a
@@ -96,8 +165,9 @@ a session with uncommitted work.
 something would delete files, the plan seems wrong, or the same thing has
 failed three times.
 
-**R10. Nothing goes to the Family Arcade** (no push to `Traviseric/ProductOS`, no
-new pin) until Step 2's three-PC match has happened.
+**R10. Family playtest.** Use the private ProductOS release and Firebird tile
+for playtests. Keep the Arcade's stable promotion separate and record actual
+multi-PC evidence before marking it verified.
 
 ---
 

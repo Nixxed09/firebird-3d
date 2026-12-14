@@ -43,7 +43,7 @@ public:
     float Aggression = 1.f;   // >1 throws more often; the 0.65 s tell never shortens (E4)
 
     // host only: a hit from a player; bMelee = the Ember Fist. Returns true if it broke.
-    bool TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebirdCharacter* By);
+    virtual bool TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebirdCharacter* By);
     // it heard the fight: hunts you even without a line of sight (v2: gunfire wakes demons)
     void Alert() { if (State == EHollowState::Idle) { bAwake = true; State = EHollowState::Chase; } }
     bool IsCracked() const { return State == EHollowState::Cracked; }
@@ -61,13 +61,14 @@ public:
     UFUNCTION(NetMulticast, Reliable) void Multi_Cracked();
     UFUNCTION(NetMulticast, Reliable) void Multi_Break(bool bReleased);
 
-private:
-    void Think(float DeltaSeconds);       // host: the brain
-    void Draw(float DeltaSeconds);        // everyone: the look of the current state
+protected:
+    virtual void Think(float DeltaSeconds);       // host: the brain
     void Break(bool bReleased);
+    bool Sees(const AFirebirdCharacter* P) const;
+private:
+    void Draw(float DeltaSeconds);        // everyone: the look of the current state
     void Throw(AFirebirdCharacter* Target);
     AFirebirdCharacter* NearestPlayer(float& OutDist) const;
-    bool Sees(const AFirebirdCharacter* P) const;
     void SetSeams(const FLinearColor& Color, float Emissive, float LightIntensity);
     void ResetArms();
     void BuildShell();

@@ -1,5 +1,14 @@
 {
   "target": "bets/TARGET.md",
+  "siege_finale": {
+    "bets": [
+      {"id":"titan","artifact":"Fan, jumpable ring, gold release","wins_if":"Solo and team can read and answer each phase."},
+      {"id":"trio","artifact":"Free three linked shells together","wins_if":"One player can align all three windows."},
+      {"id":"escort","artifact":"Escort a light to the waystone under pursuit","wins_if":"A trapped light can always recover."}
+    ],
+    "leader":"titan",
+    "review":"Independent review chose the change of movement and the single team finish. Lock the fan before it fires, rotate targets, separate attacks and hold the gold state. The trio depends on simultaneous timing and the escort needs a tested route."
+  },
   "bets": [
     {"id":"a","artifact":"SOLO / LAN -> HOST COURSE / JOIN. Same obstacle course every time, time trial leaderboard.","wins_if":"Everyone can reach the action together."},
     {"id":"b","artifact":"SOLO / LAN -> HOST SIEGE / HOST SPARK RUSH / HOST COURSE / nearby rooms. Siege shares three waves in the ruined hall. Rush races to 10 Hollow breaks there.","wins_if":"A pair reaches the hall without platforming and can switch between team and competition."},

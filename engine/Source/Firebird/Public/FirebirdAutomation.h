@@ -78,6 +78,9 @@ private:
     int32 DownsSeen = 0;
     bool bWasDead = false;
     bool bFightShot = false;
+    bool bSawFan = false;
+    bool bSawPulse = false;
+    bool bSawGold = false;
     TArray<FString> Proofs;
     TArray<FString> Shots;
     bool bAllOk = true;
