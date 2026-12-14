@@ -14,17 +14,22 @@ Windows package. One player chooses **Play LAN** and hosts. Others press the roo
 under **Playing now** or select the host in **Play LAN**. Keep the host in the
 game. For a local development build, use `builds/windows/Start-Firebird.bat`.
 The [roadmap](docs/REBOOT_PLAN.md) separates LAN play from planned internet
-invites, player-like bots and campaign levels.
+invites, team bots and campaign levels.
 
 | Mode | How to play |
 |---|---|
 | Siege | Solo or co-op. Clear three waves, dodge the Forge Titan's embers, jump its red ring and free it when it turns gold. Use F or LB up close. Releasing a Hollow shares healing. |
 | Spark Rush | A LAN race. Each Hollow you finish scores one point. First to ten wins. |
+| Spark Rush vs AI | Offline race against one computer Firebird. Choose Rookie, Runner, Veteran or Champion. Both of you score by finishing Hollows. |
 | Training Course | Solo or co-op. Learn the jumps, dash and slide, then take on the original arena. |
 
 The two hall modes wait for a second player on LAN and start a new round
 automatically after the result. Esc or Start opens the menu. Leaving as host
 closes the room. For a slower PC try **Settings > Render Scale > 83%** or **67%**.
+
+In the latest source, step aside when a Hound commits to its lunge. If you see
+a Bellkeeper protecting other Hollows, use the Ember Fist to break the ward.
+See [the enemy guide](docs/REPLAY_DEPTH.md) and the build log for package status.
 
 ### From source
 

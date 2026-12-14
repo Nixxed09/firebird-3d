@@ -37,17 +37,24 @@ the same fight. A frame rate over the title menu cannot answer those questions.
    Keep the Training Course and Spark Rush working. The latter is a race to ten
    releases or breaks, with friendly fire off.
 3. **One memorable new level.** Build the Molten Forge as the Furnace mission in
-   [the story](STORY_BIBLE.md). Introduce a fast Hollow Hound separately from a
-   heavy that rewards flanking. Preview new threats before mixing them. Give the
+   [the story](STORY_BIBLE.md). Start with the [Hound and Bellkeeper](REPLAY_DEPTH.md)
+   from the hall. Teach the lunge and the bell's protective ward separately
+   before mixing them. Give the
    team a high route and a low rescue route. Have the forge cool and relight on
    victory. Use authored geometry, animation, changing sound and light and a short
    skippable boss entrance. Test whether a first-time player can find the objective.
-4. **Real rivals.** Start with Spar, then team battle and Capture the Flame. Add
+4. **Real rivals.** The first playable step is **Spark Rush vs AI**. Choose Rookie,
+   Runner, Veteran or Champion offline. The rival moves, aims at visible Hollows
+   and races you to ten. You cannot hurt each other. Try a rematch on the next
+   difficulty and ask whether the winner felt fair. Next build Spar for direct
+   duels, then team battle and Capture the Flame. Add
    computer Firebirds to fill empty seats. Four difficulties change reaction time,
    positioning and teamwork. No knowledge through walls. Teammates should rescue,
    defend and regroup. A human joining can take a bot's place between rounds.
    The automation pilots in the current tests do not count as playable bots.
-5. **Private internet play.** Keep the local LAN protocol local. Build separate
+5. **Private internet play.** Follow the shared Family Arcade design in
+   `ProductOS/GamesOS/docs/arcade/ONLINE-PLAY.md`. Keep the LAN protocol local.
+   Build separate
    friend invitations and short-lived join codes, authenticated party membership,
    version checks, a relay for remote guests and a game-only install path for friends
    without repository access. Test joining from a second household, revocation,

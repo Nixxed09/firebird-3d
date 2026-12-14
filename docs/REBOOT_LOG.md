@@ -2,6 +2,36 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-14: Forge Titan, AI rivals and the family playtest
+
+The family asked for one Firebird tile, quick LAN play, computer opponents,
+better bosses and an explicit plan for future levels and friends online.
+See [the build order](REBOOT_PLAN.md#build-order-and-proof). The private
+ProductOS playtest uses the cooked Windows build even on PCs with Unreal.
+The next mission, direct duels, team bots and internet invites remain planned.
+
+The Forge Titan closes Siege. Watch its marked player and fan of embers,
+jump the red ring, then rescue it together when it turns gold. Spark Rush
+vs AI is an offline race against a computer Firebird with four difficulties.
+This build includes the Hound and Bellkeeper described below.
+
+**Bot-played** on WhiteNova. Windows Development `8ac8898`, package
+`0fccf2f7eb658cb5`, LAN version `fb-020e80285dad`. The build includes local
+art packs and five pre-existing sound edits. In an earlier run the Titan
+floated on the guest. All shells now restore their own capsule offset.
+The finale replenishes low sparks and the test players move around cover.
+
+Evidence is under `captures/ue/forge-8ac8898/ue`. In `siege-20261214-131838`
+both players jumped the ring and credited P2 with the rescue. The guest image
+shows the corrected pose. `kinds` passed eight checks, `solo` cleared and
+replayed, `rival` let Veteran finish 10 to 3 and replayed, and `frontend`
+passed 16 checks. P1 won LAN Spark Rush 10 to 9. Both copies cleared the
+Training Course via the Arcade room. No human or separate-PC match yet.
+
+Next, test Siege on two household PCs in both hosting directions. Ask who
+noticed the ring, how they learned to break a ward and whether they want a rematch.
+Sessions since Phoenix last played: unknown.
+
 ## 2026-12-14: two new kinds of Hollow, and a plan for coming back
 Asked: is Firebird going to be fun? Write it up and build the best parts.
 Did: wrote [REPLAY_DEPTH.md](REPLAY_DEPTH.md) (the honest answer, the order of work, the
