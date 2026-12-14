@@ -10,6 +10,7 @@
 
 AFBHound::AFBHound()
 {
+    ShellTint = FLinearColor(.19f, .115f, .085f);   // warm charcoal
     MaxHp = 24.f;
     CrackBelow = 9.f;
     WindupTime = .6f;

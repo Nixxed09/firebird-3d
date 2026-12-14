@@ -16,6 +16,7 @@
 
 AForgeTitan::AForgeTitan()
 {
+    ShellTint = FLinearColor(.12f, .10f, .09f);   // near basalt, so the corona and the gold read
     WindupTime = 1.25f;
     bAlwaysRelevant = true;
 }

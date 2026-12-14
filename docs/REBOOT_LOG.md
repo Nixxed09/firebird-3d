@@ -2,6 +2,30 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-14: look pass on the characters and the bad guys
+Asked: make sure the characters, the look and the bad guys are good.
+Did: shot every capture scenario (frontend, solo, motion, gun, art, kinds) and judged them.
+The hall and the menus hold up. The bad guys did not: the shells were pale grey-beige, not the
+style guide's dark ash, so in Ashgate's bright firelight a Hollow under fire turned into a
+white blob (the hit flash was a 5x white glow, on almost constantly at the sidearm's fire rate)
+and the Titan went fully white when it cracked. Each kind now tints its shell
+(`AHollow::ShellTint`): ash for the Hollow, warm charcoal for the Hound, cool slate for the
+Bellkeeper, near basalt for the Titan. The hit flash is now a faint glint (0.2), so the
+crimson tell stays readable while you shoot.
+Proof: bot-played in a scratch copy of the f684623 package with the new code: solo, kinds, art,
+feel and nodash all pass. Before and after pictures were judged by the agent. Never human-played.
+Not fixed (needs art, not code):
+- The Firebird and the Hollows are faceted, blocky models from the script-made ArtKitV01. Next to
+  the Fab-built hall they look like a blockout. This is now the largest gap in the look. The
+  route is the plan's Step 3 hero art: concept sheets, then the local image-to-3D pipeline
+  (GamesOS `toolkit/3d`) or a Fab character, judged inside the hall.
+- Aiming down the sights, the sidearm's tan stock fills the lower middle of the screen and covers
+  the target.
+- The Titan's whole body takes on the red of its own ground glow before it cracks.
+Phoenix said: has not seen it yet.
+Sessions since Phoenix last played: unknown.
+Next: hero art for the Firebird and the Hollow family, then the aim pose.
+
 ## 2026-12-14: Forge Titan, AI rivals and the family playtest
 
 The family asked for one Firebird tile, quick LAN play, computer opponents,

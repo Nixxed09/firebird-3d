@@ -15,6 +15,7 @@
 
 AFBBellkeeper::AFBBellkeeper()
 {
+    ShellTint = FLinearColor(.16f, .165f, .21f);   // cool slate
     MaxHp = 64.f;
     CrackBelow = 22.f;
     CrackTime = 3.f;

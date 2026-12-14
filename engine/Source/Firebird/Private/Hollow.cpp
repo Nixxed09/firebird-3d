@@ -80,7 +80,7 @@ void AHollow::BuildShell()
         };
         ArtIdle = Clip(TEXT("Idle")); ArtWalk = Clip(TEXT("Walk")); ArtWindup = Clip(TEXT("Windup"));
         ArtCracked = Clip(TEXT("Cracked")); ArtRelease = Clip(TEXT("Release"));
-        ShellMat = FBArt::Surface(this, TEXT("M_FB_AshShell"));
+        ShellMat = FBArt::Surface(this, TEXT("M_FB_AshShell"), ShellTint);
         SeamMat = FBArt::Surface(this, TEXT("M_FB_Crimson"), FB::Crimson);
         const int32 ShellSlot = Visual->GetMaterialIndex(TEXT("M_FB_AshShell"));
         const int32 CoreSlot = Visual->GetMaterialIndex(TEXT("M_FB_Crimson"));
@@ -255,7 +255,7 @@ void AHollow::Draw(float DeltaSeconds)
             const bool bCracked = State == EHollowState::Cracked;
             SetSeams(bCracked ? FB::Amber : FB::Crimson, bCracked ? 2.5f + .7f * FMath::Sin(Bob * 12) : 1.3f, bCracked ? 12.f : 1.5f);
         }
-        ShellMat->SetScalarParameterValue(TEXT("HitFlash"), 5.f * FMath::Clamp(FlashT / .08f, 0.f, 1.f));
+        ShellMat->SetScalarParameterValue(TEXT("HitFlash"), .2f * FMath::Clamp(FlashT / .08f, 0.f, 1.f));   // a glint, not a white-out: the tell must stay readable under fire
         bArtWalking = bWalking;
         LastDrawnState = State;
         return;

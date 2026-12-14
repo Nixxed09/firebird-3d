@@ -40,6 +40,9 @@ public:
     UPROPERTY(EditAnywhere, Category = "Hollow") float Speed = 360.f;       // v2: 1.7 cells/s
     UPROPERTY(EditAnywhere, Category = "Hollow") float WakeRange = 2600.f;
     UPROPERTY(EditAnywhere, Category = "Hollow") float EmberSpeed = 1400.f; // v2: 7 cells/s
+    // The ash shell's tint (style guide: dark cracked ash, so the seams and the tell read
+    // against Ashgate's bright firelight). Each kind sets its own.
+    FLinearColor ShellTint = FLinearColor(.19f, .165f, .145f);
     float Aggression = 1.f;   // >1 throws more often; the 0.65 s tell never shortens (E4)
 
     // host only: a hit from a player; bMelee = the Ember Fist. Returns true if it broke.
