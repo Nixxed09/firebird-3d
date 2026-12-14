@@ -65,7 +65,7 @@ protected:
     virtual void Think(float DeltaSeconds);       // host: the brain
     void Break(bool bReleased);
     bool Sees(const AFirebirdCharacter* P) const;
-private:
+    // Kinds of Hollow (Hound, Bellkeeper, Titan) reuse the shell, its parts and its timers.
     void Draw(float DeltaSeconds);        // everyone: the look of the current state
     void Throw(AFirebirdCharacter* Target);
     AFirebirdCharacter* NearestPlayer(float& OutDist) const;

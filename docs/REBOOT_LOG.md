@@ -2,6 +2,21 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-14: two new kinds of Hollow, and a plan for coming back
+Asked: is Firebird going to be fun? Write it up and build the best parts.
+Did: wrote [REPLAY_DEPTH.md](REPLAY_DEPTH.md) (the honest answer, the order of work, the
+enemy roster). Built the Hollow Hound (stalks, 0.6 s tell with the aim locked at 0.35 s, a
+missed lunge skids it open for the Ember Fist) and the Bellkeeper (rings a bell, wards up to
+3 Hollows so sparks do a quarter damage, one punch breaks a ward). `FBRoster` brings them into
+Siege waves 2 and 3 and into Spark Rush. Added the `kinds` capture scenario. Worked alongside
+the Titan session; it landed first, and my changes to shared files are small hooks.
+Proof: bot-played, in a scratch copy of the f684623 package with the new game code: `kinds` 8 of 8
+(six runs), and `solo`, `feel` and `nodash` pass. Pictures from the `kinds` run were judged by the agent:
+the Hound reads as low and hunched with a glowing ridge, and the bell shows above the crowd. Stand-in looks.
+Phoenix said: has not seen it yet.
+Sessions since Phoenix last played: unknown.
+Next: a family match in Siege; ask what the Hound and the Bellkeeper felt like.
+
 ## 2026-12-14: Firebird opens in Ashgate
 Asked for easier LAN play, more modes, a shorter title, and a gameplay and graphics pass.
 Firebird now opens in the ruined hall. Play LAN lists open rooms first. Siege has three waves

@@ -59,6 +59,7 @@ private:
     void TickController(AFirebirdCharacter* P);
     void TickFrontend(AFirebirdCharacter* P);   // -FBScenario=frontend: the title menu and the pause menu
     void TickGun(AFirebirdCharacter* P, float DeltaSeconds);   // -FBScenario=gun: the sidearm's poses, for a person to judge
+    void TickKinds(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=kinds: Hound and Bellkeeper answered (FirebirdAutomationKinds.cpp)
     float FrontT = 0.f;
     float FrontValue = 0.f;
     FKey FrontKey;

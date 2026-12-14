@@ -1,5 +1,6 @@
 #include "Hollow.h"
 #include "FBHall.h"
+#include "FBBellkeeper.h"
 #include "Firebird.h"
 #include "FBArt.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -305,6 +306,12 @@ bool AHollow::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebi
         Break(true);   // the release
         if (auto* Hall = AFBHall::Get(GetWorld())) Hall->Credit(By);
         return true;
+    }
+    // A Bellkeeper's ward turns sparks aside; one Ember Fist cracks the ward open.
+    if (const float Ward = AFBBellkeeper::WardScale(this); Ward < 1.f)
+    {
+        if (bMelee) AFBBellkeeper::BreakWard(this);
+        else Damage *= Ward;
     }
     Hp -= Damage;
     Multi_Hit(bMelee);

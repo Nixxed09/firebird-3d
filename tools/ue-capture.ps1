@@ -4,8 +4,9 @@
 #   .\tools\ue-capture.ps1 [-Scenario feel|nodash|art|motion|frontend] [-Packaged] [-Video] [-Visible]
 # frontend walks the title menu and the pause menu (a picture of every screen).
 # gun holds the sidearm still in front of a Hollow: hip, aim, firing, reload, punch.
+# kinds answers the Hound (dodge the locked lunge, free it) and the Bellkeeper (ward, spark, fist).
 param(
-  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'solo', 'rival')][string]$Scenario = 'feel',
+  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'solo', 'rival', 'kinds')][string]$Scenario = 'feel',
   [switch]$Video,
   [switch]$Visible,
   [switch]$Packaged,

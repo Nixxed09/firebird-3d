@@ -570,6 +570,11 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         TickGun(P, DeltaSeconds);
         return;
     }
+    if (Scenario == TEXT("kinds"))
+    {
+        TickKinds(P, DeltaSeconds);
+        return;
+    }
     // the start menu, as a kid sees it: a friend's room is listed, picking it joins
     if (Scenario == TEXT("menu"))
     {

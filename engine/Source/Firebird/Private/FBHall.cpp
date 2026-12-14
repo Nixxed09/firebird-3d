@@ -3,6 +3,7 @@
 #include "FirebirdSession.h"
 #include "FirebirdCharacter.h"
 #include "Hollow.h"
+#include "FBRoster.h"
 #include "ForgeTitan.h"
 #include "EmberProjectile.h"
 #include "FBFx.h"
@@ -134,7 +135,7 @@ bool AFBHall::SpawnHollow(const TArray<AFirebirdCharacter*>& Players)
         if (!Pass && Players.ContainsByPredicate([Site](auto* P) { return FVector::Dist2D(P->GetActorLocation(), Site) < 590.f; })) continue;
         FActorSpawnParameters Args;
         Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
-        AHollow* H = GetWorld()->SpawnActor<AHollow>(Site, (-Site).Rotation(), Args);
+        AHollow* H = GetWorld()->SpawnActor<AHollow>(FBRoster::Pick(Wave, bRush, Pending, Players.Num()), Site, (-Site).Rotation(), Args);
         if (!H) continue;
         H->Aggression = bRush ? 1.f : .75f + .18f * Wave;
         H->Alert();
