@@ -1,6 +1,8 @@
 #include "FirebirdGameMode.h"
 #include "Firebird.h"
 #include "FBRange.h"
+#include "FBHall.h"
+#include "FirebirdSession.h"
 #include "FirebirdCharacter.h"
 #include "FirebirdHUD.h"
 #include "Engine/World.h"
@@ -29,6 +31,13 @@ void AFirebirdGameMode::StartPlay()
     // player is placed on it.
     if (!FBMapIsHandBuilt(GetWorld()))
         GetWorld()->SpawnActor<AFBRange>(AFBRange::StaticClass(), FTransform::Identity);
+    else if (GetWorld()->GetMapName().EndsWith(TEXT("L_LookRoom")))
+    {
+        const auto* Session = UFirebirdSession::Get(this);
+        // F5 restarts an active solo run without going through the menu.
+        if (GetWorld()->GetNetMode() == NM_ListenServer || (Session && Session->bSoloHall))
+            GetWorld()->SpawnActor<AFBHall>();
+    }
     Super::StartPlay();
 }
 
@@ -58,8 +67,13 @@ void AFirebirdGameMode::RestartPlayer(AController* NewPlayer)
     const int32 Seat = SeatFor(NewPlayer);
     if (FBMapIsHandBuilt(GetWorld()))
     {
-        // a hand-built map: the engine picks one of the map's PlayerStarts
-        Super::RestartPlayer(NewPlayer);
+        // Face the broken roof and west window on the title screen.
+        APlayerStart* East = nullptr;
+        if (Seat == 0 && GetWorld()->GetMapName().EndsWith(TEXT("L_LookRoom")))
+            for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
+                if (It->GetActorLocation().X > 1000 && It->GetActorLocation().Y < 0) East = *It;
+        if (East) RestartPlayerAtPlayerStart(NewPlayer, East);
+        else Super::RestartPlayer(NewPlayer);
         if (AFirebirdCharacter* P = Cast<AFirebirdCharacter>(NewPlayer->GetPawn())) P->PlayerIndex = Seat;
         return;
     }

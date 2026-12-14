@@ -1,0 +1,12 @@
+{
+  "target": "bets/TARGET.md",
+  "bets": [
+    {"id":"a","artifact":"SOLO / LAN -> HOST COURSE / JOIN. Same obstacle course every time, time trial leaderboard.","wins_if":"Everyone can reach the action together."},
+    {"id":"b","artifact":"SOLO / LAN -> HOST SIEGE / HOST SPARK RUSH / HOST COURSE / nearby rooms. Siege shares three waves in the ruined hall. Rush races to 10 Hollow breaks there.","wins_if":"A pair reaches the hall without platforming and can switch between team and competition."},
+    {"id":"c","artifact":"PLAY -> automatically join the first room or create one. Vote for waves or race after spawning.","wins_if":"The family stays together and always gets the intended room."}
+  ],
+  "decision": {
+    "leader":"b",
+    "review":"A kept the platforming barrier. C could choose the wrong room. The independent review of B flagged hidden joins and unclear scoring. Show rooms first with mode and capacity, keep scores visible and replay without reconnecting."
+  }
+}

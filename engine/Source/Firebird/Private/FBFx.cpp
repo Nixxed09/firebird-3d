@@ -14,18 +14,12 @@ AFBFx::AFBFx()
     Mesh->SetCastShadow(false);
     Mesh->SetMobility(EComponentMobility::Movable);
     RootComponent = Mesh;
-    Light = CreateDefaultSubobject<UPointLightComponent>(TEXT("Light"));
-    Light->SetupAttachment(Mesh);
-    Light->SetCastShadows(false);
-    Light->SetIntensityUnits(ELightUnits::Candelas);   // every light in the slice is in candelas
-    Light->SetIntensity(0.f);
-    Light->SetMobility(EComponentMobility::Movable);
 }
 
 AFBFx* AFBFx::Spawn(UWorld* World, const FVector& At, const FRotator& Rot, const FVector& Size, const FLinearColor& Color,
                     float Emissive, float InLife, float InLight, float LightRadius, const FVector& InVelocity, float InGravity, bool bSphere)
 {
-    if (!World) return nullptr;
+    if (!World || World->GetNetMode() == NM_DedicatedServer) return nullptr;
     FActorSpawnParameters P;
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     AFBFx* F = World->SpawnActor<AFBFx>(AFBFx::StaticClass(), At, Rot, P);
@@ -42,12 +36,19 @@ AFBFx* AFBFx::Spawn(UWorld* World, const FVector& At, const FRotator& Rot, const
     F->Light0 = InLight;
     if (InLight > 0.f)
     {
+        // Only the leading mote illuminates a burst. Other particles need no light component.
+        F->Light = NewObject<UPointLightComponent>(F);
+        F->Light->SetupAttachment(F->Mesh);
+        F->Light->SetCastShadows(false);
+        F->Light->SetIntensityUnits(ELightUnits::Candelas);
+        F->Light->SetMobility(EComponentMobility::Movable);
         F->Light->SetLightColor(Color);
         F->Light->SetIntensity(InLight);
         F->Light->SetAttenuationRadius(LightRadius);
         // the light shouldn't inherit the mesh's (tiny or stretched) scale
         F->Light->SetUsingAbsoluteScale(true);
         F->Light->SetVolumetricScatteringIntensity(0.25f);
+        F->Light->RegisterComponent();
     }
     return F;
 }
@@ -94,8 +95,8 @@ void AFBFx::Tick(float DeltaSeconds)
     const float K = FMath::Clamp(1.f - Age / Life, 0.f, 1.f);
     Velocity.Z -= Gravity * DeltaSeconds;
     Velocity *= FMath::Exp(-DeltaSeconds * 1.5f);   // air drag
-    AddActorWorldOffset(Velocity * DeltaSeconds);
-    AddActorLocalRotation(Spin * DeltaSeconds);
+    if (!Velocity.IsNearlyZero()) AddActorWorldOffset(Velocity * DeltaSeconds);
+    if (!Spin.IsNearlyZero()) AddActorLocalRotation(Spin * DeltaSeconds);
     Mesh->SetWorldScale3D(Scale0 * (bExpanding ? .3f + 1.2f * (1.f - K) : .35f + .65f * K));
     if (Mat) Mat->SetScalarParameterValue(TEXT("Emissive"), Emissive0 * K);
     if (Light0 > 0.f) Light->SetIntensity(Light0 * K * K);

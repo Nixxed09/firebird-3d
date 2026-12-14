@@ -1,4 +1,5 @@
 #include "FirebirdSession.h"
+#include "FBHall.h"
 #include "Firebird.h"
 #include "FirebirdArcadeLan.h"
 #include "Engine/Engine.h"
@@ -39,8 +40,14 @@ static FString SettingsPath()
 void UFirebirdSession::SaveSettings() const
 {
     if (!bPersist) return;
-    FFileHelper::SaveStringToFile(FString::Printf(TEXT("mouse_sensitivity=%.1f\r\ninvert_look=%d\r\nvolume=%d\r\nfullscreen=%d\r\n"),
-        MouseSensitivity, bInvertLook ? 1 : 0, Volume, bFullscreen ? 1 : 0), *SettingsPath());
+    FFileHelper::SaveStringToFile(FString::Printf(TEXT("mouse_sensitivity=%.1f\r\ninvert_look=%d\r\nvolume=%d\r\nfullscreen=%d\r\nrender_scale=%d\r\n"),
+        MouseSensitivity, bInvertLook ? 1 : 0, Volume, bFullscreen ? 1 : 0, RenderScale), *SettingsPath());
+}
+
+void UFirebirdSession::ApplyRenderScale() const
+{
+    if (IConsoleVariable* Scale = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage")))
+        Scale->Set(float(RenderScale), ECVF_SetByGameOverride);
 }
 
 void UFirebirdSession::AdjustSensitivity(int32 Steps)
@@ -142,9 +149,21 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     else if (Action == Vol) { if (Dir != 0) SetVolume(Volume + Dir); }
     else if (Action == Invert) { bInvertLook = !bInvertLook; SaveSettings(); }
     else if (Action == Display) SetFullscreen(!bFullscreen);
+    else if (Action == "quality")
+    {
+        RenderScale = Dir < 0 ? (RenderScale == 67 ? 100 : RenderScale == 83 ? 67 : 83)
+                              : (RenderScale == 100 ? 67 : RenderScale == 83 ? 100 : 83);
+        ApplyRenderScale();
+        SaveSettings();
+    }
     else if (Dir != 0) return;   // only settings answer to left and right
     else if (Action == Play) PlayAlone();
-    else if (Action == Multiplayer) Go(EFirebirdScreen::Multiplayer);
+    else if (Action == Multiplayer)
+    {
+        Go(EFirebirdScreen::Multiplayer);
+        SelectedItem = 0;
+        Status.Empty();
+    }
     else if (Action == Settings) Go(EFirebirdScreen::Settings);
     else if (Action == Controls) Go(EFirebirdScreen::Controls);
     else if (Action == Quit) Go(EFirebirdScreen::Quit);
@@ -154,6 +173,14 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         if (W) UKismetSystemLibrary::QuitGame(W, GetGameInstance()->GetFirstLocalPlayerController(), EQuitPreference::Quit, false);
     }
     else if (Action == HostIt) Host();
+    else if (Action == "rush") Host(EFirebirdActivity::Rush);
+    else if (Action == "host_course") Host(EFirebirdActivity::Course);
+    else if (Action == "course")
+    {
+        Mode = EFirebirdSessionMode::Solo;
+        Activity = EFirebirdActivity::Course;
+        UGameplayStatics::OpenLevel(GetGameInstance(), TEXT("/Engine/Maps/Entry"));
+    }
     else if (Action == JoinIt) Join(Room);
     else if (Action == BackIt) Back();
     else if (Action == Resume) ClosePause();
@@ -196,6 +223,7 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         if (FParse::Value(*Saved, TEXT("invert_look="), Number)) bInvertLook = Number != 0;
         if (FParse::Value(*Saved, TEXT("volume="), Number)) Volume = FMath::Clamp(Number, 0, 10);
         if (FParse::Value(*Saved, TEXT("fullscreen="), Number)) bFullscreen = Number != 0;
+        if (FParse::Value(*Saved, TEXT("render_scale="), Number) && (Number == 67 || Number == 83)) RenderScale = Number;
     }
 
     // which copy this is: the same string on two computers exactly when the copy is the same
@@ -205,9 +233,14 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
 
     // started for a test, or straight into a hosted or joined game from the command line: no menu
     const FString Cmd = FCommandLine::Get();
-    if (Cmd.Contains(TEXT("?listen"))) Mode = EFirebirdSessionMode::Hosting;
+    if (Cmd.Contains(TEXT("?listen")))
+    {
+        Mode = EFirebirdSessionMode::Hosting;
+        if (Cmd.Contains(TEXT("/Engine/Maps/Entry"))) Activity = EFirebirdActivity::Course;
+        else if (Cmd.Contains(TEXT("?rush"))) Activity = EFirebirdActivity::Rush;
+    }
     else if (!FPlatformMisc::GetEnvironmentVariable(TEXT("ARCADE_JOIN")).IsEmpty()) Mode = EFirebirdSessionMode::Menu;   // joins at once (Tick)
-    else if (FParse::Param(*Cmd, TEXT("FBAuto")) && !Cmd.Contains(TEXT("FBScenario=menu")) && !Cmd.Contains(TEXT("FBScenario=frontend"))) Mode = EFirebirdSessionMode::Solo;
+    else if (FParse::Param(*Cmd, TEXT("FBAuto")) && !Cmd.Contains(TEXT("FBScenario=menu")) && !Cmd.Contains(TEXT("FBScenario=frontend")) && !Cmd.Contains(TEXT("FBScenario=hall"))) Mode = EFirebirdSessionMode::Solo;
     else
     {
         // a bare address to join (e.g. 192.168.1.20:27705) as the first word
@@ -248,20 +281,29 @@ TArray<FFirebirdLanRoom> UFirebirdSession::Rooms() const
     TArray<FFirebirdLanRoom> Out;
     if (const UFirebirdArcadeLan* L = Lan())
         for (const FFirebirdLanRoom& R : L->ListRooms(GameId)) if (!R.bMine) Out.Add(R);
+    // Keep selection stable when the next broadcast arrives.
+    Out.Sort([](const auto& A, const auto& B) { return A.Room < B.Room; });
     return Out;
 }
 
 void UFirebirdSession::PlayAlone()
 {
     Mode = EFirebirdSessionMode::Solo;
+    Activity = EFirebirdActivity::Siege;
+    bSoloHall = true;
     Status.Empty();
+    if (UWorld* W = GetGameInstance()->GetWorld())
+        if (W->GetMapName().EndsWith(TEXT("L_LookRoom")) && !AFBHall::Get(W))
+            W->SpawnActor<AFBHall>();
 }
 
-void UFirebirdSession::Host()
+void UFirebirdSession::Host(EFirebirdActivity Choice)
 {
+    Activity = Choice;
     Mode = EFirebirdSessionMode::Hosting;
     Status = TEXT("STARTING YOUR GAME...");
-    UGameplayStatics::OpenLevel(GetGameInstance(), TEXT("/Engine/Maps/Entry"), true, TEXT("listen"));
+    UGameplayStatics::OpenLevel(GetGameInstance(), Choice == EFirebirdActivity::Course
+        ? TEXT("/Engine/Maps/Entry") : TEXT("/Game/Firebird/Maps/L_LookRoom"), true, TEXT("listen"));
 }
 
 void UFirebirdSession::Join(const FString& Room)
@@ -304,6 +346,7 @@ void UFirebirdSession::BackToMenu(const FString& Why)
     LastPlayers = -1;
     const bool bWasNetworked = Mode == EFirebirdSessionMode::Hosting || Mode == EFirebirdSessionMode::Joined;
     Mode = EFirebirdSessionMode::Menu;
+    bSoloHall = false;
     Status = Why;
     // the title menu, from the top; a pause ends with the game it paused
     bPaused = false;
@@ -312,7 +355,9 @@ void UFirebirdSession::BackToMenu(const FString& Why)
     Remembered[(int32)EFirebirdScreen::Main] = 0;
     Go(EFirebirdScreen::Main);
     UE_LOG(LogFirebird, Display, TEXT("FB_SESSION menu: %s"), *Why);
-    if (bWasNetworked) UGameplayStatics::OpenLevel(GetGameInstance(), TEXT("/Engine/Maps/Entry"), true);
+    if (bWasNetworked || Activity == EFirebirdActivity::Course || AFBHall::Get(GetGameInstance()->GetWorld()))
+        UGameplayStatics::OpenLevel(GetGameInstance(), TEXT("/Game/Firebird/Maps/L_LookRoom"), true);
+    Activity = EFirebirdActivity::Siege;
 }
 
 bool UFirebirdSession::Tick(float DeltaTime)
@@ -324,6 +369,7 @@ bool UFirebirdSession::Tick(float DeltaTime)
     if (!bDisplayApplied && W && GEngine && GEngine->GameViewport)
     {
         bDisplayApplied = true;
+        if (RenderScale != 100) ApplyRenderScale();
         if (bPersist && bFullscreen) SetFullscreen(true);
     }
     if (!W || !L) return true;
@@ -334,7 +380,9 @@ bool UFirebirdSession::Tick(float DeltaTime)
         const int32 Players = W->GetGameState() ? W->GetGameState()->PlayerArray.Num() : 1;
         if (HostedRoom.IsEmpty())
         {
-            HostedRoom = L->AnnounceRoom(GamePort, FMath::Max(1, Players), MaxPlayers);
+            const TCHAR* Label = Activity == EFirebirdActivity::Rush ? TEXT("rush") : Activity == EFirebirdActivity::Course ? TEXT("course") : TEXT("siege");
+            HostedRoom = L->AnnounceRoom(GamePort, FMath::Max(1, Players), MaxPlayers, Label);
+            if (HostedRoom.IsEmpty()) { BackToMenu(L->LastError); return true; }
             Status.Empty();
             UE_LOG(LogFirebird, Display, TEXT("FB_SESSION hosting room=%s %s"), *HostedRoom, *L->LastError);
             LastPlayers = Players;

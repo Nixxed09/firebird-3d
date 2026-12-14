@@ -19,6 +19,7 @@ struct FFirebirdLanRoom
     UPROPERTY(BlueprintReadOnly) FString Build;
     UPROPERTY(BlueprintReadOnly) FString Host;
     UPROPERTY(BlueprintReadOnly) FString Level;
+    FString Activity;
     UPROPERTY(BlueprintReadOnly) FString Address;   // the host computer, as first heard
     UPROPERTY(BlueprintReadOnly) FString BuildMessage;   // what to show when bSameBuild is false
     UPROPERTY(BlueprintReadOnly) int32 Players = 0;
@@ -70,7 +71,7 @@ public:
     void Configure(const FString& Game, const FString& Build, int64 Order, const FString& DisplayName = FString());
 
     // Host. Returns the room id, or "" with LastError set.
-    FString AnnounceRoom(int32 GamePort, int32 Players, int32 MaxPlayers);
+    FString AnnounceRoom(int32 GamePort, int32 Players, int32 MaxPlayers, const FString& Activity = FString());
     void UpdatePlayers(const FString& Room, int32 Players);
     void CloseRoom(const FString& Room);
 
@@ -119,6 +120,7 @@ private:
     struct FHosted
     {
         FString Room, Game, Build, Host, Level, By;
+        FString Activity;
         int64 Order = 0;
         int32 Players = 1, Max = 2, Port = 0, Ctl = 0, Rev = 0;
         FSocket* Sock = nullptr;

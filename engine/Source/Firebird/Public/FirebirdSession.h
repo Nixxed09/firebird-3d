@@ -10,6 +10,8 @@ struct FFirebirdLanRoom;
 UENUM()
 enum class EFirebirdSessionMode : uint8 { Menu, Solo, Hosting, Joining, Joined };
 
+enum class EFirebirdActivity : uint8 { Siege, Rush, Course };
+
 // Which menu screen is up. Main, Multiplayer and Quit belong to the title menu; Pause and
 // Leave to the pause menu (Esc or START in play); Settings and Controls are reached from both.
 UENUM()
@@ -41,7 +43,9 @@ public:
     bool InMenu() const { return Mode == EFirebirdSessionMode::Menu || Mode == EFirebirdSessionMode::Joining; }
 
     void PlayAlone();
-    void Host();
+    EFirebirdActivity Activity = EFirebirdActivity::Siege;
+    bool bSoloHall = false;
+    void Host(EFirebirdActivity Choice = EFirebirdActivity::Siege);
     void Join(const FString& Room);
     void BackToMenu(const FString& Why);
     TArray<FFirebirdLanRoom> Rooms() const;   // other computers' Firebird rooms, for the menu
@@ -75,6 +79,8 @@ public:
     bool bInvertLook = false;         // up on the mouse or stick looks down
     int32 Volume = 10;                // 0 to 10, the whole game's loudness
     bool bFullscreen = false;         // borderless full screen instead of a window
+    int32 RenderScale = 100;
+    void ApplyRenderScale() const;
     void SetVolume(int32 To);
     void SetFullscreen(bool bOn);
 

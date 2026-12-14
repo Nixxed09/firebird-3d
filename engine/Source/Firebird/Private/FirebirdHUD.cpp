@@ -3,6 +3,7 @@
 #include "FirebirdCharacter.h"
 #include "Hollow.h"
 #include "FBRange.h"
+#include "FBHall.h"
 #include "FirebirdSession.h"
 #include "FirebirdArcadeLan.h"
 #include "EngineUtils.h"
@@ -11,6 +12,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
 #include "CanvasItem.h"
+#include "GlobalRenderResources.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Fonts/FontMeasure.h"
 #include "Rendering/SlateRenderer.h"
@@ -25,6 +27,7 @@ namespace FBUI
     const FLinearColor Soot = FLinearColor::FromSRGBColor(FColor(20, 11, 7));
     const FLinearColor Ember = FLinearColor::FromSRGBColor(FColor(255, 122, 23));
     const FLinearColor Gold = FLinearColor::FromSRGBColor(FColor(255, 201, 74));
+    const FLinearColor Aether = FLinearColor::FromSRGBColor(FColor(112, 232, 243));
     const FLinearColor Brass = FLinearColor::FromSRGBColor(FColor(201, 162, 106));
     const FLinearColor Cream = FLinearColor::FromSRGBColor(FColor(245, 234, 213));
     const FLinearColor Blood = FLinearColor::FromSRGBColor(FColor(240, 64, 44));
@@ -130,7 +133,7 @@ void AFirebirdHUD::DrawHUD()
     Super::DrawHUD();
     if (!Canvas) return;
     const float W = Canvas->ClipX, H = Canvas->ClipY;
-    Sc = H / 720.f;
+    Sc = FMath::Min(H / 720.f, W / 1000.f);
     const float S = Sc, Dt = GetWorld()->GetDeltaSeconds();
     AFirebirdCharacter* P = Cast<AFirebirdCharacter>(GetOwningPawn());
     if (UFirebirdSession* Session = UFirebirdSession::Get(this); Session && Session->InMenu())
@@ -255,6 +258,7 @@ void AFirebirdHUD::DrawHUD()
     // dash sit bottom-left, the weapon's sparks bottom-right beside the weapon, the wave top-right.
     const UFirebirdSession* PadSes = UFirebirdSession::Get(this);
     const bool bPad = PadSes && PadSes->bUsingPad;
+    const AFBHall* Hall = AFBHall::Get(GetWorld());
     const float M = 28.f * S, PlH = 76.f * S, Base = H - 26.f * S;
     const float Now = GetWorld()->GetTimeSeconds();
     const FLinearColor Black(0.f, 0.f, 0.f);
@@ -336,6 +340,15 @@ void AFirebirdHUD::DrawHUD()
     {
         AFirebirdCharacter* T = *It;
         Players++;
+        if (Hall)
+        {
+            const float Y = (62 + 28 * T->PlayerIndex) * S;
+            const FLinearColor Tint = AFirebirdCharacter::PlayerColor(T->PlayerIndex);
+            DrawRect(FBUI::A(FBUI::Soot,.76f), M,Y,144*S,25*S);
+            DrawRect(Tint,M,Y,3*S,25*S);
+            Txt(FString::Printf(TEXT("P%d%s"), T->PlayerIndex+1, T == P ? TEXT("  YOU") : TEXT("")),14,Tint,M+10*S,Y+3*S);
+            Txt(T->bDead ? TEXT("DOWN") : FString::FromInt(T->HallScore),14,FBUI::Cream,M+134*S,Y+3*S,2);
+        }
         if (T == P) continue;
         const FVector Sp = Project(T->GetActorLocation() + FVector(0, 0, 140));
         if (Sp.Z <= 0.f) continue;   // behind the camera
@@ -347,7 +360,34 @@ void AFirebirdHUD::DrawHUD()
     }
 
     // top-right: the arena's wave, and who you are when others are playing
-    AFBRange* R = AFBRange::Get(GetWorld());
+    AFBRange* R = Hall ? nullptr : AFBRange::Get(GetWorld());
+    if (Hall)
+    {
+        const bool Rush = Hall->bRush;
+        const FLinearColor Accent = Rush ? FBUI::Gold : FBUI::Aether;
+        const float Y = 22*S;
+        DrawRect(FBUI::A(FBUI::Soot,.82f), M,Y,144*S,34*S);
+        Spaced(Rush ? TEXT("SPARK RUSH") : TEXT("SIEGE"), 14, Accent,M+10*S,Y+8*S,2*S);
+        FString Goal;
+        if (Hall->bWaiting) Goal = TEXT("Waiting for a friend    /    Join from Play LAN");
+        else if (Hall->Winner >= 0) Goal = FString::Printf(TEXT("Next round in %d     /     %s for menu"), Hall->Countdown, bPad ? TEXT("START") : TEXT("ESC"));
+        else if (Hall->Countdown > 0) Goal = FString::Printf(TEXT("%s    /    %d"), Rush ? TEXT("First to free 10 Hollows") : Hall->Wave ? TEXT("Wave clear!   Regroup") : TEXT("Defend the hall for 3 waves"), Hall->Countdown);
+        else if (Rush) Goal = FString::Printf(TEXT("FIRST TO %d    /    FREE THE HOLLOWS"), AFBHall::Goal);
+        else Goal = FString::Printf(TEXT("WAVE  %d / %d      |      %d LEFT"), Hall->Wave, AFBHall::Waves, Hall->Left);
+        if (!Rush && !Hall->bWaiting && Hall->Wave == 0 && Hall->Countdown)
+            Txt(bPad ? TEXT("LB near a cracked Hollow heals your team") : TEXT("F near a cracked Hollow heals your team"),16,FBUI::Aether,Cx,Y+46*S,1);
+        const float Pw = Measure(Goal,16).X + 46*S;
+        DrawRect(FBUI::A(FBUI::Soot,.84f),Cx-Pw/2,Y,Pw,37*S);
+        DrawRect(Accent,Cx-Pw/2,Y,Pw,2*S);
+        Txt(Goal,16,FBUI::Cream,Cx,Y+8*S,1);
+        if (Hall->Winner >= 0)
+        {
+            const FString Result = Hall->Winner == 0 ? TEXT("HALL RESTORED") : FString::Printf(TEXT("P%d WINS"), Hall->Winner);
+            DrawRect(FBUI::A(FBUI::Soot,.84f),0,Cy-70*S,W,140*S);
+            Txt(Result,54,Accent,Cx,Cy-55*S,1);
+            Spaced(TEXT("A S H G A T E"),13,FBUI::Cream,Cx-74*S,Cy+26*S,4*S);
+        }
+    }
     const bool bWave = R && R->Wave > 0 && !R->bArenaClear;
     {
         const float Rx = W - M;
@@ -361,7 +401,7 @@ void AFirebirdHUD::DrawHUD()
             FadeRight(FBUI::Ember, Rx - 150.f * S, Ty + 68.f * S, 150.f * S, 2.f * S, 0.f, 1.f);
             Ty += 78.f * S;
         }
-        if (Players > 1)
+        if (!Hall && Players > 1)
             Txt(FString::Printf(TEXT("YOU ARE P%d  -  %d PLAYERS"), P->PlayerIndex + 1, Players), 13.f, AFirebirdCharacter::PlayerColor(P->PlayerIndex), Rx, Ty, 2);
     }
 
@@ -390,7 +430,7 @@ void AFirebirdHUD::DrawHUD()
         if (Banner.Split(TEXT(": "), &Who, &Line) && Who.Len() > 12) { Who.Reset(); Line = Banner; }
         const float Tag = Who.IsEmpty() ? 0.f : Measure(Who, 15.f).X + 20 * S;
         const float Lw = Measure(Line, 19.f, false).X;
-        const float Pw = FMath::Min(W - 40 * S, Tag + Lw + 40 * S), Px = Cx - Pw * 0.5f, Py = 18 * S;
+        const float Pw = FMath::Min(W - 40 * S, Tag + Lw + 40 * S), Px = Cx - Pw * 0.5f, Py = (Hall ? 76 : 18) * S;
         DrawRect(FLinearColor(0.02f, 0.03f, 0.035f, 0.78f * A), Px, Py, Pw, 44 * S);
         DrawRect(FBUI::A(BannerColor, A), Px, Py, 3 * S, 44 * S);
         if (!Who.IsEmpty()) Txt(Who, 15.f, FBUI::A(BannerColor, A), Px + 18 * S, Py + 12 * S);
@@ -398,7 +438,7 @@ void AFirebirdHUD::DrawHUD()
     }
 
     // the controls, for the first seconds of play (and no arena yet), then they fade away
-    bool bFight = bWave;   // the card never covers a fight
+    bool bFight = Hall || bWave;   // the card never covers a fight
     if (PlayT < 16.f)
         for (TActorIterator<AHollow> It(GetWorld()); It && !bFight; ++It)
             bFight = FVector::Dist(It->GetActorLocation(), P->GetActorLocation()) < 2600.f;
@@ -429,21 +469,32 @@ void AFirebirdHUD::Spaced(const FString& T, float Size, const FLinearColor& C, f
     }
 }
 
+// Vertex alpha makes a continuous fade without overlapping strips at fractional scales.
+static void FBGradient(UCanvas* Canvas, float X, float Y, float W, float H, FLinearColor A, FLinearColor B, bool Down)
+{
+    FCanvasUVTri T, U;
+    T.V0_Pos = U.V0_Pos = FVector2D(X,Y);
+    T.V1_Pos = FVector2D(X+W,Y);
+    T.V2_Pos = U.V1_Pos = FVector2D(X+W,Y+H);
+    U.V2_Pos = FVector2D(X,Y+H);
+    T.V0_Color = U.V0_Color = A;
+    T.V2_Color = U.V1_Color = B;
+    T.V1_Color = Down ? A : B;
+    U.V2_Color = Down ? B : A;
+    FCanvasTriangleItem Fade(T, GWhiteTexture);
+    Fade.TriangleList.Add(U);
+    Fade.BlendMode = SE_BLEND_Translucent;
+    Canvas->DrawItem(Fade);
+}
+
 void AFirebirdHUD::FadeRight(const FLinearColor& C, float X, float Y, float W, float H, float A0, float A1)
 {
-    const int32 N = 32;
-    for (int32 k = 0; k < N; ++k)
-    {
-        const float T = (k + 0.5f) / N;
-        DrawRect(FBUI::A(C, FMath::Lerp(A0, A1, T * T * (3.f - 2.f * T))), X + W * k / N, Y, W / N + 1.f, H);
-    }
+    FBGradient(Canvas,X,Y,W,H,FBUI::A(C,A0),FBUI::A(C,A1),false);
 }
 
 void AFirebirdHUD::FadeDown(const FLinearColor& C, float X, float Y, float W, float H, float A0, float A1)
 {
-    const int32 N = 20;
-    for (int32 k = 0; k < N; ++k)
-        DrawRect(FBUI::A(C, FMath::Lerp(A0, A1, (k + 0.5f) / N)), X, Y + H * k / N, W, H / N + 1.f);
+    FBGradient(Canvas,X,Y,W,H,FBUI::A(C,A0),FBUI::A(C,A1),true);
 }
 
 float AFirebirdHUD::KeyHint(const FString& Cap, const FString& What, float X, float Y, float Alpha)
@@ -473,20 +524,22 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
     {
     case EFirebirdScreen::Multiplayer:
     {
-        Add(TEXT("HOST A GAME"), TEXT("host"), FString::Printf(TEXT("Open a game on this computer. Up to %d players on your home network can join it."), UFirebirdSession::MaxPlayers));
         const TArray<FFirebirdLanRoom> Rooms = S->Rooms();
         for (const FFirebirdLanRoom& R : Rooms)
         {
             FMenuItem& It = Add(TEXT(""), TEXT("join"), FString());
-            It.Label = FString::Printf(TEXT("%s'S GAME"), *R.Host.ToUpper());
+            It.Label = TEXT("JOIN   ") + R.Host.ToUpper().Left(13);
             It.Room = R.Room;
-            It.Value = FString::Printf(TEXT("%d / %d"), R.Players, R.MaxPlayers);
+            const TCHAR* Activity = R.Activity == TEXT("rush") ? TEXT("RUSH") : R.Activity == TEXT("siege") ? TEXT("SIEGE") : TEXT("COURSE");
+            It.Value = FString::Printf(TEXT("%s    %d / %d"), Activity, R.Players, R.MaxPlayers);
             It.bEnabled = R.bSameBuild && R.Players < R.MaxPlayers;
             It.Why = !R.bSameBuild ? R.BuildMessage : (R.Players >= R.MaxPlayers ? FString(UFirebirdArcadeLan::MSG_FULL) : FString::Printf(TEXT("Join %s's game."), *R.Host));
         }
+        Add(TEXT("HOST SIEGE"), TEXT("host"), TEXT("Defend Ashgate together. The first wave starts when a friend joins.")).Value = TEXT("CO-OP   /   3 WAVES");
+        Add(TEXT("HOST SPARK RUSH"), TEXT("rush"), TEXT("Race your friends to free ten Hollows. Each final hit scores a point.")).Value = TEXT("RACE   /   FIRST TO 10");
+        Add(TEXT("HOST COURSE"), TEXT("host_course"), TEXT("Jump the furnace, slide under the gate and clear the arena together.")).Value = TEXT("CO-OP   /   TRAINING");
         Add(TEXT("BACK"), TEXT("back"), FString());
-        MenuItems[1].Header = TEXT("GAMES ON YOUR NETWORK");
-        if (Rooms.Num() == 0) MenuItems[1].Note = TEXT("None yet. When someone in the house hosts, their game shows up here.");
+        if (Rooms.IsEmpty()) MenuItems[0].Note = TEXT("Looking for games... Pick a mode below to host.");
         break;
     }
     case EFirebirdScreen::Settings:
@@ -507,6 +560,9 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         FMenuItem& Disp = Add(TEXT("DISPLAY"), TEXT("display"), TEXT("Fill the whole screen, or play in a window."));
         Disp.Value = S->bFullscreen ? TEXT("FULL SCREEN") : TEXT("WINDOW");
         Disp.bAdjust = true;
+        FMenuItem& Quality = Add(TEXT("RENDER SCALE"), TEXT("quality"), TEXT("Lower the 3D resolution for smoother play. Menus and text stay sharp."));
+        Quality.Value = S->RenderScale == 100 ? TEXT("NATIVE") : S->RenderScale == 83 ? TEXT("83%") : TEXT("67%");
+        Quality.bAdjust = true;
         Add(TEXT("BACK"), TEXT("back"), FString());
         break;
     }
@@ -529,10 +585,12 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         break;
     default:
     {
-        Add(TEXT("PLAY"), TEXT("play"), TEXT("Run the course, then hold the arena against the Hollows."));
+        Add(TEXT("SOLO SIEGE"), TEXT("play"), TEXT("Defend the ruined hall against three waves of Hollows."));
         const int32 Open = S->Rooms().Num();
-        FMenuItem& Multi = Add(TEXT("MULTIPLAYER"), TEXT("multiplayer"), FString::Printf(TEXT("Host or join a game on your home network. Up to %d players."), UFirebirdSession::MaxPlayers));
+        FMenuItem& Multi = Add(TEXT("PLAY LAN"), TEXT("multiplayer"), TEXT("Play co-op or race friends on the same home network."));
+        Multi.Value = TEXT("CO-OP + RACE");
         if (Open > 0) Multi.Value = Open == 1 ? FString(TEXT("1 GAME OPEN")) : FString::Printf(TEXT("%d GAMES OPEN"), Open);
+        Add(TEXT("TRAINING COURSE"), TEXT("course"), TEXT("Learn to jump, dash and slide on the way to the arena."));
         Add(TEXT("SETTINGS"), TEXT("settings"), TEXT("Look speed, sound and display."));
         Add(TEXT("CONTROLS"), TEXT("controls"), TEXT("What every key and button does."));
         Add(TEXT("QUIT"), TEXT("quit"), TEXT("Close Firebird."));
@@ -563,8 +621,9 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
     const FLinearColor Muted = FLinearColor::FromSRGBColor(FColor(168, 146, 120));
 
     // the backdrop: the scene, dimmed; a shade from the left for the type; darker top and bottom edges
-    DrawRect(FBUI::A(Black, bTitleMenu ? 0.28f : 0.58f), 0, 0, W, H);
-    FadeRight(FBUI::Soot, 0, 0, W * 0.7f, H, 0.95f, 0.f);
+    DrawRect(FBUI::A(Black, bTitleMenu ? 0.09f : 0.58f), 0, 0, W, H);
+    FadeRight(FBUI::Soot, 0, 0, 500*Sc, H, .96f, .74f);
+    FadeRight(FBUI::Soot, 500*Sc, 0, 365*Sc, H, .74f, 0.f);
     FadeDown(Black, 0, 0, W, 100.f * Sc, 0.5f, 0.f);
     FadeDown(Black, 0, H - 160.f * Sc, W, 160.f * Sc, 0.f, 0.8f);
 
@@ -572,7 +631,7 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
     if (bTitleMenu)
         for (int32 i = 0; i < 44; ++i)
         {
-            const float H1 = FMath::Frac(FMath::Sin(i * 12.9898f) * 43758.5453f + 1.f), H2 = FMath::Frac(FMath::Sin(i * 78.233f) * 12345.678f + 1.f), H3 = FMath::Frac(FMath::Sin(i * 39.425f) * 9876.54f + 1.f);
+            const float H1 = FMath::Frac(i * .618034f), H2 = FMath::Frac(i * .414214f), H3 = FMath::Frac(i * .754878f);
             const float Rise = FMath::Frac(MenuClock * (0.03f + 0.05f * H2) + H3);
             const float X = (H1 + 0.02f * FMath::Sin(MenuClock * (0.4f + H2) + i)) * W, Y = (1.f - Rise) * H;
             const float Size = (1.5f + 2.5f * H3) * Sc, A = FMath::Sin(Rise * PI) * (0.3f + 0.55f * H2);
@@ -584,14 +643,39 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
     float ListY;
     if (bMain)
     {
-        const float Ty = 92.f * Sc, Tw = Measure(TEXT("FIREBIRD"), 96.f).X;
+        const float Ty = 74.f * Sc, Tw = Measure(TEXT("FIREBIRD"), 96.f).X;
+        Spaced(TEXT("NIX GAMES    /    ASHGATE"), 13.f, FBUI::A(FBUI::Aether, In), L + 5*Sc, Ty - 20*Sc, 4*Sc);
+        // A folded flame with six swept flight feathers.
+        TArray<FCanvasUVTri> Crest;
+        const FVector2D Origin(L+Tw+72*Sc,Ty+58*Sc);
+        auto Feather = [&](int Side, FVector2D A, FVector2D B, FVector2D C)
+        {
+            const FVector2D Scale(Side*Sc,Sc);
+            FCanvasUVTri& T = Crest.AddDefaulted_GetRef();
+            T.V0_Pos = Origin+A*Scale;
+            T.V1_Pos = Origin+B*Scale;
+            T.V2_Pos = Origin+C*Scale;
+            T.V0_Color = FBUI::A(FBUI::Gold,In);
+            T.V1_Color = FBUI::A(FBUI::Cream,In);
+            T.V2_Color = FBUI::A(FBUI::Ember,In);
+        };
+        for (int Side : {-1,1})
+        {
+            Feather(Side,{9,-6},{63,-43},{24,-3});
+            Feather(Side,{11,0},{46,-14},{18,9});
+            Feather(Side,{8,11},{31,4},{6,26});
+            Feather(Side,{0,-26},{9,1},{0,43});
+        }
+        FCanvasTriangleItem Mark(Crest,GWhiteTexture);
+        Mark.BlendMode = SE_BLEND_Translucent;
+        Canvas->DrawItem(Mark);
         const float Glow = 0.22f + 0.1f * FMath::Sin(MenuClock * 1.7f);
         Txt(TEXT("FIREBIRD"), 96.f, FBUI::A(FBUI::Ember, Glow * In), L + 3.f * Sc, Ty + 4.f * Sc, 0, true, false);
         Txt(TEXT("FIREBIRD"), 96.f, FBUI::A(FBUI::Gold, In), L, Ty);
         DrawRect(FBUI::A(FBUI::Ember, In), L + 4.f * Sc, Ty + 122.f * Sc, Tw - 8.f * Sc, 3.f * Sc);
         FadeRight(FBUI::Ember, L + Tw - 4.f * Sc, Ty + 122.f * Sc, 180.f * Sc, 3.f * Sc, In, 0.f);
         Spaced(TEXT("SET THE LIGHT FREE"), 15.f, FBUI::A(FBUI::Brass, In), L + 5.f * Sc, Ty + 138.f * Sc, 7.f * Sc);
-        ListY = 312.f * Sc;
+        ListY = 270.f * Sc;
     }
     else
     {
@@ -600,7 +684,7 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         FString Under;
         switch (S->Screen)
         {
-        case EFirebirdScreen::Multiplayer: Name = TEXT("MULTIPLAYER"); Under = TEXT("Everyone plays on the same home network, each on their own computer."); break;
+        case EFirebirdScreen::Multiplayer: Name = TEXT("PLAY LAN"); Under = TEXT("2-4 players   /   Same Wi-Fi or wired network   /   One PC each"); break;
         case EFirebirdScreen::Settings: Name = TEXT("SETTINGS"); Under = TEXT("Saved on this computer for you."); break;
         case EFirebirdScreen::Controls: Name = TEXT("CONTROLS"); break;
         case EFirebirdScreen::Quit: Name = TEXT("QUIT FIREBIRD?"); break;
@@ -627,11 +711,13 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
     BuildMenuItems(S);
     S->SelectedItem = FMath::Clamp(S->SelectedItem, 0, MenuItems.Num() - 1);
     ItemEase.SetNumZeroed(MenuItems.Num());
-    const float RowW = 600.f * Sc, RowH = (bMain ? 54.f : 48.f) * Sc, Size = bMain ? 32.f : 27.f;
+    const float RowW = 600.f * Sc, RowH = (bMain ? 51.f : 48.f) * Sc, Size = bMain ? 30.f : 27.f;
+    const int32 First = FMath::Clamp(S->SelectedItem - 4, 0, FMath::Max(0, MenuItems.Num() - 6));
     float Y = ListY;
     for (int32 i = 0; i < MenuItems.Num(); ++i)
     {
         FMenuItem& It = MenuItems[i];
+        if (i < First || i >= First + 6) { It.Min = It.Max = FVector2D(-1,-1); continue; }
         const bool bSel = i == S->SelectedItem;
         if (!It.Header.IsEmpty())
         {
@@ -656,11 +742,12 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         const FLinearColor Off(0.5f, 0.45f, 0.4f);
         const FLinearColor C = !It.bEnabled ? Off : FMath::Lerp(FBUI::A(FBUI::Cream, 0.8f), FLinearColor(1.f, 0.9f, 0.6f), E);
         const float Ty = Y + (RowH - Size * Sc * 1.28f) * 0.5f;
-        Txt(It.Label, Size, FBUI::A(C, In), L + 4.f * Sc + E * 10.f * Sc, Ty);
+        const float FontSize = It.Action == "join" ? 21.f : Size;
+        Txt(It.Label, FontSize, FBUI::A(C, In), L + 4.f * Sc + E * 10.f * Sc, Ty);
         if (!It.Value.IsEmpty())
         {
             const float Vx = L + 330.f * Sc, Vy = Y + (RowH - 22.f * Sc * 1.28f) * 0.5f;
-            const FLinearColor Vc = FBUI::A(It.bEnabled ? FBUI::Gold : Off, In);
+            const FLinearColor Vc = FBUI::A(!It.bEnabled ? Off : It.Action == "rush" || It.bAdjust ? FBUI::Gold : FBUI::Aether, In);
             if (!It.bAdjust) Txt(It.Value, 18.f, Vc, L - 14.f * Sc + RowW - 24.f * Sc, Y + (RowH - 18.f * Sc * 1.28f) * 0.5f, 2);
             else
             {

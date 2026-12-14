@@ -9,12 +9,33 @@ step) and the newest entry in [docs/REBOOT_LOG.md](docs/REBOOT_LOG.md).
 
 ## Run it
 
+On Windows, open **Start-Firebird.bat** in `builds/windows`. To play with friends,
+copy that whole folder to each PC. Everyone needs the same build on the same home
+network. One player chooses **Play LAN** and hosts. Everyone else chooses **Play
+LAN** and selects the host's name. Open rooms appear above the host choices.
+
+| Mode | How to play |
+|---|---|
+| Siege | Solo or co-op. Clear three waves in Ashgate. Use the Ember Fist near a cracked Hollow to share healing with your team. |
+| Spark Rush | A LAN race. Each Hollow you finish scores one point. First to ten wins. |
+| Training Course | Solo or co-op. Learn the jumps, dash and slide, then take on the original arena. |
+
+The two hall modes wait for a second player on LAN and start a new round
+automatically after the result. Esc or Start opens the menu. Leaving as host
+closes the room. For a slower PC try **Settings > Render Scale > 83%** or **67%**.
+
+### From source
+
+The hall depends on locally installed packs listed in [ASSETS.md](docs/ASSETS.md).
+After changing C++ or switching revisions, rebuild before opening `Play-Firebird.cmd`.
+
 | Do | Command |
 |---|---|
 | Build (close the editor first) | `.\tools\ue-build.ps1` |
 | Play | `.\tools\ue-play.ps1` (`-Map /Game/Firebird/Maps/<map>` for a hand-built map) |
 | Open the editor | `.\tools\ue-edit.ps1` |
 | Scripted checks | `.\tools\ue-capture.ps1 -Scenario feel`, `.\tools\ue-controller-test.ps1` |
+| LAN menu and match tests | `.\tools\ue-hall-test.ps1 -Packaged` and again with `-Rush` |
 | Package for other PCs | `.\tools\ue-package.ps1` (output in `builds/windows`) |
 
 Code is in `engine/Source/Firebird`. Story, names, colours and kid-safety rules:

@@ -90,6 +90,7 @@ public:
     UPROPERTY(Replicated) float Health = 100.f;
     UPROPERTY(Replicated) bool bDead = false;
     UPROPERTY(Replicated) int32 Sparks = 50;
+    UPROPERTY(Replicated) int32 HallScore = 0;
     UPROPERTY(Replicated) int32 PlayerIndex = 0;   // 0..3: colour and name (P1..P4)
     float MaxHealth = 100.f;
     int32 MaxSparks = 200;
@@ -157,6 +158,7 @@ public:
     UFUNCTION(Server, Reliable) void Server_Respawned();
     UFUNCTION(Client, Reliable) void Client_HitConfirm(bool bBroke);
     UFUNCTION(Client, Reliable) void Client_Released(float Heal);
+    UFUNCTION(Client, Reliable) void Client_SharedLight(float Heal);
     UFUNCTION(Client, Reliable) void Client_Hurt(float Amount, FVector_NetQuantize From);
     UFUNCTION(NetMulticast, Unreliable) void Multi_ShotFx(FVector_NetQuantize Muzzle, FVector_NetQuantize Impact, FVector_NetQuantizeNormal Normal, bool bHitHollow);
     UFUNCTION(NetMulticast, Unreliable) void Multi_Punch();
@@ -215,6 +217,7 @@ private:
     float KickPitch = 0.f, KickPitchV = 0.f;
     float KickBack = 0.f, KickBackV = 0.f;
     FVector2f Sway = FVector2f::ZeroVector, SwayV = FVector2f::ZeroVector;
+    FVector2D LookForView = FVector2D::ZeroVector;
     float DrumAngle = 0.f, DrumTarget = 0.f;
     float HammerT = 1.f;          // 0 just fell .. 1 cocked
     float DrawT = 0.f;            // 0 -> 1 as the gun comes up
@@ -231,7 +234,7 @@ private:
     float BobPhase = 0.f;
     float HitstopReal = 0.f;
     float MenuRepeatT = 0.f;                          // how long left or right has been held in a menu
-    FVector2D LastMenuMouse = FVector2D::ZeroVector;  // where the mouse was last frame in a menu
+    FVector2D LastMenuMouse = FVector2D(-1,-1);
     float DeadT = 0.f;
     bool bRespawnSent = false;
     bool bBuilt = false;

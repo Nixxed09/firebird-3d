@@ -21,7 +21,8 @@ New-Item -ItemType Directory -Force $csvDir | Out-Null
 $before = @(Get-ChildItem $csvDir -Filter *.csv -ErrorAction SilentlyContinue | ForEach-Object FullName)
 $argList = @("`"$FBProject`"", $Map, "-game", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-NoSplash", "-nosound",
     "-novsync", "-csvCaptureFrames=$Frames", "-ExecCmds=`"t.MaxFPS 0$(if ($Exec) { ", $Exec" })`"")
-$p = Start-Process -FilePath $FBEditor -ArgumentList $argList -PassThru
+$p = Start-Process -FilePath $FBEditor -ArgumentList $argList -PassThru -WindowStyle Hidden
+$p.PriorityClass = 'BelowNormal'
 $deadline = (Get-Date).AddSeconds($TimeoutSec)
 $csv = $null
 do {

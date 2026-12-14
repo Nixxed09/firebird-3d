@@ -1,6 +1,7 @@
 #include "FirebirdAutomation.h"
 #include "Firebird.h"
 #include "FBRange.h"
+#include "FBHall.h"
 #include "FirebirdCharacter.h"
 #include "Hollow.h"
 #include "FirebirdHUD.h"
@@ -14,6 +15,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
@@ -147,18 +149,19 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
     {
     case 0:   // the title screen
         if (S->Mode != EFirebirdSessionMode::Menu || Hud->MenuItems.Num() == 0 || !Step(3.f)) break;
-        Proof(TEXT("title_items"), Labels() == TEXT("PLAY, MULTIPLAYER, SETTINGS, CONTROLS, QUIT"), Labels());
+        Proof(TEXT("title_items"), Labels() == TEXT("SOLO SIEGE, PLAY LAN, TRAINING COURSE, SETTINGS, CONTROLS, QUIT"), Labels());
         Shot(TEXT("01-title"));
         break;
     case 1: if (Step(0.3f)) Tap(EKeys::Down); break;
     case 2:
         if (!Step(0.4f)) break;
         Proof(TEXT("down_key_moves_the_choice"), S->SelectedItem == 1, FString::Printf(TEXT("chosen item %d"), S->SelectedItem));
+        if (S->SelectedItem != 1) { Finish(); break; }
         Tap(EKeys::Enter);
         break;
     case 3:
         if (!Step(0.6f)) break;
-        Proof(TEXT("enter_opens_multiplayer"), S->Screen == EFirebirdScreen::Multiplayer && Hud->MenuItems.Num() >= 2 && Hud->MenuItems[0].Action == FName("host"), Labels());
+        Proof(TEXT("enter_opens_multiplayer"), S->Screen == EFirebirdScreen::Multiplayer && Labels().Contains(TEXT("HOST SIEGE, HOST SPARK RUSH, HOST COURSE")), Labels());
         Shot(TEXT("02-multiplayer"));
         break;
     case 4: if (Step(0.3f)) Tap(EKeys::Escape); break;
@@ -191,6 +194,12 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
         const bool bVolChanged = S->Volume != Vol;
         S->SetVolume(Vol);
         Proof(TEXT("volume_changes"), bVolChanged && S->Volume == Vol, FString::Printf(TEXT("back at %d"), S->Volume));
+        const int32 Scale = S->RenderScale;
+        S->Activate("quality", FString(), -1);
+        const auto* CVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
+        const bool Changed = CVar && S->RenderScale != Scale && CVar->GetInt() == S->RenderScale;
+        S->Activate("quality", FString(), 1);
+        Proof(TEXT("render_scale"), Changed && CVar->GetInt() == Scale, FString::Printf(TEXT("back at %d"), Scale));
         break;
     }
     case 8: if (Step(0.4f)) Shot(TEXT("03-settings")); break;
@@ -231,12 +240,13 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
         Proof(TEXT("leave_asks_first"), S->Screen == EFirebirdScreen::Leave && S->SelectedItem == 0 && S->Mode == EFirebirdSessionMode::Solo, Labels());
         Shot(TEXT("07-leave"));
         break;
-    case 20: if (Step(0.3f)) S->Activate(FName("leave_yes")); break;
-    case 21:
-        if (!Step(0.6f)) break;
-        Proof(TEXT("leaving_returns_to_title"), S->Mode == EFirebirdSessionMode::Menu && S->Screen == EFirebirdScreen::Main && !S->bPaused && FMath::IsNearlyEqual(Speed, 1.f, 0.01f),
-            FString::Printf(TEXT("mode %d screen %d speed %.4f"), (int32)S->Mode, (int32)S->Screen, Speed));
+    case 20:
+        if (!Step(0.3f)) break;
+        S->Activate(FName("leave_yes"));
+        Proof(TEXT("leaving_returns_to_title"), S->Mode == EFirebirdSessionMode::Menu && S->Screen == EFirebirdScreen::Main && !S->bPaused && FMath::IsNearlyEqual(GetWorld()->GetWorldSettings()->GetEffectiveTimeDilation(), 1.f, 0.01f),
+            FString::Printf(TEXT("mode %d screen %d speed %.4f"), (int32)S->Mode, (int32)S->Screen, GetWorld()->GetWorldSettings()->GetEffectiveTimeDilation()));
         Finish();
+        FPlatformMisc::RequestExit(false, TEXT("FBAuto frontend"));
         Stage = 200;
         break;
     default: break;
@@ -319,7 +329,7 @@ void UFirebirdAutomation::Finish()
     FFileHelper::SaveStringToFile(Json, *(OutDir / TEXT("summary.json")));
     UE_LOG(LogFirebird, Display, TEXT("FB_AUTO done all_ok=%d"), bAllOk ? 1 : 0);
     // let the last shot write, then quit; a co-op host lingers so every player hears ARENA CLEAR first
-    FinishT = (Scenario == TEXT("coop") && GetWorld()->GetNetMode() == NM_ListenServer) ? 8.f : 1.f;
+    FinishT = (GetWorld()->GetNetMode() == NM_ListenServer) ? 8.f : 1.f;
 }
 
 // The sidearm, held still in front of a Hollow so a person can judge it: at the hip, down the
@@ -413,6 +423,72 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         return;
     }
     P->bAutoDriven = true;
+    if (Scenario == TEXT("hall") || Scenario == TEXT("solo"))
+    {
+        auto* S = UFirebirdSession::Get(P);
+        auto* Hall = AFBHall::Get(GetWorld());
+        const bool Rush = FParse::Param(FCommandLine::Get(), TEXT("FBRush"));
+        const bool Guest = FParse::Param(FCommandLine::Get(), TEXT("FBGuest"));
+        const bool Solo = Scenario == TEXT("solo");
+        if (Solo && S && TotalT > 1.f && !Hall && !S->bSoloHall) S->Activate("play");
+        if (TotalT > 140.f)
+        {
+            Proof(TEXT("round_finished"), false, TEXT("timeout"));
+            Finish();
+            return;
+        }
+        if (S && S->Mode == EFirebirdSessionMode::Menu && TotalT > 1.f)
+        {
+            if (Stage == 0) { S->Activate("multiplayer"); Next(1); return; }
+            auto* PC = Cast<APlayerController>(P->GetController());
+            auto* HUD = PC ? Cast<AFirebirdHUD>(PC->GetHUD()) : nullptr;
+            if (!HUD || StageT < .5f) return;
+            const FName Action = Guest ? FName("join") : Rush ? FName("rush") : FName("host");
+            for (const auto& Item : HUD->MenuItems)
+            {
+                if (Item.Action != Action || !Item.bEnabled) continue;
+                if (Guest && !Item.Value.Contains(Rush ? TEXT("RUSH") : TEXT("SIEGE"))) continue;
+                UE_LOG(LogFirebird, Display, TEXT("FB_AUTO pick %s %s"), *Item.Label, *Item.Value);
+                Shot(TEXT("01-lan"));
+                S->Activate(Action, Item.Room);
+                return;
+            }
+        }
+        if (!Hall || Hall->bWaiting) return;
+        P->Input = FFirebirdInput();
+        if (Hall->Winner >= 0)
+        {
+            Proof(TEXT("mode"), Hall->bRush == Rush, Rush ? TEXT("rush") : TEXT("siege"));
+            Proof(TEXT("round_finished"), Rush ? Hall->Winner > 0 : Hall->Winner == 0 && Hall->Wave == AFBHall::Waves,
+                FString::Printf(TEXT("winner=%d wave=%d"), Hall->Winner, Hall->Wave));
+            Proof(TEXT("player_joined"), GetWorld()->GetNetMode() == (Solo ? NM_Standalone : Guest ? NM_Client : NM_ListenServer),
+                FString::Printf(TEXT("P%d score=%d hits=%d"), P->PlayerIndex+1,P->HallScore,P->ConfirmedHits));
+            Shot(TEXT("03-result"));
+            Finish();
+            return;
+        }
+        AHollow* Best = nullptr;
+        double Near = 1.e9;
+        for (TActorIterator<AHollow> It(GetWorld()); It; ++It)
+        {
+            const double Dist = P->GetDistanceTo(*It);
+            if (It->IsAlive() && Dist < Near && P->GetController()->LineOfSightTo(*It))
+                { Near = Dist; Best = *It; }
+        }
+        if (Best)
+        {
+            AimAt(P,Best->GetActorLocation()+FVector(0,0,22));
+            P->Input.bFireHeld = true;
+            if (Stage == 0 && P->ConfirmedHits >= 2) { Shot(TEXT("02-fight")); Next(1); }
+        }
+        else if (Hall->Wave && !Hall->Countdown)
+        {
+            AimAt(P,FVector(0,0,120));
+            P->Input.Move.Y = .7f;
+            P->Input.Move.X = .45f;
+        }
+        return;
+    }
     if (Scenario == TEXT("controller"))
     {
         TickController(P);
@@ -546,8 +622,8 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
     {
         if (TotalT > 2.f && Stage == 0)
         {
-            const bool bRange = AFBRange::Get(GetWorld()) != nullptr;
-            Proof(TEXT("boots"), bRange && P->GetActorLocation().Z > 0.f, FString::Printf(TEXT("range %s, Firebird at z=%.0f"), bRange ? TEXT("built") : TEXT("missing"), P->GetActorLocation().Z));
+            Proof(TEXT("boots"), GetWorld()->GetMapName().EndsWith(TEXT("L_LookRoom")) && P->GetCharacterMovement()->IsMovingOnGround(),
+                FString::Printf(TEXT("%s at z=%.0f"), *GetWorld()->GetMapName(), P->GetActorLocation().Z));
             UE_LOG(LogFirebird, Display, TEXT("%s"), bAllOk ? TEXT("ARCADE_BOOT_OK") : TEXT("ARCADE_BOOT_FAILED"));
             Finish();
             Stage = 200;

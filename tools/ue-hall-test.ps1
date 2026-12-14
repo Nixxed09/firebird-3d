@@ -1,0 +1,47 @@
+# Two independent clients use the actual LAN menu entries and compare round results.
+param([switch]$Packaged, [switch]$Rush, [int]$BeaconPort=27542)
+. "$PSScriptRoot\ue-common.ps1"
+$mode = if ($Rush) { 'rush' } else { 'siege' }
+$root = Join-Path $FBRoot "captures\ue\$mode-$(Get-Date -Format yyyyMMdd-HHmmss)"
+$exe = if ($Packaged) { Join-Path $FBRoot 'builds\windows\Firebird.exe' } else { $FBEditor }
+$games = @()
+try {
+    foreach ($role in 'host','guest') {
+        $dir = New-Item -ItemType Directory -Path (Join-Path $root $role) -Force
+        $a = @('-windowed','-ResX=1280','-ResY=720','-nosplash','-nosound','-unattended','-NoGamepad',
+            '-FBAuto','-FBScenario=hall',"-FBLanBeaconPort=$BeaconPort",'-FBLanTarget=127.0.0.1',
+            "-FBOut=`"$dir`"", "-abslog=`"$dir\game.log`"", '-ExecCmds="DisableAllScreenMessages, t.MaxFPS 40"')
+        if (!$Packaged) { $a = @("`"$FBProject`"",'-game') + $a }
+        if ($Rush) { $a += '-FBRush' }
+        if ($role -eq 'guest') { $a += '-FBGuest' }
+        $game = Start-Process -FilePath $exe -ArgumentList $a -PassThru -WindowStyle Hidden
+        $games += $game
+        $game.PriorityClass = 'BelowNormal'
+        if ($role -eq 'host') {
+            $deadline = (Get-Date).AddSeconds(110)
+            while (!(Test-Path "$dir\game.log") -or !(Select-String -Quiet -LiteralPath "$dir\game.log" -Pattern 'FB_SESSION hosting room=\w+')) {
+                if ($game.HasExited -or (Get-Date) -gt $deadline) { throw "No host at $dir" }
+                Start-Sleep -Milliseconds 500
+            }
+            Write-Output "Room announced at $dir"
+        }
+    }
+    $verdicts = foreach ($role in 'host','guest') {
+        $file = Join-Path $root "$role\summary.json"
+        $deadline = (Get-Date).AddSeconds(190)
+        while (!(Test-Path $file)) {
+            if ((Get-Date) -gt $deadline -or ($games | Where-Object { !$_.HasExited }).Count -eq 0) { throw "Missing $file" }
+            Start-Sleep -Seconds 1
+        }
+        $data = Get-Content -Raw $file | ConvertFrom-Json
+        if (!$data.all_ok -or !$data.proofs.round_finished.ok -or !$data.proofs.player_joined.ok) { throw "Failed $file" }
+        Write-Host "$role $($data.proofs.player_joined.detail) $($data.proofs.round_finished.detail)"
+        $data.proofs.round_finished.detail
+    }
+    if ($verdicts[0] -ne $verdicts[1]) { throw 'Round results disagree' }
+    if (!(Select-String -Quiet -LiteralPath "$root\guest\game.log" -Pattern 'FB_SESSION joined room=')) { throw 'No room handshake' }
+    foreach ($game in $games) { if (!$game.WaitForExit(35000) -or $game.ExitCode -ne 0) { throw "Exit failure at $root" } }
+    Write-Output "FB_HALL_PASS $root"
+} finally {
+    foreach ($game in $games) { if (!$game.HasExited) { $game.Kill($true) } }
+}

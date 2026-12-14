@@ -1,0 +1,161 @@
+#include "FBHall.h"
+#include "Firebird.h"
+#include "FirebirdSession.h"
+#include "FirebirdCharacter.h"
+#include "Hollow.h"
+#include "EmberProjectile.h"
+#include "FBFx.h"
+#include "FBAudio.h"
+#include "EngineUtils.h"
+#include "Net/UnrealNetwork.h"
+
+AFBHall::AFBHall()
+{
+    bReplicates = bAlwaysRelevant = true;
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.TickInterval = .1f;
+    SetNetUpdateFrequency(10.f);
+}
+
+AFBHall* AFBHall::Get(UWorld* World)
+{
+    if (World) for (TActorIterator<AFBHall> It(World); It; ++It) return *It;
+    return nullptr;
+}
+
+void AFBHall::BeginPlay()
+{
+    Super::BeginPlay();
+    if (!HasAuthority()) { SetActorTickEnabled(false); return; }
+    if (const auto* S = UFirebirdSession::Get(this)) bRush = S->Activity == EFirebirdActivity::Rush;
+}
+
+void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(AFBHall, bRush);
+    DOREPLIFETIME(AFBHall, bWaiting);
+    DOREPLIFETIME(AFBHall, Countdown);
+    DOREPLIFETIME(AFBHall, Wave);
+    DOREPLIFETIME(AFBHall, Left);
+    DOREPLIFETIME(AFBHall, Winner);
+}
+
+void AFBHall::Multi_Flare_Implementation(FVector_NetQuantize At, bool bVictory)
+{
+    const FLinearColor Tint = bVictory ? FLinearColor(.15f,.85f,1.f) : FB::Crimson;
+    AFBFx::Resonance(GetWorld(), At, Tint, bVictory ? 550.f : 155.f, .8f);
+    AFBFx::Burst(GetWorld(), At, bVictory ? 26 : 6, Tint, 260.f, .85f, 6.f, -180.f);
+    if (bVictory) FB::Sound2D(this, TEXT("release"));
+}
+
+bool AFBHall::SpawnHollow(const TArray<AFirebirdCharacter*>& Players)
+{
+    // Inside the colonnades, clear of the waystone. Prefer sites away from the team.
+    static const FVector Sites[] = {
+        {-1160,240,118}, {920,-260,118}, {-380,-260,118}, {100,250,118},
+        {-1160,-260,118}, {920,260,118}, {-420,260,118}, {120,-260,118}
+    };
+    for (int32 Pass = 0; Pass < 2; ++Pass)
+    for (int32 i = 0; i < UE_ARRAY_COUNT(Sites); ++i)
+    {
+        const FVector Site = Sites[SpawnIndex++ % UE_ARRAY_COUNT(Sites)];
+        if (!Pass && Players.ContainsByPredicate([Site](auto* P) { return FVector::Dist2D(P->GetActorLocation(), Site) < 590.f; })) continue;
+        FActorSpawnParameters Args;
+        Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
+        AHollow* H = GetWorld()->SpawnActor<AHollow>(Site, (-Site).Rotation(), Args);
+        if (!H) continue;
+        H->Aggression = bRush ? 1.f : .75f + .18f * Wave;
+        H->Alert();
+        Enemies.Add(H);
+        Multi_Flare(Site - FVector(0,0,90), false);
+        return true;
+    }
+    return false;
+}
+
+void AFBHall::Credit(AFirebirdCharacter* Player)
+{
+    if (!HasAuthority() || !Player || Winner >= 0 || bWaiting) return;
+    ++Player->HallScore;
+    Player->Sparks = FMath::Min(Player->MaxSparks, Player->Sparks + 3);
+    if (bRush && Player->HallScore >= Goal) EndRound(Player->PlayerIndex + 1);
+}
+
+void AFBHall::ResetField()
+{
+    Left = Pending = 0;
+    for (auto& E : Enemies) if (E.IsValid() && E->IsAlive()) E->Destroy();
+    Enemies.Reset();
+    for (TActorIterator<AEmberProjectile> It(GetWorld()); It; ++It) It->Destroy();
+}
+
+void AFBHall::EndRound(int32 Result)
+{
+    Winner = Result;
+    Delay = 10.f;
+    Countdown = 10;
+    ResetField();
+    Multi_Flare(FVector(600,0,210), true);
+    UE_LOG(LogFirebird, Display, TEXT("FB_EVENT hall_finished winner=%d wave=%d"), Winner, Wave);
+    ForceNetUpdate();
+}
+
+void AFBHall::Tick(float Dt)
+{
+    Super::Tick(Dt);
+    TArray<AFirebirdCharacter*> Players;
+    for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
+        if (It->GetController()) Players.Add(*It);
+    const int32 N = Players.Num();
+    const bool bPair = N >= 2 || GetNetMode() == NM_Standalone;
+    if (Winner >= 0)
+    {
+        Delay -= Dt;
+        Countdown = FMath::Max(0, FMath::CeilToInt(Delay));
+        if (Delay > 0) return;
+    }
+    if (Winner >= 0 || (bRush && !bPair && !bWaiting))
+    {
+        ResetField();
+        for (auto* P : Players) P->HallScore = 0;
+        Winner = -1;
+        bWaiting = true;
+        Wave = Countdown = 0;
+    }
+    if (bWaiting)
+    {
+        if (!bPair || !N) return;
+        bWaiting = false;
+        Delay = 4.f;
+    }
+    if (Delay > 0.f)
+    {
+        Delay -= Dt;
+        Countdown = FMath::Max(0, FMath::CeilToInt(Delay));
+        if (Delay > 0.f) return;
+        ++Wave;
+        Pending = 1 + Wave * 2 + (N - 1) * 2;
+        for (auto* P : Players)
+        {
+            if (!P->bDead) P->Health = Wave == 1 ? P->MaxHealth : FMath::Min(P->MaxHealth, P->Health + 25.f);
+            P->Sparks = FMath::Max(50, P->Sparks);
+        }
+        SpawnDelay = 0.f;
+        UE_LOG(LogFirebird, Display, TEXT("FB_EVENT hall_wave=%d players=%d rush=%d"), Wave, N, bRush);
+    }
+    Enemies.RemoveAll([](const auto& E) { return !E.IsValid() || !E->IsAlive(); });
+    SpawnDelay -= Dt;
+    if ((bRush || Pending > 0) && Enemies.Num() < FMath::Min(6, 2 + N) && SpawnDelay <= 0.f)
+    {
+        if (SpawnHollow(Players) && !bRush) --Pending;
+        SpawnDelay = bRush ? .55f : .85f;
+    }
+    if (bRush) return;
+    Left = Pending + Enemies.Num();
+    if (Left == 0)
+    {
+        if (Wave == Waves) EndRound(0);
+        else { Delay = 5.f; Countdown = 5; }
+    }
+}

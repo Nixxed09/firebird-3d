@@ -6,6 +6,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "FBFx.h"
+#include "FBHall.h"
 #include "Hollow.h"
 #include "FBAudio.h"
 #include "FirebirdHUD.h"
@@ -90,6 +91,7 @@ void AFirebirdCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME(AFirebirdCharacter, bDead);
     DOREPLIFETIME(AFirebirdCharacter, PlayerIndex);
     DOREPLIFETIME_CONDITION(AFirebirdCharacter, Sparks, COND_OwnerOnly);
+    DOREPLIFETIME(AFirebirdCharacter, HallScore);
 }
 
 FLinearColor AFirebirdCharacter::PlayerColor(int32 Index)
@@ -120,12 +122,13 @@ void AFirebirdCharacter::BuildViewModel()
     Camera->SetEnableFirstPersonScale(true);
     Camera->SetFirstPersonScale(.45f);
     TArray<UStaticMeshComponent*> Parts;
-    UMaterialInterface* Brass = FB::MakeSurface(this, FLinearColor(0.50f, 0.34f, 0.13f), 0.f, 0.42f, 1.f);
-    UMaterialInterface* Frame = FB::MakeSurface(this, FLinearColor(0.16f, 0.14f, 0.13f), 0.f, 0.33f, 1.f);   // case-hardened
-    UMaterialInterface* Steel = FB::MakeSurface(this, FLinearColor(0.05f, 0.06f, 0.08f), 0.f, 0.28f, 1.f);   // blued
+    UMaterialInterface* Brass = FBArt::Surface(this,TEXT("M_FB_GoldEdge"),FLinearColor(.94f,.61f,.22f));
+    UMaterialInterface* Frame = FBArt::Surface(this,TEXT("M_FB_Bronze"),FLinearColor(.44f,.22f,.085f));
+    UMaterialInterface* Steel = FBArt::Surface(this,TEXT("M_FB_Obsidian"),FLinearColor(.075f,.13f,.19f));
+    auto* Aether = FB::MakeGlow(this,FB::Aether,3.f);
     UMaterialInterface* Walnut = FB::MakeSurface(this, FLinearColor(0.20f, 0.085f, 0.035f), 0.f, 0.55f, 0.f);
     UMaterialInterface* Bore = FB::MakeSurface(this, FLinearColor(0.005f, 0.005f, 0.005f), 0.f, 0.9f, 0.f);
-    ChamberLitMat = FB::MakeSurface(this, FLinearColor(0.62f, 0.45f, 0.2f), 0.f, 0.35f, 1.f);              // a loaded round
+    ChamberLitMat = Aether;
     ChamberSpentMat = FB::MakeSurface(this, FLinearColor(0.01f, 0.01f, 0.01f), 0.f, 0.9f, 0.f);             // an empty chamber
     UStaticMesh* Cyl = FB::Cylinder();
     const FRotator AlongX(-90.f, 0.f, 0.f);   // engine cylinders stand on Z; lay them along the barrel
@@ -158,6 +161,12 @@ void AFirebirdCharacter::BuildViewModel()
     DrumPivot->SetupAttachment(GunPivot);
     DrumPivot->SetRelativeLocation(FVector(6.f, 0.f, 4.4f));
     DrumPivot->RegisterComponent();
+    // Gilded cuffs and luminous enamel echo the waystone, visible even in the darker aisles.
+    Part(GunPivot,TEXT("SunCuff"),FVector(2.38,2.38,1.1),FVector(21,0,6.2),Brass,Cyl,AlongX);
+    Part(GunPivot,TEXT("SunInlay"),FVector(2.4,2.4,.35),FVector(21,0,6.2),Aether,Cyl,AlongX);
+    Part(DrumPivot,TEXT("Crown"),FVector(5.25,5.25,.68),FVector(-2.1,0,0),Brass,Cyl,AlongX);
+    Part(DrumPivot,TEXT("CrownLight"),FVector(5.29,5.29,.22),FVector(-2.1,0,0),Aether,Cyl,AlongX);
+    Part(GunPivot,TEXT("Crest"),FVector(.5,1.4,1.4),FVector(-.05,0,3.4),Aether,nullptr,FRotator(0,0,45));
     Part(DrumPivot, TEXT("RevolverCylinder"), FVector(5.f, 5.f, 5.4f), FVector::ZeroVector, Steel, Cyl, AlongX);
     Chambers.Reset();
     for (int32 i = 0; i < 6; ++i)
@@ -261,8 +270,8 @@ void AFirebirdCharacter::BuildBodyGun()
         UE_LOG(LogFirebird, Error, TEXT("FB_BODY_GUN_MISSING no hand_R bone on the figure"));
         return;
     }
-    UMaterialInterface* Brass = FB::MakeSurface(this, FLinearColor(0.50f, 0.34f, 0.13f), 0.f, 0.42f, 1.f);
-    UMaterialInterface* Frame = FB::MakeSurface(this, FLinearColor(0.16f, 0.14f, 0.13f), 0.f, 0.33f, 1.f);
+    UMaterialInterface* Brass = FBArt::Surface(this,TEXT("M_FB_GoldEdge"),FLinearColor(.94f,.61f,.22f));
+    UMaterialInterface* Frame = FBArt::Surface(this,TEXT("M_FB_Bronze"),FLinearColor(.44f,.22f,.085f));
     // a lighter gunmetal than the first-person one: at arena distance near-black steel vanishes against the armour
     UMaterialInterface* Steel = FB::MakeSurface(this, FLinearColor(0.16f, 0.17f, 0.19f), 0.f, 0.3f, 1.f);
     UMaterialInterface* Walnut = FB::MakeSurface(this, FLinearColor(0.20f, 0.085f, 0.035f), 0.f, 0.55f, 0.f);
@@ -337,10 +346,10 @@ void AFirebirdCharacter::ReadInput()
         float Mx = 0.f, My = 0.f;
         const bool bMouse = PC->GetMousePosition(Mx, My);
         const bool bClick = bMouse && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton);
-        const bool bMoved = bMouse && FVector2D::Distance(FVector2D(Mx, My), LastMenuMouse) > 1.f;
+        const bool bMoved = bMouse && LastMenuMouse.X >= 0 && FVector2D::Distance(FVector2D(Mx, My), LastMenuMouse) > 1.f;
         if (bMouse) LastMenuMouse = FVector2D(Mx, My);
         auto In = [Mx, My](const FVector2D& Min, const FVector2D& Max) { return Mx >= Min.X && Mx <= Max.X && My >= Min.Y && My <= Max.Y; };
-        if (bMoved || bClick)
+        if ((bMoved && !FParse::Param(FCommandLine::Get(), TEXT("FBAuto"))) || bClick)
             for (int32 i = 0; i < N; ++i)
             {
                 const AFirebirdHUD::FMenuItem& It = Hud->MenuItems[i];
@@ -653,6 +662,8 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
         }
     }
 
+    // Keep this frame's turn for the view springs after consuming the input.
+    LookForView = I.Look;
     UpdateView(DeltaSeconds);
 }
 
@@ -790,9 +801,10 @@ void AFirebirdCharacter::ShotFx(const FVector& Muzzle, const FVector& Impact, co
     AFBFx::Spawn(GetWorld(), Muzzle, Dir + FRotator(0, 0, 45), FVector(2.5f, 11.f, 1.4f) * Fk, Flash, 45.f, 0.04f);
     AFBFx::Spawn(GetWorld(), Muzzle, Dir + FRotator(0, 0, -45), FVector(2.5f, 11.f, 1.4f) * Fk, Flash, 45.f, 0.04f);
     AFBFx::Spawn(GetWorld(), Muzzle + Dir.Vector() * 4.f * Fk, Dir, FVector(9.f, 4.f, 4.f) * Fk, FLinearColor(1.f, 0.9f, 0.7f), 60.f, 0.03f, 0.f, 0.f, FVector::ZeroVector, 0.f, true);
-    for (int32 k = 0; k < 3; ++k)
-        AFBFx::Spawn(GetWorld(), Muzzle + Dir.Vector() * (4.f + 5.f * k) * Fk, FRotator::ZeroRotator, FVector(3.f + 2.f * k) * Fk, FLinearColor(0.07f, 0.065f, 0.06f), 0.f, 0.45f + 0.12f * k,
-                     0.f, 0.f, (Dir.Vector() * 60.f + FVector(0, 0, 25.f) + FMath::VRand() * 12.f) * Fk, -30.f * Fk, true);
+    // Flecks of aether replace the opaque smoke balls that obscured the next target.
+    for (int32 k = 0; k < 2; ++k)
+        AFBFx::Spawn(GetWorld(), Muzzle + Dir.Vector() * 6.f * Fk, Dir, FVector(3.f,.65f,.65f) * Fk,
+            FB::Aether, 6.f, .15f, 0.f, 0.f, (Dir.Vector()*135.f + FMath::VRand()*65.f)*Fk, -55.f, true);
     if (Normal.IsNearlyZero()) return;
     // hits show light and sparks, never blood (SETTING_BRIEF section 5)
     if (bHitHollow) AFBFx::Burst(GetWorld(), Impact, 7, FLinearColor(1.f, 0.85f, 0.55f), 320.f, 0.25f, 4.f, 600.f, 12.f);
@@ -991,6 +1003,17 @@ void AFirebirdCharacter::Server_Punch_Implementation(FVector_NetQuantize Eye, FV
         Health = FMath::Min(MaxHealth, Health + ReleaseHeal);
         Sparks = FMath::Min(MaxSparks, Sparks + ReleaseSparks);
         Client_Released(Health - Before);
+        if (const auto* Hall = AFBHall::Get(GetWorld()); Hall && !Hall->bRush)
+        {
+            // The Ember Fist shares the released light with the team in Siege.
+            for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
+            {
+                if (*It == this || It->bDead || It->Health >= It->MaxHealth) continue;
+                const float Prev = It->Health;
+                It->Health = FMath::Min(It->MaxHealth, Prev + ReleaseHeal * .5f);
+                It->Client_SharedLight(It->Health - Prev);
+            }
+        }
         UE_LOG(LogFirebird, Display, TEXT("FB_EVENT release by=P%d heal=%.0f health=%.0f"), PlayerIndex + 1, Health - Before, Health);
     }
     else Client_HitConfirm(bBroke);
@@ -1013,6 +1036,14 @@ void AFirebirdCharacter::Client_Released_Implementation(float Heal)
     Hitstop(0.09f);
     FB::Sound2D(this, TEXT("release"), 0.45f);   // the reward, close in your ears too
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT release_here heal=%.0f"), Heal);
+}
+
+void AFirebirdCharacter::Client_SharedLight_Implementation(float Heal)
+{
+    if (auto* PC = Cast<APlayerController>(GetController()))
+        if (auto* HUD = Cast<AFirebirdHUD>(PC->GetHUD()))
+            HUD->Say(FString::Printf(TEXT("SHARED LIGHT   +%.0f HEALTH"), Heal), 1.4f);
+    FB::Sound2D(this, TEXT("release"), .35f);
 }
 
 void AFirebirdCharacter::Hurt(float Amount, const FVector& From)
@@ -1162,7 +1193,7 @@ void AFirebirdCharacter::UpdateWeapon(float DeltaSeconds)
     Spring(KickPitch, KickPitchV, 0.f, 260.f, 22.f, Dt);   // a touch under-damped: kicks, overshoots a hair, settles
     Spring(KickBack, KickBackV, 0.f, 320.f, 30.f, Dt);
     // sway: the gun lags the look a little (clamped), plus a lean into strafes
-    const FVector2D LookNow(Input.Look.X, Input.Look.Y);
+    const FVector2D LookNow = LookForView * (.01667 / FMath::Max(.005f, Dt));
     const FVector2D SwayTarget(FMath::Clamp(-LookNow.X * 0.9f, -5.f, 5.f), FMath::Clamp(-LookNow.Y * 0.9f, -4.f, 4.f));
     Spring(Sway.X, SwayV.X, SwayTarget.X * (1.f - 0.7f * AimBlend), 140.f, 18.f, Dt);
     Spring(Sway.Y, SwayV.Y, SwayTarget.Y * (1.f - 0.7f * AimBlend), 140.f, 18.f, Dt);
@@ -1189,7 +1220,7 @@ void AFirebirdCharacter::UpdateWeapon(float DeltaSeconds)
     // the blade stands 2.15 cm taller over 21.4 cm of barrel, so the gun dips 5.74 degrees and its
     // sight line sits 6.31 cm over the grip (first-person scale keeps what lines up on screen lined up).
     const float A = FMath::SmoothStep(0.f, 1.f, AimBlend);
-    const FVector Hip = GripAt, Aimed(34.f, 0.f, -6.31f);
+    const FVector Hip = GripAt + FVector(-4.f, .8f, 4.5f), Aimed(34.f, 0.f, -6.31f);
     FVector At = FMath::Lerp(Hip, Aimed, A);
     At += FVector(-KickBack * 0.25f, Sway.X * 0.25f, Sway.Y * 0.2f + Breathe - (1.f - Draw) * 18.f - Dash * 3.f);
     At += FVector(-2.f * Tip, -6.f * Tip, 3.f * Tip);

@@ -1,7 +1,7 @@
 # Play FIREBIRD yourself (windowed 1600x900). WASD move, mouse look,
 # Space jump, Shift dash, Ctrl/C crouch or slide, left click Spark Caster,
-# F or right click Ember Fist, R restart, Esc quit.
-#   .\tools\ue-play.ps1                                    # the code-built test course
+# F Ember Fist, right click aim, R reload, Esc pause.
+#   .\tools\ue-play.ps1                                    # Ashgate title menu
 #   .\tools\ue-play.ps1 -Map /Game/Firebird/Maps/L_LookRoom   # a map built in the editor
 #   .\tools\ue-play.ps1 -Player Nix                        # who is playing (default: ARCADE_PLAYER, else guest)
 # When the game closes, the session is written as a play record on this computer

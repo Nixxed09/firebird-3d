@@ -1,4 +1,5 @@
 #include "Hollow.h"
+#include "FBHall.h"
 #include "Firebird.h"
 #include "FBArt.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -302,6 +303,7 @@ bool AHollow::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebi
     if (State == EHollowState::Cracked && bMelee)
     {
         Break(true);   // the release
+        if (auto* Hall = AFBHall::Get(GetWorld())) Hall->Credit(By);
         return true;
     }
     Hp -= Damage;
@@ -311,6 +313,7 @@ bool AHollow::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebi
     if (Hp <= 0.f)
     {
         Break(false);
+        if (auto* Hall = AFBHall::Get(GetWorld())) Hall->Credit(By);
         return true;
     }
     if (Hp <= CrackBelow)

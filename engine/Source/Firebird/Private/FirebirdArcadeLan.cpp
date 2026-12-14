@@ -434,7 +434,7 @@ TArray<FString> UFirebirdArcadeLan::BroadcastTargets() const
 
 // ------------------------------------------------------------------ the host side
 
-FString UFirebirdArcadeLan::AnnounceRoom(int32 GamePort, int32 Players, int32 MaxPlayers)
+FString UFirebirdArcadeLan::AnnounceRoom(int32 GamePort, int32 Players, int32 MaxPlayers, const FString& Activity)
 {
     LastError.Reset();
     if (GameIdValue.IsEmpty() || BuildValue.IsEmpty())
@@ -466,6 +466,7 @@ FString UFirebirdArcadeLan::AnnounceRoom(int32 GamePort, int32 Players, int32 Ma
     H.Port = GamePort;
     H.Ctl = Ctl;
     H.Level = TEXT("host-join");
+    H.Activity = Activity;
     H.By = TEXT("high");
     H.Sock = Sock;
     H.NextBeacon = Now + BEACON_INTERVAL_MS;
@@ -502,6 +503,7 @@ void UFirebirdArcadeLan::Beacon(const FHosted& H, bool bClosed)
     J.Str(TEXT("t"), TEXT("room")).Str(TEXT("room"), H.Room).Str(TEXT("game"), H.Game).Str(TEXT("build"), H.Build).Int(TEXT("order"), H.Order)
         .Str(TEXT("host"), H.Host).Int(TEXT("players"), H.Players).Int(TEXT("max"), H.Max).Int(TEXT("port"), H.Port).Int(TEXT("ctl"), H.Ctl)
         .Str(TEXT("level"), H.Level).Str(TEXT("by"), H.By);
+    if (!H.Activity.IsEmpty()) J.Str(TEXT("activity"), H.Activity);
     if (bClosed) J.Bool(TEXT("closed"), true);
     const FString Body = J.Done();
     for (const FString& Target : BroadcastTargets()) Send(H.Sock, Target, BeaconPort, Body);
@@ -866,6 +868,7 @@ bool UFirebirdArcadeLan::RoomFrom(const TSharedPtr<FJsonObject>& B, const FStrin
     const FString Host = Clean(StrOf(B, TEXT("host")), MAX_NAME);
     Out.Room = Room; Out.Game = Game; Out.Build = Build; Out.Order = FMath::Max<int64>(IntOr(B, TEXT("order"), 0), 0);
     Out.Host = Host.IsEmpty() ? TEXT("A player") : Host;
+    Out.Activity = Slug(StrOf(B, TEXT("activity")));
     Out.Players = (int32)FMath::Clamp<int64>(IntOr(B, TEXT("players"), 0), 0, 99);
     Out.MaxPlayers = (int32)FMath::Clamp<int64>(IntOr(B, TEXT("max"), 1), 1, 99);
     Out.Port = (int32)Port; Out.Ctl = (int32)Ctl; Out.Level = Level;

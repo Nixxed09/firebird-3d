@@ -5,7 +5,7 @@
 # frontend walks the title menu and the pause menu (a picture of every screen).
 # gun holds the sidearm still in front of a Hollow: hip, aim, firing, reload, punch.
 param(
-  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun')][string]$Scenario = 'feel',
+  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'solo')][string]$Scenario = 'feel',
   [switch]$Video,
   [switch]$Visible,
   [switch]$Packaged,
@@ -20,9 +20,10 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 $log = Join-Path $out "game.log"
 $argList = @(
   "`"$FBProject`"", "-game", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-NoSplash", "-nosound",
-  "-BENCHMARK", "-FPS=30", "-abslog=`"$log`"",
+  "-BENCHMARK", "-FPS=30", "-unattended", "-abslog=`"$log`"",
   "-ExecCmds=`"DisableAllScreenMessages`"", "-FBAuto", "-FBScenario=$Scenario", "-FBOut=`"$out`""
 )
+if ($Scenario -notin @('frontend','solo')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
 $captureExe = $FBEditor
 if ($Packaged) {
   $captureExe = Join-Path $FBRoot 'builds\windows\Firebird.exe'
