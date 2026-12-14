@@ -7,6 +7,7 @@
 #include "FBAudio.h"
 #include "EmberProjectile.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
@@ -23,6 +24,9 @@ AForgeTitan::AForgeTitan()
 void AForgeTitan::BeginPlay()
 {
     Super::BeginPlay();
+    // The shell is fitted in BeginPlay, after Character cached its original mesh pose.
+    // Replicated movement must smooth back to the feet, facing the same way as the halo.
+    CacheInitialMeshOffset(GetMesh()->GetRelativeLocation(), GetMesh()->GetRelativeRotation());
     State = HasAuthority() ? EHollowState::Chase : State;
     GetCharacterMovement()->MaxWalkSpeed = 145.f;
     // A broken solar crown and orbiting shards distinguish the Titan even in silhouette.
@@ -170,6 +174,9 @@ void AForgeTitan::Think(float Dt)
             for (int32 i=-1; i<=1; ++i)
                 AEmberProjectile::Launch(GetWorld(),Origin,Dir.RotateAngleAxis(21.f*i,FVector::UpVector)*1050.f,this,12.f);
             ++Fans;
+            // A longer fight should still be winnable after a player runs dry.
+            for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
+                if (!It->bDead && It->Sparks < 6) It->Sparks = 6;
             bNextRing = LifeFraction <= .5f;
         }
         WindupT = 0;

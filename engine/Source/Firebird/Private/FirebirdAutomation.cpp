@@ -502,7 +502,17 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         if (auto* Boss = Hall->Titan; IsValid(Boss) && Boss->IsAlive())
         {
             const float D = FVector::Dist2D(P->GetActorLocation(),Boss->GetActorLocation());
-            AimAt(P,Boss->GetActorLocation());
+            const FVector Chest = Boss->GetActorLocation()+FVector(0,0,64);
+            AimAt(P,Chest);
+            // A controller can see the Titan's head over the waystone while
+            // the center of the shell is still hidden. Move out of the aisle.
+            const FVector Eye = P->GetActorLocation()+FVector(0,0,65);
+            FCollisionObjectQueryParams Cover;
+            Cover.AddObjectTypesToQuery(ECC_WorldStatic);
+            Cover.AddObjectTypesToQuery(ECC_WorldDynamic);
+            FCollisionQueryParams Sight(SCENE_QUERY_STAT(FBTitanSight),false,P);
+            Sight.AddIgnoredActor(Boss);
+            const bool Blocked = GetWorld()->LineTraceTestByObjectType(Eye,Chest,Cover,Sight);
             if (!bSawFan && Boss->Fans) { bSawFan = true; Shot(TEXT("03-titan")); }
             if (Boss->PulseAt >= 0)
             {
@@ -513,14 +523,16 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             if (Boss->IsCracked())
             {
                 if (!bSawGold) { bSawGold = true; Shot(TEXT("05-gold")); }
-                if (D > 210) P->Input.Move.Y = 1.f;
+                if (D > 210) P->Input.Move.Y = Blocked ? .35f : 1.f;
+                if (Blocked) P->Input.Move.X = Guest ? -.85f : .85f;
+                AimAt(P,Boss->GetActorLocation());
                 P->Input.bFist = D < 270;
             }
-            else if (P->GetController()->LineOfSightTo(Boss))
+            else if (!Blocked && (D < 900.f || Boss->PulseAt >= 0))
             {
                 P->Input.bFireHeld = Boss->LifeFraction > .5f || bSawPulse;
             }
-            else { P->Input.Move.Y = .7f; P->Input.Move.X = .5f; }
+            else { P->Input.Move.Y = Blocked ? .25f : .8f; P->Input.Move.X = Guest ? -.75f : .75f; }
             return;
         }
         for (TActorIterator<AHollow> It(GetWorld()); It; ++It)
