@@ -192,18 +192,18 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
 static FAutoConsoleCommandWithWorldAndArgs GSensitivityCmd(TEXT("fb.MouseSensitivity"), TEXT("Set the mouse sensitivity (0.2 to 3.0) and save it."),
     FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
     {
-        UFirebirdSession* S = UFirebirdSession::Get(World);
-        if (!S) return;
+        UFirebirdSession* Session = UFirebirdSession::Get(World);
+        if (!Session) return;
         if (Args.Num() > 0)
-            S->AdjustSensitivity(FMath::RoundToInt((FCString::Atof(*Args[0]) - S->MouseSensitivity) / UFirebirdSession::SensitivityStep));
-        UE_LOG(LogTemp, Display, TEXT("FB_SENSITIVITY %s"), *S->SensitivityText());
+            Session->AdjustSensitivity(FMath::RoundToInt((FCString::Atof(*Args[0]) - Session->MouseSensitivity) / UFirebirdSession::SensitivityStep));
+        UE_LOG(LogTemp, Display, TEXT("FB_SENSITIVITY %s"), *Session->SensitivityText());
     }));
 
 // fb.ControllerHints <0|1>: show the controller's buttons (or the keyboard's) on the menu and controls card
 static FAutoConsoleCommandWithWorldAndArgs GPadHintsCmd(TEXT("fb.ControllerHints"), TEXT("Show controller (1) or keyboard (0) hints."),
     FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
     {
-        if (UFirebirdSession* S = UFirebirdSession::Get(World)) S->bUsingPad = Args.Num() == 0 || FCString::Atoi(*Args[0]) != 0;
+        if (UFirebirdSession* Session = UFirebirdSession::Get(World)) Session->bUsingPad = Args.Num() == 0 || FCString::Atoi(*Args[0]) != 0;
     }));
 
 void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
