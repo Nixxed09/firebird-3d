@@ -2,6 +2,26 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-14: one game per Arcade launch on WhiteNova
+
+Phoenix asked to "make it less laggy and jumpy". Four copies of the same
+Windows playtest were running, with 172 MiB of GPU memory free. Closing the
+three idle menus left the original solo Siege match running. Its log advanced
+68 frames in 24.906 seconds before and 263 in 2.614 seconds after. These
+samples estimate 2.7 and 101 fps respectively, not a sustained benchmark.
+
+- Checked on WhiteNova. ProductOS `09412eb7` handles repeated clicks during
+  update, startup and play. Four simultaneous launches and a fifth click
+  produced one headless game. The installed Arcade entry brought the original
+  window back to the foreground with the same process ID. No graphics settings
+  or Unreal game files changed. Launching the executable directly bypasses this.
+- Bot-played. Packaged `26982d6` passed all nine solo Siege checks and replay
+  in `captures/ue/launch-1214/solo`. This separate run was capped at 30 fps to
+  leave room for the open game. The Arcade room test joined Spark Rush and
+  both local clients agreed on the winner.
+- Human play since the change is unconfirmed. Next check is how movement feels
+  with just one game running on the player's PC.
+
 ## 2026-12-14: Bell Blaster, feather enamel and personal Siege upgrades
 
 Phoenix asked for the details of combat, textures, weapons and upgrades to work
