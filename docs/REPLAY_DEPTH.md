@@ -28,14 +28,36 @@ over from one night to the next.
    built). Each kind asks for a different answer, so mixing them makes the same arena play
    differently every wave. This is far cheaper than a new hand-built map.
 4. **A finish:** the Forge Titan (built 2026-12-14 by the parallel session).
-5. **A reason to come back:** Siege as a run. Between waves, pick one of three blessings
-   (faster reload, a longer Ember Fist, a shared heal on release, a dash that sparks). Small
-   twists per night (fog, a double Bellkeeper wave, Hounds only). A family records board:
+5. **Siege runs.** [The Bell Blaster and three blessings](../README.md#siege-field-guide)
+   are playable. Try an Echo player who opens packs for a Dawnheart player to rescue.
+   Next try small twists per night (fog, a double Bellkeeper wave, Hounds only). Consider
+   a family records board showing
    best clear time, most frees, fewest hits taken, per person. The game already records where
    every death happens and what caused it; use that for a one-line "what got you" after a
    round. Then bring back Riley, the boss who learns how each of you plays (kept in
    `archive/browser/js/riley.js`), as the rematch.
 6. **Then the Molten Forge,** once one arena with mixed enemies feels good.
+
+## Check the details in a real match
+
+| Personal choice | Start | Rank 1 | Rank 2 | Rank 3 |
+|---|---|---|---|---|
+| Quicksilver, seconds to reload | 1.05 | 0.85 | 0.65 | 0.45 |
+| Echo, seconds between rings | 7.5 | 6 | 4.5 | 3 |
+| Dawnheart, HP per rescue for self / each ally | 20 / 10 | 30 / 15 | 40 / 20 | 50 / 25 |
+
+These are three picks total. A player taking Echo twice has one pick left.
+The host accepts the first valid choice per player per wave. The break drops to
+two seconds once everyone has chosen. A reload in progress keeps its timing.
+The bell can soften several targets, leaves cracked shells for the Ember Fist
+and costs no sparks. Spark Rush keeps its own rules so rivals race on equal terms.
+
+Look for the feather pattern on the caster drum and the bell as they turn
+through firelight. The material combines enamel and gold with the bronze kit's
+wear, roughness and normal maps. Rebuild it with `tools/ue-engraved-enamel.py`.
+The reticle must stay clear during aim. Each pick lights one more rune on
+your caster's crest. Check whether a new player notices the three-spark recovery
+without a verbal hint and whether two players find different roles by the Titan.
 
 ## The roster
 

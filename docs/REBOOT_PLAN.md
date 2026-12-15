@@ -8,7 +8,10 @@ See [the latest build and test results](REBOOT_LOG.md) before deciding what is p
 ## The game we want to come back to
 
 Dad opens Firebird and hosts Siege. A second player presses his room in Playing now.
-When the Titan marks one of them, the other calls out the jump. Either can free it.
+One rings the Bell Blaster to crack a pack. The other frees the light and heals
+both players. Between waves the first takes Echo to ring sooner and the second
+takes Dawnheart for bigger heals. When the Titan marks one of them, the other
+calls out the jump. Either can free it.
 The hall fills with light and someone asks for another round. That last request is
 the measure of success. Ask each player what got confusing after the match, without
 first telling them how they were meant to play.
@@ -35,7 +38,10 @@ the same fight. A frame rate over the title menu cannot answer those questions.
    shell. One Ember Fist frees it for everyone. Scale to the players present.
    Require a solo clear, a LAN clear with matching release credit and a fresh round.
    Keep the Training Course and Spark Rush working. The latter is a race to ten
-   releases or breaks, with friendly fire off.
+   releases or breaks, with friendly fire off. Siege now has [three personal
+   choices per run](REPLAY_DEPTH.md#check-the-details-in-a-real-match). Check
+   that both players can read their own ranks, play different roles and start
+   the next run with no bonus carried over.
 3. **One memorable new level.** Build the Molten Forge as the Furnace mission in
    [the story](STORY_BIBLE.md). Start with the [Hound and Bellkeeper](REPLAY_DEPTH.md)
    from the hall. Teach the lunge and the bell's protective ward separately

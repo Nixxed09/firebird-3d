@@ -27,9 +27,27 @@ The two hall modes wait for a second player on LAN and start a new round
 automatically after the result. Esc or Start opens the menu. Leaving as host
 closes the room. For a slower PC try **Settings > Render Scale > 83%** or **67%**.
 
-In the latest source, step aside when a Hound commits to its lunge. If you see
+Step aside when a Hound commits to its lunge. If you see
 a Bellkeeper protecting other Hollows, use the Ember Fist to break the ward.
 See [the enemy guide](docs/REPLAY_DEPTH.md) and the build log for package status.
+
+### Siege field guide
+
+Ring the **Bell Blaster** with **Q / D-pad up** when a pack closes in. Its seven
+tones spread out over 9.5 metres. Cover blocks them. If you have no sparks left,
+land a bell hit on an intact Hollow to get three. When a shell cracks, let go of
+the trigger and get close. **F / LB** frees the light, restores six sparks and
+heals you for 20 HP and living teammates for 10 each, up to full health.
+
+After each wave, including the last one before the Titan, everyone gets a pick.
+Repeat a blessing to stack its effect or mix all three. If the nine seconds run
+out, you get Quicksilver. Replay starts fresh.
+
+| Key / D-pad | Blessing | Benefit for each pick |
+|---|---|---|
+| 1 / left | Quicksilver | Reload 0.2 seconds faster |
+| 2 / down | Echo | Ring the bell 1.5 seconds sooner |
+| 3 / right | Dawnheart | Your rescues heal you for 10 extra HP and each ally for 5 extra HP |
 
 ### From source
 
