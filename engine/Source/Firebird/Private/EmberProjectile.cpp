@@ -70,6 +70,8 @@ void AEmberProjectile::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     if (bDone) return;
     Age += DeltaSeconds;
+    // the glow swells as it leaves the hand: at full strength on launch it lit the thrower red
+    if (Light) Light->SetIntensity(24.f * FMath::Clamp(Age / .3f, .1f, 1.f));
     const FVector From = GetActorLocation(), To = From + Velocity * DeltaSeconds;
     if (HasAuthority())
     {

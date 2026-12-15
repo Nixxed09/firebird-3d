@@ -7,6 +7,8 @@
 #include "FBAudio.h"
 #include "EmberProjectile.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
@@ -26,6 +28,9 @@ void AForgeTitan::BeginPlay()
     Super::BeginPlay();
     State = HasAuthority() ? EHollowState::Chase : State;
     GetCharacterMovement()->MaxWalkSpeed = 145.f;
+    // its red core light sits on the floor in front of its feet: the pool on the ground is the warning,
+    // and the body keeps its basalt instead of being lit pink from inside
+    if (Core) Core->SetRelativeLocation(FVector(GetCapsuleComponent()->GetUnscaledCapsuleRadius() + 90.f, 0.f, 25.f - GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
     // A broken solar crown and orbiting shards distinguish the Titan even in silhouette.
     USceneComponent* Base = GetRootComponent();
     UStaticMesh* Ring = FBArt::Mesh(TEXT("SM_FB_ResonanceRing"));
@@ -86,6 +91,7 @@ void AForgeTitan::Tick(float Dt)
     HaloMaterial->SetVectorParameterValue(TEXT("Color"), IsCracked() ? FB::Amber : bPulse ? FB::Crimson : FB::Orange);
     HaloMaterial->SetScalarParameterValue(TEXT("Emissive"), Warn ? 2.f + 6.f*WindupT/WindupTime : 1.7f);
     Halo->AddLocalRotation(FRotator(0,Dt*(Warn ? 100.f : 15.f),0));
+    if (Core) Core->SetIntensity(Core->Intensity * .4f);   // Draw sets it each frame for a man-sized Hollow; the Titan's is a floor glow
 }
 
 bool AForgeTitan::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebirdCharacter* By)

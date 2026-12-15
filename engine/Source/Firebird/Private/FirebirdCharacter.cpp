@@ -1264,17 +1264,17 @@ void AFirebirdCharacter::UpdateWeapon(float DeltaSeconds)
     }
     const float Dash = DashT > 0.f ? 1.f : 0.f;
 
-    // hip pose -> aim pose. Down the sights the rear notch and the front blade line up on the eye:
-    // the blade stands 2.15 cm taller over 21.4 cm of barrel, so the gun dips 5.74 degrees and its
-    // sight line sits 6.31 cm over the grip (first-person scale keeps what lines up on screen lined up).
+    // hip pose -> aim pose. Aimed, the gun comes up close and centred but rides low and a little
+    // right, with the front blade just under the crosshair: true sight-on-eye put the drum and hammer
+    // over the target's chest. The barrel still points at the crosshair, so shots go where you look.
     const float A = FMath::SmoothStep(0.f, 1.f, AimBlend);
-    const FVector Hip = GripAt + FVector(-4.f, .8f, 4.5f), Aimed(34.f, 0.f, -6.31f);
+    const FVector Hip = GripAt + FVector(-4.f, .8f, 4.5f), Aimed(40.f, 4.5f, -12.5f);
     FVector At = FMath::Lerp(Hip, Aimed, A);
     At += FVector(-KickBack * 0.25f, Sway.X * 0.25f, Sway.Y * 0.2f + Breathe - (1.f - Draw) * 18.f - Dash * 3.f);
     At += FVector(-2.f * Tip, -6.f * Tip, 3.f * Tip);
     GunPivot->SetRelativeLocation(At);
     GunPivot->SetRelativeRotation(FRotator(
-        -5.74f * A + KickPitch * 0.35f + Sway.Y * 0.8f + 18.f * Tip - (1.f - Draw) * 35.f - Dash * 8.f,
+        1.5f * A + KickPitch * 0.35f + Sway.Y * 0.8f + 18.f * Tip - (1.f - Draw) * 35.f - Dash * 8.f,
         Sway.X * 0.9f - 6.f * Tip,
         -Strafe * 3.f * (1.f - AimBlend) - 55.f * Tip));
     if (DrumPivot) DrumPivot->SetRelativeRotation(FRotator(0.f, 0.f, DrumAngle + Spin * 900.f));
