@@ -94,6 +94,7 @@ void AFirebirdHUD::DrawControls(float X, float Y, float Alpha, bool bMouseRow)
             { TEXT("RB"), TEXT("Dash (2 charges)") },    { TEXT("LB  or  X"), TEXT("Fist: free a cracked Hollow") },
             { TEXT("B / R3"), TEXT("Crouch / slide") },          { TEXT("START"), TEXT("Pause menu") },
             { TEXT("LT"), TEXT("Aim down the sights") },         { TEXT("Y"), TEXT("Reload the drum") },
+            { TEXT("D-PAD UP"), TEXT("Bell Blaster in Siege") },
             { TEXT("D-PAD < >"), TEXT("Look slower / faster") },
         };
         const int32 PadCount = UE_ARRAY_COUNT(Pad) - (bMouseRow ? 0 : 1);
@@ -111,6 +112,7 @@ void AFirebirdHUD::DrawControls(float X, float Y, float Alpha, bool bMouseRow)
         { TEXT("SHIFT"), TEXT("Dash (2 charges)") },{ TEXT("RIGHT CLICK"), TEXT("Aim down the sights") },
         { TEXT("F"), TEXT("Fist: free a cracked Hollow") }, { TEXT("R"), TEXT("Reload the drum") },
         { TEXT("CTRL"), TEXT("Slide (while running)") }, { TEXT("ESC"), TEXT("Pause menu") },
+        { TEXT("Q"), TEXT("Bell Blaster in Siege") },
         { TEXT("[   ]"), TEXT("Mouse slower / faster") },
     };
     const int32 Count = UE_ARRAY_COUNT(Rows) - (bMouseRow ? 0 : 1);
@@ -223,7 +225,7 @@ void AFirebirdHUD::DrawHUD()
     if (P->IsReloading())
     {
         // a ring of six marks around the crosshair filling as the drum loads
-        const float Pr = 1.f - P->ReloadT / P->ReloadTime;
+        const float Pr = 1.f - P->ReloadT / P->LoadLength;
         for (int32 k = 0; k < 6; ++k)
         {
             const float Ang = FMath::DegreesToRadians(-90.f + 60.f * k);
@@ -369,6 +371,51 @@ void AFirebirdHUD::DrawHUD()
         const float Y = 22*S;
         DrawRect(FBUI::A(FBUI::Soot,.82f), M,Y,144*S,34*S);
         Spaced(Rush ? TEXT("SPARK RUSH") : TEXT("SIEGE"), 14, Accent,M+10*S,Y+8*S,2*S);
+        if (!Rush && Hall->Winner < 0 && !Hall->bWaiting)
+        {
+            const float Wait = P->BellRemaining();
+            const float Right = W-M, Top = H-118*S;
+            const FString Key = bPad ? TEXT("D-UP") : TEXT("Q");
+            const FString Bell = Wait > 0 ? FString::Printf(TEXT("BELL    %.1f s"),Wait) : Key + TEXT("   BELL BLASTER");
+            Txt(Bell,14,Wait > 0 ? FBUI::Cream : FBUI::Aether,Right,Top,2);
+            DrawRect(FBUI::Soot,Right-135*S,Top+21*S,135*S,3*S);
+            DrawRect(FBUI::Aether,Right-135*S,Top+21*S,135*S*FMath::Clamp(1.f-Wait/P->BellDuration(),0.f,1.f),3*S);
+            const TCHAR* Titles[] = { TEXT("QUICKSILVER"), TEXT("ECHO"), TEXT("DAWNHEART") };
+            const FLinearColor Colors[] = { FBUI::Gold, FBUI::Aether, FLinearColor(.4f,1.f,.63f) };
+            int32 Row = 0;
+            for (int32 i=0;i<3;++i)
+            {
+                const int32 Rank = P->Rank(i+1);
+                if (Rank) Txt(FString::Printf(TEXT("%s    %d"),Titles[i],Rank),13,Colors[i],Right,Y+22*S*Row++,2);
+            }
+            if (Hall->OffersBlessing())
+            {
+                const int32 Pick = P->Choice(Hall->Wave);
+                const float TopY = H*.58f;
+                if (!Pick)
+                {
+                    const TCHAR* Perks[] = { TEXT("Reload 0.2 s sooner"),TEXT("Bell returns 1.5 s sooner"),TEXT("Rescue +10 HP, allies +5") };
+                    const TCHAR* Pad[] = {TEXT("LEFT"), TEXT("DOWN"), TEXT("RIGHT")};
+                    DrawRect(FBUI::A(FBUI::Soot,.93f),Cx-370*S,TopY,740*S,145*S);
+                    Spaced(TEXT("CHOOSE A BLESSING"),17,FBUI::Cream,Cx-107*S,TopY+9*S,2*S);
+                    for (int32 i=0;i<3;++i)
+                    {
+                        const float X = Cx + (i-1)*240*S;
+                        DrawRect(FBUI::A(Colors[i],.09f),X-116*S,TopY+38*S,232*S,71*S);
+                        DrawRect(Colors[i],X-116*S,TopY+38*S,232*S,2*S);
+                        const FString Bind = bPad ? FString(Pad[i]) : FString::FromInt(i+1);
+                        Txt(Bind+TEXT("   ")+Titles[i],16,Colors[i],X,TopY+50*S,1);
+                        Txt(Perks[i],14,FBUI::Cream,X,TopY+79*S,1);
+                    }
+                    Txt(TEXT("Stacks for this run    /    Quicksilver if time runs out"),13,FBUI::Brass,Cx,TopY+116*S,1);
+                }
+                else
+                {
+                    DrawRect(FBUI::A(FBUI::Soot,.92f),Cx-150*S,TopY,300*S,42*S);
+                    Txt(FString::Printf(TEXT("%s    /    RANK %d"),Titles[Pick-1],P->Rank(Pick)),17,Colors[Pick-1],Cx,TopY+10*S,1);
+                }
+            }
+        }
         FString Goal;
         if (Hall->bWaiting) Goal = TEXT("Waiting for a friend    /    Join from Play LAN");
         else if (Hall->Winner >= 0) Goal = FString::Printf(TEXT("Next round in %d     /     %s for menu"), Hall->Countdown, bPad ? TEXT("START") : TEXT("ESC"));

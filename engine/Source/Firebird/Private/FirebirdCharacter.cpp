@@ -4,6 +4,7 @@
 #include "FBPlayerAnimInstance.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "FBFx.h"
 #include "FBHall.h"
@@ -92,6 +93,9 @@ void AFirebirdCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME(AFirebirdCharacter, PlayerIndex);
     DOREPLIFETIME_CONDITION(AFirebirdCharacter, Sparks, COND_OwnerOnly);
     DOREPLIFETIME(AFirebirdCharacter, HallScore);
+    DOREPLIFETIME(AFirebirdCharacter, Blessings);
+    DOREPLIFETIME(AFirebirdCharacter, BellReadyAt);
+    DOREPLIFETIME(AFirebirdCharacter, BellHits);
 }
 
 FLinearColor AFirebirdCharacter::PlayerColor(int32 Index)
@@ -126,7 +130,7 @@ void AFirebirdCharacter::BuildViewModel()
     UMaterialInterface* Frame = FBArt::Surface(this,TEXT("M_FB_Bronze"),FLinearColor(.44f,.22f,.085f));
     UMaterialInterface* Steel = FBArt::Surface(this,TEXT("M_FB_Obsidian"),FLinearColor(.075f,.13f,.19f));
     auto* Aether = FB::MakeGlow(this,FB::Aether,3.f);
-    UMaterialInterface* Walnut = FB::MakeSurface(this, FLinearColor(0.20f, 0.085f, 0.035f), 0.f, 0.55f, 0.f);
+    UMaterialInterface* Walnut = FBArt::Material(TEXT("M_FB_Basalt"));
     UMaterialInterface* Bore = FB::MakeSurface(this, FLinearColor(0.005f, 0.005f, 0.005f), 0.f, 0.9f, 0.f);
     ChamberLitMat = Aether;
     ChamberSpentMat = FB::MakeSurface(this, FLinearColor(0.01f, 0.01f, 0.01f), 0.f, 0.9f, 0.f);             // an empty chamber
@@ -167,6 +171,26 @@ void AFirebirdCharacter::BuildViewModel()
     Part(DrumPivot,TEXT("Crown"),FVector(5.25,5.25,.68),FVector(-2.1,0,0),Brass,Cyl,AlongX);
     Part(DrumPivot,TEXT("CrownLight"),FVector(5.29,5.29,.22),FVector(-2.1,0,0),Aether,Cyl,AlongX);
     Part(GunPivot,TEXT("Crest"),FVector(.5,1.4,1.4),FVector(-.05,0,3.4),Aether,nullptr,FRotator(0,0,45));
+    // Paired obsidian feathers with gold tips frame the aether crest.
+    for (int Side : {-1,1})
+    {
+        for (int Row=0; Row<3; ++Row)
+        {
+            const FVector Edge(-.18,Side*(1.05+.22*Row),3.7-.63*Row);
+            const FRotator Tilt(0,0,-Side*32.f);
+            Part(GunPivot,*FString::Printf(TEXT("Feather%d_%d"),Side,Row),FVector(.46,1.4,.42),Edge,Steel,nullptr,Tilt);
+            Part(GunPivot,*FString::Printf(TEXT("Filigree%d_%d"),Side,Row),FVector(.48,.48,.44),Edge+FVector(0,Side*.62,.4),Brass,nullptr,Tilt);
+        }
+    }
+    for (int Row=0; Row<3; ++Row)
+        CrestLights.Add(Part(GunPivot,*FString::Printf(TEXT("Rune%d"),Row),FVector(.22,.48,.48),
+            FVector(-.4,0,2.05-.85*Row),Aether,nullptr,FRotator(0,0,45)));
+    if (auto* BellMesh = FBArt::Mesh(TEXT("SM_FB_Bell")))
+    {
+        const float Height = FMath::Max(1.f,2.f*float(BellMesh->GetBounds().BoxExtent.Z));
+        HandBell = Part(ViewRig,TEXT("DawnBell"),FVector(1400.f/Height),FVector(34,-18,-18),Brass,BellMesh);
+        HandBell->SetVisibility(false);
+    }
     Part(DrumPivot, TEXT("RevolverCylinder"), FVector(5.f, 5.f, 5.4f), FVector::ZeroVector, Steel, Cyl, AlongX);
     Chambers.Reset();
     for (int32 i = 0; i < 6; ++i)
@@ -397,7 +421,15 @@ void AFirebirdCharacter::ReadInput()
     float Mx = 0.f, My = 0.f;
     if (PC->PlayerInput) { Mx = PC->PlayerInput->GetRawKeyValue(EKeys::MouseX); My = PC->PlayerInput->GetRawKeyValue(EKeys::MouseY); }
     // [ and ] change the mouse sensitivity during play (saved; also on the start menu)
-    if (S)
+    const auto* Hall = AFBHall::Get(GetWorld());
+    if (Hall && Hall->OffersBlessing())
+    {
+        const int32 Pick = PC->WasInputKeyJustPressed(EKeys::One) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left) ? 1 :
+            PC->WasInputKeyJustPressed(EKeys::Two) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down) ? 2 :
+            PC->WasInputKeyJustPressed(EKeys::Three) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right) ? 3 : 0;
+        if (Pick && !Choice(Hall->Wave)) Server_Blessing(Hall->Wave,Pick);
+    }
+    else if (S)
     {
         const int32 Steps = (PC->WasInputKeyJustPressed(EKeys::RightBracket) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right) ? 1 : 0)
                           - (PC->WasInputKeyJustPressed(EKeys::LeftBracket) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left) ? 1 : 0);
@@ -440,6 +472,7 @@ void AFirebirdCharacter::ReadInput()
     I.bFirePressed = Pressed({ EKeys::LeftMouseButton, EKeys::Gamepad_RightTrigger }) || (bRtHeld && !bFireWasHeld);
     bFireWasHeld = I.bFireHeld;
     I.bReload = Pressed({ EKeys::R, EKeys::Gamepad_FaceButton_Top });
+    I.bBell = Hall && !Hall->bRush && Pressed({ EKeys::Q, EKeys::Gamepad_DPad_Up });
     I.bFist = Pressed({ EKeys::F, EKeys::E, EKeys::V, EKeys::ThumbMouseButton, EKeys::ThumbMouseButton2, EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_FaceButton_Left });
     // down the sights the view is narrower, so the look slows by the same amount and aim stays steady
     I.Look *= FMath::Lerp(1.f, AimZoom, AimBlend);
@@ -530,7 +563,7 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
     if (!bAutoDriven) ReadInput();
     FFirebirdInput I = Input;
     // one-shot presses are consumed this frame
-    Input.bJump = Input.bDash = Input.bFist = Input.bCrouchPressed = Input.bFirePressed = Input.bReload = false;
+    Input.bJump = Input.bDash = Input.bFist = Input.bCrouchPressed = Input.bFirePressed = Input.bReload = Input.bBell = false;
     Input.Look = FVector2D::ZeroVector;
 
     if (bDead)
@@ -644,12 +677,13 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
     {
         ReloadT -= DeltaSeconds;
         // the crystals click into the drum one by one while it spins
-        const int32 Clicks = FMath::Clamp(FMath::FloorToInt((1.f - ReloadT / ReloadTime - 0.3f) / 0.07f), 0, 6);
+        const int32 Clicks = FMath::Clamp(FMath::FloorToInt((1.f - ReloadT / LoadLength - 0.3f) / 0.07f), 0, 6);
         while (ReloadClicks < Clicks) { ++ReloadClicks; FB::Sound(this, TEXT("caster_chamber"), GetActorLocation(), 0.45f, 1.f + 0.04f * ReloadClicks); if (ReloadClicks <= Chambers.Num()) SetChamberLit((NextChamber + ReloadClicks - 1) % 6, true); }
         if (ReloadT <= 0.f) FinishReload();
     }
     if (I.bReload && Drum < DrumSize && Sparks > Drum && ReloadT <= 0.f) StartReload();
-    if (I.bFist && FistCooldown <= 0.f) Punch();
+    if (I.bBell && BellRemaining() <= 0.f && FistAnim <= 0.f) Server_RingBell();
+    else if (I.bFist && FistCooldown <= 0.f && BellAnim < .4f) Punch();
     else if ((FireQueued > 0.f || I.bFireHeld) && ReloadT <= 0.f && FistAnim <= 0.3f)
     {
         const float Since = SparkInterval - SparkCooldown;   // seconds since the last shot
@@ -891,7 +925,7 @@ void AFirebirdCharacter::FireSpark()
 void AFirebirdCharacter::StartReload()
 {
     if (ReloadT > 0.f || bDead) return;
-    ReloadT = ReloadTime;
+    ReloadT = LoadLength = LoadDuration();
     ReloadClicks = 0;
     FireQueued = 0.f;
     FB::Sound(this, TEXT("caster_open"), GetActorLocation(), 0.7f);
@@ -1000,7 +1034,7 @@ void AFirebirdCharacter::Server_Punch_Implementation(FVector_NetQuantize Eye, FV
     if (bRelease)
     {
         const float Before = Health;
-        Health = FMath::Min(MaxHealth, Health + ReleaseHeal);
+        Health = FMath::Min(MaxHealth, Health + RescueHealth());
         Sparks = FMath::Min(MaxSparks, Sparks + ReleaseSparks);
         Client_Released(Health - Before);
         if (const auto* Hall = AFBHall::Get(GetWorld()); Hall && !Hall->bRush)
@@ -1010,7 +1044,7 @@ void AFirebirdCharacter::Server_Punch_Implementation(FVector_NetQuantize Eye, FV
             {
                 if (*It == this || It->bDead || It->Health >= It->MaxHealth) continue;
                 const float Prev = It->Health;
-                It->Health = FMath::Min(It->MaxHealth, Prev + ReleaseHeal * .5f);
+                It->Health = FMath::Min(It->MaxHealth, Prev + RescueHealth() * .5f);
                 It->Client_SharedLight(It->Health - Prev);
             }
         }
@@ -1167,6 +1201,20 @@ void AFirebirdCharacter::UpdateView(float DeltaSeconds)
         Dip = 10.f * K;
     }
     else if (Fist->IsVisible()) Fist->SetVisibility(false);
+    if (BellAnim > 0.f && HandBell)
+    {
+        BellAnim = FMath::Max(0.f,BellAnim-DeltaSeconds/.54f);
+        const float Swing = FMath::Sin(BellAnim*PI);
+        HandBell->SetVisibility(BellAnim>0.f);
+        HandBell->SetRelativeLocation(FVector(35,-19,-33+24*Swing));
+        HandBell->SetRelativeRotation(FRotator(24*Swing,0,35*FMath::Sin(2*PI*BellAnim)));
+    }
+    if (ShownBlessings != Blessings)
+    {
+        if (Blessings) FB::Sound2D(this,TEXT("ui_tick"),.85f,1.3f);
+        ShownBlessings = Blessings;
+        for (int i=0;i<CrestLights.Num();++i) CrestLights[i]->SetVisibility(Choice(i+1)>0);
+    }
     ViewRig->SetRelativeLocation(FVector(0.f, FMath::Sin(BobPhase) * 1.4f * BobAmt, -FMath::Abs(FMath::Cos(BobPhase)) * 1.2f * BobAmt - (bSliding ? 3.f : 0.f) - Dip));
     ViewRig->SetRelativeRotation(FRotator(0.f, 0.f, bSliding ? -8.f : 0.f));
     MuzzleLight->SetIntensity(MuzzleLight->Intensity * FMath::Exp(-DeltaSeconds * 40.f));
@@ -1210,7 +1258,7 @@ void AFirebirdCharacter::UpdateWeapon(float DeltaSeconds)
     float Tip = 0.f, Spin = 0.f;
     if (ReloadT > 0.f)
     {
-        const float P = 1.f - ReloadT / ReloadTime;
+        const float P = 1.f - ReloadT / LoadLength;
         Tip = P < 0.22f ? FMath::SmoothStep(0.f, 0.22f, P) : P < 0.8f ? 1.f : 1.f - FMath::SmoothStep(0.8f, 1.f, P);
         if (P > 0.22f && P < 0.8f) Spin = (P - 0.22f) / 0.58f;
     }

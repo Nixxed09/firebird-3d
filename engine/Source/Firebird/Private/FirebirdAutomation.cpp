@@ -468,7 +468,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         {
             if (Hall->Winner < 0 && Hall->Wave == 1)
             {
-                Proof(TEXT("replay"), !Hall->bFinale && !Hall->Titan && !Hall->ReleasedBy && !P->HallScore,TEXT("new first wave"));
+                Proof(TEXT("replay"), !Hall->bFinale && !Hall->Titan && !Hall->ReleasedBy && !P->HallScore && !P->Blessings && !P->BellHits,TEXT("fresh wave, score and blessings reset"));
                 Finish();
             }
             return;
@@ -487,6 +487,10 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                 Proof(TEXT("titan_fan"),bSawFan,TEXT("fan emitted"));
                 Proof(TEXT("titan_pulse"),bSawPulse,TEXT("ring expanded"));
                 Proof(TEXT("titan_freed"),bSawGold && Hall->ReleasedBy > 0,FString::Printf(TEXT("P%d"),Hall->ReleasedBy));
+                const bool Valid = Guest ? P->Rank(3)==2 && P->Rank(2)==1 && P->RescueHealth()==40.f :
+                    P->Rank(1)==2 && P->Rank(2)==1 && FMath::IsNearlyEqual(P->LoadDuration(),.65f);
+                Proof(TEXT("blessings"),Valid && P->BellDuration()==6.f,FString::Printf(TEXT("caster=%d bell=%d heart=%d"),P->Rank(1),P->Rank(2),P->Rank(3)));
+                Proof(TEXT("bell"),P->BellHits>0,FString::Printf(TEXT("bell hits=%d"),P->BellHits));
             }
             Proof(TEXT("mode"), Hall->bRush == Rush, Rush ? TEXT("rush") : TEXT("siege"));
             Proof(TEXT("round_finished"), Rush ? Hall->Winner > 0 : Hall->Winner == 0 && Hall->Wave == AFBHall::Waves,
@@ -499,6 +503,17 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             return;
         }
         if (Rival && P->HallScore >= 3) return; // Leave the rest to the AI. No help or free points.
+        if (!Rush && Hall->OffersBlessing())
+        {
+            if (PickedWave != Hall->Wave && Hall->Countdown <= 8)
+            {
+                PickedWave = Hall->Wave;
+                if (PickedWave==1) Shot(TEXT("06-blessings"));
+                P->Server_Blessing(PickedWave,PickedWave==2 ? 2 : Guest ? 3 : 1);
+                P->Server_Blessing(PickedWave,2); // A second choice cannot override the first.
+            }
+            return;
+        }
         AHollow* Best = nullptr;
         double Near = 1.e9;
         if (auto* Boss = Hall->Titan; IsValid(Boss) && Boss->IsAlive())
@@ -546,6 +561,13 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         if (Best)
         {
             AimAt(P,Best->GetActorLocation()+FVector(0,0,22));
+            if (!Rush && P->BellRemaining() <= 0 && Near < 920 && !Best->IsCracked())
+                P->Input.bBell = true;
+            if (!bShotBell && P->BellAnim > .48f && P->BellAnim < .65f)
+            {
+                Shot(TEXT("07-bell"));
+                bShotBell = true;
+            }
             P->Input.bFireHeld = true;
             if ((Stage == 0 || Stage == 10) && P->ConfirmedHits >= 2) { Shot(TEXT("02-fight")); Next(1); }
         }

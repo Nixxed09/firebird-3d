@@ -21,6 +21,7 @@ public:
     static constexpr int32 Goal = 10;
     static constexpr int32 Waves = 3;
     void Credit(AFirebirdCharacter* Player);
+    bool OffersBlessing() const { return !bRush && Wave > 0 && Countdown > 0 && !bWaiting && Winner < 0; }
 
     UPROPERTY(Replicated) bool bRush = false;
     int32 RivalSkill = 0;

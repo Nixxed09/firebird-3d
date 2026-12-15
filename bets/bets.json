@@ -1,5 +1,13 @@
 {
   "target": "bets/TARGET.md",
+  "siege_upgrades": {
+    "bets": [
+      {"id":"shop","artifact":"Spend score at the waystone","review":"Rewards the last hit and makes a friend wait for the menu."},
+      {"id":"random","artifact":"Give one random bonus after a wave","review":"Keeps the pace but offers no way to build around a favorite move."},
+      {"id":"blessings","artifact":"Three personal picks on the wave timer","review":"Every seat earns a choice, including a new player learning rescues. Resolve a missed pick automatically."}
+    ],
+    "leader":"blessings"
+  },
   "siege_finale": {
     "bets": [
       {"id":"titan","artifact":"Fan, jumpable ring, gold release","wins_if":"Solo and team can read and answer each phase."},

@@ -26,6 +26,7 @@ struct FFirebirdInput
     bool bFirePressed = false; // pressed this frame (a click fires at once; holding fans slower)
     bool bAimHeld = false;     // right mouse / LT: down the sights
     bool bReload = false;      // pressed this frame
+    bool bBell = false;
     bool bFist = false;        // pressed this frame
 };
 
@@ -91,6 +92,22 @@ public:
     UPROPERTY(Replicated) bool bDead = false;
     UPROPERTY(Replicated) int32 Sparks = 50;
     UPROPERTY(Replicated) int32 HallScore = 0;
+    // Two bits per wave. Each player can build a different set in the same run.
+    UPROPERTY(Replicated) uint8 Blessings = 0;
+    UPROPERTY(Replicated) float BellReadyAt = 0.f;
+    UPROPERTY(Replicated) int32 BellHits = 0;
+    int32 Choice(int32 Wave) const { return Wave >= 1 && Wave <= 3 ? (Blessings >> (2*(Wave-1))) & 3 : 0; }
+    int32 Rank(int32 Kind) const { return (Choice(1)==Kind)+(Choice(2)==Kind)+(Choice(3)==Kind); }
+    float LoadDuration() const { return FMath::Max(.35f, ReloadTime - .2f*Rank(1)); }
+    float BellDuration() const { return 7.5f - 1.5f*Rank(2); }
+    float RescueHealth() const { return ReleaseHeal + 10.f*Rank(3); }
+    float BellRemaining() const;
+    void GrantBlessing(int32 Wave, int32 Kind);
+    UFUNCTION(Server, Reliable) void Server_Blessing(int32 Wave, int32 Kind);
+    UFUNCTION(Server, Reliable) void Server_RingBell();
+    UFUNCTION(NetMulticast, Unreliable) void Multi_Bell(FVector_NetQuantize Origin, FRotator Aim);
+    float BellAnim = 0.f;
+    float LoadLength = 1.05f;
     UPROPERTY(Replicated) int32 PlayerIndex = 0;   // 0..3: colour and name (P1..P4)
     float MaxHealth = 100.f;
     int32 MaxSparks = 200;
@@ -190,6 +207,9 @@ private:
     UPROPERTY() USceneComponent* HammerPivot;
     UPROPERTY() USceneComponent* MuzzlePoint;
     UPROPERTY() TArray<UStaticMeshComponent*> Chambers;
+    UPROPERTY() UStaticMeshComponent* HandBell;
+    UPROPERTY() TArray<UStaticMeshComponent*> CrestLights;
+    int32 ShownBlessings = -1;
     UPROPERTY() class UMaterialInstanceDynamic* ChamberLitMat;
     UPROPERTY() class UMaterialInstanceDynamic* ChamberSpentMat;
     UPROPERTY() UStaticMeshComponent* Fist;

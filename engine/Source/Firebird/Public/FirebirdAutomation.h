@@ -82,6 +82,8 @@ private:
     bool bSawFan = false;
     bool bSawPulse = false;
     bool bSawGold = false;
+    int32 PickedWave = 0;
+    bool bShotBell = false;
     TArray<FString> Proofs;
     TArray<FString> Shots;
     bool bAllOk = true;

@@ -193,7 +193,14 @@ void AFBHall::Tick(float Dt)
     if (Winner >= 0 || (bRush && !bPair && !bWaiting))
     {
         ResetField();
-        for (auto* P : Players) P->HallScore = 0;
+        for (auto* P : Players)
+        {
+            P->HallScore = 0;
+            P->Blessings = 0;
+            P->BellReadyAt = 0.f;
+            P->BellHits = 0;
+            P->ForceNetUpdate();
+        }
         Winner = -1;
         bFinale = false;
         ReleasedBy = 0;
@@ -208,9 +215,14 @@ void AFBHall::Tick(float Dt)
     }
     if (Delay > 0.f)
     {
+        if (OffersBlessing() && !Players.IsEmpty() &&
+            !Players.ContainsByPredicate([this](const auto* P){ return !P->Choice(Wave); }))
+            Delay = FMath::Min(Delay, 2.f);
         Delay -= Dt;
         Countdown = FMath::Max(0, FMath::CeilToInt(Delay));
         if (Delay > 0.f) return;
+        if (!bRush && Wave > 0)
+            for (auto* P : Players) if (!P->Choice(Wave)) P->GrantBlessing(Wave,1);
         if (!bFinale) ++Wave;
         Pending = bFinale ? 0 : 1 + Wave * 2 + (N - 1) * 2;
         for (auto* P : Players)
@@ -258,6 +270,7 @@ void AFBHall::Tick(float Dt)
             SpawnIndex = 0;
             for (TActorIterator<AEmberProjectile> It(GetWorld()); It; ++It) It->Destroy();
         }
-        Delay = 5.f; Countdown = 5;
+            Delay = 9.f; Countdown = 9;
+            ForceNetUpdate();
     }
 }
