@@ -584,6 +584,9 @@ void UFirebirdArcadeLan::HostHandle(FHosted& H, const FPacket& Msg, int64 Now)
         const bool bNew = !H.Peers.Contains(Pid);
         if (bNew && H.Players >= H.Max) { Refuse(H, Msg, TEXT("full"), MSG_FULL); return; }
         FPeer& P = H.Peers.FindOrAdd(Pid);
+        // A private lookup may arrive on several adapters. Keep the first path
+        // for both welcome and heartbeats so the guest hears the same host.
+        if (H.bPrivate && !bNew && (P.Addr != Msg.Address || P.Port != Msg.Port)) return;
         P.Who = Who; P.Addr = Msg.Address; P.Port = Msg.Port; P.Heard = Now;
         Send(H.Sock, Msg.Address, Msg.Port, BoardBody(H, TEXT("welcome")));
         if (bNew)
