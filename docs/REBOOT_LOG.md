@@ -2,6 +2,29 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-14: Bell Blaster, feather enamel and personal Siege upgrades
+
+Phoenix asked for the details of combat, textures, weapons and upgrades to work
+together. [The Siege guide](../README.md#siege-field-guide) has the bindings.
+The seven-tone bell opens a pack and can restart an empty caster. A cracked
+shell stays available to free. The caster drum, grip and bell use the new
+enamel material. Choices light the crest, change the timing or shared heal
+and reset on replay. The pilot now moves out from cover and closes for rescues
+after the first solo test ran dry on wave three.
+
+- Windows playtest `26982d6`, package `32dce523ce50e491`. The cook included the
+  local art packs and the five existing local caster sound edits. The source
+  commit covers the code and enamel asset. Use the cooked package for parity.
+- WhiteNova recorded 79 passing checks across eight packaged scenarios in
+  `captures/ue/bless-26982d6`. Host and guest kept distinct ranks and agreed
+  on P1's Titan rescue. Each landed two bell hits. Solo replay reset both
+  score and upgrades. The other scenarios covered caster handling, the roster,
+  menus, AI, LAN Spark Rush (10 to 9) and co-op Training via the Arcade room.
+- The private Family Arcade updater checked the download, booted it and
+  preserved settings. The Playing now test joined a Spark Rush game.
+  The Training log still has Unreal network warnings for range meshes.
+  Physical PCs, gamepad feel, weaker hardware and family reactions remain open.
+
 ## 2026-12-14: the aim pose and the red Titan
 Asked: pick the next step and do what is best (the two code-sized gaps from the look pass).
 Did: aiming down the sights put the sixgun's drum and hammer over the target's chest. The aimed
