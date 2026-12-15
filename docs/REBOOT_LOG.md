@@ -2,6 +2,19 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-14: the aim pose and the red Titan
+Asked: pick the next step and do what is best (the two code-sized gaps from the look pass).
+Did: aiming down the sights put the sixgun's drum and hammer over the target's chest. The aimed
+gun now rides low and a little right, with its front blade just under the crosshair, and the
+target stays in view while firing. The Titan's red body was not its ground glow: its three fan
+embers spawn at its chest, each with a 24 cd crimson light. Ember lights now swell over their
+first 0.3 s (for every thrower), and the Titan's core light sits on the floor ahead of it.
+Commit 99cd163.
+Proof: bot-played on HEAD 50dbd14 plus this change: solo, gun, kinds, feel and nodash all pass.
+The shots were judged by the agent. Never human-played.
+Phoenix said: has not seen it yet.
+Next: hero art for the Firebird and the Hollow family (concept sheets first).
+
 ## 2026-12-14: look pass on the characters and the bad guys
 Asked: make sure the characters, the look and the bad guys are good.
 Did: shot every capture scenario (frontend, solo, motion, gun, art, kinds) and judged them.
@@ -20,8 +33,9 @@ Not fixed (needs art, not code):
   route is the plan's Step 3 hero art: concept sheets, then the local image-to-3D pipeline
   (GamesOS `toolkit/3d`) or a Fab character, judged inside the hall.
 - Aiming down the sights, the sidearm's tan stock fills the lower middle of the screen and covers
-  the target.
-- The Titan's whole body takes on the red of its own ground glow before it cracks.
+  the target. (Fixed in the next entry.)
+- The Titan's whole body takes on the red of its own ground glow before it cracks. (Fixed in the
+  next entry: the cause was its own embers.)
 Phoenix said: has not seen it yet.
 Sessions since Phoenix last played: unknown.
 Next: hero art for the Firebird and the Hollow family, then the aim pose.
