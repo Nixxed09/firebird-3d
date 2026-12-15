@@ -505,10 +505,14 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         if (Rival && P->HallScore >= 3) return; // Leave the rest to the AI. No help or free points.
         if (!Rush && Hall->OffersBlessing())
         {
-            if (PickedWave != Hall->Wave && Hall->Countdown <= 8)
+            if (Hall->Wave==1 && PickedWave==0 && Hall->Countdown<=8)
+            {
+                Shot(TEXT("06-blessings"));
+                PickedWave=-1;
+            }
+            if (PickedWave != Hall->Wave && Hall->Countdown <= 7)
             {
                 PickedWave = Hall->Wave;
-                if (PickedWave==1) Shot(TEXT("06-blessings"));
                 P->Server_Blessing(PickedWave,PickedWave==2 ? 2 : Guest ? 3 : 1);
                 P->Server_Blessing(PickedWave,2); // A second choice cannot override the first.
             }
@@ -568,7 +572,12 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                 Shot(TEXT("07-bell"));
                 bShotBell = true;
             }
-            P->Input.bFireHeld = true;
+            // Leave the waystone's shadow and close on a retreating Bellkeeper.
+            const bool CloseIn = Near > 780 || P->Sparks == 0 || Best->IsCracked();
+            if (CloseIn && Near>200) P->Input.Move.Y = .77f;
+            if (Near > 300) P->Input.Move.X = Guest ? -.48f : .48f;
+            if (P->ReleaseTarget()) P->Input.bFist = true;
+            else P->Input.bFireHeld = true;
             if ((Stage == 0 || Stage == 10) && P->ConfirmedHits >= 2) { Shot(TEXT("02-fight")); Next(1); }
         }
         else if (Hall->Wave && !Hall->Countdown)

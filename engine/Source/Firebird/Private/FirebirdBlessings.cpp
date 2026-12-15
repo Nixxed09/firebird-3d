@@ -75,7 +75,12 @@ void AFirebirdCharacter::Server_RingBell_Implementation()
         Pair.Key->TakeHit(Power,Aim.Vector(),false,this);
         ++BellHits;
     }
-    if (Contacts.Num()) Client_HitConfirm(false);
+    if (Contacts.Num())
+    {
+        // Even when the caster is empty, a hit buys one more chance at a rescue.
+        if (Sparks <= 0) Sparks = 3;
+        Client_HitConfirm(false);
+    }
     Multi_Bell(Origin,Aim);
     ForceNetUpdate();
     UE_LOG(LogFirebird,Display,TEXT("FB_BELL P%d contacts=%d recovery=%.1f"),PlayerIndex+1,Contacts.Num(),BellDuration());

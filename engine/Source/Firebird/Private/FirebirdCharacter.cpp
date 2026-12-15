@@ -130,7 +130,7 @@ void AFirebirdCharacter::BuildViewModel()
     UMaterialInterface* Frame = FBArt::Surface(this,TEXT("M_FB_Bronze"),FLinearColor(.44f,.22f,.085f));
     UMaterialInterface* Steel = FBArt::Surface(this,TEXT("M_FB_Obsidian"),FLinearColor(.075f,.13f,.19f));
     auto* Aether = FB::MakeGlow(this,FB::Aether,3.f);
-    UMaterialInterface* Walnut = FBArt::Material(TEXT("M_FB_Basalt"));
+    UMaterialInterface* Enamel = FBArt::Material(TEXT("M_FB_FeatherEnamel"));
     UMaterialInterface* Bore = FB::MakeSurface(this, FLinearColor(0.005f, 0.005f, 0.005f), 0.f, 0.9f, 0.f);
     ChamberLitMat = Aether;
     ChamberSpentMat = FB::MakeSurface(this, FLinearColor(0.01f, 0.01f, 0.01f), 0.f, 0.9f, 0.f);             // an empty chamber
@@ -188,10 +188,10 @@ void AFirebirdCharacter::BuildViewModel()
     if (auto* BellMesh = FBArt::Mesh(TEXT("SM_FB_Bell")))
     {
         const float Height = FMath::Max(1.f,2.f*float(BellMesh->GetBounds().BoxExtent.Z));
-        HandBell = Part(ViewRig,TEXT("DawnBell"),FVector(1400.f/Height),FVector(34,-18,-18),Brass,BellMesh);
+        HandBell = Part(ViewRig,TEXT("DawnBell"),FVector(1400.f/Height),FVector(34,-18,-18),Enamel,BellMesh);
         HandBell->SetVisibility(false);
     }
-    Part(DrumPivot, TEXT("RevolverCylinder"), FVector(5.f, 5.f, 5.4f), FVector::ZeroVector, Steel, Cyl, AlongX);
+    Part(DrumPivot, TEXT("RevolverCylinder"), FVector(5.f, 5.f, 5.4f), FVector::ZeroVector, Enamel, Cyl, AlongX);
     Chambers.Reset();
     for (int32 i = 0; i < 6; ++i)
     {
@@ -214,7 +214,7 @@ void AFirebirdCharacter::BuildViewModel()
     Part(GunPivot, TEXT("RevolverGuardBottom"), FVector(5.4f, 0.8f, 0.6f), FVector(4.8f, 0.f, -1.7f), Brass);
 
     // the walnut grip, swept back like a plough handle, with brass backstrap and butt
-    Part(GunPivot, TEXT("RevolverGrip"), FVector(3.2f, 2.8f, 9.f), FVector(-1.6f, 0.f, -2.4f), Walnut, nullptr, FRotator(-22.f, 0.f, 0.f));
+    Part(GunPivot, TEXT("RevolverGrip"), FVector(3.2f, 2.8f, 9.f), FVector(-1.6f, 0.f, -2.4f), Enamel, nullptr, FRotator(-22.f, 0.f, 0.f));
     Part(GunPivot, TEXT("RevolverGripCap"), FVector(3.6f, 3.f, 0.9f), FVector(-3.4f, 0.f, -6.6f), Brass, nullptr, FRotator(-22.f, 0.f, 0.f));
     Part(GunPivot, TEXT("RevolverBackstrap"), FVector(0.7f, 1.6f, 7.f), FVector(-3.1f, 0.f, -1.8f), Brass, nullptr, FRotator(-22.f, 0.f, 0.f));
 
@@ -298,7 +298,7 @@ void AFirebirdCharacter::BuildBodyGun()
     UMaterialInterface* Frame = FBArt::Surface(this,TEXT("M_FB_Bronze"),FLinearColor(.44f,.22f,.085f));
     // a lighter gunmetal than the first-person one: at arena distance near-black steel vanishes against the armour
     UMaterialInterface* Steel = FB::MakeSurface(this, FLinearColor(0.16f, 0.17f, 0.19f), 0.f, 0.3f, 1.f);
-    UMaterialInterface* Walnut = FB::MakeSurface(this, FLinearColor(0.20f, 0.085f, 0.035f), 0.f, 0.55f, 0.f);
+    UMaterialInterface* Enamel = FBArt::Material(TEXT("M_FB_FeatherEnamel"));
     UStaticMesh* Cyl = FB::Cylinder();
     const FRotator AlongX(-90.f, 0.f, 0.f);
 
@@ -323,10 +323,10 @@ void AFirebirdCharacter::BuildBodyGun()
     Part(TEXT("BodyRevolverBarrel"), FVector(2.f, 2.f, 14.4f), G + FVector(17.6f, 0.f, 6.2f), Steel, Cyl, AlongX);
     Part(TEXT("BodyRevolverRod"), FVector(1.2f, 1.2f, 8.5f), G + FVector(15.f, 0.f, 4.7f), Steel, Cyl, AlongX);
     Part(TEXT("BodyRevolverSight"), FVector(1.2f, 0.4f, 1.1f), G + FVector(23.f, 0.f, 8.1f), Steel);
-    Part(TEXT("BodyRevolverCylinder"), FVector(5.f, 5.f, 5.4f), G + FVector(6.f, 0.f, 4.4f), Steel, Cyl, AlongX);
+    Part(TEXT("BodyRevolverCylinder"), FVector(5.f, 5.f, 5.4f), G + FVector(6.f, 0.f, 4.4f), Enamel, Cyl, AlongX);
     Part(TEXT("BodyRevolverHammer"), FVector(2.f, 1.2f, 1.6f), G + FVector(-0.6f, 0.f, 6.f), Steel);
     Part(TEXT("BodyRevolverGuard"), FVector(5.4f, 0.8f, 0.6f), G + FVector(4.8f, 0.f, -1.7f), Brass);
-    Part(TEXT("BodyRevolverGrip"), FVector(3.2f, 2.8f, 9.f), G + FVector(-1.6f, 0.f, -2.4f), Walnut, nullptr, FRotator(-22.f, 0.f, 0.f));
+    Part(TEXT("BodyRevolverGrip"), FVector(3.2f, 2.8f, 9.f), G + FVector(-1.6f, 0.f, -2.4f), Enamel, nullptr, FRotator(-22.f, 0.f, 0.f));
     Part(TEXT("BodyRevolverGripCap"), FVector(3.6f, 3.f, 0.9f), G + FVector(-3.4f, 0.f, -6.6f), Brass, nullptr, FRotator(-22.f, 0.f, 0.f));
     BodyMuzzle = NewObject<USceneComponent>(this, TEXT("BodyMuzzle"));
     BodyMuzzle->SetupAttachment(BodyGun);
@@ -521,7 +521,8 @@ void AFirebirdCharacter::NotePadUse(APlayerController* PC, UFirebirdSession* S)
     const float Mx = PC->PlayerInput ? PC->PlayerInput->GetRawKeyValue(EKeys::MouseX) : 0.f;
     const float My = PC->PlayerInput ? PC->PlayerInput->GetRawKeyValue(EKeys::MouseY) : 0.f;
     static const FKey KeyboardMouse[] = { EKeys::W, EKeys::A, EKeys::S, EKeys::D, EKeys::SpaceBar, EKeys::LeftShift, EKeys::LeftMouseButton,
-        EKeys::RightMouseButton, EKeys::Enter, EKeys::Up, EKeys::Down, EKeys::Escape };
+        EKeys::RightMouseButton, EKeys::Enter, EKeys::Up, EKeys::Down, EKeys::Escape,
+        EKeys::Q, EKeys::One, EKeys::Two, EKeys::Three };
     bool bKeys = FMath::Abs(Mx) + FMath::Abs(My) > 2.f;
     for (const FKey& K : KeyboardMouse) bKeys = bKeys || PC->WasInputKeyJustPressed(K);
     if (bPad) S->bUsingPad = true;
@@ -681,10 +682,10 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
         while (ReloadClicks < Clicks) { ++ReloadClicks; FB::Sound(this, TEXT("caster_chamber"), GetActorLocation(), 0.45f, 1.f + 0.04f * ReloadClicks); if (ReloadClicks <= Chambers.Num()) SetChamberLit((NextChamber + ReloadClicks - 1) % 6, true); }
         if (ReloadT <= 0.f) FinishReload();
     }
-    if (I.bReload && Drum < DrumSize && Sparks > Drum && ReloadT <= 0.f) StartReload();
+    if ((I.bReload || (Drum==0 && BellAnim>0.f)) && Drum < DrumSize && Sparks > Drum && ReloadT <= 0.f) StartReload();
     if (I.bBell && BellRemaining() <= 0.f && FistAnim <= 0.f) Server_RingBell();
     else if (I.bFist && FistCooldown <= 0.f && BellAnim < .4f) Punch();
-    else if ((FireQueued > 0.f || I.bFireHeld) && ReloadT <= 0.f && FistAnim <= 0.3f)
+    else if ((FireQueued > 0.f || I.bFireHeld) && ReloadT <= 0.f && FistAnim <= 0.3f && BellAnim < .4f)
     {
         const float Since = SparkInterval - SparkCooldown;   // seconds since the last shot
         const bool bReady = FireQueued > 0.f ? Since >= ClickInterval : SparkCooldown <= 0.f;

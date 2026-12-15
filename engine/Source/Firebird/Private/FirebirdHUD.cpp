@@ -377,6 +377,9 @@ void AFirebirdHUD::DrawHUD()
             const float Right = W-M, Top = H-118*S;
             const FString Key = bPad ? TEXT("D-UP") : TEXT("Q");
             const FString Bell = Wait > 0 ? FString::Printf(TEXT("BELL    %.1f s"),Wait) : Key + TEXT("   BELL BLASTER");
+            if (P->Sparks<=0 && !Hall->Countdown && !P->bDead)
+                Txt(bPad ? TEXT("D-UP to crack    /    LB to rescue for sparks") : TEXT("Q to crack    /    F to rescue for sparks"),
+                    16,FBUI::Gold,Cx,H-94*S,1);
             Txt(Bell,14,Wait > 0 ? FBUI::Cream : FBUI::Aether,Right,Top,2);
             DrawRect(FBUI::Soot,Right-135*S,Top+21*S,135*S,3*S);
             DrawRect(FBUI::Aether,Right-135*S,Top+21*S,135*S*FMath::Clamp(1.f-Wait/P->BellDuration(),0.f,1.f),3*S);
