@@ -2,6 +2,28 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-14: name a LAN game and choose public or private
+
+Phoenix asked for a name and a visibility choice before hosting. Each host
+mode now opens the same setup screen. Public names appear in Play LAN and
+the Arcade. Private hosts skip advertising and show a fresh code in the
+pause menu. The listen server checks admission even for direct connections.
+
+- Checked on WhiteNova with packaged `f47a233` (`b2202ccde7cde2e9`). The
+  first build dropped a private guest after five seconds when two network
+  interfaces replied. The tested build keeps the first path. The guest saw
+  no private listing. Both the incorrect code and a connection with no
+  invite failed.
+- Bot-played in `captures/ue/rush-private-20261214-223604`. The correct
+  code connected and P2 won 10 to 3. The public **Dawn Squad** entry in
+  Playing now opened Spark Rush and both clients reported P1 won. Public
+  Siege reached the Titan rescue on both screens. The first host bot
+  recorded zero bell hits, failing that separate gameplay check.
+  Both clients passed all checks on the same build in
+  `captures/ue/siege-20261214-223923`, including two host bell hits.
+- Next check is to host a private game on one family PC and join it from
+  another. No human play verdict on this build yet.
+
 ## 2026-12-14: one game per Arcade launch on WhiteNova
 
 Phoenix asked to "make it less laggy and jumpy". Four copies of the same
