@@ -3,6 +3,8 @@
 #include "FBRange.h"
 #include "FBHall.h"
 #include "FirebirdSession.h"
+#include "FirebirdArcadeLan.h"
+#include "Kismet/GameplayStatics.h"
 #include "FirebirdCharacter.h"
 #include "FirebirdHUD.h"
 #include "Engine/World.h"
@@ -22,6 +24,15 @@ AFirebirdGameMode::AFirebirdGameMode()
 {
     DefaultPawnClass = AFirebirdCharacter::StaticClass();
     HUDClass = AFirebirdHUD::StaticClass();
+}
+
+void AFirebirdGameMode::PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
+{
+    Super::PreLogin(Options, Address, UniqueId, ErrorMessage);
+    const auto* S = UFirebirdSession::Get(this);
+    if (!ErrorMessage.IsEmpty() || !S || S->Mode != EFirebirdSessionMode::Hosting || !S->bPrivate) return;
+    if (S->InviteCode.IsEmpty() || UGameplayStatics::ParseOption(Options, TEXT("FBInvite")) != UFirebirdArcadeLan::InviteKey(S->InviteCode, true))
+        ErrorMessage = TEXT("Private game. Use Join by Code in Play LAN.");
 }
 
 void AFirebirdGameMode::StartPlay()

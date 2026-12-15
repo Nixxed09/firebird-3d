@@ -360,10 +360,12 @@ void AFirebirdCharacter::ReadInput()
         auto Held = [PC](std::initializer_list<FKey> Keys) { for (const FKey& K : Keys) if (PC->IsInputKeyDown(K)) return true; return false; };
         // START closes the pause menu from any of its screens; Esc and B go up one screen
         if (S->bPaused && Pressed({ EKeys::Gamepad_Special_Right })) { S->ClosePause(); FB::Sound2D(this, TEXT("ui_tick")); return; }
-        if (Pressed({ EKeys::Escape, EKeys::Gamepad_FaceButton_Right, EKeys::BackSpace })) { S->Back(); FB::Sound2D(this, TEXT("ui_tick")); return; }
+        if (Pressed({ EKeys::Escape, EKeys::Gamepad_FaceButton_Right }) || (!S->IsRoomForm() && Pressed({ EKeys::BackSpace }))) { S->Back(); FB::Sound2D(this, TEXT("ui_tick")); return; }
+        if (S->IsRoomForm() && Pressed({ EKeys::Gamepad_FaceButton_Left })) { S->SelectedItem = 0; S->TypeRoomChar(8); return; }
         if (N == 0) return;
-        if (Pressed({ EKeys::Down, EKeys::S, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_LeftStick_Down })) { S->SelectedItem = (S->SelectedItem + 1) % N; FB::Sound2D(this, TEXT("ui_tick")); }
-        if (Pressed({ EKeys::Up, EKeys::W, EKeys::Gamepad_DPad_Up, EKeys::Gamepad_LeftStick_Up })) { S->SelectedItem = (S->SelectedItem + N - 1) % N; FB::Sound2D(this, TEXT("ui_tick")); }
+        const bool Form = S->IsRoomForm();
+        if (Pressed({ EKeys::Down, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_LeftStick_Down }) || (!Form && Pressed({ EKeys::S }))) { S->SelectedItem = (S->SelectedItem + 1) % N; FB::Sound2D(this, TEXT("ui_tick")); }
+        if (Pressed({ EKeys::Up, EKeys::Gamepad_DPad_Up, EKeys::Gamepad_LeftStick_Up }) || (!Form && Pressed({ EKeys::W }))) { S->SelectedItem = (S->SelectedItem + N - 1) % N; FB::Sound2D(this, TEXT("ui_tick")); }
         S->SelectedItem = FMath::Clamp(S->SelectedItem, 0, N - 1);
         // the mouse: pointing at a row chooses it (only when the mouse moves, so it never fights the keys)
         int32 Pick = -1, Dir = 0;
@@ -373,7 +375,7 @@ void AFirebirdCharacter::ReadInput()
         const bool bMoved = bMouse && LastMenuMouse.X >= 0 && FVector2D::Distance(FVector2D(Mx, My), LastMenuMouse) > 1.f;
         if (bMouse) LastMenuMouse = FVector2D(Mx, My);
         auto In = [Mx, My](const FVector2D& Min, const FVector2D& Max) { return Mx >= Min.X && Mx <= Max.X && My >= Min.Y && My <= Max.Y; };
-        if ((bMoved && !FParse::Param(FCommandLine::Get(), TEXT("FBAuto"))) || bClick)
+        if ((bMoved && !Form && !FParse::Param(FCommandLine::Get(), TEXT("FBAuto"))) || bClick)
             for (int32 i = 0; i < N; ++i)
             {
                 const AFirebirdHUD::FMenuItem& It = Hud->MenuItems[i];
@@ -386,10 +388,11 @@ void AFirebirdCharacter::ReadInput()
                 break;
             }
         // left and right change a setting; held, they repeat
-        const int32 Side = (Held({ EKeys::Right, EKeys::D, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_LeftStick_Right }) ? 1 : 0)
-                         - (Held({ EKeys::Left, EKeys::A, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_LeftStick_Left }) ? 1 : 0);
-        const int32 Tapped = (Pressed({ EKeys::Right, EKeys::D, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_LeftStick_Right }) ? 1 : 0)
-                           - (Pressed({ EKeys::Left, EKeys::A, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_LeftStick_Left }) ? 1 : 0);
+        auto Horizontal = [Form](auto Key) {
+            return int32(Key({ EKeys::Right, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_LeftStick_Right }) || (!Form && Key({ EKeys::D })))
+                 - int32(Key({ EKeys::Left, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_LeftStick_Left }) || (!Form && Key({ EKeys::A })));
+        };
+        const int32 Side = Horizontal(Held), Tapped = Horizontal(Pressed);
         if (Tapped != 0) { Dir = Tapped; MenuRepeatT = 0.f; }   // a tap always counts, however short
         else if (Side == 0) MenuRepeatT = 0.f;
         else
@@ -398,9 +401,10 @@ void AFirebirdCharacter::ReadInput()
             MenuRepeatT += FApp::GetDeltaTime();
             if (MenuRepeatT > 0.4f && FMath::FloorToInt(MenuRepeatT / 0.07f) != FMath::FloorToInt(Before / 0.07f)) Dir = Side;
         }
-        if (Pressed({ EKeys::Enter, EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom })) Pick = S->SelectedItem;
+        if (Pressed({ EKeys::Enter, EKeys::Gamepad_FaceButton_Bottom }) || (!Form && Pressed({ EKeys::SpaceBar }))) Pick = S->SelectedItem;
+        if (bClick && Form && Pick == 0 && !Dir) return; // focus the text field
         const AFirebirdHUD::FMenuItem It = Hud->MenuItems[Pick >= 0 ? Pick : S->SelectedItem];   // a copy: the action may change the screen
-        if (Dir != 0 && It.bAdjust) { S->Activate(It.Action, It.Room, Dir); FB::Sound2D(this, TEXT("ui_tick")); }
+        if (Dir != 0 && (It.bAdjust || (S->EditingRoom() && S->bUsingPad))) { S->Activate(It.Action, It.Room, Dir); FB::Sound2D(this, TEXT("ui_tick")); }
         else if (Pick >= 0)
         {
             FB::Sound2D(this, TEXT("ui_tick"));

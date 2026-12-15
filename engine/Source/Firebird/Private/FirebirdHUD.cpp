@@ -420,7 +420,12 @@ void AFirebirdHUD::DrawHUD()
             }
         }
         FString Goal;
-        if (Hall->bWaiting) Goal = TEXT("Waiting for a friend    /    Join from Play LAN");
+        if (Hall->bWaiting)
+        {
+            Goal = PadSes ? PadSes->HostDetails() : FString();
+            if (Goal.IsEmpty()) Goal = TEXT("Waiting for a friend    /    Join from Play LAN");
+            else Goal += PadSes->bPrivate ? TEXT("    /    Join by Code") : TEXT("    /    Waiting for a friend");
+        }
         else if (Hall->Winner >= 0) Goal = FString::Printf(TEXT("Next round in %d     /     %s for menu"), Hall->Countdown, bPad ? TEXT("START") : TEXT("ESC"));
         else if (Hall->bFinale)
         {
@@ -615,18 +620,45 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         for (const FFirebirdLanRoom& R : Rooms)
         {
             FMenuItem& It = Add(TEXT(""), TEXT("join"), FString());
-            It.Label = TEXT("JOIN   ") + R.Host.ToUpper().Left(13);
+            It.Label = TEXT("JOIN   ") + R.Host;
             It.Room = R.Room;
             const TCHAR* Activity = R.Activity == TEXT("rush") ? TEXT("RUSH") : R.Activity == TEXT("siege") ? TEXT("SIEGE") : TEXT("COURSE");
             It.Value = FString::Printf(TEXT("%s    %d / %d"), Activity, R.Players, R.MaxPlayers);
             It.bEnabled = R.bSameBuild && R.Players < R.MaxPlayers;
-            It.Why = !R.bSameBuild ? R.BuildMessage : (R.Players >= R.MaxPlayers ? FString(UFirebirdArcadeLan::MSG_FULL) : FString::Printf(TEXT("Join %s's game."), *R.Host));
+            It.Why = !R.bSameBuild ? R.BuildMessage : (R.Players >= R.MaxPlayers ? FString(UFirebirdArcadeLan::MSG_FULL) : FString::Printf(TEXT("Join %s."), *R.Host));
         }
         Add(TEXT("HOST SIEGE"), TEXT("host"), TEXT("Survive three waves and free the Forge Titan. Starts when a friend joins.")).Value = TEXT("CO-OP   /   BOSS");
         Add(TEXT("HOST SPARK RUSH"), TEXT("rush"), TEXT("Race your friends to free ten Hollows. Each final hit scores a point.")).Value = TEXT("RACE   /   FIRST TO 10");
         Add(TEXT("HOST COURSE"), TEXT("host_course"), TEXT("Jump the furnace, slide under the gate and clear the arena together.")).Value = TEXT("CO-OP   /   TRAINING");
+        Add(TEXT("JOIN BY CODE"), TEXT("enter_code"), TEXT("Enter the code from a private game on this network.")).Value = TEXT("PRIVATE");
         Add(TEXT("BACK"), TEXT("back"), FString());
         if (Rooms.IsEmpty()) MenuItems[0].Note = TEXT("Looking for games... Pick a mode below to host.");
+        break;
+    }
+    case EFirebirdScreen::HostSetup:
+    {
+        FMenuItem& Field = Add(TEXT("GAME NAME"), TEXT("room_name"), S->bUsingPad
+            ? TEXT("Choose a name with the D-pad, or type one on a keyboard.")
+            : TEXT("Type up to 16 characters. Press Enter to choose who can join."));
+        Field.Value = S->RoomName.IsEmpty() ? FString(TEXT("Type a name")) : S->RoomName;
+        FMenuItem& Privacy = Add(TEXT("VISIBILITY"), TEXT("privacy"), TEXT("Select to switch between public and private."));
+        Privacy.bAdjust = true;
+        Privacy.Value = S->bPrivate ? TEXT("PRIVATE") : TEXT("PUBLIC");
+        Add(TEXT("START GAME"), TEXT("start_room"), TEXT("Open the game and wait for friends.")).Header = S->bPrivate
+            ? TEXT("INVITE CODE ONLY") : TEXT("LISTED ON YOUR LAN");
+        Add(TEXT("BACK"), TEXT("back"), TEXT("Return to Play LAN."));
+        break;
+    }
+    case EFirebirdScreen::EnterCode:
+    {
+        FMenuItem& Field = Add(TEXT("INVITE CODE"), TEXT("invite"), S->bUsingPad
+            ? TEXT("D-pad left or right chooses a character. A adds it. X deletes it.")
+            : TEXT("Use 0-9 and A-F. Find the code on the host's pause menu."));
+        Field.Value = S->InviteCode;
+        if (S->bUsingPad && Field.Value.Len() < 8) Field.Value.AppendChar(S->CodeChars[S->PadChar]);
+        while (Field.Value.Len() < 8) Field.Value.AppendChar('_');
+        Add(TEXT("JOIN GAME"), TEXT("join_code"), TEXT("Look for this private game on your home network."));
+        Add(TEXT("BACK"), TEXT("back"), TEXT("Return to Play LAN."));
         break;
     }
     case EFirebirdScreen::Settings:
@@ -773,6 +805,13 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         switch (S->Screen)
         {
         case EFirebirdScreen::Multiplayer: Name = TEXT("PLAY LAN"); Under = TEXT("2-4 players   /   Same Wi-Fi or wired network   /   One PC each"); break;
+        case EFirebirdScreen::HostSetup:
+            Name = S->PendingActivity == EFirebirdActivity::Course ? TEXT("HOST COURSE") :
+                S->PendingActivity == EFirebirdActivity::Rush ? TEXT("HOST SPARK RUSH") : TEXT("HOST SIEGE");
+            Under = S->bPrivate ? TEXT("Only friends with the code can join. Find it in the pause menu.")
+                                : TEXT("Anyone on your home network can see and join this game.");
+            break;
+        case EFirebirdScreen::EnterCode: Name = TEXT("JOIN BY CODE"); Under = TEXT("Ask the host for the eight-character code."); break;
         case EFirebirdScreen::Rival: Name = TEXT("SPARK RUSH"); Under = TEXT("Choose your AI rival    /    First to ten Hollows wins"); break;
         case EFirebirdScreen::Settings: Name = TEXT("SETTINGS"); Under = TEXT("Saved on this computer for you."); break;
         case EFirebirdScreen::Controls: Name = TEXT("CONTROLS"); break;
@@ -781,6 +820,7 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         default:
             Name = Net == NM_Standalone ? TEXT("PAUSED") : TEXT("MENU");
             if (Net != NM_Standalone) Under = TEXT("The game keeps running while this is open.");
+            if (!S->HostDetails().IsEmpty()) Under = S->HostDetails();
             break;
         }
         Spaced(TEXT("FIREBIRD"), 14.f, FBUI::A(FBUI::Brass, In), L + 2.f * Sc, 58.f * Sc, 8.f * Sc);
@@ -831,13 +871,22 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         const FLinearColor Off(0.5f, 0.45f, 0.4f);
         const FLinearColor C = !It.bEnabled ? Off : FMath::Lerp(FBUI::A(FBUI::Cream, 0.8f), FLinearColor(1.f, 0.9f, 0.6f), E);
         const float Ty = Y + (RowH - Size * Sc * 1.28f) * 0.5f;
-        const float FontSize = It.Action == "join" ? 21.f : Size;
+        const float FontSize = It.Action == "join" ? FMath::Min(21.f, 21.f * 365.f * Sc / FMath::Max(1.f,float(Measure(It.Label,21.f).X))) : Size;
         Txt(It.Label, FontSize, FBUI::A(C, In), L + 4.f * Sc + E * 10.f * Sc, Ty);
         if (!It.Value.IsEmpty())
         {
             const float Vx = L + 330.f * Sc, Vy = Y + (RowH - 22.f * Sc * 1.28f) * 0.5f;
             const FLinearColor Vc = FBUI::A(!It.bEnabled ? Off : It.Action == "rush" || It.bAdjust ? FBUI::Gold : FBUI::Aether, In);
-            if (!It.bAdjust) Txt(It.Value, 18.f, Vc, L - 14.f * Sc + RowW - 24.f * Sc, Y + (RowH - 18.f * Sc * 1.28f) * 0.5f, 2);
+            if (It.Action == "room_name" || It.Action == "invite")
+            {
+                const float X = L + 225.f * Sc;
+                DrawRect(FBUI::A(Black, .62f * In), X, Y+3*Sc, 345*Sc, 42*Sc);
+                DrawRect(FBUI::A(bSel ? FBUI::Gold : FBUI::Brass, In), X, Y+43*Sc, 345*Sc, 2*Sc);
+                Txt(It.Value, 20.f, FBUI::A(It.Action == "room_name" && S->RoomName.IsEmpty() ? Muted : FBUI::Cream, In), X+10*Sc,Y+11*Sc);
+                if (bSel && It.Action == "room_name" && FMath::Fmod(MenuClock, 1.f) < .6f)
+                    DrawRect(FBUI::Gold, X+8*Sc+Measure(S->RoomName,20.f).X,Y+10*Sc,2*Sc,25*Sc);
+            }
+            else if (!It.bAdjust) Txt(It.Value, 18.f, Vc, L - 14.f * Sc + RowW - 24.f * Sc, Y + (RowH - 18.f * Sc * 1.28f) * 0.5f, 2);
             else
             {
                 // < value >, the arrows are there for the mouse and show on the chosen row

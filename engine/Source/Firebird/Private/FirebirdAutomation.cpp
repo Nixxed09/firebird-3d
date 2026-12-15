@@ -7,6 +7,7 @@
 #include "Hollow.h"
 #include "FirebirdHUD.h"
 #include "FirebirdSession.h"
+#include "FirebirdArcadeLan.h"
 #include "FBPlayerAnimInstance.h"
 #include "AIController.h"
 #include "Camera/CameraComponent.h"
@@ -451,14 +452,72 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             auto* PC = Cast<APlayerController>(P->GetController());
             auto* HUD = PC ? Cast<AFirebirdHUD>(PC->GetHUD()) : nullptr;
             if (!HUD || StageT < .5f) return;
+            if (FParse::Param(FCommandLine::Get(), TEXT("nullrhi"))) HUD->BuildMenuItems(S);
+            const bool Private = FParse::Param(FCommandLine::Get(), TEXT("FBPrivate"));
+            auto Type = [this](const FString& Text)
+            {
+                auto* View = GetWorld()->GetGameViewport();
+                if (View) for (TCHAR Ch : Text) View->InputChar(View->Viewport, 0, Ch);
+            };
+            if (!Guest && S->Screen == EFirebirdScreen::HostSetup)
+            {
+                if (Stage == 2)
+                {
+                    S->Activate("start_room");
+                    Proof(TEXT("requires_name"), S->Mode == EFirebirdSessionMode::Menu && !S->Status.IsEmpty(), S->Status);
+                    Type(TEXT("Dawn SquadX\b"));
+                    Proof(TEXT("name_entry"), S->RoomName == TEXT("Dawn Squad"), S->RoomName);
+                    S->SelectedItem = 1;
+                    if (Private) S->Activate("privacy");
+                    Next(3);
+                    return;
+                }
+                if (Stage == 3) { Shot(TEXT("02-setup")); Next(4); return; }
+                S->Activate("start_room");
+                if (Private) FFileHelper::SaveStringToFile(S->InviteCode, *(OutDir / TEXT("invite.txt")));
+                return;
+            }
+            if (Guest && Private)
+            {
+                if (Stage == 1)
+                {
+                    if (StageT < 3.f) return;
+                    Proof(TEXT("unlisted"), !S->Rooms().ContainsByPredicate([](const FFirebirdLanRoom& R){return R.Host == TEXT("Dawn Squad");}), TEXT("private room absent from Play LAN"));
+                    S->Activate("enter_code");
+                    Next(2);
+                    return;
+                }
+                if (Stage == 2)
+                {
+                    Type(TEXT("00000000"));
+                    S->Activate("join_code");
+                    Next(3);
+                    return;
+                }
+                if (Stage == 3)
+                {
+                    Proof(TEXT("wrong_code"), S->Status.Contains(TEXT("No game found")), S->Status);
+                    FString Code;
+                    FFileHelper::LoadFileToString(Code, *(OutDir / TEXT("../host/invite.txt")));
+                    S->Activate("enter_code");
+                    Type(Code.ToLower());
+                    Next(4);
+                    return;
+                }
+                if (Stage == 4) { Shot(TEXT("02-code")); Next(5); return; }
+                S->Activate("join_code");
+                return;
+            }
             const FName Action = Guest ? FName("join") : Rush ? FName("rush") : FName("host");
             for (const auto& Item : HUD->MenuItems)
             {
                 if (Item.Action != Action || !Item.bEnabled) continue;
                 if (Guest && !Item.Value.Contains(Rush ? TEXT("RUSH") : TEXT("SIEGE"))) continue;
                 UE_LOG(LogFirebird, Display, TEXT("FB_AUTO pick %s %s"), *Item.Label, *Item.Value);
-                Shot(TEXT("01-lan"));
+                if (Stage == 1) { Shot(TEXT("01-lan")); Next(6); return; }
+                if (Guest) Proof(TEXT("named_game"), Item.Label.Contains(TEXT("Dawn Squad")), Item.Label);
                 S->Activate(Action, Item.Room);
+                if (!Guest) Next(2);
                 return;
             }
         }

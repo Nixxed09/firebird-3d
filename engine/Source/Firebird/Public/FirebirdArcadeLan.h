@@ -71,7 +71,9 @@ public:
     void Configure(const FString& Game, const FString& Build, int64 Order, const FString& DisplayName = FString());
 
     // Host. Returns the room id, or "" with LastError set.
-    FString AnnounceRoom(int32 GamePort, int32 Players, int32 MaxPlayers, const FString& Activity = FString());
+    FString AnnounceRoom(int32 GamePort, int32 Players, int32 MaxPlayers, const FString& Activity = FString(),
+        const FString& Name = FString(), const FString& PrivateId = FString());
+    static FString InviteKey(const FString& Code, bool bAdmission);
     void UpdatePlayers(const FString& Room, int32 Players);
     void CloseRoom(const FString& Room);
 
@@ -81,7 +83,7 @@ public:
     TArray<FFirebirdLanRoom> ListRooms(const FString& Game = FString()) const;
 
     // Join a room from ListRooms(). The answer is OnJoined or OnJoinRefused (show the message as it is).
-    void JoinRoom(const FString& Room);
+    void JoinRoom(const FString& Room, bool bByCode = false);
     void LeaveRoom(const FString& Room);
     // The room the Family Arcade asked this game to join (ARCADE_JOIN), or "".
     FString PendingJoin() const;
@@ -120,6 +122,7 @@ private:
     struct FHosted
     {
         FString Room, Game, Build, Host, Level, By;
+        bool bPrivate = false;
         FString Activity;
         int64 Order = 0;
         int32 Players = 1, Max = 2, Port = 0, Ctl = 0, Rev = 0;
@@ -130,6 +133,7 @@ private:
     struct FGuest
     {
         FString Room, Address, Level, Game, Host, By, Build, Who, GameId, Pid, Status, Message;
+        bool bByCode = false;
         int32 Ctl = 0, Port = 0, Players = 0, Max = 1, Rev = -1;
         int64 Order = 0, Started = 0, NextHello = 0, NextPing = 0, LastHeard = 0, Ended = 0;
         FSocket* Sock = nullptr;

@@ -1,7 +1,9 @@
 # Two independent clients use the actual LAN menu entries and compare round results.
-param([switch]$Packaged, [switch]$Rush, [int]$BeaconPort=27542)
+param([switch]$Packaged, [switch]$Rush, [switch]$Private, [int]$BeaconPort=27542,
+    [ValidateSet('host','guest','none')][string]$HeadlessRole='none')
 . "$PSScriptRoot\ue-common.ps1"
 $mode = if ($Rush) { 'rush' } else { 'siege' }
+if ($Private) { $mode += '-private' }
 $root = Join-Path $FBRoot "captures\ue\$mode-$(Get-Date -Format yyyyMMdd-HHmmss)"
 $exe = if ($Packaged) { Join-Path $FBRoot 'builds\windows\Firebird.exe' } else { $FBEditor }
 $games = @()
@@ -13,6 +15,8 @@ try {
             "-FBOut=`"$dir`"", "-abslog=`"$dir\game.log`"", '-ExecCmds="DisableAllScreenMessages, t.MaxFPS 40"')
         if (!$Packaged) { $a = @("`"$FBProject`"",'-game') + $a }
         if ($Rush) { $a += '-FBRush' }
+        if ($Private) { $a += '-FBPrivate' }
+        if ($role -eq $HeadlessRole) { $a += '-nullrhi' }
         if ($role -eq 'guest') { $a += '-FBGuest' }
         $game = Start-Process -FilePath $exe -ArgumentList $a -PassThru -WindowStyle Hidden
         $games += $game
@@ -34,6 +38,11 @@ try {
             Start-Sleep -Seconds 1
         }
         $data = Get-Content -Raw $file | ConvertFrom-Json
+        # Travel creates a new automation world. The setup checks live in the pre-travel log.
+        $checks = if ($role -eq 'host') { 'requires_name','name_entry' } elseif ($Private) { 'unlisted','wrong_code' } else { 'named_game' }
+        foreach ($check in $checks) {
+            if (!(Select-String -Quiet -LiteralPath "$root\$role\game.log" -SimpleMatch "FB_PROOF $check PASS")) { throw "Missing $role $check in $root" }
+        }
         if (!$data.all_ok -or !$data.proofs.round_finished.ok -or !$data.proofs.player_joined.ok) { throw "Failed $file" }
         Write-Host "$role $($data.proofs.player_joined.detail) $($data.proofs.round_finished.detail)"
         if (!$Rush -and (!$data.proofs.titan_freed.ok -or !$data.proofs.titan_fan.ok -or !$data.proofs.titan_pulse.ok)) { throw "Missing Titan evidence on $role" }

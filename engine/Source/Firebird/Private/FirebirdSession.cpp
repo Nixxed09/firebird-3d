@@ -17,6 +17,7 @@
 #include "Misc/FileHelper.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/Paths.h"
+#include "Misc/Guid.h"
 
 const TCHAR* UFirebirdSession::GameId = TEXT("firebird-coop");
 
@@ -104,6 +105,13 @@ void UFirebirdSession::Back()
     case EFirebirdScreen::Main: Go(EFirebirdScreen::Quit); break;   // Esc never quits without asking
     case EFirebirdScreen::Pause: ClosePause(); break;
     case EFirebirdScreen::Leave: Go(EFirebirdScreen::Pause); break;
+    case EFirebirdScreen::HostSetup:
+    case EFirebirdScreen::EnterCode:
+        Status.Reset();
+        InviteCode.Reset();
+        bPrivate = false;
+        Go(EFirebirdScreen::Multiplayer);
+        break;
     default: Go(bPaused ? EFirebirdScreen::Pause : EFirebirdScreen::Main); break;
     }
 }
@@ -140,6 +148,31 @@ void UFirebirdSession::ClosePause()
     ApplyWorldSpeed();
 }
 
+void UFirebirdSession::TypeRoomChar(TCHAR Ch)
+{
+    if (!EditingRoom()) return;
+    const bool Code = Screen == EFirebirdScreen::EnterCode;
+    FString& Text = Code ? InviteCode : RoomName;
+    Status.Reset();
+    if (Ch == 8)
+    {
+        if (!Text.IsEmpty()) Text.LeftChopInline(1);
+        return;
+    }
+    if (Code)
+    {
+        if (Text.Len() < 8 && FChar::IsHexDigit(Ch)) Text.AppendChar(FChar::ToUpper(Ch));
+    }
+    else if (Text.Len() < 16 && (FChar::IsAlnum(Ch) || Ch == '-' || Ch == '_' ||
+        (Ch == ' ' && !Text.IsEmpty() && !Text.EndsWith(TEXT(" "))))) Text.AppendChar(Ch);
+}
+
+FString UFirebirdSession::HostDetails() const
+{
+    if (Mode != EFirebirdSessionMode::Hosting || RoomName.IsEmpty()) return FString();
+    return RoomName + (bPrivate ? TEXT("    /    PRIVATE    /    CODE  ") + InviteCode : FString(TEXT("    /    PUBLIC")));
+}
+
 void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
 {
     static const FName Play("play"), Multiplayer("multiplayer"), Settings("settings"), Controls("controls"), Quit("quit"), QuitYes("quit_yes"),
@@ -156,7 +189,26 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         ApplyRenderScale();
         SaveSettings();
     }
-    else if (Dir != 0) return;   // only settings answer to left and right
+    else if (Action == "privacy") bPrivate = !bPrivate;
+    else if (Action == "room_name")
+    {
+        if (Dir || bUsingPad)
+        {
+            static const TCHAR* Names[] = { TEXT("Ashgate Crew"), TEXT("Sky Riders"), TEXT("Ember Squad"), TEXT("Night Owls") };
+            const int32 Count = UE_ARRAY_COUNT(Names);
+            SuggestedName = (SuggestedName + Count + (Dir < 0 ? -1 : 1)) % Count;
+            RoomName = Names[SuggestedName];
+            Status.Reset();
+        }
+        else if (!RoomName.TrimStartAndEnd().IsEmpty()) SelectedItem = 1;
+    }
+    else if (Action == "invite")
+    {
+        if (Dir) PadChar = (PadChar + 16 + Dir) % 16;
+        else if (bUsingPad && InviteCode.Len() < 8) TypeRoomChar(CodeChars[PadChar]);
+        if (InviteCode.Len() == 8) SelectedItem = 1;
+    }
+    else if (Dir != 0) return;
     else if (Action == Play) PlayAlone();
     else if (Action == "rival") Go(EFirebirdScreen::Rival);
     else if (Action == "rookie") PlayAlone(1);
@@ -177,9 +229,36 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         UWorld* W = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
         if (W) UKismetSystemLibrary::QuitGame(W, GetGameInstance()->GetFirstLocalPlayerController(), EQuitPreference::Quit, false);
     }
-    else if (Action == HostIt) Host();
-    else if (Action == "rush") Host(EFirebirdActivity::Rush);
-    else if (Action == "host_course") Host(EFirebirdActivity::Course);
+    else if (Action == HostIt || Action == "rush" || Action == "host_course")
+    {
+        PendingActivity = Action == HostIt ? EFirebirdActivity::Siege : Action == "rush" ? EFirebirdActivity::Rush : EFirebirdActivity::Course;
+        Go(EFirebirdScreen::HostSetup);
+        SelectedItem = 0;
+        SuggestedName = -1;
+        RoomName.Reset();
+        InviteCode.Reset();
+        Status.Reset();
+        bPrivate = false;
+    }
+    else if (Action == "start_room" && Screen == EFirebirdScreen::HostSetup)
+    {
+        RoomName.TrimStartAndEndInline();
+        if (RoomName.IsEmpty()) { SelectedItem = 0; Status = TEXT("Give your game a name first."); return; }
+        if (bPrivate) InviteCode = FGuid::NewGuid().ToString(EGuidFormats::Digits).Left(8).ToUpper();
+        Host(PendingActivity);
+    }
+    else if (Action == "enter_code")
+    {
+        Go(EFirebirdScreen::EnterCode);
+        SelectedItem = PadChar = 0;
+        InviteCode.Reset();
+        Status.Reset();
+    }
+    else if (Action == "join_code" && Screen == EFirebirdScreen::EnterCode)
+    {
+        if (InviteCode.Len() != 8) { SelectedItem = 0; Status = TEXT("Enter all eight characters."); return; }
+        Join(UFirebirdArcadeLan::InviteKey(InviteCode, false), true);
+    }
     else if (Action == "course")
     {
         Mode = EFirebirdSessionMode::Solo;
@@ -312,14 +391,15 @@ void UFirebirdSession::Host(EFirebirdActivity Choice)
         ? TEXT("/Engine/Maps/Entry") : TEXT("/Game/Firebird/Maps/L_LookRoom"), true, TEXT("listen"));
 }
 
-void UFirebirdSession::Join(const FString& Room)
+void UFirebirdSession::Join(const FString& Room, bool bByCode)
 {
     UFirebirdArcadeLan* L = Lan();
     if (!L) { Status = TEXT("HOME NETWORK PLAY IS NOT AVAILABLE ON THIS COMPUTER."); return; }
     Mode = EFirebirdSessionMode::Joining;
+    bPrivate = bByCode;
     JoiningRoom = Room;
     Status = TEXT("JOINING...");
-    L->JoinRoom(Room);
+    L->JoinRoom(Room, bByCode);
 }
 
 void UFirebirdSession::OnJoined(const FString& Room, const FString& Address, int32 Port)
@@ -329,7 +409,11 @@ void UFirebirdSession::OnJoined(const FString& Room, const FString& Address, int
     Status.Empty();
     UE_LOG(LogFirebird, Display, TEXT("FB_SESSION joined room=%s address=%s:%d"), *Room, *Address, Port);
     if (APlayerController* PC = GetGameInstance()->GetFirstLocalPlayerController())
-        PC->ClientTravel(FString::Printf(TEXT("%s:%d"), *Address, Port > 0 ? Port : GamePort), TRAVEL_Absolute);
+    {
+        FString URL = FString::Printf(TEXT("%s:%d"), *Address, Port > 0 ? Port : GamePort);
+        if (bPrivate) URL += TEXT("?FBInvite=") + UFirebirdArcadeLan::InviteKey(InviteCode, true);
+        PC->ClientTravel(URL, TRAVEL_Absolute);
+    }
 }
 
 void UFirebirdSession::OnRefused(const FString& Room, const FString& Message)
@@ -337,6 +421,11 @@ void UFirebirdSession::OnRefused(const FString& Room, const FString& Message)
     if (Room != JoiningRoom) return;
     Mode = EFirebirdSessionMode::Menu;
     Status = Message;   // the contract's words, exactly (LAN-CONTRACT.md)
+    if (bPrivate && Message == UFirebirdArcadeLan::MSG_NO_ANSWER)
+    {
+        Status = TEXT("No game found. Check the code and your Wi-Fi.");
+        SelectedItem = 0;
+    }
     UE_LOG(LogFirebird, Display, TEXT("FB_SESSION refused room=%s: %s"), *Room, *Message);
 }
 
@@ -347,6 +436,11 @@ void UFirebirdSession::OnClosed(const FString& Room, const FString& Message)
 
 void UFirebirdSession::BackToMenu(const FString& Why)
 {
+    if (!JoiningRoom.IsEmpty()) if (UFirebirdArcadeLan* L = Lan()) L->LeaveRoom(JoiningRoom);
+    JoiningRoom.Reset();
+    InviteCode.Reset();
+    RoomName.Reset();
+    bPrivate = false;
     if (!HostedRoom.IsEmpty()) if (UFirebirdArcadeLan* L = Lan()) L->CloseRoom(HostedRoom);
     HostedRoom.Empty();
     LastPlayers = -1;
@@ -388,7 +482,8 @@ bool UFirebirdSession::Tick(float DeltaTime)
         if (HostedRoom.IsEmpty())
         {
             const TCHAR* Label = Activity == EFirebirdActivity::Rush ? TEXT("rush") : Activity == EFirebirdActivity::Course ? TEXT("course") : TEXT("siege");
-            HostedRoom = L->AnnounceRoom(GamePort, FMath::Max(1, Players), MaxPlayers, Label);
+            HostedRoom = L->AnnounceRoom(GamePort, FMath::Max(1, Players), MaxPlayers, Label, RoomName,
+                bPrivate ? UFirebirdArcadeLan::InviteKey(InviteCode, false) : FString());
             if (HostedRoom.IsEmpty()) { BackToMenu(L->LastError); return true; }
             Status.Empty();
             UE_LOG(LogFirebird, Display, TEXT("FB_SESSION hosting room=%s %s"), *HostedRoom, *L->LastError);

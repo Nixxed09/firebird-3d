@@ -9,10 +9,19 @@ step) and the newest entry in [docs/REBOOT_LOG.md](docs/REBOOT_LOG.md).
 
 ## Run it
 
-Open **Family Arcade → Firebird** on Windows. The tile installs the matching
-Windows package. One player chooses **Play LAN** and hosts. Others press the room
-under **Playing now** or select the host in **Play LAN**. Keep the host in the
-game. For a local development build, use `builds/windows/Start-Firebird.bat`.
+Open **Family Arcade → Firebird** on Windows. For multiplayer, use the same
+home network and open **Play LAN**. Pick **Host Siege**, **Host Spark Rush**
+or **Host Course**, type a game name (up to 16 characters), choose visibility
+and select **Start Game**. On a controller, use left or right on the name row
+to pick a suggested name.
+
+- **Public** shows your game by name in **Play LAN** and **Playing now**.
+- **Private** keeps it off both lists. Share the eight-character code in your
+  pause menu. Friends use **Play LAN → Join by Code**. On a controller, use
+  left or right to pick a character, A to add it and X to erase.
+
+Keep the host in the game. A new private game gets a new code.
+For a local development build, use `builds/windows/Start-Firebird.bat`.
 The [roadmap](docs/REBOOT_PLAN.md) separates LAN play from planned internet
 invites, team bots and campaign levels.
 

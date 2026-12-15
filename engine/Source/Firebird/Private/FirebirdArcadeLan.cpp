@@ -434,7 +434,18 @@ TArray<FString> UFirebirdArcadeLan::BroadcastTargets() const
 
 // ------------------------------------------------------------------ the host side
 
-FString UFirebirdArcadeLan::AnnounceRoom(int32 GamePort, int32 Players, int32 MaxPlayers, const FString& Activity)
+// The LAN lookup carries a room id, never the invite or the separate login value.
+FString UFirebirdArcadeLan::InviteKey(const FString& Code, bool bAdmission)
+{
+    const FString Input = (bAdmission ? TEXT("enter/") : TEXT("find/")) + Code;
+    const FTCHARToUTF8 Bytes(*Input);
+    uint8 Digest[20];
+    FSHA1::HashBuffer(Bytes.Get(), Bytes.Length(), Digest);
+    return BytesToHex(Digest, 8).ToLower();
+}
+
+FString UFirebirdArcadeLan::AnnounceRoom(int32 GamePort, int32 Players, int32 MaxPlayers, const FString& Activity,
+    const FString& Name, const FString& PrivateId)
 {
     LastError.Reset();
     if (GameIdValue.IsEmpty() || BuildValue.IsEmpty())
@@ -447,20 +458,25 @@ FString UFirebirdArcadeLan::AnnounceRoom(int32 GamePort, int32 Players, int32 Ma
         LastError = TEXT("A host-join or full room needs the game's own port (1024 to 65535).");
         return FString();
     }
-    int32 Ctl = 0;
-    FSocket* Sock = OpenControl(Ctl);
+    // Private guests know this port without needing any room advertisements.
+    const bool bPrivate = !PrivateId.IsEmpty();
+    int32 Ctl = BeaconPort + CONTROL_PORTS;
+    FSocket* Sock = bPrivate ? OpenSocket(Ctl, true) : OpenControl(Ctl);
     if (!Sock)
     {
         LastError = FString::Printf(TEXT("No free room port on this computer (UDP %d to %d)."), BeaconPort + 1, BeaconPort + CONTROL_PORTS);
+        if (bPrivate) LastError = TEXT("Private hosting is busy. Close any other Firebird host and try again.");
         return FString();
     }
     const int64 Now = NowMs();
     FHosted H;
-    H.Room = FString::Printf(TEXT("%s%s"), *Hex8(), *Hex8());
+    H.bPrivate = bPrivate;
+    H.Room = bPrivate ? PrivateId : FString::Printf(TEXT("%s%s"), *Hex8(), *Hex8());
     H.Game = GameIdValue;
     H.Build = BuildValue;
     H.Order = BuildOrder;
     H.Host = PlayerName.IsEmpty() ? TEXT("A player") : PlayerName;
+    if (!Name.TrimStartAndEnd().IsEmpty()) H.Host = Clean(Name, MAX_NAME);
     H.Max = FMath::Clamp(MaxPlayers, 1, MAX_PLAYERS_LIMIT);
     H.Players = FMath::Clamp(Players, 0, H.Max);
     H.Port = GamePort;
@@ -499,6 +515,7 @@ void UFirebirdArcadeLan::CloseRoom(const FString& Room)
 
 void UFirebirdArcadeLan::Beacon(const FHosted& H, bool bClosed)
 {
+    if (H.bPrivate) return;
     FJ J;
     J.Str(TEXT("t"), TEXT("room")).Str(TEXT("room"), H.Room).Str(TEXT("game"), H.Game).Str(TEXT("build"), H.Build).Int(TEXT("order"), H.Order)
         .Str(TEXT("host"), H.Host).Int(TEXT("players"), H.Players).Int(TEXT("max"), H.Max).Int(TEXT("port"), H.Port).Int(TEXT("ctl"), H.Ctl)
@@ -601,7 +618,7 @@ void UFirebirdArcadeLan::Refuse(FHosted& H, const FPacket& Msg, const TCHAR* Why
 
 // ------------------------------------------------------------------ the joiner side
 
-void UFirebirdArcadeLan::JoinRoom(const FString& Room)
+void UFirebirdArcadeLan::JoinRoom(const FString& Room, bool bByCode)
 {
     const int64 Now = NowMs();
     if (const FGuest* Existing = Guests.Find(Room))
@@ -613,7 +630,12 @@ void UFirebirdArcadeLan::JoinRoom(const FString& Room)
     }
     Refused.Remove(Room);
     const FString Who = PlayerName.IsEmpty() ? TEXT("A player") : PlayerName;
-    const FFirebirdLanRoom* R = Heard.Find(Room);
+    FFirebirdLanRoom Unlisted;
+    Unlisted.Game = GameIdValue;
+    Unlisted.Build = BuildValue;
+    Unlisted.Ctl = BeaconPort + CONTROL_PORTS;
+    Unlisted.Level = TEXT("host-join");
+    const FFirebirdLanRoom* R = bByCode ? &Unlisted : Heard.Find(Room);
     if (!R) { RefuseNow(Room, MSG_GONE); return; }
     if (!GameIdValue.IsEmpty() && GameIdValue != R->Game) { RefuseNow(Room, MSG_OTHER_GAME); return; }
     const FString Check = CheckBuild(BuildValue, BuildOrder, R->Build, R->Order);
@@ -622,6 +644,7 @@ void UFirebirdArcadeLan::JoinRoom(const FString& Room)
     FSocket* Sock = OpenControl(Ctl);
     if (!Sock) { RefuseNow(Room, MSG_NO_ANSWER); return; }
     FGuest G;
+    G.bByCode = bByCode;
     G.Room = Room; G.Sock = Sock; G.Address = R->Address; G.Ctl = R->Ctl; G.Port = R->Port; G.Level = R->Level;
     G.Game = R->Game; G.Host = R->Host; G.By = R->By; G.Build = BuildValue; G.Order = BuildOrder; G.Who = Who;
     G.GameId = GameIdValue; G.Pid = Hex8(); G.Status = TEXT("joining"); G.Started = Now; G.NextHello = Now + HELLO_RETRY_MS;
@@ -641,8 +664,14 @@ void UFirebirdArcadeLan::LeaveRoom(const FString& Room)
 
 void UFirebirdArcadeLan::SendHello(FGuest& G)
 {
-    Send(G.Sock, G.Address, G.Ctl, FJ().Str(TEXT("t"), TEXT("hello")).Str(TEXT("room"), G.Room).Str(TEXT("pid"), G.Pid).Str(TEXT("who"), G.Who)
-        .Str(TEXT("game"), G.GameId).Str(TEXT("build"), G.Build).Int(TEXT("order"), G.Order).Done());
+    const FString Body = FJ().Str(TEXT("t"), TEXT("hello")).Str(TEXT("room"), G.Room).Str(TEXT("pid"), G.Pid)
+        .Str(TEXT("who"), G.bByCode ? FString(TEXT("Guest")) : G.Who)
+        .Str(TEXT("game"), G.GameId).Str(TEXT("build"), G.Build).Int(TEXT("order"), G.Order).Done();
+    if (G.bByCode)
+    {
+        for (const FString& Target : BroadcastTargets()) Send(G.Sock, Target, G.Ctl, Body);
+    }
+    else Send(G.Sock, G.Address, G.Ctl, Body);
 }
 
 void UFirebirdArcadeLan::RefuseNow(const FString& Room, const FString& Message)
@@ -727,8 +756,11 @@ void UFirebirdArcadeLan::PumpGuests(int64 Now)
 void UFirebirdArcadeLan::GuestHandle(FGuest& G, const FPacket& Msg, int64 Now)
 {
     const TSharedPtr<FJsonObject>& B = Msg.Body;
-    if (Msg.Address != G.Address || StrOf(B, TEXT("room")) != G.Room) return;
+    if (StrOf(B, TEXT("room")) != G.Room) return;
     const FString Kind = StrOf(B, TEXT("t"));
+    if (G.bByCode && G.Address.IsEmpty() && G.Status == TEXT("joining") && Msg.Port == G.Ctl &&
+        (Kind == TEXT("welcome") || Kind == TEXT("refuse"))) G.Address = Msg.Address;
+    if (Msg.Address != G.Address) return;
     if (Kind == TEXT("welcome"))
     {
         if (G.Status != TEXT("joining")) return;

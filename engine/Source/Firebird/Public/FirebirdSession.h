@@ -15,7 +15,7 @@ enum class EFirebirdActivity : uint8 { Siege, Rush, Course };
 // Which menu screen is up. Main, Multiplayer and Quit belong to the title menu; Pause and
 // Leave to the pause menu (Esc or START in play); Settings and Controls are reached from both.
 UENUM()
-enum class EFirebirdScreen : uint8 { Main, Multiplayer, Settings, Controls, Quit, Pause, Leave, Rival, Count };
+enum class EFirebirdScreen : uint8 { Main, Multiplayer, Settings, Controls, Quit, Pause, Leave, Rival, HostSetup, EnterCode, Count };
 
 // How a game of Firebird starts and who is in it. Lives as long as the game
 // runs (across the level reload that starts hosting or joining).
@@ -46,8 +46,16 @@ public:
     int32 RivalSkill = 0;
     EFirebirdActivity Activity = EFirebirdActivity::Siege;
     bool bSoloHall = false;
-    void Host(EFirebirdActivity Choice = EFirebirdActivity::Siege);
-    void Join(const FString& Room);
+    void Join(const FString& Room, bool bByCode = false);
+    EFirebirdActivity PendingActivity = EFirebirdActivity::Siege;
+    FString RoomName, InviteCode;
+    bool bPrivate = false;
+    bool IsRoomForm() const { return Screen == EFirebirdScreen::HostSetup || Screen == EFirebirdScreen::EnterCode; }
+    bool EditingRoom() const { return IsRoomForm() && SelectedItem == 0 && Mode == EFirebirdSessionMode::Menu; }
+    void TypeRoomChar(TCHAR Ch);
+    int32 PadChar = 0;
+    static constexpr const TCHAR* CodeChars = TEXT("0123456789ABCDEF");
+    FString HostDetails() const;
     void BackToMenu(const FString& Why);
     TArray<FFirebirdLanRoom> Rooms() const;   // other computers' Firebird rooms, for the menu
 
@@ -94,6 +102,8 @@ public:
     int32 SelectedItem = 0;
 
 private:
+    void Host(EFirebirdActivity Choice);
+    int32 SuggestedName = 0;
     bool Tick(float DeltaTime);
     void OnJoined(const FString& Room, const FString& Address, int32 Port);
     void OnRefused(const FString& Room, const FString& Message);

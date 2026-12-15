@@ -12,6 +12,7 @@ class FIREBIRD_API AFirebirdGameMode : public AGameModeBase
 public:
     AFirebirdGameMode();
     virtual void StartPlay() override;
+    virtual void PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage) override;
     virtual void RestartPlayer(AController* NewPlayer) override;
     virtual void PostLogin(APlayerController* NewPlayer) override;
 

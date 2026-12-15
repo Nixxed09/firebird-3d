@@ -49,6 +49,7 @@ public:
     void DrawMenu(class UFirebirdSession* S);
 
 private:
+    friend class UFirebirdAutomation; // Headless LAN checks build the same menu without a canvas.
     // text at a real size (Slate points at 720p, scaled to the screen); Align 0 left, 1 centre, 2 right
     void Txt(const FString& T, float Size, const FLinearColor& C, float X, float Y, int32 Align = 0, bool bBold = true, bool bShadow = true);
     FVector2D Measure(const FString& T, float Size, bool bBold = true) const;
