@@ -102,7 +102,7 @@ public:
     float BellRemaining() const;
     void GrantBlessing(int32 Wave, int32 Kind);
     UFUNCTION(Server, Reliable) void Server_Blessing(int32 Wave, int32 Kind);
-    UFUNCTION(Server, Reliable) void Server_RingBell();
+    UFUNCTION(Server, Reliable) void Server_RingBell(FRotator Aim);
     UFUNCTION(NetMulticast, Unreliable) void Multi_Bell(FVector_NetQuantize Origin, FRotator Aim);
     float BellAnim = 0.f;
     float LoadLength = 1.05f;

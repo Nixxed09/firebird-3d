@@ -18,8 +18,10 @@ Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its
 **Proof (bot-played, development build only).** `ue-capture.ps1 -Scenario brains` is new: 16
 checks, all pass. `kinds`, `solo`, `rival`, `feel`, `nodash` and `gun` pass. Two-client Siege,
 Horde and Furnace matches pass on one PC, both sides agreeing on the result.
-One of five Siege matches failed a check: the guest's Bell Blaster hit nobody all match. In the
-next two, with each ring logged, 12 of 15 rings hit. A fourth rerun was cut off because the PC
+Some Siege matches failed a check because the guest's Bell Blaster hit nobody. Real bug, fixed:
+the host aimed a guest's bell with an old look direction, so the aim now travels with the call.
+The five matches since all pass. The Titan has 720 health (plus 420 a player), and cannot fall
+before its first fan and its first ring. A fourth rerun was cut off because the PC
 ran low on memory. The `04-the-tell` picture is empty: the test clears the stage in the frame
 it takes the photo. The Hollow was in plain view by the game's own sight check.
 

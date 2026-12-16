@@ -107,7 +107,9 @@ bool AForgeTitan::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFi
         UE_LOG(LogFirebird,Display,TEXT("FB_TITAN released by P%d"),By->PlayerIndex+1);
         return true;
     }
-    Hp = FMath::Max(0.f, Hp - Damage);
+    // however strong the guns, you see both its attacks: no second half before the first fan, no fall before the first ring
+    const float Floor = MaxHp * (!Fans ? .55f : !Pulses ? .15f : 0.f);
+    Hp = FMath::Max(FMath::Min(Hp, Floor), Hp - Damage);
     LifeFraction = Hp/MaxHp;
     Worn = uint8((1.f - LifeFraction) * 255.f);
     Multi_Hit(bMelee, HitAt.IsZero() ? GetActorLocation() - FromDir.GetSafeNormal2D() * 90.f : HitAt, FromDir.GetSafeNormal());

@@ -319,7 +319,7 @@ void AFBHall::Tick(float Dt)
             Titan = GetWorld()->SpawnActor<AForgeTitan>(AForgeTitan::StaticClass(),
                 FTransform((-Site).GetSafeNormal2D().Rotation(),Site,FVector(2.f)),Args);
             if (!Titan) return;
-            Titan->Hp = Titan->MaxHp = 360.f + 210.f*(N-1);
+            Titan->Hp = Titan->MaxHp = 720.f + 420.f*(N-1);
             Enemies.Add(Titan);
             Left = 1;
             Multi_Flare(Site-FVector(0,0,150),false);

@@ -42,14 +42,14 @@ float AFirebirdCharacter::BellRemaining() const
     return FMath::Max(0.f,BellReadyAt - HallClock(GetWorld()));
 }
 
-void AFirebirdCharacter::Server_RingBell_Implementation()
+void AFirebirdCharacter::Server_RingBell_Implementation(FRotator Aim)
 {
     const auto* Hall = AFBHall::Get(GetWorld());
     if (!Hall || Hall->Competitive() || Hall->Winner >= 0 || Hall->bWaiting || Hall->Countdown ||
         !Hall->Wave || bDead || BellRemaining() > 0.f) return;
     BellReadyAt = HallClock(GetWorld()) + BellDuration();
     const FVector Origin = GetPawnViewLocation();
-    const FRotator Aim = GetControlRotation();
+    // Aim comes with the call, like a shot: the host hears where a guest looks a moment later than it hears the bell
     FCollisionQueryParams Query(SCENE_QUERY_STAT(BellChime),false,this);
     for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It) Query.AddIgnoredActor(*It);
     FCollisionObjectQueryParams Solids;
