@@ -23,6 +23,10 @@ the players cause together. Keep silhouettes readable against bright fire. Check
 controller and mouse, a slower PC, actual combat frame times and two views of
 the same fight. A frame rate over the title menu cannot answer those questions.
 
+**The look, decided by Phoenix on December 16, 2026.** The golden town in `evidence/look-target/golden-day.jpg`
+is the whole game, seen at different moments. The torch men in that picture are the enemies; they replace
+the stone ones. Do not design new stone enemies. Levels: [LEVELS.md](LEVELS.md).
+
 ### Build order and proof
 
 Weapons, aiming and loot have their own numbered roadmap: [WEAPONS.md](WEAPONS.md).

@@ -116,7 +116,7 @@ in `engine/Content` except `Firebird`). About 16 GB. Only Vefects has been used 
 
 | Folder | Pack | Has | Used yet |
 |---|---|---|---|
-| `Vefects` | Perfect Fire VFX | 15 Niagara fires | Yes: the fires in `L_LookRoom` |
+| `Vefects` | Perfect Fire VFX | 15 Niagara fires | Yes: the fires in `L_LookRoom` and the golden town |
 | `Fire_EXP_Vol01_Free` | Realistic Fire & Explosion VFX Vol.1 | 10 Niagara fires and explosions | No |
 | `M5VFXVOL2` | M5 VFX Vol2 Fire and Flames | 110 Niagara and 112 older effects | No |
 | `HS_WeaponPack_03` | Weapon Pack 03, animated revolver | Revolver and shoulder stock, rigged. Its page says "Allows usage with AI: No". | No |
@@ -125,8 +125,9 @@ in `engine/Content` except `Firebird`). About 16 GB. Only Vefects has been used 
 | `Gothic_props_1` | Gothic props (pack 1) | 21 props | No |
 | `Gothic_Environment` | Dark Fantasy Gothic sample | 1 mesh, materials | Yes: the burnt building fronts outside `L_LookRoom` |
 | `AbandonedPowerPlant` | Modular Old Power Plant | 65 meshes | No |
-| `Scene_Saloon` | Megascans Saloon Interior | 94 meshes | Yes: roof timbers, planks, barrels, chests and a cart wheel in `L_LookRoom` |
-| `Scene_OldMine` | Megascans Old Mine | 97 meshes | No |
+| `Scene_Saloon` | Megascans Saloon Interior | 94 meshes | Yes: roof timbers, planks, barrels, chests and a cart wheel in `L_LookRoom`; wagons, crates and barrels in the golden town |
+| `Scene_OldMine` | Megascans Old Mine | 97 meshes | Yes: one rock, as the hills round the golden town |
+| `EnginePlants` | Leaf and conifer twigs copied from Unreal's own Procedural Vegetation Editor samples by `tools/ue-town.ps1`. Not in git; run that script to make them again | 4 meshes | Yes: cypresses and flowering vines in the golden town |
 | `UndergroundTunnel` | Underground tunnel | 317 meshes | No |
 
 Not yet in the project from the library list above: the six Old West volumes,

@@ -40,25 +40,36 @@ played in this town in these different moments of the town."
 | Morning after | `evidence/look-target/morning-after.jpg` | The same streets in ash, some walls gone. |
 | Inside the old machine | `evidence/look-target/old-power-inside.jpg` | One building of the town, from inside. |
 
-The pictures were made by an image AI to choose a direction. **None of this is built.** The maps that
-exist today are the stone hall, the Furnace and Cinder Yard.
+The pictures were made by an image AI to choose a direction. **The first three moments are now built and
+playable** (2026-12-16) as `L_Town`, `L_TownFire` and `L_TownAsh`: Siege, alone or hosted, from THE GOLDEN
+TOWN on the title menu. Only bots have played them. Game pictures beside the target:
+`evidence/town/first-look.jpg`. The old machine is not built.
 
 **Why one town works.** Streets are built once and reused. Players learn the town, so seeing it burn
 means something. Only the light, sky, fire, ash and a set of broken pieces change.
 
-Build it in this order:
+**How it is made.** `tools/ue-town.ps1` lays the town out from packs we already own and saves normal maps.
+Pieces are in `tools/editor/town_kit.py`, the layout in `tools/editor/build_town.py`. You can edit the maps by
+hand, but running the script again replaces every piece tagged `TW`. The three maps share one layout, so a
+change to the streets reaches all three.
 
-1. **Find the buildings.** List Fab packs with domes, arches, gold stone and a fountain square that fit
-   1870 to 1910 and whose terms allow this use. Put names, prices and links in `ASSETS.md`.
-   *Done when* Phoenix or Travis picks one. Ask before spending money.
-2. **Grey blocks.** In a new map, `L_Town`, lay out one square and two streets with plain boxes: three
-   ways in, one high place, cover every 8 to 12 metres. *Done when* Phoenix has played Siege in it and
-   says where it is boring.
-3. **One corner, golden day.** Finish a single corner of the square to match the picture.
-   *Done when* Phoenix grades it Good or Love in the Game Studio beside `golden-day.jpg`.
-4. **The rest of the square**, in that look. *Done when* it holds 60 fps on this PC in a four-player fight.
-5. **The other moments.** Keep the buildings in `L_Town`; put light, sky, fire, ash and broken pieces in
-   one sub-level for each moment. *Done when* the host can pick the moment and every player sees it.
+**The square.** 49 by 38 m. Palace and steps east, shut gate west (players start there), covered arcade and
+back street south, high walkway north with stairs at both ends. Fountain, three wagons, crates and barrels
+for cover. Unseen walls stop anyone leaving.
+
+**Stand-ins.** Arches, columns, windows, doors and trim are scanned pieces. Plain walls, roofs, the domes, the
+tower and the fountain bowls are simple shapes covered in scanned stone.
+
+What is left, in order:
+
+1. **A person plays it.** *Done when* Phoenix has played Siege in all three and says where it is boring,
+   confusing or too far to run.
+2. **Torch men in place of the stone enemies.** *Done when* every Siege wave is made of them.
+3. **Closer to the picture.** Missing today: thick black smoke over the palace, water falling in the fountain,
+   statues in the niches, a wetter shine on the stone, finer carving on the palace.
+   *Done when* Phoenix grades it Good or Love beside `golden-day.jpg`.
+4. **Inside the old machine,** from `old-power-inside.jpg`, with the Modular Old Power Plant pack.
+5. **More ways to play in the town:** zombies at night, free for all in the ash.
 
 ## Briefs
 

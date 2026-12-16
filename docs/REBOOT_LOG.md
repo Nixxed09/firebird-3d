@@ -2,6 +2,28 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-16: the golden town is playable, three levels
+
+**Did.** Built one town after picture C and saved it as three levels: golden day, night of the fire, morning
+after. They are under THE GOLDEN TOWN on the title menu, to play alone or host. Enemies, the Titan and weapon
+pick-ups have their own places there. Details and what is missing: [LEVELS.md](LEVELS.md).
+
+**Proof (bot-played, editor build).** A bot finishes Siege in all three. Two copies on one PC finish a hosted
+round in the golden day. No start, enemy place or exit is blocked or open by mistake (`-Scenario town`). The
+old hall's `solo` and the menu test pass. Frame rate at 1920x1080, standing at the start with no enemies:
+day 112, fire 96, ash 120 fps.
+
+**Windows version.** `builds/windows` is 5a103ef, build 411e15ca964928a9. On that version: solo Siege in all three,
+a two-player Siege in the night map, and controller 9 of 9 pass. Night map 95 fps, worst 1 percent 70.
+
+**Not checked.** No person has played it. Frame rate in a four-player fight is not measured.
+
+**Phoenix said.** "make more levels on the level on mty grad C. the stone demons look like trash, i like the
+torch men, lets keep gong toward that look with this game". So: the golden town is the look for new levels, and
+the torch men replace the stone enemies.
+
+**Next.** Phoenix plays the three levels. Then the list in LEVELS.md.
+
 ## 2026-12-16: the torch men, first look (not in the game yet)
 
 The user: "the stone demons look like trash, i like the torch men, lets keep gong toward that look with this game".
