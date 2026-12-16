@@ -2,6 +2,18 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-16: the torch men, first look (not in the game yet)
+
+The user: "the stone demons look like trash, i like the torch men, lets keep gong toward that look with this game".
+
+- Made a torch man and a rifleman after `golden-day.jpg`: hood, goggles, face wrap, leather coat and cape with torn
+  stitched hems, straps, satchel. Picture: `docs/evidence/look-target/torch-men-v1.jpg`, beside the goal.
+- The method changed. The stone bodies were built and animated by script. These use Unreal's template human and its
+  motion-captured moves, with clothes draped by cloth simulation. Recipe: `art/source/torch_men/README.md`.
+- **Proof: pictures rendered in Blender only.** Not in Unreal, not animated in play, not seen by a person yet.
+  The fire in the picture is a stand-in.
+- Next, if the look is right: bake textures, bones for the coat tails, clips, then swap the Husk's body.
+
 ## 2026-12-16: iron sights, a clear middle of the screen, and the golden town
 
 **Did.**
