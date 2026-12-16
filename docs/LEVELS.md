@@ -27,6 +27,39 @@ node archive/browser/tests/levels.contract.test.js
 - **A wall that looks different:** it might be a secret. Never required.
 - **Mercury cask next to a Hollow:** an answer, not a hazard, if you shoot from far away.
 
+## One town, four moments (decided 2026-12-16)
+
+Phoenix's words, about the four concept pictures: "C is dope, thats tartaria, thats what i think we
+should model this game after largely ... after the fire, at night, this is the whole game, it could be
+played in this town in these different moments of the town."
+
+| Moment | Picture | What it is for |
+|---|---|---|
+| Golden day | `evidence/look-target/golden-day.jpg` | The main look. Build this one first. |
+| Night of the fire | `evidence/look-target/night-fire.jpg` | The same streets, burning. |
+| Morning after | `evidence/look-target/morning-after.jpg` | The same streets in ash, some walls gone. |
+| Inside the old machine | `evidence/look-target/old-power-inside.jpg` | One building of the town, from inside. |
+
+The pictures were made by an image AI to choose a direction. **None of this is built.** The maps that
+exist today are the stone hall, the Furnace and Cinder Yard.
+
+**Why one town works.** Streets are built once and reused. Players learn the town, so seeing it burn
+means something. Only the light, sky, fire, ash and a set of broken pieces change.
+
+Build it in this order:
+
+1. **Find the buildings.** List Fab packs with domes, arches, gold stone and a fountain square that fit
+   1870 to 1910 and whose terms allow this use. Put names, prices and links in `ASSETS.md`.
+   *Done when* Phoenix or Travis picks one. Ask before spending money.
+2. **Grey blocks.** In a new map, `L_Town`, lay out one square and two streets with plain boxes: three
+   ways in, one high place, cover every 8 to 12 metres. *Done when* Phoenix has played Siege in it and
+   says where it is boring.
+3. **One corner, golden day.** Finish a single corner of the square to match the picture.
+   *Done when* Phoenix grades it Good or Love in the Game Studio beside `golden-day.jpg`.
+4. **The rest of the square**, in that look. *Done when* it holds 60 fps on this PC in a four-player fight.
+5. **The other moments.** Keep the buildings in `L_Town`; put light, sky, fire, ash and broken pieces in
+   one sub-level for each moment. *Done when* the host can pick the moment and every player sees it.
+
 ## Briefs
 
 ### E1M1: Ash Gates

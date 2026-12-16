@@ -132,6 +132,7 @@ Do these in order, every time.
 | Hero art | Original: the Firebird, Hollows, weapons | These are the game's identity. |
 | Levels | **Built by hand in the Unreal editor**, saved as map files | Hand placement and lighting is where the modern look comes from. |
 | Story, names, colours, kid-safety | Unchanged: `STYLE_GUIDE.md`, `docs/STORY_BIBLE.md` | Engine-independent and already good. |
+| The look, and the main place | **The golden town** (2026-12-16, picture C): daylight, gold stone, domes and arches, bold colour. The whole game can happen in **one town at different moments**: golden day, the night of the fire, the morning after, and inside the old machines. Plan: [LEVELS.md](LEVELS.md), "One town, four moments" | "C is dope, thats tartaria, thats what i think we should model this game after largely" |
 | Engine, re-checked | **Stay on Unreal** (dad asked, 2026-11-11) | Godot (the GamesOS default) would mean rewriting movement, weapons, LAN and controller for a weaker realistic look. Computers without Unreal get a packaged build. |
 | Setting | **The Great Fires, about 1870 to 1910**: `docs/SETTING_BRIEF.md` (Phoenix and Travis, 2026-11-11) | Fits the realm's world docs. Bad guys: the Rebuilders, under the Overseers. A grounded shooting feel is the target, after the look gate. |
 | Browser versions | **Archived** in `archive/browser` (dad, 2026-11-11) | One game, one folder. They still open in a browser for reference. |
