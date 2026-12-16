@@ -2,6 +2,20 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-15: bot armor and masks
+
+Added animated face plates, swept shoulders, chest and back panels to
+Hollows, Hounds, Bellkeepers, the Forge Titan and the AI rival. The armor
+uses the existing skeleton and light cues and has no collision.
+
+- The first build passed the rival and solo Siege scenarios. Hound screenshots
+  exposed a misplaced mask. Moving the pivot required preserving rig scale.
+- Checked the final package `485e83f` in
+  `captures/ue/controls-kinds-30-20261215-192621`. All eight checks passed.
+  Inspected the Hound before and after its lunge. All 50 archived files
+  matched. WhiteNova queued the update while the previous game was open.
+- Next check is the new armor during a human-played round.
+
 ## 2026-12-15: co-op floors and missing stone materials
 
 Course collision blocks now have matching network names on both peers.
