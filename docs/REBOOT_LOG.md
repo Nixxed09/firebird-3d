@@ -2,6 +2,21 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-16: a guest's Bell Blaster hits what they ring at
+
+**Did.** The host worked out a guest's chime from where it thought the guest stood, which was up to
+5 m off just after a hitch. The call now carries the guest's place, aim and who they saw it reach;
+the host drops any Hollow that is gone, cracked or too far. Yesterday's aim-only fix was not enough.
+The five enemy bodies and their clips now load when the world starts (0.5 s), not when first met,
+which froze the match for about a fifth of a second.
+
+**Proof (bot-played, one PC).** Guest rings that hit: 13 of 30 before, 19 of 21 after, over five
+two-client Siege matches (host in the same five: 16 of 19). `brains` and `solo` pass.
+
+**Not proven.** Two physical PCs. One earlier test run ended when the second copy's graphics
+device crashed (`GPU Crashed or D3D Device Removed`) while starting up; not seen again in the six
+matches since, cause unknown.
+
 ## 2026-12-15: new bad guys (bodies, hit zones, brains)
 
 **Did.**

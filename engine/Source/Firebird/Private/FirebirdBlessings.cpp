@@ -42,14 +42,9 @@ float AFirebirdCharacter::BellRemaining() const
     return FMath::Max(0.f,BellReadyAt - HallClock(GetWorld()));
 }
 
-void AFirebirdCharacter::Server_RingBell_Implementation(FRotator Aim)
+// Who the chime reaches from here: seven tones in a fan, stopped by walls.
+TMap<AHollow*,int32> AFirebirdCharacter::BellContacts(const FVector& Origin, const FRotator& Aim) const
 {
-    const auto* Hall = AFBHall::Get(GetWorld());
-    if (!Hall || Hall->Competitive() || Hall->Winner >= 0 || Hall->bWaiting || Hall->Countdown ||
-        !Hall->Wave || bDead || BellRemaining() > 0.f) return;
-    BellReadyAt = HallClock(GetWorld()) + BellDuration();
-    const FVector Origin = GetPawnViewLocation();
-    // Aim comes with the call, like a shot: the host hears where a guest looks a moment later than it hears the bell
     FCollisionQueryParams Query(SCENE_QUERY_STAT(BellChime),false,this);
     for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It) Query.AddIgnoredActor(*It);
     FCollisionObjectQueryParams Solids;
@@ -66,6 +61,31 @@ void AFirebirdCharacter::Server_RingBell_Implementation(FRotator Aim)
             if (auto* H = Cast<AHollow>(ToneHit.GetActor()); H && H->IsAlive() && !H->IsCracked())
                 ++Contacts.FindOrAdd(H);
     }
+    return Contacts;
+}
+
+void AFirebirdCharacter::RingBell()
+{
+    const FVector Origin = GetPawnViewLocation();
+    const FRotator Aim = GetControlRotation();
+    TArray<AHollow*> Seen;
+    BellContacts(Origin, Aim).GetKeys(Seen);
+    Server_RingBell(Origin, Aim, Seen);
+}
+
+void AFirebirdCharacter::Server_RingBell_Implementation(FVector_NetQuantize Origin, FRotator Aim, const TArray<AHollow*>& Seen)
+{
+    const auto* Hall = AFBHall::Get(GetWorld());
+    if (!Hall || Hall->Competitive() || Hall->Winner >= 0 || Hall->bWaiting || Hall->Countdown ||
+        !Hall->Wave || bDead || BellRemaining() > 0.f) return;
+    BellReadyAt = HallClock(GetWorld()) + BellDuration();
+    // Where it was rung and where it pointed come with the call, like a shot: the host can be up to a
+    // second behind on where a guest stands. What the guest saw it reach counts too, unless the host
+    // knows better: it has been cracked or freed since, or it was never near.
+    TMap<AHollow*,int32> Contacts = BellContacts(Origin, Aim);
+    for (AHollow* H : Seen)
+        if (IsValid(H) && H->IsAlive() && !H->IsCracked() && !Contacts.Contains(H) && FVector::Dist(H->GetActorLocation(), Origin) < BellReach + 200.f)
+            Contacts.Add(H, 1);
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT bell P%d hollows=%d"), PlayerIndex + 1, Contacts.Num());
     // One reaction per Hollow. Leave a cracked shell intact for a rescue.
     for (const auto& Pair : Contacts)

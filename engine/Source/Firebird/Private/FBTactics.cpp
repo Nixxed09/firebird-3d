@@ -16,6 +16,22 @@ UFBTactics* UFBTactics::Get(const UObject* Context)
 }
 
 // ---------------------------------------------------------------- the squad
+// Loaded when first met, a new kind froze the match for a fifth of a second, on the host and on guests.
+void UFBTactics::OnWorldBeginPlay(UWorld& InWorld)
+{
+    Super::OnWorldBeginPlay(InWorld);
+    const double Began = FPlatformTime::Seconds();
+    auto Keep = [this](const FString& Path) { if (UObject* O = LoadObject<UObject>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet)) Warm.Add(O); };
+    const TCHAR* Kinds[][2] = { { TEXT("SK_FB_Husk"), TEXT("Husk") }, { TEXT("SK_FB_Risen"), TEXT("Risen") }, { TEXT("SK_FB_HoundV2"), TEXT("Hound") }, { TEXT("SK_FB_Keeper"), TEXT("Keeper") }, { TEXT("SK_FB_Titan"), TEXT("Titan") } };
+    for (const auto& K : Kinds)
+    {
+        Keep(FString::Printf(TEXT("/Game/Firebird/BadGuys/%s.%s"), K[0], K[0]));
+        for (const TCHAR* N : { TEXT("Idle"), TEXT("Fwd"), TEXT("Back"), TEXT("Left"), TEXT("Right"), TEXT("Brace"), TEXT("Windup"), TEXT("Throw"), TEXT("Slam"), TEXT("Impact"), TEXT("Cracked"), TEXT("Release"), TEXT("Fall") })
+            Keep(FString::Printf(TEXT("/Game/Firebird/BadGuys/Clips/A_%s_%s.A_%s_%s"), K[1], N, K[1], N));
+    }
+    UE_LOG(LogFirebird, Display, TEXT("FB_ART bad guys ready: %d assets in %.2f s"), Warm.Num(), FPlatformTime::Seconds() - Began);
+}
+
 void UFBTactics::Join(AHollow* H)
 {
     Members.AddUnique(H);

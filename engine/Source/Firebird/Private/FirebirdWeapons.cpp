@@ -202,7 +202,7 @@ void AFirebirdCharacter::TickWeapon(float Dt, const FFirebirdInput& I)
     const bool bCanLoad = Drum < DrumSize && Sparks / D.SparkCost > Drum && ReloadT <= 0.f && !bHandsBusy;
     if ((I.bReload || (Drum == 0 && (BellAnim > 0.f || SinceShot > .25f))) && bCanLoad) StartReload();
 
-    if (I.bBell && BellRemaining() <= 0.f && FistAnim <= 0.f) Server_RingBell(GetControlRotation());
+    if (I.bBell && BellRemaining() <= 0.f && FistAnim <= 0.f) RingBell();
     else if (I.bFist && FistCooldown <= 0.f && BellAnim < .4f) Punch();
     else if ((FireQueued > 0.f || I.bFireHeld) && ReloadT <= 0.f && FistAnim <= 0.3f && BellAnim < .4f && EquipT <= 0.f)
     {

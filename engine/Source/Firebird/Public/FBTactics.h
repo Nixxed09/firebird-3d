@@ -45,6 +45,8 @@ public:
     static UFBTactics* Get(const UObject* Context);
     virtual bool DoesSupportWorldType(const EWorldType::Type Type) const override { return Type == EWorldType::Game || Type == EWorldType::PIE; }
 
+    virtual void OnWorldBeginPlay(UWorld& InWorld) override;   // every computer: loads the bodies up front
+
     void Join(AHollow* H);
     void Leave(AHollow* H);
     // the living, oldest first
@@ -86,4 +88,5 @@ private:
     double NextTurnAt = 0.;
     uint64 HeardFrame = 0;
     UPROPERTY() TObjectPtr<AFBNavGround> Floor;
+    UPROPERTY() TArray<TObjectPtr<UObject>> Warm;
 };
