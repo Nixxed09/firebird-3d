@@ -360,6 +360,94 @@ def inlet(wood, metal, gap=0.0005):
     return wood
 
 
+def limb(name, pts, mat, sides=12, per=5, power=2.0, round_ends=True):
+    """A rounded bar through points in space with its own thickness at each: (x, y, z, half_across, half_in_plane).
+    half_across is along Y. The path is a smooth curve through the points. Good for hammers, spurs, triggers,
+    hooks and handles, where sweep() would look like bent strip."""
+    P = [Vector(p[:3]) for p in pts]
+    R = [(p[3], p[4]) for p in pts]
+    path = []
+    for i in range(len(P) - 1):
+        a, b, c, d = P[max(i - 1, 0)], P[i], P[i + 1], P[min(i + 2, len(P) - 1)]
+        for k in range(per):
+            t = k / per
+            co = 0.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)
+            path.append((co, [u + (v - u) * t for u, v in zip(R[i], R[i + 1])]))
+    path.append((P[-1], list(R[-1])))
+    if round_ends:                     # a short domed end each side, not a sawn-off one
+        for end, nxt in ((0, 1), (-1, -2)):
+            co, r = path[end]
+            d = (co - path[nxt][0]).normalized()
+            m = min(r)
+            extra = [(co + d * m * 0.55, [v * 0.80 for v in r]), (co + d * m * 0.85, [v * 0.45 for v in r])]
+            path = list(reversed(extra)) + path if end == 0 else path + extra
+    bm = bmesh.new()
+    rings = []
+    for i, (co, (ra, rb)) in enumerate(path):
+        t = (path[min(i + 1, len(path) - 1)][0] - path[max(i - 1, 0)][0]).normalized()
+        u = Vector((0, 1, 0)) - t * t.y
+        u = u.normalized() if u.length > 1e-4 else Vector((1, 0, 0))
+        v = t.cross(u)
+        ring = []
+        for k in range(sides):
+            c, s = math.cos(2 * math.pi * k / sides), math.sin(2 * math.pi * k / sides)
+            ring.append(bm.verts.new(co + u * ra * math.copysign(abs(c) ** (2 / power), c)
+                                     + v * rb * math.copysign(abs(s) ** (2 / power), s)))
+        rings.append(ring)
+    for a, b in zip(rings, rings[1:]):
+        for k in range(sides):
+            j = (k + 1) % sides
+            bm.faces.new((a[k], a[j], b[j], b[k]))
+    bm.faces.new(rings[0])
+    bm.faces.new(list(reversed(rings[-1])))
+    return _obj(name, bm, mat)
+
+
+def lathe(name, profile, mat, y=0.0, z=0.0, sides=32, axis="X", x=0.0, flutes=0, flute_depth=0.0, sharp=30.0, closed=False):
+    """A turned part: profile is [(along, radius), ...] spun round an axis. axis 'X' (along = x, centred on y,z),
+    'Z' (along = z, centred on x,y) or 'Y' (along = y, centred on x,z). A radius of 0 closes the end to a point;
+    an open end is capped, unless closed=True, which joins the last point to the first (a ring or a pipe wall).
+    flutes cuts that many shallow hollows round it, flute_depth as a fraction of the radius. Corners sharper
+    than `sharp` degrees stay crisp."""
+    def place(a, r, t):
+        c, s = math.cos(t) * r, math.sin(t) * r
+        return {"X": (a, y + c, z + s), "Y": (x + c, a, z + s), "Z": (x + c, y + s, a)}[axis]
+
+    bm = bmesh.new()
+    rings = []
+    for a, r in profile:
+        if r <= 1e-9:
+            rings.append([bm.verts.new(place(a, 0, 0))])
+            continue
+        ring = []
+        for i in range(sides):
+            t = 2 * math.pi * i / sides
+            k = 1.0 - flute_depth * (0.5 - 0.5 * math.cos(flutes * t)) if flutes else 1.0
+            ring.append(bm.verts.new(place(a, r * k, t)))
+        rings.append(ring)
+    for a, b in list(zip(rings, rings[1:])) + ([(rings[-1], rings[0])] if closed else []):
+        for i in range(sides):
+            j = (i + 1) % sides
+            if len(a) == 1 and len(b) == 1:
+                break
+            if len(a) == 1:
+                bm.faces.new((a[0], b[j], b[i]))
+            elif len(b) == 1:
+                bm.faces.new((a[i], a[j], b[0]))
+            else:
+                bm.faces.new((a[i], a[j], b[j], b[i]))
+    if not closed:
+        for ring in (rings[0], rings[-1]):
+            if len(ring) > 1:
+                bm.faces.new(ring)
+    bm.normal_update()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for e in bm.edges:
+        if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(sharp):
+            e.smooth = False
+    return _obj(name, bm, mat)
+
+
 def mirror_y(ob):
     m = ob.modifiers.new("Mirror", "MIRROR")
     m.use_axis = (False, True, False)

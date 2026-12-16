@@ -32,6 +32,29 @@ seen these yet.
 **Next.** Play one Siege and one Horde. Are they fair? Do the Hounds feel cheap when they circle?
 Is wave 3 too clever? Skill is one line in `FBHall.cpp`; attack turns are in `FBTactics.cpp`.
 
+## 2026-12-15: weapons, aiming and pickups
+
+**Did.** Six guns from one table, three slots, five rarities, pickups that restock every
+wave, recoil that climbs and settles, sights, a scope, controller aim assist, damage
+numbers and weak spots. New models: Coach Gun, Coil Carbine and Sun Lance, next to the
+two rifles made in November. The guide, the add-a-weapon recipe and the numbered roadmap
+are in [WEAPONS.md](WEAPONS.md). Pad X now takes or reloads, pad Y changes weapon, LB punches.
+A teammate's gun no longer trails behind the hand when they run.
+
+**Proof.** Bot-played, from the editor build on one PC. `arms` passes for every gun.
+`gun`, `motion`, `feel`, `nodash`, `frontend`, `solo`, `rival` and the 9 controller checks pass.
+LAN with two copies: Siege, Rush and Duel finish with matching results, and
+`ue-hall-test.ps1 -Carry` fights Siege with all six guns. `kinds` passes too. Now and then a
+Siege or Carry run fails only on `bell`, when a bot rings it and no enemy is close enough.
+
+**Not done.** No person has played it. Not packaged, so Family Arcade still has the old game.
+Every gun uses stand-in sounds. Strong guns end the Titan too fast (WEAPONS.md, step 0).
+When two hosts run on one PC, the second announces the wrong port and nobody can join it.
+
+**Phoenix said.** "make the weapon systems and the look, and how they aim and everything as good as fortnite"
+
+**Next.** WEAPONS.md, section 5: the Titan, then Phoenix plays all six guns.
+
 ## 2026-12-15: Furnace and Cinder Yard
 
 WhiteNova installed fafd8c7 and Teneo Play 5f8341ac. Open Firebird's

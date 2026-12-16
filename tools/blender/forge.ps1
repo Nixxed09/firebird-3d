@@ -62,6 +62,9 @@ if ($Texture) {
     Run "texture" @("--background", "--factory-startup", "--python-exit-code", "3", "--python", $job, "--",
         "--in", $blend, "--out", $texDir, "--name", $Asset, "--res", "$TextureRes", "--size", "auto") "TEXTURE_OBJECT_OK"
     $blend = Join-Path $texDir "$Asset.blend"
+    if (Select-String -Path $script -Pattern '\["repaint"\]' -Quiet) {   # broad colour the bake has no kind for
+        Run "repaint" @("-b", $blend, "--python-exit-code", "3", "--python", (Join-Path $PSScriptRoot "repaint.py")) "REPAINT_OK"
+    }
     if (-not $NoRender) {
         $views = Join-Path $outDir "views_textured"
         $r = @("-b", $blend, "--python-exit-code", "3", "--python", (Join-Path $PSScriptRoot "render_views.py"), "--", "--out", $views)

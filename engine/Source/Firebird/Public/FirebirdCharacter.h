@@ -126,6 +126,7 @@ public:
     float CritMarker = 0.f;                      // >0: that one hit a weak spot
     int32 WeakHits = 0;
     float DamageDealt = 0.f;
+    class USkeletalMeshComponent* HeldRig() const { USkeletalMeshComponent* const* R = ViewRigs.Find(WeaponKind()); return R ? *R : nullptr; }
     float ViewClimb() const { return RecoilOwed.X; }
     struct FDamageNumber { FVector At; float Amount; float T; bool bWeak; bool bBroke; TWeakObjectPtr<AActor> Target; };
     TArray<FDamageNumber> DamageNumbers;         // the HUD draws them
@@ -180,6 +181,7 @@ public:
     uint32 GetBodyPunchSerial() const { return BodyPunchSerial; }
     uint32 GetBodyShotSerial() const { return BodyShotSerial; }
     const USceneComponent* GetBodyGun() const { return BodyGun; }
+    bool ShowsBodyWeapon(uint8 Kind) const { return BodyGun && ShownBody == Kind && BodyRoots.Contains(Kind); }
     // the owning computer puts its Firebird somewhere (movement is owned there)
     void TeleportOwned(const FVector& To, float Yaw);
 

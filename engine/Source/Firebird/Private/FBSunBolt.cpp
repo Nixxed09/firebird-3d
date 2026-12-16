@@ -111,7 +111,7 @@ void AFBSunBolt::Tick(float Dt)
         }
     }
     SetActorLocation(To);
-    if ((TrailT -= Dt) <= 0.f)
+    if (Age > .05f && (TrailT -= Dt) <= 0.f)   // not in the shooter's face
     {
         TrailT = .022f;
         AFBFx::Spawn(GetWorld(), From + FMath::VRand() * 4.f, FRotator::ZeroRotator, FVector(9.f), FBWeapons::Get(Gun.Kind).Tracer, 9.f, .3f, 0.f, 0.f, FMath::VRand() * 30.f + FVector(0, 0, 30), 0.f, true);

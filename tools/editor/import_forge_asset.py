@@ -64,9 +64,13 @@ def build_material(dest, asset, tex):
     return mat
 
 
+# FB_FORGE_ONLY="coach_gun,sun_lance" in the environment imports just those and leaves the rest alone
+ONLY = [a for a in os.environ.get("FB_FORGE_ONLY", "").split(",") if a]
 n = 0
 for fbx in sorted(glob.glob(os.path.join(root, "*", "*", "*.fbx"))):
     asset = os.path.splitext(os.path.basename(fbx))[0]
+    if ONLY and (asset[:-4] if asset.endswith("_rig") else asset) not in ONLY:
+        continue
     pack = os.path.basename(os.path.dirname(os.path.dirname(fbx)))
     dest = "/Game/Firebird/Packs/" + "".join(w.capitalize() for w in pack.split("_"))
     if asset.endswith("_rig"):       # the skinned file belongs to import_forge_rig.py

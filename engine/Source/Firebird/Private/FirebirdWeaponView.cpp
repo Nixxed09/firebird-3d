@@ -327,6 +327,9 @@ void AFirebirdCharacter::BuildBodyGun()
     BodyMuzzle = NewObject<USceneComponent>(this, TEXT("BodyMuzzle"));
     BodyMuzzle->SetupAttachment(BodyGun);
     BodyMuzzle->RegisterComponent();
+    // the figure moves and bends after this actor's own tick: place the gun again once the bones are
+    // final, or it trails a frame behind the hand (a third of a metre at a dash)
+    Visual->RegisterOnBoneTransformsFinalizedDelegate(FOnBoneTransformsFinalizedMultiCast::FDelegate::CreateUObject(this, &AFirebirdCharacter::UpdateBodyGun));
 }
 
 USceneComponent* AFirebirdCharacter::BodyWeapon(uint8 Kind)
@@ -339,7 +342,6 @@ USceneComponent* AFirebirdCharacter::BodyWeapon(uint8 Kind)
         if (auto* Prim = Cast<UPrimitiveComponent>(C)) Prim->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::WorldSpaceRepresentation);
     // a long gun is already the right size beside a figure; the revolver needs the help
     if (Kind != 0) Model.Root->SetRelativeScale3D(FVector(.72f));
-    else Model.Root->SetRelativeLocation(FVector(0, 0, 3));   // the grip, not the frame, in the fist
     BodyRoots.Add(Kind, Model.Root);
     return Model.Root;
 }
@@ -355,7 +357,7 @@ void AFirebirdCharacter::UpdateBodyGun()
         ShownBody = Kind;
         BodyGun->SetVisibility(!bDead);
         for (auto& Root : BodyRoots) Root.Value->SetVisibility(!bDead && Root.Key == Kind, true);
-        BodyMuzzle->SetRelativeLocation(FBWeapons::Get(Kind).Muzzle * (Kind ? .72f : 1.f) + FVector(1, 0, Kind ? 0 : 3));
+        BodyMuzzle->SetRelativeLocation(FBWeapons::Get(Kind).Muzzle * (Kind ? .72f : 1.f) + FVector(1, 0, 0));
     }
     const USkeletalMeshComponent* Visual = GetMesh();
     const FVector Hand = Visual->GetBoneLocation(TEXT("hand_R"));

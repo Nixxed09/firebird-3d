@@ -5,12 +5,16 @@
 #include "FirebirdAutomation.h"
 #include "Firebird.h"
 #include "FBRange.h"
+#include "FBHall.h"
 #include "FBWeaponPickup.h"
 #include "FBWeapons.h"
 #include "FirebirdCharacter.h"
 #include "Hollow.h"
 #include "Camera/CameraComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "EngineUtils.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
@@ -24,6 +28,23 @@ namespace FBArms
     float PitchBefore = 0.f, PitchTop = 0.f, DealtBefore = 0.f;
     int32 DrumBefore = 0, SparksBefore = 0, HitsBefore = 0, WeakBefore = 0;
 
+    // how far the gun's moving parts have travelled from rest
+    TArray<FVector> Rest;
+    float Travel = 0.f;
+    void WatchParts(const AFirebirdCharacter* P, bool bRest)
+    {
+        const USkeletalMeshComponent* R = P->HeldRig();
+        if (!R) return;
+        if (bRest) { Rest.Reset(); Travel = 0.f; }
+        for (int32 i = 0; i < R->GetNumBones(); ++i)
+        {
+            const FTransform T = R->GetSocketTransform(R->GetBoneName(i), RTS_Component);
+            const FVector Tip = T.TransformPositionNoScale(FVector(7, 7, 7));   // a point off the pivot, so turning counts
+            if (bRest) Rest.Add(Tip);
+            else if (Rest.IsValidIndex(i)) Travel = FMath::Max(Travel, float(FVector::Dist(Tip, Rest[i])));
+        }
+    }
+
     AHollow* Stand(UWorld* W, const FVector& At)
     {
         FActorSpawnParameters Args;
@@ -32,6 +53,44 @@ namespace FBArms
         if (H) { H->bHoldFire = true; H->GetCharacterMovement()->DisableMovement(); }
         return H;
     }
+}
+
+// On LAN: the host gives everyone the next gun every few seconds. Each computer then proves that its
+// own gun arrived, hurt something through the host, and that the other player's gun shows too.
+namespace FBCarry { TMap<uint8, float> Dealt; TSet<uint8> Seen; float Last = 0.f; float GiveAt = 0.f; int32 Turn = 0; }
+
+void UFirebirdAutomation::TickCarry(AFirebirdCharacter* P, AFBHall* Hall)
+{
+    using namespace FBCarry;
+    if (!FParse::Param(FCommandLine::Get(), TEXT("FBCarry")) || Hall->Wave == 0) return;
+    const float Now = GetWorld()->GetTimeSeconds();
+    constexpr int32 Others = int32(EFBWeapon::Count) - 1;
+    if (P->HasAuthority() && Now > GiveAt)
+    {
+        GiveAt = Now + 5.f;
+        int32 Seat = 0;
+        for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It, ++Seat)
+        {
+            FFBHeld Dropped;
+            It->GiveWeapon(uint8(1 + (Turn + Seat * 2) % Others), uint8(Turn % 5), true, Dropped);
+            It->Sparks = It->MaxSparks;
+        }
+        ++Turn;
+    }
+    if (P->DamageDealt > Last) Dealt.FindOrAdd(P->WeaponKind()) += P->DamageDealt - Last;
+    Last = P->DamageDealt;
+    for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
+        if (*It != P && It->WeaponKind() != 0 && It->ShowsBodyWeapon(It->WeaponKind())) Seen.Add(It->WeaponKind());
+}
+
+void UFirebirdAutomation::ProveCarry(AFirebirdCharacter* P)
+{
+    if (!FParse::Param(FCommandLine::Get(), TEXT("FBCarry"))) return;
+    FString List;
+    int32 Guns = 0;
+    for (const auto& D : FBCarry::Dealt) { Guns += D.Key != 0; List += FString::Printf(TEXT("%s %.0f  "), FBWeapons::Get(D.Key).Id, D.Value); }
+    Proof(TEXT("carry_guns_hurt"), Guns >= 3, List);
+    Proof(TEXT("carry_friend_gun_shown"), FBCarry::Seen.Num() >= 3, FString::Printf(TEXT("%d kinds seen in the other player's hand"), FBCarry::Seen.Num()));
 }
 
 void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
@@ -120,6 +179,7 @@ void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
             PitchBefore = PitchTop = FRotator::NormalizeAxis(P->GetControlRotation().Pitch);
             DrumBefore = P->Drum; SparksBefore = P->Sparks; DealtBefore = P->DamageDealt; HitsBefore = P->ConfirmedHits;
         }
+        WatchParts(P, bFirst);
         if (At(.1f)) I.bFirePressed = true;
         PitchTop = FMath::Max(PitchTop, FRotator::NormalizeAxis(P->GetControlRotation().Pitch));
         if (At(.1f + 2.f * Dt)) Shot(Name(TEXT("d-fire")));
@@ -135,6 +195,7 @@ void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
                 FString::Printf(TEXT("%.0f damage at %.0f m"), P->DamageDealt - DealtBefore, Target.IsValid() ? P->GetDistanceTo(Target.Get()) / 100.f : 0.f));
             Proof(FString::Printf(TEXT("%s_climbs_and_settles"), D.Id), Climb > D.KickUp * .3f && Left < Climb * .6f,
                 FString::Printf(TEXT("climbed %.2f deg, %.2f left"), Climb, Left));
+            if (D.bCycleShot) Proof(FString::Printf(TEXT("%s_parts_move_per_shot"), D.Id), Travel > 1.f, FString::Printf(TEXT("%.1f cm"), Travel));
             Next(5);
         }
         break;
@@ -180,11 +241,13 @@ void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
         if (StageT > 1.4f) Next(7);
         break;
     case 7:
-        if (bFirst) I.bReload = true;
+        if (bFirst) { P->Drum = FMath::Min(P->Drum, D.Mag - 1); I.bReload = true; }   // never already full
+        WatchParts(P, bFirst);
         if (At(D.Reload * .5f)) Shot(Name(TEXT("g-reload")));
         if (StageT > D.Reload * 2.f + .6f)
         {
             Proof(FString::Printf(TEXT("%s_reloads"), D.Id), P->Drum == D.Mag && !P->IsReloading(), FString::Printf(TEXT("%d of %d"), P->Drum, D.Mag));
+            if (D.bCycleReload) Proof(FString::Printf(TEXT("%s_parts_move_in_reload"), D.Id), Travel > 1.f, FString::Printf(TEXT("%.1f cm"), Travel));
             if (++Kind < int32(EFBWeapon::Count)) { Next(1); break; }
             Kind = 0;
             Next(8);

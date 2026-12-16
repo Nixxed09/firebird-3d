@@ -17,8 +17,47 @@ if "pose" in sys.argv:
         if a.actor_has_tag("FORGE_PREVIEW"):
             eas.destroy_actor(a)
 
+# FB_FORGE_ONLY="coach_gun,sun_lance" in the environment imports just those and leaves the rest alone
+ONLY = [a for a in os.environ.get("FB_FORGE_ONLY", "").split(",") if a]
+
+
+def special(name):
+    """Two slots never wear the baked texture: M_JarGlass is see-through, M_AetherGlow gives off light
+    (the game recolours it from the weapon table, FFBWeaponDef::Glow)."""
+    mel, P = unreal.MaterialEditingLibrary, unreal.MaterialProperty
+    path = "/Game/Firebird/Packs/Shared/" + name
+    mat = unreal.load_asset(path) if eal.does_asset_exist(path) else None
+    if mat:
+        return mat
+    mat = tools.create_asset(name, "/Game/Firebird/Packs/Shared", unreal.Material, unreal.MaterialFactoryNew())
+    mat.set_editor_property("used_with_skeletal_mesh", True)
+
+    def value(v, prop, y):
+        e = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector if isinstance(v, tuple)
+                                           else unreal.MaterialExpressionConstant, -300, y)
+        if isinstance(v, tuple):
+            e.set_editor_property("constant", unreal.LinearColor(*v))
+        else:
+            e.set_editor_property("r", v)
+        mel.connect_material_property(e, "", prop)
+    if name == "M_JarGlass":
+        mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+        mat.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+        value((.55, .75, .75), P.MP_BASE_COLOR, 0)
+        value(.12, P.MP_OPACITY, 150)
+        value(.08, P.MP_ROUGHNESS, 300)
+    else:
+        value((.6, 3.0, 4.0), P.MP_EMISSIVE_COLOR, 0)
+    mel.recompile_material(mat)
+    eal.save_asset(path, only_if_is_dirty=False)
+    return mat
+
+
+SPECIAL = ("M_AetherGlow", "M_JarGlass")
 for fbx in sorted(glob.glob(os.path.join(root, "*", "*", "*_rig.fbx"))):
     asset = os.path.splitext(os.path.basename(fbx))[0][:-4]
+    if ONLY and asset not in ONLY:
+        continue
     pack = os.path.basename(os.path.dirname(os.path.dirname(fbx)))
     dest = "/Game/Firebird/Packs/" + "".join(w.capitalize() for w in pack.split("_"))
     ui = unreal.FbxImportUI()
@@ -43,10 +82,13 @@ for fbx in sorted(glob.glob(os.path.join(root, "*", "*", "*_rig.fbx"))):
     mat = unreal.load_asset(dest + "/M_" + asset)
     if mat:
         # the list comes back as copies: build new entries and set the whole list
-        slots = [unreal.SkeletalMaterial(material_interface=mat, material_slot_name=s.get_editor_property("material_slot_name"))
-                 for s in sk.get_editor_property("materials")]
+        slots = []
+        for s in sk.get_editor_property("materials"):
+            slot = s.get_editor_property("material_slot_name")
+            slots.append(unreal.SkeletalMaterial(material_interface=special(str(slot)) if str(slot) in SPECIAL else mat, material_slot_name=slot))
         sk.set_editor_property("materials", slots)
         eal.save_asset(dest + "/SK_" + asset, only_if_is_dirty=False)
+        unreal.log("FB_PY %s slots %s" % (asset, ["%s=%s" % (s.get_editor_property("material_slot_name"), s.get_editor_property("material_interface").get_name()) for s in sk.get_editor_property("materials")]))
     bones = [str(b) for b in unreal.SkeletalMeshEditorSubsystem.get_default_object().get_lod_count(sk) and
              [sk.skeleton.get_reference_pose().get_bone_names()][0]] if hasattr(sk.skeleton, "get_reference_pose") else []
     anims = []

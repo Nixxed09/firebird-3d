@@ -3,6 +3,7 @@
 #include "Firebird.h"
 #include "FBArt.h"
 #include "Animation/AnimSequence.h"
+#include "Animation/AnimSingleNodeInstance.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -93,6 +94,7 @@ FBWeaponModel::FParts FBWeaponModel::Build(AActor* Owner, USceneComponent* Paren
 void FBWeaponModel::Pose(USkeletalMeshComponent* Rig, float Cycle)
 {
     if (!Rig) return;
-    if (UAnimSequence* Anim = Cast<UAnimSequence>(Rig->AnimationData.AnimToPlay))
+    UAnimSingleNodeInstance* Node = Rig->GetSingleNodeInstance();
+    if (const UAnimSequence* Anim = Node ? Cast<UAnimSequence>(Node->GetAnimationAsset()) : nullptr)
         Rig->SetPosition(FMath::Clamp(Cycle, 0.f, 1.f) * Anim->GetPlayLength(), false);
 }

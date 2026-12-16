@@ -1,5 +1,5 @@
 # Two independent clients use the actual LAN menu entries and compare round results.
-param([switch]$Packaged, [switch]$Rush, [switch]$Duel, [ValidateSet("Furnace","Horde","Arena")][string]$Foundry, [switch]$Private, [int]$BeaconPort=27542,
+param([switch]$Packaged, [switch]$Rush, [switch]$Duel, [ValidateSet("Furnace","Horde","Arena")][string]$Foundry, [switch]$Private, [switch]$Carry, [int]$BeaconPort=27542,
     [ValidateSet('host','guest','none')][string]$HeadlessRole='none')
 . "$PSScriptRoot\ue-common.ps1"
 $mode = if ($Foundry) { $Foundry } elseif ($Duel) { "duel" } elseif ($Rush) { 'rush' } else { 'siege' }
@@ -17,6 +17,7 @@ try {
         if ($Foundry) { $a += "-FB$Foundry",'-RenderOffscreen' }
         if ($Duel) { $a += '-FBDuel','-RenderOffscreen' }
         if ($Rush) { $a += '-FBRush' }
+        if ($Carry) { $a += '-FBCarry' }   # both fight with every gun in turn
         if ($Private) { $a += '-FBPrivate' }
         if ($role -eq $HeadlessRole) { $a += '-nullrhi' }
         if ($role -eq 'guest') { $a += '-FBGuest' }
@@ -47,7 +48,7 @@ try {
         }
         if (!$data.all_ok -or !$data.proofs.round_finished.ok -or !$data.proofs.player_joined.ok) { throw "Failed $file" }
         Write-Host "$role $($data.proofs.player_joined.detail) $($data.proofs.round_finished.detail)"
-        if (!$Foundry -and !$Rush -and !$Duel -and (!$data.proofs.titan_freed.ok -or !$data.proofs.titan_fan.ok -or !$data.proofs.titan_pulse.ok)) { throw "Missing Titan evidence on $role" }
+        if (!$Foundry -and !$Rush -and !$Duel -and (!$data.proofs.titan_freed.ok -or (!$Carry -and !$data.proofs.titan_fan.ok) -or !$data.proofs.titan_pulse.ok)) { throw "Missing Titan evidence on $role" }
         "$($data.proofs.round_finished.detail) $($data.proofs.titan_freed.detail)"
     }
     if ($verdicts[0] -ne $verdicts[1]) { throw 'Round results disagree' }

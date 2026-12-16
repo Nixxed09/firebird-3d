@@ -344,7 +344,8 @@ void AFirebirdCharacter::FireSpark()
     KickBackV += 260.f * AimK * D.ViewKick;
     Shake += .16f * AimK * D.ViewKick;
     FovKick += 1.2f * D.ViewKick;
-    if (GunBody) MuzzleLight->SetIntensity(1400.f * FMath::Min(1.6f, D.FlashSize));
+    // enough to light a wall beside you without whiting it out; far less on a fast gun, or it strobes
+    if (GunBody) MuzzleLight->SetIntensity((D.bAuto ? 110.f : 380.f) * FMath::Min(1.6f, D.FlashSize));
 
     const FVector Eye = Camera->GetComponentLocation();
     const FVector2D Off = FMath::RandPointInCircle(1.f) * FMath::Tan(FMath::DegreesToRadians(SpreadDeg));

@@ -53,16 +53,20 @@ No code beyond the table is needed unless the weapon does something no weapon do
    and give it its own `Id` and `Name`.
 3. Set the numbers. Section 4 says what to aim for.
 4. Make the model with the pack forge ([PACK_FORGE.md](PACK_FORGE.md)): muzzle to +X, up +Z, origin
-   at the grip, one animation holding one cycle of the moving parts. Until it exists, leave
+   at the grip, one animation holding one cycle of the moving parts. Name a glowing slot `M_AetherGlow`
+   and a glass one `M_JarGlass`. To import only yours, set `$env:FB_FORGE_ONLY = "<asset>"`, then run
+   `tools/editor/import_forge_asset.py` and `import_forge_rig.py` in the editor. Until it exists, leave
    `Mesh` pointing at the name it will have. The game shows the lever rifle in its place.
 5. Fill in the model's points in centimetres: `Muzzle`, `Sight` (the point that meets the
    crosshair when aimed; 1 to 2 cm above the front sight keeps the target clear), `Support` (the left hand).
 6. Close Unreal and run `.\tools\ue-build.ps1`.
 7. Run `.\tools\ue-capture.ps1 -Scenario arms`. It tests every weapon in the table by itself.
-8. Open the pictures in the newest `captures/ue/arms-...` folder: `a` pickup, `b` hip, `c` aim, `d` fire,
+8. Run `pwsh .\tools\ue-hall-test.ps1 -Carry`. Two copies of the game play Siege over LAN and are handed
+   every gun in turn.
+9. Open the pictures in the newest `captures/ue/arms-...` folder: `a` pickup, `b` hip, `c` aim, `d` fire,
    `e` cycle, `f` burst, `g` reload.
 
-**Done when** the build says `FB_BUILD ok`, the run says `"all_ok": true`, and a person has seen the pictures.
+**Done when** the build says `FB_BUILD ok`, both tests pass, and a person has seen the pictures.
 
 ## 4. Tuning
 
@@ -84,6 +88,9 @@ Change one number, build, play it, then change the next. Write what Phoenix said
 Highest value first. Do one step at a time, in order, unless Phoenix picks another.
 After each step: build, run `arms` and `gun`, add to the log, commit.
 
+0. **Give the Titan enough life.** With strong guns and full sparks, two bots ended it in about 7 seconds,
+   before its first ember fan. Its 360 HP was set for the sixgun. Raise `MaxHp` in `ForgeTitan.cpp`, or make
+   it finish one fan and one ring first. *Done when* a `-Carry` run sees both attacks.
 1. **Phoenix plays all six.** In Siege, find each gun and use it for a whole wave. Ask: which one
    do you pick up again? Which one do you leave? Write down the exact words.
    *Done when* the log has an answer for each gun and the table has been changed to match.

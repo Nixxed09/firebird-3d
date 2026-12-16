@@ -580,6 +580,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         }
         if (!Hall || Hall->bWaiting) return;
         P->Input = FFirebirdInput();
+        TickCarry(P, Hall);
         if ((Mission || Horde || Arena) && Hall->Wave == 1 && Stage == 0 && Hall->Countdown == 0)
         {
             Shot(TEXT("02-map"));
@@ -651,14 +652,16 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             }
             if (!Rush)
             {
-                Proof(TEXT("titan_fan"),bSawFan,TEXT("fan emitted"));
+                // with every gun and endless sparks the Titan can fall before its first fan
+                if (!FParse::Param(FCommandLine::Get(), TEXT("FBCarry"))) Proof(TEXT("titan_fan"),bSawFan,TEXT("fan emitted"));
                 Proof(TEXT("titan_pulse"),bSawPulse,TEXT("ring expanded"));
                 Proof(TEXT("titan_freed"),bSawGold && Hall->ReleasedBy > 0,FString::Printf(TEXT("P%d"),Hall->ReleasedBy));
                 const bool Valid = Guest ? P->Rank(3)==2 && P->Rank(2)==1 && P->RescueHealth()==40.f :
-                    P->Rank(1)==2 && P->Rank(2)==1 && FMath::IsNearlyEqual(P->LoadDuration(),.65f);
+                    P->Rank(1)==2 && P->Rank(2)==1 && (P->WeaponKind() || P->Held[0].Rarity || FMath::IsNearlyEqual(P->LoadDuration(),.65f));   // .65 is the sixgun's
                 Proof(TEXT("blessings"),Valid && P->BellDuration()==6.f,FString::Printf(TEXT("caster=%d bell=%d heart=%d"),P->Rank(1),P->Rank(2),P->Rank(3)));
                 Proof(TEXT("bell"),P->BellHits>0,FString::Printf(TEXT("bell hits=%d"),P->BellHits));
             }
+            ProveCarry(P);
             Proof(TEXT("mode"), Hall->bRush == Rush, Rush ? TEXT("rush") : TEXT("siege"));
             Proof(TEXT("round_finished"), Rush ? Hall->Winner > 0 : Hall->Winner == 0 && Hall->Wave == AFBHall::Waves,
                 FString::Printf(TEXT("winner=%d wave=%d"), Hall->Winner, Hall->Wave));
@@ -1327,6 +1330,9 @@ void UFirebirdAutomation::TickMotion(AFirebirdCharacter* P, float Dt)
     // the last view stands off the figure's right side, where the held revolver shows its length
     P->TeleportOwned(Stage == 11 ? FVector(At.X - 40, At.Y - 230, 110) : FVector(At.X - 260, At.Y - 220, 100 + CameraRise), 0);
     AimAt(P, Stage == 11 ? FVector(At.X - 20, At.Y, 100) : FVector(At.X, At.Y, 95 + CameraRise));
+    // the longest reach of the foot over the whole run, not one lucky frame of the stride
+    static float Stride = 0.f;
+    if (Stage == 1) Stride = FMath::Max(StageT <= Dt * 1.5f ? 0.f : Stride, FVector::Dist(MotionModel->GetMesh()->GetSocketTransform(TEXT("foot_L"), RTS_Component).GetLocation(), MotionFoot));
     const float CaptureTime = Stage == 0 ? 3.f : Stage == 6 || Stage == 8 || Stage == 9 ? .48f : Stage == 7 ? .3f : .7f;
     if (StageT > CaptureTime)
     {
@@ -1339,8 +1345,8 @@ void UFirebirdAutomation::TickMotion(AFirebirdCharacter* P, float Dt)
                 FString::Printf(TEXT("skeletal player with %d bones and native blend graph"), Mesh->GetNumBones()));
             MotionFoot = Foot; MotionHand = Hand;
         }
-        if (Stage == 1) Proof(TEXT("running_articulation"), FVector::Dist(Foot, MotionFoot) > 10.f && MotionModel->HorizontalSpeed() > 600.f,
-            FString::Printf(TEXT("foot moved %.1f cm in the rig at %.0f cm/s"), FVector::Dist(Foot, MotionFoot), MotionModel->HorizontalSpeed()));
+        if (Stage == 1) Proof(TEXT("running_articulation"), Stride > 10.f && MotionModel->HorizontalSpeed() > 600.f,
+            FString::Printf(TEXT("foot moved %.1f cm in the rig at %.0f cm/s"), Stride, MotionModel->HorizontalSpeed()));
         if (Stage == 5)
         {
             const float HeadZ = Mesh->GetBoneLocation(TEXT("head")).Z;
