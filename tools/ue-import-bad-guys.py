@@ -58,6 +58,8 @@ P = {
     'Tint': colour('Tint', .22, .19, .16), 'GlowColor': colour('GlowColor', 1, .03, .04),
     'Emissive': number('Emissive', 0), 'Damage': number('Damage', 0), 'HitFlash': number('HitFlash', 0), 'Dissolve': number('Dissolve', 0),
     'StoneMix': number('StoneMix', 1), 'Rough': number('Rough', .78), 'Metal': number('Metal', 0), 'Wear': number('Wear', 1),
+    'HitAt': colour('HitAt', 0, 0, 0), 'HitWide': number('HitWide', 16),
+    'Wp': node(unreal.MaterialExpressionWorldPosition),
     'Vc': node(unreal.MaterialExpressionVertexColor),
     'T': node(unreal.MaterialExpressionTextureSample, texture=eal.load_asset(DEST + '/T_BG_Stone'), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS),
     'Nm': node(unreal.MaterialExpressionTextureSample, texture=eal.load_asset(DEST + '/T_BG_Stone_N'), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL),
@@ -84,14 +86,14 @@ float3 c = Tint.rgb * rock * lerp(.86, 1.14, Vc.b);
 float worn = Vc.g * Wear * saturate(T.r * 2.2 - .35);
 c = lerp(c, c * 1.9 + .012, worn);
 c *= lerp(1, .22, T.g * StoneMix);
-c = lerp(c, c * 2.2 + .10, HitFlash);      // a hit pales the stone, so it is as bright as the room allows
-return saturate(c) * lerp(.22, 1, Vc.r);""", THREE, MP.MP_BASE_COLOR, 'Tint', 'Vc', 'T', 'StoneMix', 'Wear', 'HitFlash')
+float spot = HitFlash * saturate(1.3 - length(Wp - HitAt.rgb) / HitWide);   // only where it was hit, so the rest stays readable
+c = lerp(c, c * 2.0 + .08, spot);
+return saturate(c) * lerp(.22, 1, Vc.r);""", THREE, MP.MP_BASE_COLOR, 'Tint', 'Vc', 'T', 'StoneMix', 'Wear', 'HitFlash', 'HitAt', 'HitWide', 'Wp')
 # being hurt lights the cracks, starting in a few places and spreading; dying burns it away along the same noise
 code("""float lit = T.g * StoneMix * saturate((Damage * 1.25 - T.b) * 5);
 float3 e = GlowColor.rgb * (Emissive + lit * 9);
-e += GlowColor.rgb * HitFlash * .03;
 float edge = Dissolve > 0 ? saturate(1 - (T.b - Dissolve) * 11) : 0;
-return e + (GlowColor.rgb + .12) * edge * edge * 14;""", THREE, MP.MP_EMISSIVE_COLOR, 'GlowColor', 'Emissive', 'T', 'StoneMix', 'Damage', 'HitFlash', 'Dissolve')
+return e + (GlowColor.rgb + .12) * edge * edge * 14;""", THREE, MP.MP_EMISSIVE_COLOR, 'GlowColor', 'Emissive', 'T', 'StoneMix', 'Damage', 'Dissolve')
 code('return Dissolve <= 0 ? 1 : (T.b > Dissolve * 1.04 - .02 ? 1 : 0);', ONE, MP.MP_OPACITY_MASK, 'T', 'Dissolve')
 code('return saturate(Rough + (T.r - .5) * -.25 * StoneMix - Vc.g * Wear * .12);', ONE, MP.MP_ROUGHNESS, 'T', 'Rough', 'StoneMix', 'Vc', 'Wear')
 code('return Vc.r;', ONE, MP.MP_AMBIENT_OCCLUSION, 'Vc')

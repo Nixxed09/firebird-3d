@@ -15,6 +15,10 @@
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/HUD.h"
+#include "GameFramework/PlayerController.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "HAL/IConsoleManager.h"
 
 namespace FBBrains
@@ -55,6 +59,65 @@ namespace FBBrains
     void Zones(bool bOn) { if (auto* V = IConsoleManager::Get().FindConsoleVariable(TEXT("fb.ShowHitZones"))) V->Set(bOn ? 1 : 0); }
 }
 
+// -FBPortraits: no checks, just three clean close-ups of each kind for the Game Studio (waiting, about to attack, cracked open)
+static bool Portraits(UFirebirdAutomation* Auto, AFirebirdCharacter* P, float T, TFunctionRef<void(const FString&)> Shoot)
+{
+    using namespace FBBrains;
+    struct FSitter { const TCHAR* Name; UClass* Kind; float Away, Scale; bool bRisen; };
+    const FSitter Sitters[] = {
+        { TEXT("hollow"), AHollow::StaticClass(), 330.f, 1.f, false }, { TEXT("zombie"), AHollow::StaticClass(), 330.f, 1.f, true },
+        { TEXT("hound"), AFBHound::StaticClass(), 290.f, 1.f, false }, { TEXT("bellkeeper"), AFBBellkeeper::StaticClass(), 440.f, 1.f, false },
+        { TEXT("titan"), AForgeTitan::StaticClass(), 660.f, 2.f, false },
+        { TEXT("hit"), AHollow::StaticClass(), 330.f, 1.f, false } };   // last: the moment a shot lands on its shoulder
+    static int32 At = -1;
+    static bool bShot = false;
+    const int32 Now = FMath::FloorToInt(T / 2.f), Who = Now / 3, Pose = Now % 3;
+    if (Who >= UE_ARRAY_COUNT(Sitters)) { Clear(); return true; }
+    const FSitter& S = Sitters[Who];
+    if (auto* PC = Cast<APlayerController>(P->GetController())) if (PC->MyHUD) PC->MyHUD->bShowHUD = false;
+    P->SetActorHiddenInGame(true);
+    if (Now != At)
+    {
+        At = Now;
+        bShot = false;
+        if (Pose == 0)
+        {
+            Clear();
+            P->TeleportOwned(Here, 0);
+            One = Spawn(P->GetWorld(), S.Kind, Here + FVector(S.Away, 0, S.Scale > 1.f ? 110.f : 20.f), S.Scale);
+            One->bUndead = S.bRisen;
+            Still(One.Get());
+            One->SetActorRotation(FRotator(0, 158.f, 0));   // a little turned, so the shape reads
+        }
+    }
+    AHollow* H = One.Get();
+    if (!H) return true;
+    if (Who == UE_ARRAY_COUNT(Sitters) - 1)
+    {
+        if (Pose > 0) { Clear(); return true; }
+        if (T - Now * 2.f > 1.42f)
+        {
+            const FVector Eye = P->GetActorLocation() + FVector(0, 0, 60), Mark = H->GetActorLocation() + FVector(0, 30, 45);
+            FHitResult Hit;
+            if (H->TraceBody(Eye, Eye + (Mark - Eye) * 1.3f, 2.f, Hit)) H->Multi_Hit(false, Hit.ImpactPoint, (Mark - Eye).GetSafeNormal());
+        }
+    }
+    else if (Pose < 2)
+    {
+        H->State = Pose == 0 ? EHollowState::Idle : EHollowState::Windup;
+        H->WindupT = Pose == 1 ? H->WindupTime * .8f : 0.f;
+    }
+    else if (!H->IsCracked())   // a real hit cracks it, so the picture is what a player sees
+    {
+        H->CrackTime = 9.f;
+        H->Hp = H->CrackBelow + 1.f;
+        H->TakeHit(2.f, FVector::ForwardVector, false, P);
+    }
+    H->SetActorRotation(FRotator(0, Pose == 1 ? 165.f : 158.f, 0));
+    if (!bShot && T - Now * 2.f > 1.5f) { bShot = true; Shoot(FString::Printf(TEXT("%s-%d"), S.Name, Pose + 1)); }
+    return false;
+}
+
 void UFirebirdAutomation::TickBrains(AFirebirdCharacter* P, float Dt)
 {
     using namespace FBBrains;
@@ -67,6 +130,12 @@ void UFirebirdAutomation::TickBrains(AFirebirdCharacter* P, float Dt)
     for (TActorIterator<AHollow> It(W); It; ++It) if (!Mine.Contains(*It)) It->Destroy();   // the course's own sit this out
     P->Health = P->MaxHealth;
     const FVector Eye = P->GetActorLocation() + FVector(0, 0, 60);
+    if (Stage < 9 && FParse::Param(FCommandLine::Get(), TEXT("FBPortraits")))
+    {
+        if (One.IsValid()) AimAt(P, One->GetActorLocation() + FVector(0, 0, One->IsA<AFBHound>() ? -5.f : One->GetActorScale3D().Z > 1.f ? 10.f : 15.f));
+        if (Portraits(this, P, StageT, [this](const FString& N) { Shot(N); })) Next(9);
+        return;
+    }
 
     switch (Stage)
     {

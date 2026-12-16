@@ -649,6 +649,11 @@ void AHollow::Draw(float Dt)
 void AHollow::Multi_Hit_Implementation(bool bMelee, FVector_NetQuantize At, FVector_NetQuantizeNormal Dir)
 {
     FlashT = .08f;
+    for (UMaterialInstanceDynamic* M : Coats)
+    {
+        M->SetVectorParameterValue(TEXT("HitAt"), FLinearColor(FVector(At)));
+        M->SetScalarParameterValue(TEXT("HitWide"), (bMelee ? 30.f : 20.f) * GetActorScale3D().Z);
+    }
     if (Anim) Anim->Kick(Dir, (bMelee ? 22.f : 7.f) / FMath::Max(1.f, float(GetActorScale3D().Z)));
     if (bMelee) FB::Sound(this, TEXT("fist_hit"), GetActorLocation());
     AFBFx::Burst(GetWorld(), At - Dir * 6.f, 5, FB::Ash * 3.f, 350.f, 0.5f, 8.f, 900.f, 0.2f);   // ash chips, from where it was hit

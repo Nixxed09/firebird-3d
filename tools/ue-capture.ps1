@@ -12,6 +12,7 @@ param(
   [switch]$Video,
   [switch]$Visible,
   [switch]$Packaged,
+  [switch]$Portraits,   # with -Scenario brains: only clean close-ups of each enemy, for the Game Studio
   [int]$ResX = 1280,
   [int]$ResY = 720
 )
@@ -34,6 +35,7 @@ if ($Packaged) {
   $argList = $argList | Where-Object { $_ -ne "`"$FBProject`"" -and $_ -ne '-game' }
 }
 if ($Video) { $argList += "-FBFrames" }
+if ($Portraits) { $argList += "-FBPortraits" }
 $style = if ($Visible) { "Normal" } else { "Hidden" }
 $p = Start-Process -FilePath $captureExe -ArgumentList $argList -PassThru -WindowStyle $style
 if (!$p.WaitForExit(600000)) { Stop-Process -Id $p.Id -Force; throw "The run did not finish in 10 minutes; see $log" }

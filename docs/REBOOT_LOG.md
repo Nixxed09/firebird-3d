@@ -2,6 +2,12 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-16 A hit no longer whites out the bad guy; portraits for the Game Studio
+
+- A hit used to brighten the whole body, which hid the target while aiming. Now only the spot that was hit brightens, with the stone chips. Proof: capture picture only, at one range; nobody has judged it in play.
+- `tools/ue-capture.ps1 -Scenario brains -Portraits` takes clean pictures of every enemy waiting, attacking and cracked, plus one of the moment of a hit.
+- Not in the playable build yet: `builds/windows` is still 2c688a9.
+
 ## 2026-12-16: a guest's Bell Blaster hits what they ring at
 
 **Did.** The host worked out a guest's chime from where it thought the guest stood, which was up to
