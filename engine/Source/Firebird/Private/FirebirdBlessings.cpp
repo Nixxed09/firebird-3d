@@ -45,7 +45,7 @@ float AFirebirdCharacter::BellRemaining() const
 void AFirebirdCharacter::Server_RingBell_Implementation()
 {
     const auto* Hall = AFBHall::Get(GetWorld());
-    if (!Hall || Hall->bRush || Hall->Winner >= 0 || Hall->bWaiting || Hall->Countdown ||
+    if (!Hall || Hall->Competitive() || Hall->Winner >= 0 || Hall->bWaiting || Hall->Countdown ||
         !Hall->Wave || bDead || BellRemaining() > 0.f) return;
     BellReadyAt = HallClock(GetWorld()) + BellDuration();
     const FVector Origin = GetPawnViewLocation();

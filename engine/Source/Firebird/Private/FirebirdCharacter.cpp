@@ -505,7 +505,7 @@ void AFirebirdCharacter::ReadInput()
     I.bFirePressed = (!bModeChanged && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton)) || Pressed({ EKeys::Gamepad_RightTrigger }) || (bRtHeld && !bFireWasHeld);
     bFireWasHeld = I.bFireHeld;
     I.bReload = Pressed({ EKeys::R, EKeys::Gamepad_FaceButton_Top });
-    I.bBell = Hall && !Hall->bRush && Pressed({ EKeys::Q, EKeys::Gamepad_DPad_Up });
+    I.bBell = Hall && !Hall->Competitive() && Pressed({ EKeys::Q, EKeys::Gamepad_DPad_Up });
     I.bFist = Pressed({ EKeys::F, EKeys::E, EKeys::V, EKeys::ThumbMouseButton, EKeys::ThumbMouseButton2, EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_FaceButton_Left });
     // down the sights the view is narrower, so the look slows by the same amount and aim stays steady
     I.Look *= FMath::Lerp(1.f, AimZoom, AimBlend);
@@ -902,8 +902,9 @@ static bool SparkTrace(UWorld* W, const AActor* Self, const FVector& Eye, const 
     Objects.AddObjectTypesToQuery(ECC_WorldStatic);
     Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
     Objects.AddObjectTypesToQuery(ECC_Pawn);
-    // teammates don't block your sparks (there is no friendly fire)
-    for (TActorIterator<AFirebirdCharacter> It(W); It; ++It) Q.AddIgnoredActor(*It);
+    const auto* Hall = AFBHall::Get(W);
+    const bool Duel = Hall && Hall->DuelLive();
+    for (TActorIterator<AFirebirdCharacter> It(W); It; ++It) if (!Duel || It->bDead) Q.AddIgnoredActor(*It);
     const FVector End = Eye + Aim.Vector() * 8000.f;
     FCollisionObjectQueryParams World;
     World.AddObjectTypesToQuery(ECC_WorldStatic);
@@ -915,7 +916,7 @@ static bool SparkTrace(UWorld* W, const AActor* Self, const FVector& Eye, const 
     FHitResult Body;
     const FVector Stop = bWorld ? FVector(Hit.ImpactPoint) : End;
     if (W->SweepSingleByObjectType(Body, Eye, Stop, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeSphere(10.f), Q)
-        && Cast<AHollow>(Body.GetActor()))
+        && (Cast<AHollow>(Body.GetActor()) || (Duel && Cast<AFirebirdCharacter>(Body.GetActor()))))
     {
         Hit = Body;
         return true;
@@ -961,7 +962,7 @@ void AFirebirdCharacter::FireSpark()
     FHitResult Hit;
     const bool bHit = SparkTrace(GetWorld(), this, Eye, Aim, Hit);
     const FVector Muzzle = GunBody ? DrawnMuzzle(Camera, MuzzlePoint) : GetActorLocation() + GetActorRotation().RotateVector(FVector(55.f, 22.f, 20.f));
-    ShotFx(Muzzle, bHit ? FVector(Hit.ImpactPoint) : Eye + Aim.Vector() * 8000.f, bHit ? FVector(Hit.ImpactNormal) : FVector::ZeroVector, bHit && Cast<AHollow>(Hit.GetActor()));
+    ShotFx(Muzzle, bHit ? FVector(Hit.ImpactPoint) : Eye + Aim.Vector() * 8000.f, bHit ? FVector(Hit.ImpactNormal) : FVector::ZeroVector, bHit && (Cast<AHollow>(Hit.GetActor()) || Cast<AFirebirdCharacter>(Hit.GetActor())));
     Server_Fire(Eye, Aim, GetActorLocation() + GetActorRotation().RotateVector(FVector(55.f, 22.f, 20.f)));
     // the last crystal: start loading at once so the rhythm keeps going
     if (Drum <= 0 && Sparks > 0) StartReload();
@@ -992,6 +993,19 @@ void AFirebirdCharacter::SetChamberLit(int32 Index, bool bLit)
     Chambers[Index]->SetMaterial(0, bLit ? (UMaterialInterface*)ChamberLitMat : (UMaterialInterface*)ChamberSpentMat);
 }
 
+bool AFirebirdCharacter::DuelHit(AActor* Other, float Amount)
+{
+    auto* Target = Cast<AFirebirdCharacter>(Other);
+    if (!Target || Target == this || Target->bDead || !HasAuthority()) return false;
+    auto* Hall = AFBHall::Get(GetWorld());
+    if (!Hall || !Hall->DuelLive() || GetWorld()->GetTimeSeconds() < Target->ProtectedUntil) return false;
+    ProtectedUntil = 0.f;
+    Target->Hurt(Amount, GetActorLocation());
+    if (Target->bDead) Hall->Credit(this);
+    Client_HitConfirm(Target->bDead);
+    return true;
+}
+
 void AFirebirdCharacter::Server_Fire_Implementation(FVector_NetQuantize Eye, FRotator Aim, FVector_NetQuantize Muzzle)
 {
     if (bDead || Sparks <= 0) return;
@@ -999,7 +1013,7 @@ void AFirebirdCharacter::Server_Fire_Implementation(FVector_NetQuantize Eye, FRo
     FHitResult Hit;
     const bool bHit = SparkTrace(GetWorld(), this, Eye, Aim, Hit);
     AHollow* H = bHit ? Cast<AHollow>(Hit.GetActor()) : nullptr;
-    Multi_ShotFx(Muzzle, bHit ? FVector(Hit.ImpactPoint) : FVector(Eye) + Aim.Vector() * 8000.f, bHit ? FVector(Hit.ImpactNormal) : FVector::ZeroVector, H != nullptr);
+    Multi_ShotFx(Muzzle, bHit ? FVector(Hit.ImpactPoint) : FVector(Eye) + Aim.Vector() * 8000.f, bHit ? FVector(Hit.ImpactNormal) : FVector::ZeroVector, H != nullptr || (bHit && DuelHit(Hit.GetActor(), 20.f)));
     if (!H) return;
     // a sixgun hits harder per shot than the old caster (8-14) and fires a little slower when held
     const bool bBroke = H->TakeHit(FMath::FRandRange(13.f, 18.f), Aim.Vector(), false, this);
@@ -1071,7 +1085,10 @@ void AFirebirdCharacter::Server_Punch_Implementation(FVector_NetQuantize Eye, FV
         FHitResult Hit;
         FCollisionQueryParams Q(SCENE_QUERY_STAT(Fist), false, this);
         if (GetWorld()->SweepSingleByObjectType(Hit, Eye, FVector(Eye) + FVector(Look) * FistRange, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeSphere(45.f), Q))
+        {
+            if (DuelHit(Hit.GetActor(), 35.f)) return;
             Target = Cast<AHollow>(Hit.GetActor());
+        }
     }
     if (!Target) return;
     const bool bRelease = Target->IsCracked();
@@ -1082,7 +1099,7 @@ void AFirebirdCharacter::Server_Punch_Implementation(FVector_NetQuantize Eye, FV
         Health = FMath::Min(MaxHealth, Health + RescueHealth());
         Sparks = FMath::Min(MaxSparks, Sparks + ReleaseSparks);
         Client_Released(Health - Before);
-        if (const auto* Hall = AFBHall::Get(GetWorld()); Hall && !Hall->bRush)
+        if (const auto* Hall = AFBHall::Get(GetWorld()); Hall && !Hall->Competitive())
         {
             // The Ember Fist shares the released light with the team in Siege.
             for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
@@ -1167,6 +1184,8 @@ void AFirebirdCharacter::Server_Respawned_Implementation()
 {
     bDead = false;
     Health = MaxHealth;
+    if (auto* Hall = AFBHall::Get(GetWorld()); Hall && Hall->bDuel)
+        ProtectedUntil = GetWorld()->GetTimeSeconds() + 2.f;
     Sparks = FMath::Max(Sparks, 50);   // never retry below a fresh start (lesson 2026-09-24f)
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT respawn P%d"), PlayerIndex + 1);
 }

@@ -33,7 +33,8 @@ void AFBHall::BeginPlay()
     if (const auto* S = UFirebirdSession::Get(this))
     {
         bRush = S->Activity == EFirebirdActivity::Rush;
-        if (bRush && GetNetMode() == NM_Standalone) RivalSkill = S->RivalSkill;
+        bDuel = S->Activity == EFirebirdActivity::Duel;
+        if (Competitive() && GetNetMode() == NM_Standalone) RivalSkill = S->RivalSkill;
     }
 }
 
@@ -45,7 +46,7 @@ void AFBHall::DriveRival(float Dt)
     {
         FActorSpawnParameters Args;
         Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-        Rival = GetWorld()->SpawnActor<AFirebirdCharacter>(FVector(-860,170,120),FRotator::ZeroRotator,Args);
+        Rival = GetWorld()->SpawnActor<AFirebirdCharacter>(bDuel ? FVector(-760,-220,110) : FVector(-860,170,120),FRotator::ZeroRotator,Args);
         if (!Rival) return;
         Rival->PlayerIndex = 1;
         Rival->bAutoDriven = true;
@@ -61,6 +62,32 @@ void AFBHall::DriveRival(float Dt)
     {
         Brain->ClearFocus(EAIFocusPriority::Gameplay);
         Focus.Reset();
+        return;
+    }
+    if (bDuel)
+    {
+        auto* PC = GetWorld()->GetFirstPlayerController();
+        auto* Target = PC ? Cast<AFirebirdCharacter>(PC->GetPawn()) : nullptr;
+        if (!Target || Target->bDead)
+        {
+            Brain->ClearFocus(EAIFocusPriority::Gameplay);
+            React = 0;
+            return;
+        }
+        Sidestep += Dt;
+        const float Distance = Rival->GetDistanceTo(Target);
+        const bool Visible = Brain->LineOfSightTo(Target);
+        if (Visible) Brain->SetFocus(Target);
+        else Brain->SetFocalPoint(FVector(0, 260*FMath::Sin(Sidestep), 105));
+        I.Move.Y = !Visible || Distance > 900 ? .85f : Distance < 360 ? -.5f : 0.f;
+        I.Move.X = FMath::Sin(Sidestep*2.f)*(.12f+.15f*RivalSkill);
+        I.bDash = RivalSkill == 4 && FMath::Fmod(Sidestep,3.f) < Dt;
+        React = Visible ? React + Dt : 0.f;
+        I.bAimHeld = RivalSkill >= 3;
+        I.bFireHeld = React > 1.65f-.35f*RivalSkill &&
+            FMath::Fmod(React,2.5f) < .48f+.51f*RivalSkill;
+        I.bFist = Visible && Distance < 160;
+        if (!Rival->Sparks) I.Move.Y = 1;
         return;
     }
     AHollow* Pick = nullptr;
@@ -103,6 +130,7 @@ void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AFBHall, bRush);
+    DOREPLIFETIME(AFBHall, bDuel);
     DOREPLIFETIME(AFBHall, bWaiting);
     DOREPLIFETIME(AFBHall, Countdown);
     DOREPLIFETIME(AFBHall, Wave);
@@ -152,7 +180,7 @@ void AFBHall::Credit(AFirebirdCharacter* Player)
     ++Player->HallScore;
     if (bFinale && Titan && !Titan->IsAlive()) ReleasedBy = Player->PlayerIndex + 1;
     Player->Sparks = FMath::Min(Player->MaxSparks, Player->Sparks + 3);
-    if (bRush && Player->HallScore >= Goal) EndRound(Player->PlayerIndex + 1);
+    if (Competitive() && Player->HallScore >= (bDuel ? DuelGoal : Goal)) EndRound(Player->PlayerIndex + 1);
 }
 
 void AFBHall::ResetField()
@@ -183,14 +211,14 @@ void AFBHall::Tick(float Dt)
     for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
         if (It->GetController()) Players.Add(*It);
     const int32 N = Players.Num();
-    const bool bPair = N >= 2 || GetNetMode() == NM_Standalone;
+    const bool bPair = N >= 2 || (!bDuel && GetNetMode() == NM_Standalone);
     if (Winner >= 0)
     {
         Delay -= Dt;
         Countdown = FMath::Max(0, FMath::CeilToInt(Delay));
         if (Delay > 0) return;
     }
-    if (Winner >= 0 || (bRush && !bPair && !bWaiting))
+    if (Winner >= 0 || (Competitive() && !bPair && !bWaiting))
     {
         ResetField();
         for (auto* P : Players)
@@ -228,11 +256,12 @@ void AFBHall::Tick(float Dt)
         for (auto* P : Players)
         {
             if (!P->bDead) P->Health = Wave == 1 ? P->MaxHealth : FMath::Min(P->MaxHealth, P->Health + 25.f);
-            P->Sparks = FMath::Max(bRush ? 120 : 50, P->Sparks);
+            P->Sparks = FMath::Max(Competitive() ? 120 : 50, P->Sparks);
         }
         SpawnDelay = 0.f;
         UE_LOG(LogFirebird, Display, TEXT("FB_EVENT hall_wave=%d players=%d rush=%d finale=%d"), Wave, N, bRush, bFinale);
     }
+    if (bDuel) return;
     if (bFinale)
     {
         if (ReleasedBy) { EndRound(0); return; }

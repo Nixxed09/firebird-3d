@@ -10,12 +10,12 @@ struct FFirebirdLanRoom;
 UENUM()
 enum class EFirebirdSessionMode : uint8 { Menu, Solo, Hosting, Joining, Joined };
 
-enum class EFirebirdActivity : uint8 { Siege, Rush, Course };
+enum class EFirebirdActivity : uint8 { Siege, Rush, Course, Duel };
 
 // Which menu screen is up. Main, Multiplayer and Quit belong to the title menu; Pause and
 // Leave to the pause menu (Esc or START in play); Settings and Controls are reached from both.
 UENUM()
-enum class EFirebirdScreen : uint8 { Main, Multiplayer, Settings, Controls, Quit, Pause, Leave, Rival, HostSetup, EnterCode, Count };
+enum class EFirebirdScreen : uint8 { Main, Multiplayer, Settings, Controls, Quit, Pause, Leave, Rival, HostSetup, EnterCode, Duel, DuelAI, Count };
 
 // How a game of Firebird starts and who is in it. Lives as long as the game
 // runs (across the level reload that starts hosting or joining).
@@ -48,6 +48,7 @@ public:
     bool bSoloHall = false;
     void Join(const FString& Room, bool bByCode = false);
     EFirebirdActivity PendingActivity = EFirebirdActivity::Siege;
+    bool bFromDuel = false;
     FString RoomName, InviteCode;
     bool bPrivate = false;
     bool IsRoomForm() const { return Screen == EFirebirdScreen::HostSetup || Screen == EFirebirdScreen::EnterCode; }

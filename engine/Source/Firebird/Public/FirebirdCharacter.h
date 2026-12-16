@@ -146,6 +146,7 @@ public:
     float CheckpointYaw = 0.f;
 
     // host only: damage from a Hollow's ember (or a fall)
+    float ProtectedUntil = 0.f;
     void Hurt(float Amount, const FVector& From);
     // a cracked Hollow the fist can release from here, looking that way
     AHollow* ReleaseTarget() const;
@@ -181,6 +182,7 @@ public:
     UFUNCTION(NetMulticast, Unreliable) void Multi_Punch();
 
 private:
+    bool DuelHit(AActor* Other, float Amount);
     void ReadInput();
     bool IsAiming() const;
     void DoJump();

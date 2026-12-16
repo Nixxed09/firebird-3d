@@ -30,7 +30,13 @@ void AFirebirdGameMode::PreLogin(const FString& Options, const FString& Address,
 {
     Super::PreLogin(Options, Address, UniqueId, ErrorMessage);
     const auto* S = UFirebirdSession::Get(this);
-    if (!ErrorMessage.IsEmpty() || !S || S->Mode != EFirebirdSessionMode::Hosting || !S->bPrivate) return;
+    if (!ErrorMessage.IsEmpty() || !S || S->Mode != EFirebirdSessionMode::Hosting) return;
+    if (S->Activity == EFirebirdActivity::Duel && GetNumPlayers() >= 2)
+    {
+        ErrorMessage = TEXT("This duel already has two players.");
+        return;
+    }
+    if (!S->bPrivate) return;
     if (S->InviteCode.IsEmpty() || UGameplayStatics::ParseOption(Options, TEXT("FBInvite")) != UFirebirdArcadeLan::InviteKey(S->InviteCode, true))
         ErrorMessage = TEXT("Private game. Use Join by Code in Play LAN.");
 }
@@ -80,6 +86,13 @@ void AFirebirdGameMode::RestartPlayer(AController* NewPlayer)
     {
         // Face the broken roof and west window on the title screen.
         APlayerStart* East = nullptr;
+        const auto* Session = UFirebirdSession::Get(this);
+        if (Session && Session->Activity == EFirebirdActivity::Duel && Seat == 1)
+        {
+            RestartPlayerAtTransform(NewPlayer, FTransform(FRotator(0, -10, 0), FVector(-760,-220,110)));
+            if (auto* P = Cast<AFirebirdCharacter>(NewPlayer->GetPawn())) P->PlayerIndex = Seat;
+            return;
+        }
         if (Seat == 0 && GetWorld()->GetMapName().EndsWith(TEXT("L_LookRoom")))
             for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
                 if (It->GetActorLocation().X > 1000 && It->GetActorLocation().Y < 0) East = *It;

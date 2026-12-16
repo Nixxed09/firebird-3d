@@ -366,11 +366,11 @@ void AFirebirdHUD::DrawHUD()
     AFBRange* R = Hall ? nullptr : AFBRange::Get(GetWorld());
     if (Hall)
     {
-        const bool Rush = Hall->bRush;
+        const bool Rush = Hall->Competitive();
         const FLinearColor Accent = Rush ? FBUI::Gold : FBUI::Aether;
         const float Y = 22*S;
         DrawRect(FBUI::A(FBUI::Soot,.82f), M,Y,144*S,34*S);
-        Spaced(Rush ? TEXT("SPARK RUSH") : TEXT("SIEGE"), 14, Accent,M+10*S,Y+8*S,2*S);
+        Spaced(Hall->bDuel ? TEXT("DUEL") : Rush ? TEXT("SPARK RUSH") : TEXT("SIEGE"), 14, Accent,M+10*S,Y+8*S,2*S);
         if (!Rush && Hall->Winner < 0 && !Hall->bWaiting)
         {
             const float Wait = P->BellRemaining();
@@ -454,6 +454,7 @@ void AFirebirdHUD::DrawHUD()
                 }
             }
         }
+        else if (Hall->bDuel) Goal = Hall->Countdown ? FString::Printf(TEXT("DUEL STARTS IN %d"), Hall->Countdown) : TEXT("FIRST TO 3 TAGS");
         else if (Hall->Countdown > 0) Goal = FString::Printf(TEXT("%s    /    %d"), Rush ? TEXT("First to free 10 Hollows") : Hall->Wave ? TEXT("Wave clear!   Regroup") : TEXT("Defend the hall for 3 waves"), Hall->Countdown);
         else if (Rush) Goal = FString::Printf(TEXT("FIRST TO %d    /    FREE THE HOLLOWS"), AFBHall::Goal);
         else Goal = FString::Printf(TEXT("WAVE  %d / %d      |      %d LEFT"), Hall->Wave, AFBHall::Waves, Hall->Left);
@@ -607,6 +608,19 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         : TEXT("Back to the title menu. This run is not saved.");
     switch (S->Screen)
     {
+    case EFirebirdScreen::Duel:
+        Add(TEXT("FIGHT AI"),TEXT("duel_ai"),TEXT("Pick a difficulty and fight offline."));
+        Add(TEXT("FIGHT A FRIEND"),TEXT("host_duel"),TEXT("Host a public or private duel on your home network.")).Value = TEXT("HOST");
+        Add(TEXT("JOIN A FRIEND"),TEXT("multiplayer"),TEXT("Find a DUEL or join by code on the same network.")).Value = TEXT("LAN");
+        Add(TEXT("BACK"),TEXT("back"),FString());
+        break;
+    case EFirebirdScreen::DuelAI:
+        Add(TEXT("ROOKIE"),TEXT("rookie"),TEXT("Slow reactions and short bursts."));
+        Add(TEXT("RUNNER"),TEXT("runner"),TEXT("Moves more and reacts faster."));
+        Add(TEXT("VETERAN"),TEXT("veteran"),TEXT("Quick reactions and steady aim."));
+        Add(TEXT("CHAMPION"),TEXT("champion"),TEXT("Keeps the pressure on and dodges often."));
+        Add(TEXT("BACK"),TEXT("back"),FString());
+        break;
     case EFirebirdScreen::Rival:
         Add(TEXT("ROOKIE"),TEXT("rookie"),TEXT("Slow reactions. Learn the hall and find your rhythm."));
         Add(TEXT("RUNNER"),TEXT("runner"),TEXT("A quicker rival who moves between throws."));
@@ -622,7 +636,7 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
             FMenuItem& It = Add(TEXT(""), TEXT("join"), FString());
             It.Label = TEXT("JOIN   ") + R.Host;
             It.Room = R.Room;
-            const TCHAR* Activity = R.Activity == TEXT("rush") ? TEXT("RUSH") : R.Activity == TEXT("siege") ? TEXT("SIEGE") : TEXT("COURSE");
+            const TCHAR* Activity = R.Activity == TEXT("duel") ? TEXT("DUEL") : R.Activity == TEXT("rush") ? TEXT("RUSH") : R.Activity == TEXT("siege") ? TEXT("SIEGE") : TEXT("COURSE");
             It.Value = FString::Printf(TEXT("%s    %d / %d"), Activity, R.Players, R.MaxPlayers);
             It.bEnabled = R.bSameBuild && R.Players < R.MaxPlayers;
             It.Why = !R.bSameBuild ? R.BuildMessage : (R.Players >= R.MaxPlayers ? FString(UFirebirdArcadeLan::MSG_FULL) : FString::Printf(TEXT("Join %s."), *R.Host));
@@ -630,6 +644,7 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         Add(TEXT("HOST SIEGE"), TEXT("host"), TEXT("Survive three waves and free the Forge Titan. Starts when a friend joins.")).Value = TEXT("CO-OP   /   BOSS");
         Add(TEXT("HOST SPARK RUSH"), TEXT("rush"), TEXT("Race your friends to free ten Hollows. Each final hit scores a point.")).Value = TEXT("RACE   /   FIRST TO 10");
         Add(TEXT("HOST COURSE"), TEXT("host_course"), TEXT("Jump the furnace, slide under the gate and clear the arena together.")).Value = TEXT("CO-OP   /   TRAINING");
+        Add(TEXT("HOST DUEL"), TEXT("host_duel"), TEXT("Fight one friend on this network. First to three tags wins.")).Value = TEXT("1 VS 1");
         Add(TEXT("JOIN BY CODE"), TEXT("enter_code"), TEXT("Enter the code from a private game on this network.")).Value = TEXT("PRIVATE");
         Add(TEXT("BACK"), TEXT("back"), FString());
         if (Rooms.IsEmpty()) MenuItems[0].Note = TEXT("Looking for games... Pick a mode below to host.");
@@ -709,6 +724,7 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         FMenuItem& Multi = Add(TEXT("PLAY LAN"), TEXT("multiplayer"), TEXT("Play co-op or race friends on the same home network."));
         Multi.Value = TEXT("CO-OP + RACE");
         if (Open > 0) Multi.Value = Open == 1 ? FString(TEXT("1 GAME OPEN")) : FString::Printf(TEXT("%d GAMES OPEN"), Open);
+        Add(TEXT("DUEL"), TEXT("duel"), TEXT("Fight an AI or a friend. First to three tags wins.")).Value = TEXT("AI OR FRIEND");
         Add(TEXT("SPARK RUSH VS AI"), TEXT("rival"), TEXT("Race a computer rival to ten Hollows. No connection needed."));
         Add(TEXT("TRAINING COURSE"), TEXT("course"), TEXT("Learn to jump, dash and slide on the way to the arena."));
         Add(TEXT("SETTINGS"), TEXT("settings"), TEXT("Look speed, sound and display."));
@@ -807,11 +823,13 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         case EFirebirdScreen::Multiplayer: Name = TEXT("PLAY LAN"); Under = TEXT("2-4 players   /   Same Wi-Fi or wired network   /   One PC each"); break;
         case EFirebirdScreen::HostSetup:
             Name = S->PendingActivity == EFirebirdActivity::Course ? TEXT("HOST COURSE") :
-                S->PendingActivity == EFirebirdActivity::Rush ? TEXT("HOST SPARK RUSH") : TEXT("HOST SIEGE");
+                S->PendingActivity == EFirebirdActivity::Duel ? TEXT("HOST DUEL") : S->PendingActivity == EFirebirdActivity::Rush ? TEXT("HOST SPARK RUSH") : TEXT("HOST SIEGE");
             Under = S->bPrivate ? TEXT("Only friends with the code can join. Find it in the pause menu.")
                                 : TEXT("Anyone on your home network can see and join this game.");
             break;
         case EFirebirdScreen::EnterCode: Name = TEXT("JOIN BY CODE"); Under = TEXT("Ask the host for the eight-character code."); break;
+        case EFirebirdScreen::Duel: Name = TEXT("DUEL"); Under = TEXT("One on one    /    First to three tags wins"); break;
+        case EFirebirdScreen::DuelAI: Name = TEXT("FIGHT AI"); Under = TEXT("Choose your opponent    /    First to three tags wins"); break;
         case EFirebirdScreen::Rival: Name = TEXT("SPARK RUSH"); Under = TEXT("Choose your AI rival    /    First to ten Hollows wins"); break;
         case EFirebirdScreen::Settings: Name = TEXT("SETTINGS"); Under = TEXT("Saved on this computer for you."); break;
         case EFirebirdScreen::Controls: Name = TEXT("CONTROLS"); break;

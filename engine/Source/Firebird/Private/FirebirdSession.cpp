@@ -105,12 +105,13 @@ void UFirebirdSession::Back()
     case EFirebirdScreen::Main: Go(EFirebirdScreen::Quit); break;   // Esc never quits without asking
     case EFirebirdScreen::Pause: ClosePause(); break;
     case EFirebirdScreen::Leave: Go(EFirebirdScreen::Pause); break;
+    case EFirebirdScreen::DuelAI: Go(EFirebirdScreen::Duel); break;
     case EFirebirdScreen::HostSetup:
     case EFirebirdScreen::EnterCode:
         Status.Reset();
         InviteCode.Reset();
         bPrivate = false;
-        Go(EFirebirdScreen::Multiplayer);
+        Go(bFromDuel ? EFirebirdScreen::Duel : EFirebirdScreen::Multiplayer);
         break;
     default: Go(bPaused ? EFirebirdScreen::Pause : EFirebirdScreen::Main); break;
     }
@@ -210,6 +211,8 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     }
     else if (Dir != 0) return;
     else if (Action == Play) PlayAlone();
+    else if (Action == "duel") Go(EFirebirdScreen::Duel);
+    else if (Action == "duel_ai") Go(EFirebirdScreen::DuelAI);
     else if (Action == "rival") Go(EFirebirdScreen::Rival);
     else if (Action == "rookie") PlayAlone(1);
     else if (Action == "runner") PlayAlone(2);
@@ -217,6 +220,7 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     else if (Action == "champion") PlayAlone(4);
     else if (Action == Multiplayer)
     {
+        bFromDuel = false;
         Go(EFirebirdScreen::Multiplayer);
         SelectedItem = 0;
         Status.Empty();
@@ -229,9 +233,10 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         UWorld* W = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
         if (W) UKismetSystemLibrary::QuitGame(W, GetGameInstance()->GetFirstLocalPlayerController(), EQuitPreference::Quit, false);
     }
-    else if (Action == HostIt || Action == "rush" || Action == "host_course")
+    else if (Action == HostIt || Action == "rush" || Action == "host_course" || Action == "host_duel")
     {
-        PendingActivity = Action == HostIt ? EFirebirdActivity::Siege : Action == "rush" ? EFirebirdActivity::Rush : EFirebirdActivity::Course;
+        PendingActivity = Action == "host_duel" ? EFirebirdActivity::Duel : Action == HostIt ? EFirebirdActivity::Siege : Action == "rush" ? EFirebirdActivity::Rush : EFirebirdActivity::Course;
+        bFromDuel = Screen == EFirebirdScreen::Duel;
         Go(EFirebirdScreen::HostSetup);
         SelectedItem = 0;
         SuggestedName = -1;
@@ -374,7 +379,7 @@ void UFirebirdSession::PlayAlone(int32 RivalLevel)
 {
     Mode = EFirebirdSessionMode::Solo;
     RivalSkill = RivalLevel;
-    Activity = RivalSkill ? EFirebirdActivity::Rush : EFirebirdActivity::Siege;
+    Activity = RivalSkill && Screen == EFirebirdScreen::DuelAI ? EFirebirdActivity::Duel : RivalSkill ? EFirebirdActivity::Rush : EFirebirdActivity::Siege;
     bSoloHall = true;
     Status.Empty();
     if (UWorld* W = GetGameInstance()->GetWorld())
@@ -481,8 +486,8 @@ bool UFirebirdSession::Tick(float DeltaTime)
         const int32 Players = W->GetGameState() ? W->GetGameState()->PlayerArray.Num() : 1;
         if (HostedRoom.IsEmpty())
         {
-            const TCHAR* Label = Activity == EFirebirdActivity::Rush ? TEXT("rush") : Activity == EFirebirdActivity::Course ? TEXT("course") : TEXT("siege");
-            HostedRoom = L->AnnounceRoom(GamePort, FMath::Max(1, Players), MaxPlayers, Label, RoomName,
+            const TCHAR* Label = Activity == EFirebirdActivity::Duel ? TEXT("duel") : Activity == EFirebirdActivity::Rush ? TEXT("rush") : Activity == EFirebirdActivity::Course ? TEXT("course") : TEXT("siege");
+            HostedRoom = L->AnnounceRoom(GamePort, FMath::Max(1, Players), Activity == EFirebirdActivity::Duel ? 2 : MaxPlayers, Label, RoomName,
                 bPrivate ? UFirebirdArcadeLan::InviteKey(InviteCode, false) : FString());
             if (HostedRoom.IsEmpty()) { BackToMenu(L->LastError); return true; }
             Status.Empty();

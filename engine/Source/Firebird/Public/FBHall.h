@@ -18,10 +18,14 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
     static AFBHall* Get(UWorld* World);
+    static constexpr int32 DuelGoal = 3;
+    bool Competitive() const { return bRush || bDuel; }
+    bool DuelLive() const { return bDuel && !bWaiting && !Countdown && Winner < 0 && Wave > 0; }
+    UPROPERTY(Replicated) bool bDuel = false;
     static constexpr int32 Goal = 10;
     static constexpr int32 Waves = 3;
     void Credit(AFirebirdCharacter* Player);
-    bool OffersBlessing() const { return !bRush && Wave > 0 && Countdown > 0 && !bWaiting && Winner < 0; }
+    bool OffersBlessing() const { return !Competitive() && Wave > 0 && Countdown > 0 && !bWaiting && Winner < 0; }
 
     UPROPERTY(Replicated) bool bRush = false;
     int32 RivalSkill = 0;

@@ -1,8 +1,8 @@
 # Two independent clients use the actual LAN menu entries and compare round results.
-param([switch]$Packaged, [switch]$Rush, [switch]$Private, [int]$BeaconPort=27542,
+param([switch]$Packaged, [switch]$Rush, [switch]$Duel, [switch]$Private, [int]$BeaconPort=27542,
     [ValidateSet('host','guest','none')][string]$HeadlessRole='none')
 . "$PSScriptRoot\ue-common.ps1"
-$mode = if ($Rush) { 'rush' } else { 'siege' }
+$mode = if ($Duel) { "duel" } elseif ($Rush) { 'rush' } else { 'siege' }
 if ($Private) { $mode += '-private' }
 $root = Join-Path $FBRoot "captures\ue\$mode-$(Get-Date -Format yyyyMMdd-HHmmss)"
 $exe = if ($Packaged) { Join-Path $FBRoot 'builds\windows\Firebird.exe' } else { $FBEditor }
@@ -14,6 +14,7 @@ try {
             '-FBAuto','-FBScenario=hall',"-FBLanBeaconPort=$BeaconPort",'-FBLanTarget=127.0.0.1',
             "-FBOut=`"$dir`"", "-abslog=`"$dir\game.log`"", '-ExecCmds="DisableAllScreenMessages, t.MaxFPS 40"')
         if (!$Packaged) { $a = @("`"$FBProject`"",'-game') + $a }
+        if ($Duel) { $a += '-FBDuel','-RenderOffscreen' }
         if ($Rush) { $a += '-FBRush' }
         if ($Private) { $a += '-FBPrivate' }
         if ($role -eq $HeadlessRole) { $a += '-nullrhi' }
@@ -45,7 +46,7 @@ try {
         }
         if (!$data.all_ok -or !$data.proofs.round_finished.ok -or !$data.proofs.player_joined.ok) { throw "Failed $file" }
         Write-Host "$role $($data.proofs.player_joined.detail) $($data.proofs.round_finished.detail)"
-        if (!$Rush -and (!$data.proofs.titan_freed.ok -or !$data.proofs.titan_fan.ok -or !$data.proofs.titan_pulse.ok)) { throw "Missing Titan evidence on $role" }
+        if (!$Rush -and !$Duel -and (!$data.proofs.titan_freed.ok -or !$data.proofs.titan_fan.ok -or !$data.proofs.titan_pulse.ok)) { throw "Missing Titan evidence on $role" }
         "$($data.proofs.round_finished.detail) $($data.proofs.titan_freed.detail)"
     }
     if ($verdicts[0] -ne $verdicts[1]) { throw 'Round results disagree' }
