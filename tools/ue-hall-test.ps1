@@ -48,7 +48,7 @@ try {
         }
         if (!$data.all_ok -or !$data.proofs.round_finished.ok -or !$data.proofs.player_joined.ok) { throw "Failed $file" }
         Write-Host "$role $($data.proofs.player_joined.detail) $($data.proofs.round_finished.detail)"
-        if (!$Foundry -and !$Rush -and !$Duel -and (!$data.proofs.titan_freed.ok -or (!$Carry -and !$data.proofs.titan_fan.ok) -or !$data.proofs.titan_pulse.ok)) { throw "Missing Titan evidence on $role" }
+        if (!$Foundry -and !$Rush -and !$Duel -and (!$data.proofs.titan_freed.ok -or !$data.proofs.titan_fan.ok -or !$data.proofs.titan_pulse.ok)) { throw "Missing Titan evidence on $role" }
         "$($data.proofs.round_finished.detail) $($data.proofs.titan_freed.detail)"
     }
     if ($verdicts[0] -ne $verdicts[1]) { throw 'Round results disagree' }

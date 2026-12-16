@@ -652,8 +652,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             }
             if (!Rush)
             {
-                // with every gun and endless sparks the Titan can fall before its first fan
-                if (!FParse::Param(FCommandLine::Get(), TEXT("FBCarry"))) Proof(TEXT("titan_fan"),bSawFan,TEXT("fan emitted"));
+                Proof(TEXT("titan_fan"),bSawFan,TEXT("fan emitted"));
                 Proof(TEXT("titan_pulse"),bSawPulse,TEXT("ring expanded"));
                 Proof(TEXT("titan_freed"),bSawGold && Hall->ReleasedBy > 0,FString::Printf(TEXT("P%d"),Hall->ReleasedBy));
                 const bool Valid = Guest ? P->Rank(3)==2 && P->Rank(2)==1 && P->RescueHealth()==40.f :
