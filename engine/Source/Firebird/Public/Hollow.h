@@ -13,6 +13,14 @@ class UAnimSequence;
 UENUM()
 enum class EHollowState : uint8 { Idle, Chase, Windup, Cracked, Gone };
 
+// One piece of a Hollow's body as a shot sees it: a capsule between two bones.
+struct FFBHitZone
+{
+    FVector A = FVector::ZeroVector, B = FVector::ZeroVector;
+    float Radius = 0.f;
+    FName Part;   // head, body, arm, leg, ember
+};
+
 // A Hollow: an ash shell the Overseers filled with red mercury (STYLE_GUIDE).
 // It keeps its distance and throws mercury embers. Every throw has a 0.65 s
 // tell: it stops, raises its arms and its seams flare crimson (contract E4).
@@ -47,6 +55,19 @@ public:
 
     // host only: a hit from a player; bMelee = the Ember Fist. Returns true if it broke.
     virtual bool TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebirdCharacter* By);
+    // Shots are tested against the animated body, never the movement capsule (FBHitZones.cpp).
+    // Finds the nearest living Hollow the line really touches; Hit.BoneName is the part
+    // (head, body, arm, leg, or the ember in its raised hand).
+    static bool TraceBodies(UWorld* World, const FVector& From, const FVector& To, float Radius, FHitResult& Out);
+    bool TraceBody(const FVector& From, const FVector& To, float Radius, FHitResult& Out) const;
+    bool IsWeakSpot(const FHitResult& Hit, const FVector& ShotDir) const;
+    // host only: a shot that landed. Limbs take less, a leg hit slows it, a shot into the raised
+    // ember bursts it in its hand. The weapon scales Damage for weak spots before calling.
+    virtual bool TakeShot(float Damage, const FHitResult& Hit, const FVector& Dir, AFirebirdCharacter* By);
+    void HitZones(TArray<FFBHitZone, TInlineAllocator<16>>& Out) const;
+    virtual bool HoldsEmber() const { return State == EHollowState::Windup && !bUndead; }
+    FVector EmberHand() const;
+
     // it heard the fight: hunts you even without a line of sight (v2: gunfire wakes demons)
     void Alert() { if (State == EHollowState::Idle) { bAwake = true; State = EHollowState::Chase; } }
     bool IsCracked() const { return State == EHollowState::Cracked; }
@@ -66,6 +87,9 @@ public:
     UFUNCTION(NetMulticast, Reliable) void Multi_Break(bool bReleased);
 
 protected:
+    void DrawHitZones() const;
+    float ZoneBulk = 1.f;        // a stouter kind has thicker zones
+    float LimpT = 0.f;           // host: seconds left of a leg wound
     virtual void Think(float DeltaSeconds);       // host: the brain
     void Break(bool bReleased);
     bool Sees(const AFirebirdCharacter* P) const;

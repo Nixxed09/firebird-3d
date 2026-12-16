@@ -370,6 +370,25 @@ bool AHollow::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebi
     return false;
 }
 
+bool AHollow::TakeShot(float Damage, const FHitResult& Hit, const FVector& Dir, AFirebirdCharacter* By)
+{
+    if (!HasAuthority() || State == EHollowState::Gone) return false;
+    if (Hit.BoneName == TEXT("ember") && HoldsEmber())
+    {
+        // the ember bursts in its own hand: the throw is lost and the blast does the work
+        AFBFx::Burst(GetWorld(), EmberHand(), 14, FB::Crimson, 460.f, .5f, 7.f, 500.f, 10.f);
+        FB::Sound(this, TEXT("crack"), EmberHand(), 1.f, 1.3f);
+        UE_LOG(LogFirebird, Display, TEXT("FB_EVENT ember_burst"));
+        State = EHollowState::Chase;
+        WindupT = 0.f;
+        AttackCooldown = 1.6f;
+        Damage = FMath::Max(Damage, 22.f);
+    }
+    else if (Hit.BoneName == TEXT("arm")) Damage *= .7f;
+    else if (Hit.BoneName == TEXT("leg")) { Damage *= .75f; LimpT = 1.4f; }
+    return TakeHit(Damage, Dir, false, By);
+}
+
 void AHollow::Multi_Hit_Implementation(bool bMelee)
 {
     FlashT = 0.08f;
