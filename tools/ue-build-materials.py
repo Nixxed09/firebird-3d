@@ -49,6 +49,7 @@ eal.save_asset(m.get_path_name())
 
 # ---- the glow ----
 g = fresh("M_FB_Glow")
+g.set_editor_property("used_with_skeletal_mesh", True)   # the glowing parts of the aether guns
 g.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
 g.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
 gcol = vec(g, "Color", unreal.LinearColor(1.0, 0.5, 0.1, 1.0), -600, 0)

@@ -70,7 +70,7 @@ No code beyond the table is needed unless the weapon does something no weapon do
 
 ## 4. Tuning
 
-A Hollow has 40 HP and cracks at 15. The Titan has 360. A Firebird has 100, and takes a
+A Hollow has 40 HP and cracks at 15. The Titan has 720, and 420 more for each extra player. A Firebird has 100, and takes a
 quarter more in duels.
 
 - **Seconds to crack a Hollow** = (25 / Damage, rounded up, minus 1) x `Interval`. Keep main guns between 0 and 0.6.
@@ -88,9 +88,8 @@ Change one number, build, play it, then change the next. Write what Phoenix said
 Highest value first. Do one step at a time, in order, unless Phoenix picks another.
 After each step: build, run `arms` and `gun`, add to the log, commit.
 
-0. **Give the Titan enough life.** With strong guns and full sparks, two bots ended it in about 7 seconds,
-   before its first ember fan. Its 360 HP was set for the sixgun. Raise `MaxHp` in `ForgeTitan.cpp`, or make
-   it finish one fan and one ring first. *Done when* a `-Carry` run sees both attacks.
+0. **Give the Titan enough life.** Built on 2026-12-15 (5737564): 720 HP, 420 more for each extra player, and
+   it always lives to show one fan and one ring. *Done when* a `-Carry` run on that build sees both attacks.
 1. **Phoenix plays all six.** In Siege, find each gun and use it for a whole wave. Ask: which one
    do you pick up again? Which one do you leave? Write down the exact words.
    *Done when* the log has an answer for each gun and the table has been changed to match.
