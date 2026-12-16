@@ -2,6 +2,28 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-15: mouse capture, movement timing and camera stability
+
+WhiteNova local playtest `4913e68` (`eaf65c7af7e026bf`, LAN `fb-eaa3f5e8c4cb`).
+Play recaptures the mouse after menus. Turn speed rose 25 percent, pitch
+stops at 89 degrees and input reaches movement in the same frame. Running
+starts and stops faster. Camera bob, shake and tilt are smaller. Dash and
+slide trails have a per-second budget.
+
+- Checked in the packaged game. The initial editor menu test picked the
+  wrong row. Isolated runs with -NoGamepad and -RenderOffscreen passed
+  all 21 checks at both 30 and 60 fps, including 800 degrees each way
+  after resume, a vertical flick and a first-frame W step. See
+  `captures/ue/controls-frontend-60-20261215-181610`. All nine controller
+  checks and all six movement course checks passed.
+- Bot-played through Teneo Play on one PC. Two players cleared the arena
+  in 39 seconds. Both summaries passed. The host still logged warnings
+  for unsupported static mesh components on the procedural course.
+- The 1600x900 LookRoom menu benchmark averaged 105.6 fps before and
+  106.3 after over the final 1000 of 3000 frames. No clear FPS gain.
+- Next check is a human play session for turning, braking and camera comfort.
+  Only WhiteNova has the local build. The household pin is unchanged.
+
 ## 2026-12-14: name a LAN game and choose public or private
 
 Phoenix asked for a name and a visibility choice before hosting. Each host
