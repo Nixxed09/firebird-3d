@@ -18,6 +18,9 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
     static AFBHall* Get(UWorld* World);
+    // The golden town (L_Town, L_TownFire, L_TownAsh) is far bigger than the hall, so it has its own places.
+    static bool IsTown(const UWorld* World);
+    static TArrayView<const FVector> TownSites();
     static constexpr int32 DuelGoal = 3;
     UPROPERTY(Replicated) bool bMission = false;
     UPROPERTY(Replicated) bool bHorde = false;

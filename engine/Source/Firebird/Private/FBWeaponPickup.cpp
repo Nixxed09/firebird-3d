@@ -136,10 +136,12 @@ void UFBArmory::Place()
     // to stand, and some distance from the others. Works for every map built on the hall's footprint.
     static const FVector2D Wanted[] = { {1000,560}, {-1000,-560}, {1000,-560}, {-1000,560}, {700,620}, {-700,-620}, {700,-620}, {-700,620},
         {420,380}, {-420,-380}, {420,-380}, {-420,380} };
+    // the golden town: by the fountain, under each arcade, at the foot of the steps
+    static const FVector2D InTown[] = { {-480,330}, {1000,-1720}, {-1000,1700}, {1800,700}, {-1250,-1700}, {1200,1700}, {700,-600} };
     UWorld* W = GetWorld();
     FCollisionQueryParams Q(SCENE_QUERY_STAT(Armory), false);
     for (TActorIterator<AFirebirdCharacter> It(W); It; ++It) Q.AddIgnoredActor(*It);
-    for (const FVector2D& At : Wanted)
+    for (const FVector2D& At : AFBHall::IsTown(W) ? MakeArrayView(InTown) : MakeArrayView(Wanted))
     {
         if (Spots.Num() >= 4) break;
         FHitResult Floor;

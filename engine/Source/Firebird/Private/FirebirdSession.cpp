@@ -174,6 +174,14 @@ FString UFirebirdSession::HostDetails() const
     return RoomName + (bPrivate ? TEXT("    /    PRIVATE    /    CODE  ") + InviteCode : FString(TEXT("    /    PUBLIC")));
 }
 
+// The golden town is one town at three moments: which map an action such as "town_day" means.
+static const TCHAR* FBTownMap(const FString& Action, const TCHAR* Prefix)
+{
+    if (!Action.StartsWith(Prefix)) return nullptr;
+    return Action.EndsWith(TEXT("_day")) ? TEXT("/Game/Firebird/Maps/L_Town") : Action.EndsWith(TEXT("_fire")) ? TEXT("/Game/Firebird/Maps/L_TownFire")
+        : Action.EndsWith(TEXT("_ash")) ? TEXT("/Game/Firebird/Maps/L_TownAsh") : nullptr;
+}
+
 void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
 {
     static const FName Play("play"), Multiplayer("multiplayer"), Settings("settings"), Controls("controls"), Quit("quit"), QuitYes("quit_yes"),
@@ -221,6 +229,16 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         Status.Reset();
         UGameplayStatics::OpenLevel(GetGameInstance(), TEXT("/Game/Firebird/Maps/L_Furnace"));
     }
+    else if (Action == "town") Go(EFirebirdScreen::Town);
+    else if (const TCHAR* Map = FBTownMap(Action.ToString(), TEXT("town_")))
+    {
+        Activity = EFirebirdActivity::Siege;
+        Mode = EFirebirdSessionMode::Solo;
+        bSoloHall = true;
+        RivalSkill = 0;
+        Status.Reset();
+        UGameplayStatics::OpenLevel(GetGameInstance(), Map);
+    }
     else if (Action == "duel") Go(EFirebirdScreen::Duel);
     else if (Action == "duel_ai") Go(EFirebirdScreen::DuelAI);
     else if (Action == "rival") Go(EFirebirdScreen::Rival);
@@ -243,11 +261,13 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         UWorld* W = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
         if (W) UKismetSystemLibrary::QuitGame(W, GetGameInstance()->GetFirstLocalPlayerController(), EQuitPreference::Quit, false);
     }
-    else if (Action == HostIt || Action == "rush" || Action == "host_course" || Action == "host_duel" || Action == "furnace" || Action == "horde" || Action == "arena")
+    else if (Action == HostIt || Action == "rush" || Action == "host_course" || Action == "host_duel" || Action == "furnace" || Action == "horde" || Action == "arena" || FBTownMap(Action.ToString(), TEXT("host_town_")))
     {
+        const TCHAR* Hosted = FBTownMap(Action.ToString(), TEXT("host_town_"));
+        Place = Hosted ? Hosted : TEXT("");
         PendingActivity = Action == "furnace" ? EFirebirdActivity::Furnace :
             Action == "horde" ? EFirebirdActivity::Horde : Action == "arena" ? EFirebirdActivity::Arena :
-            Action == "host_duel" ? EFirebirdActivity::Duel : Action == HostIt ? EFirebirdActivity::Siege : Action == "rush" ? EFirebirdActivity::Rush : EFirebirdActivity::Course;
+            Action == "host_duel" ? EFirebirdActivity::Duel : Action == HostIt || !Place.IsEmpty() ? EFirebirdActivity::Siege : Action == "rush" ? EFirebirdActivity::Rush : EFirebirdActivity::Course;
         RoomParent = Screen;
         Go(EFirebirdScreen::HostSetup);
         SelectedItem = 0;
@@ -407,7 +427,7 @@ void UFirebirdSession::Host(EFirebirdActivity Choice)
     Activity = Choice;
     Mode = EFirebirdSessionMode::Hosting;
     Status = TEXT("STARTING YOUR GAME...");
-    UGameplayStatics::OpenLevel(GetGameInstance(),
+    UGameplayStatics::OpenLevel(GetGameInstance(), !Place.IsEmpty() ? *Place :
         Choice == EFirebirdActivity::Arena ? TEXT("/Game/Firebird/Maps/L_CinderYard") :
         Choice == EFirebirdActivity::Furnace || Choice == EFirebirdActivity::Horde ? TEXT("/Game/Firebird/Maps/L_Furnace") :
         Choice == EFirebirdActivity::Course

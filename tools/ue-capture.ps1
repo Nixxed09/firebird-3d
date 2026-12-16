@@ -8,11 +8,12 @@
 # kinds answers the Hound (dodge the locked lunge, free it) and the Bellkeeper (ward, spark, fist).
 # brains shows the bad guys side by side, checks where shots count on them, then their pathfinding, cover, flanks and turns.
 param(
-  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'timber')][string]$Scenario = 'feel',
+  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'timber', 'town')][string]$Scenario = 'feel',
   [switch]$Video,
   [switch]$Visible,
   [switch]$Packaged,
   [switch]$Portraits,   # with -Scenario brains: only clean close-ups of each enemy, for the Game Studio
+  [ValidateSet('', 'day', 'fire', 'ash')][string]$Town = '',   # town: pictures of that moment; solo: the round played there
   [int]$ResX = 1280,
   [int]$ResY = 720
 )
@@ -27,7 +28,12 @@ $argList = @(
   "-BENCHMARK", "-FPS=30", "-unattended", "-abslog=`"$log`"",
   "-ExecCmds=`"DisableAllScreenMessages`"", "-FBAuto", "-FBScenario=$Scenario", "-FBOut=`"$out`""
 )
-if ($Scenario -notin @('frontend','solo','rival','timber')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
+if ($Scenario -eq 'town') {
+  $map = @{ day = 'L_Town'; fire = 'L_TownFire'; ash = 'L_TownAsh' }[$(if ($Town) { $Town } else { 'day' })]
+  $argList = @($argList[0], "/Game/Firebird/Maps/$map") + $argList[1..($argList.Count-1)]
+}
+elseif ($Town) { $argList += "-FBTown=$Town" }
+if ($Scenario -notin @('frontend','solo','rival','timber','town')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
 $captureExe = $FBEditor
 if ($Packaged) {
   $captureExe = Join-Path $FBRoot 'builds\windows\Firebird.exe'

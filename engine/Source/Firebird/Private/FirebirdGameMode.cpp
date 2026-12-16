@@ -48,7 +48,7 @@ void AFirebirdGameMode::StartPlay()
     // player is placed on it.
     if (!FBMapIsHandBuilt(GetWorld()))
         GetWorld()->SpawnActor<AFBRange>(AFBRange::StaticClass(), FTransform::Identity);
-    else if (GetWorld()->GetMapName().EndsWith(TEXT("L_LookRoom")) || GetWorld()->GetMapName().EndsWith(TEXT("L_Furnace")) || GetWorld()->GetMapName().EndsWith(TEXT("L_CinderYard")))
+    else if (GetWorld()->GetMapName().EndsWith(TEXT("L_LookRoom")) || GetWorld()->GetMapName().EndsWith(TEXT("L_Furnace")) || GetWorld()->GetMapName().EndsWith(TEXT("L_CinderYard")) || AFBHall::IsTown(GetWorld()))
     {
         const auto* Session = UFirebirdSession::Get(this);
         // F5 restarts an active solo run without going through the menu.

@@ -27,6 +27,19 @@ AFBHall* AFBHall::Get(UWorld* World)
     return nullptr;
 }
 
+bool AFBHall::IsTown(const UWorld* World) { return World && World->GetMapName().Contains(TEXT("L_Town")); }
+
+TArrayView<const FVector> AFBHall::TownSites()
+{
+    // the square, both arcades and the palace steps; each has cover near it
+    static const FVector At[] = {
+        {1150,-350,118}, {1300,1300,118}, {700,-1700,118}, {1950,350,118}, {-250,1650,118}, {300,-1250,118},
+        {-600,-1700,118}, {900,620,118}, {-700,560,118}, {-1500,1650,118}, {1900,-1050,118}, {-300,-900,118},
+        {3150,-700,352}, {3150,700,352}, {-1600,-1200,118}, {-1500,300,118}
+    };
+    return At;
+}
+
 void AFBHall::BeginPlay()
 {
     Super::BeginPlay();
@@ -164,12 +177,21 @@ bool AFBHall::SpawnHollow(const TArray<AFirebirdCharacter*>& Players)
         {-1160,240,118}, {920,-260,118}, {-380,-260,118}, {100,250,118},
         {-1160,-260,118}, {920,260,118}, {-420,260,118}, {120,-260,118}
     };
+    const bool bTown = IsTown(GetWorld());
+    const TArrayView<const FVector> Places = bTown ? TownSites() : MakeArrayView(Sites);
     for (int32 Pass = 0; Pass < 2; ++Pass)
-    for (int32 i = 0; i < UE_ARRAY_COUNT(Sites); ++i)
+    for (int32 i = 0; i < Places.Num(); ++i)
     {
-        const int32 Index = SpawnIndex++ % UE_ARRAY_COUNT(Sites);
+        const int32 Index = SpawnIndex++ % Places.Num();
         const FVector Site = (bMission || bHorde) ?
-            FVector((Index%2 ? 1 : -1)*(Index<4 ? 1700 : 650), (Index%4<2 ? 1 : -1)*695, 115) : Sites[Index];
+            FVector((Index%2 ? 1 : -1)*(Index<4 ? 1700 : 650), (Index%4<2 ? 1 : -1)*695, 115) : Places[Index];
+        if (bTown && !Players.IsEmpty())
+        {
+            // they attack from 24 metres at most: come in near the fight, never on top of a player
+            float Near = BIG_NUMBER;
+            for (const auto* P : Players) Near = FMath::Min(Near, (float)FVector::Dist2D(P->GetActorLocation(), Site));
+            if (Near < 800.f || (!Pass && Near > 2200.f)) continue;
+        }
         if (!Pass && Players.ContainsByPredicate([Site](auto* P) { return FVector::Dist2D(P->GetActorLocation(), Site) < 590.f; })) continue;
         FActorSpawnParameters Args;
         Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
@@ -216,7 +238,7 @@ void AFBHall::EndRound(int32 Result)
     Delay = 10.f;
     Countdown = 10;
     ResetField();
-    Multi_Flare(FVector(600,0,210), true);
+    Multi_Flare(IsTown(GetWorld()) ? FVector(1200,0,260) : FVector(600,0,210), true);
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT hall_finished winner=%d wave=%d"), Winner, Wave);
     ForceNetUpdate();
 }
@@ -313,7 +335,8 @@ void AFBHall::Tick(float Dt)
         if (!IsValid(Titan) || !Titan->IsAlive())
         {
             static const FVector Sites[] = {{-930,0,208},{820,0,208},{-520,230,208},{120,-240,208}};
-            const FVector Site = Sites[SpawnIndex++ % UE_ARRAY_COUNT(Sites)];
+            static const FVector Town[] = {{1500,400,208},{-650,0,208},{1450,-500,208},{200,1150,208}};
+            const FVector Site = (IsTown(GetWorld()) ? Town : Sites)[SpawnIndex++ % UE_ARRAY_COUNT(Sites)];
             FActorSpawnParameters Args;
             Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
             Titan = GetWorld()->SpawnActor<AForgeTitan>(AForgeTitan::StaticClass(),

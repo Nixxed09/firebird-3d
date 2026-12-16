@@ -62,6 +62,7 @@ private:
     void TickCarry(AFirebirdCharacter* P, class AFBHall* Hall);   // -FBCarry: hall bots fight with every gun in turn
     void ProveCarry(AFirebirdCharacter* P);
     void TickArms(AFirebirdCharacter* P, float DeltaSeconds);  // -FBScenario=arms: every weapon in the table (FirebirdAutomationArms.cpp)
+    void TickTown(AFirebirdCharacter* P, float DeltaSeconds);  // -FBScenario=town: pictures and safe places (FirebirdAutomationTown.cpp)
     void TickKinds(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=kinds: Hound and Bellkeeper answered (FirebirdAutomationKinds.cpp)
     void TickBrains(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=brains: the bad guys' bodies, hit zones and wits (FirebirdAutomationBrains.cpp)
     float FrontT = 0.f;

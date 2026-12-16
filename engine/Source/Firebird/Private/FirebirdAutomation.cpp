@@ -484,9 +484,12 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         const bool Rush = Rival || FParse::Param(FCommandLine::Get(), TEXT("FBRush"));
         const bool Guest = FParse::Param(FCommandLine::Get(), TEXT("FBGuest"));
         const bool Solo = Rival || Scenario == TEXT("solo");
+        FString Town;   // -FBTown=day, fire or ash: the same round, played in the golden town
+        FParse::Value(FCommandLine::Get(), TEXT("FBTown="), Town);
         if (Solo && S && TotalT > 1.f && !Hall && !S->bSoloHall)
         {
             if (Mission || Horde) S->Activate(Mission ? "solo_furnace" : "solo_horde");
+            else if (!Town.IsEmpty()) S->Activate(FName(TEXT("town_") + Town));
             else if (!Rival) S->Activate("play");
             else if (Duel && S->Screen == EFirebirdScreen::Main) { S->Activate("duel"); Next(9); }
             else if (Duel && S->Screen == EFirebirdScreen::Duel)
@@ -497,7 +500,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             else if (StageT > .7f) { Shot(TEXT("01-rival")); S->Activate("veteran"); }
             return;
         }
-        if (TotalT > 140.f)
+        if (TotalT > (Town.IsEmpty() ? 140.f : 280.f))
         {
             Proof(TEXT("round_finished"), false, TEXT("timeout"));
             Finish();
@@ -505,7 +508,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         }
         if (S && S->Mode == EFirebirdSessionMode::Menu && TotalT > 1.f)
         {
-            if (Stage == 0) { S->Activate((Mission || Horde || Arena) && !Guest ? "foundry" : Duel && !Guest ? "duel" : "multiplayer"); Next(1); return; }
+            if (Stage == 0) { S->Activate(!Town.IsEmpty() && !Guest ? "town" : (Mission || Horde || Arena) && !Guest ? "foundry" : Duel && !Guest ? "duel" : "multiplayer"); Next(1); return; }
             auto* PC = Cast<APlayerController>(P->GetController());
             auto* HUD = PC ? Cast<AFirebirdHUD>(PC->GetHUD()) : nullptr;
             if (!HUD || StageT < .5f) return;
@@ -565,7 +568,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                 S->Activate("join_code");
                 return;
             }
-            const FName Action = Guest ? FName("join") : Mission ? FName("furnace") : Horde ? FName("horde") : Arena ? FName("arena") : Duel ? FName("host_duel") : Rush ? FName("rush") : FName("host");
+            const FName Action = Guest ? FName("join") : Mission ? FName("furnace") : Horde ? FName("horde") : Arena ? FName("arena") : Duel ? FName("host_duel") : Rush ? FName("rush") : !Town.IsEmpty() ? FName(TEXT("host_town_") + Town) : FName("host");
             for (const auto& Item : HUD->MenuItems)
             {
                 if (Item.Action != Action || !Item.bEnabled) continue;
@@ -661,6 +664,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                 Proof(TEXT("bell"),P->BellHits>0,FString::Printf(TEXT("bell hits=%d"),P->BellHits));
             }
             ProveCarry(P);
+            if (!Town.IsEmpty()) Proof(TEXT("town"), AFBHall::IsTown(GetWorld()), GetWorld()->GetMapName());
             Proof(TEXT("mode"), Hall->bRush == Rush, Rush ? TEXT("rush") : TEXT("siege"));
             Proof(TEXT("round_finished"), Rush ? Hall->Winner > 0 : Hall->Winner == 0 && Hall->Wave == AFBHall::Waves,
                 FString::Printf(TEXT("winner=%d wave=%d"), Hall->Winner, Hall->Wave));
@@ -729,6 +733,11 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                 P->Input.bFireHeld = Boss->LifeFraction > .5f || bSawPulse;
             }
             else { P->Input.Move.Y = Blocked ? .25f : .8f; P->Input.Move.X = Guest ? -.75f : .75f; }
+            if (!Town.IsEmpty() && (Blocked || D >= 900.f))     // carts and crates stand in the way out here
+            {
+                P->Input.Move = FVector2D(FMath::Sin(TotalT * .7f) * .95f, .6f);
+                P->Input.bJump |= FMath::Fmod(TotalT, 1.5f) < DeltaSeconds;
+            }
             return;
         }
         for (TActorIterator<AHollow> It(GetWorld()); It; ++It)
@@ -758,9 +767,16 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         }
         else if (Hall->Wave && !Hall->Countdown)
         {
-            AimAt(P,FVector(0,0,120));
+            FVector To(0,0,120);
+            if (!Town.IsEmpty())        // a big place: go to the nearest one, round whatever is in the way
+            {
+                double Best2 = 1.e9;
+                for (TActorIterator<AHollow> It(GetWorld()); It; ++It)
+                    if (It->IsAlive() && P->GetDistanceTo(*It) < Best2) { Best2 = P->GetDistanceTo(*It); To = It->GetActorLocation(); }
+            }
+            AimAt(P,To);
             P->Input.Move.Y = .7f;
-            P->Input.Move.X = .45f;
+            P->Input.Move.X = Town.IsEmpty() ? .45f : FMath::Sin(TotalT * .8f) * .8f;
         }
         return;
     }
@@ -779,6 +795,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         TickGun(P, DeltaSeconds);
         return;
     }
+    if (Scenario == TEXT("town")) { TickTown(P, DeltaSeconds); return; }
     if (Scenario == TEXT("arms")) { TickArms(P, DeltaSeconds); return; }
     if (Scenario == TEXT("brains")) { TickBrains(P, DeltaSeconds); return; }
     if (Scenario == TEXT("kinds"))

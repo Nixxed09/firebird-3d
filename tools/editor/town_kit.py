@@ -1,0 +1,550 @@
+# The building blocks of the golden town: materials, placing, and pieces such as houses, arcades,
+# steps, wagons and the fountain. build_town.py says where they go. Centimetres everywhere.
+import math
+import random
+import unreal as u
+
+MATS = "/Game/Firebird/Materials/Town"
+KIT = "/Game/Fab/Megascans"
+SAL = "/Game/Scene_Saloon/Assets/MS/3D/"
+FIRE = "/Game/Vefects/Free_Fire/Shared/Particles/"
+PVE = "/ProceduralVegetationEditor/SampleAssets/StarterContent/"
+TAG = u.Name("TW")
+E, L = u.EditorAssetLibrary, u.MaterialEditingLibrary
+actors = u.get_editor_subsystem(u.EditorActorSubsystem)
+tools = u.AssetToolsHelpers.get_asset_tools()
+shape = {n: u.load_asset("/Engine/BasicShapes/" + n) for n in ("Cube", "Cylinder", "Sphere", "Cone")}
+GOLD = (1.0, .80, .60)
+M = {}                         # our materials by short name
+BAY, TIER = 350, 401           # the kit's arch is 350 wide; a column and an arch stand 401 high
+
+
+def log(m):
+    u.log("FB_TOWN " + m)
+
+
+def setp(o, k, v):
+    try:
+        o.set_editor_property(k, v)
+    except Exception as e:
+        log("WARN %s: %s" % (k, str(e)[:100]))
+
+
+# ------------------------------------------------------------------ materials
+def textures(piece):
+    for p in E.list_assets(KIT + "/Surfaces", recursive=True):
+        if piece in p:
+            o = u.load_asset(p)
+            if isinstance(o, u.MaterialInstanceConstant):
+                return {k: L.get_material_instance_texture_parameter_value(o, k)
+                        for k in ("BaseColorTexture", "NormalTexture", "MetallicRoughnessTexture")}
+    raise RuntimeError("surface not found: " + piece)
+
+
+def sampler(tex, normal, linear):
+    vt, s = tex.get_editor_property("virtual_texture_streaming"), u.MaterialSamplerType
+    if normal:
+        return s.SAMPLERTYPE_VIRTUAL_NORMAL if vt else s.SAMPLERTYPE_NORMAL
+    if linear or not tex.get_editor_property("srgb"):
+        if tex.get_editor_property("compression_settings") == u.TextureCompressionSettings.TC_MASKS:
+            return s.SAMPLERTYPE_VIRTUAL_MASKS if vt else s.SAMPLERTYPE_MASKS
+        return s.SAMPLERTYPE_VIRTUAL_LINEAR_COLOR if vt else s.SAMPLERTYPE_LINEAR_COLOR
+    return s.SAMPLERTYPE_VIRTUAL_COLOR if vt else s.SAMPLERTYPE_COLOR
+
+
+def new_material(name):
+    path = MATS + "/" + name
+    if E.does_asset_exist(path):
+        m = u.load_asset(path)
+        L.delete_all_material_expressions(m)
+        return m
+    return tools.create_asset(name, MATS, u.Material, u.MaterialFactoryNew())
+
+
+def finish(m):
+    L.set_material_usage(m, u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
+    L.set_material_usage(m, u.MaterialUsage.MATUSAGE_NANITE)     # or grouped pieces turn grey in the game
+    L.recompile_material(m)
+    E.save_loaded_asset(m, only_if_is_dirty=False)
+    return m
+
+
+def world_stone(name, piece, size, tint, rough=1.0):
+    """A scanned surface laid over any shape by its place in the world, so joints run on from piece to piece."""
+    m, tex = new_material(name), textures(piece)
+    m.set_editor_property("tangent_space_normal", False)
+    fn = "/Engine/Functions/Engine_MaterialFunctions01/Texturing/"
+    link = L.connect_material_expressions
+
+    def ex(c, x, y, **kw):
+        e = L.create_material_expression(m, c, x, y)
+        for k, v in kw.items():
+            e.set_editor_property(k, v)
+        return e
+
+    def world(t, span, y, normal=False, linear=False):
+        obj = ex(u.MaterialExpressionTextureObject, -900, y, texture=t, sampler_type=sampler(t, normal, linear))
+        dim = ex(u.MaterialExpressionConstant3Vector, -900, y + 130, constant=u.LinearColor(span, span, span, 0))
+        call = ex(u.MaterialExpressionMaterialFunctionCall, -600, y,
+                  material_function=u.load_asset(fn + ("WorldAlignedNormal" if normal else "WorldAlignedTexture")))
+        pins = [str(n) for n in L.get_material_expression_input_names(call)]
+        for want, src in (("TextureObject", obj), ("TextureSize", dim)):
+            pin = next(n for n in pins if n.replace(" ", "").startswith(want))
+            if not link(src, "", call, pin):
+                raise RuntimeError("pin %s of %s" % (pin, pins))
+        return call
+
+    out = "XYZ Texture"
+    near, far = world(tex["BaseColorTexture"], size, 0), world(tex["BaseColorTexture"], size * 5.3, 300)
+    grey = ex(u.MaterialExpressionDesaturation, -300, 300)          # the same scan, five times larger, hides the repeat
+    link(far, out, grey, "")
+    vary = ex(u.MaterialExpressionMultiply, -150, 300, const_b=2.2)
+    link(grey, "", vary, "A")
+    mix = ex(u.MaterialExpressionLinearInterpolate, 0, 300, const_a=1.0, const_alpha=.55)
+    link(vary, "", mix, "B")
+    a = ex(u.MaterialExpressionMultiply, 150, 0)
+    link(near, out, a, "A")
+    link(mix, "", a, "B")
+    col = ex(u.MaterialExpressionVectorParameter, 0, 120, parameter_name="Tint", default_value=u.LinearColor(*tint, 1))
+    b = ex(u.MaterialExpressionMultiply, 300, 0)
+    link(a, "", b, "A")
+    link(col, "", b, "B")
+    L.connect_material_property(b, "", u.MaterialProperty.MP_BASE_COLOR)
+    L.connect_material_property(world(tex["NormalTexture"], size, 600, normal=True), out, u.MaterialProperty.MP_NORMAL)
+    g = ex(u.MaterialExpressionComponentMask, -300, 900, r=False, g=True, b=False, a=False)
+    link(world(tex["MetallicRoughnessTexture"], size, 900, linear=True), out, g, "")
+    r = ex(u.MaterialExpressionMultiply, 0, 900, const_b=rough)
+    link(g, "", r, "A")
+    L.connect_material_property(r, "", u.MaterialProperty.MP_ROUGHNESS)
+    return finish(m)
+
+
+def plain(name, colour, rough, glow=0.0, two_sided=False):
+    m = new_material(name)
+    k = glow or 1.0
+    c = L.create_material_expression(m, u.MaterialExpressionConstant3Vector, -300, 0)
+    c.set_editor_property("constant", u.LinearColor(colour[0] * k, colour[1] * k, colour[2] * k, 1))
+    if glow:
+        m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+        L.connect_material_property(c, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+    else:
+        L.connect_material_property(c, "", u.MaterialProperty.MP_BASE_COLOR)
+        e = L.create_material_expression(m, u.MaterialExpressionConstant, -300, 150)
+        e.set_editor_property("r", rough)
+        L.connect_material_property(e, "", u.MaterialProperty.MP_ROUGHNESS)
+    m.set_editor_property("two_sided", two_sided)
+    return finish(m)
+
+
+def burning(name):
+    """What you see through the window of a burning room: patches of deep orange, never one flat colour."""
+    m = new_material(name)
+    m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+
+    def ex(c, x, y, **kw):
+        e = L.create_material_expression(m, c, x, y)
+        for k, v in kw.items():
+            e.set_editor_property(k, v)
+        return e
+
+    link = L.connect_material_expressions
+    where, time = ex(u.MaterialExpressionWorldPosition, -1100, 0), ex(u.MaterialExpressionTime, -1100, 200)
+    rise = ex(u.MaterialExpressionConstant3Vector, -1100, 300, constant=u.LinearColor(0, 0, -160, 0))
+    move = ex(u.MaterialExpressionMultiply, -900, 200)
+    link(time, "", move, "A")
+    link(rise, "", move, "B")
+    at = ex(u.MaterialExpressionAdd, -750, 0)
+    link(where, "", at, "A")
+    link(move, "", at, "B")
+    noise = ex(u.MaterialExpressionNoise, -550, 0, scale=.011, levels=4, output_min=0.0, output_max=1.0)
+    link(at, "", noise, "Position")
+    sharp = ex(u.MaterialExpressionPower, -350, 0, const_exponent=1.7)
+    link(noise, "", sharp, "Base")
+    mix = ex(u.MaterialExpressionLinearInterpolate, -150, 0)
+    link(ex(u.MaterialExpressionConstant3Vector, -350, 200, constant=u.LinearColor(.22, .022, .002, 0)), "", mix, "A")
+    link(ex(u.MaterialExpressionConstant3Vector, -350, 350, constant=u.LinearColor(3.4, .62, .05, 0)), "", mix, "B")
+    link(sharp, "", mix, "Alpha")
+    L.connect_material_property(mix, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+    return finish(m)
+
+
+def make_materials():
+    M["wall"] = world_stone("M_TW_Wall", "wall_stone_rough_01", 260, (2.9, 2.15, 1.5))
+    M["smooth"] = world_stone("M_TW_Smooth", "texture_stone_smooth_01", 300, (2.7, 2.05, 1.5))
+    M["step"] = world_stone("M_TW_Step", "texture_stone_smooth_01", 160, (3.9, 3.1, 2.35))
+    M["floor"] = world_stone("M_TW_Floor", "floor_stone_03", 420, (2.1, 1.62, 1.22), .5)
+    M["street"] = world_stone("M_TW_Street", "floor_stone_03", 260, (1.7, 1.4, 1.08), .8)
+    M["roof"] = world_stone("M_TW_Roof", "roof_tile_rough_01", 320, (2.3, 1.05, .66))
+    M["copper"] = world_stone("M_TW_Copper", "texture_stone_smooth_01", 420, (1.0, 2.0, 1.5), .7)
+    M["hill"] = world_stone("M_TW_Hill", "wall_stone_rough_03", 2600, (.42, .56, .25))
+    M["canvas"] = world_stone("M_TW_Canvas", "texture_stone_smooth_01", 90, (2.6, 2.2, 1.6))
+    M["dark"] = plain("M_TW_Dark", (.012, .009, .007), .95)
+    M["glow"] = burning("M_TW_Burning")
+    M["water"] = plain("M_TW_Water", (.008, .032, .038), .03)
+    M["leaf"] = plain("M_TW_Leaf", (.05, .13, .025), .75, two_sided=True)
+    M["flower"] = plain("M_TW_Flower", (.62, .02, .13), .75, two_sided=True)
+    M["cypress"] = plain("M_TW_Cypress", (.018, .055, .016), .8, two_sided=True)
+
+
+_kit, _gilded, _plants = {}, {}, {}
+
+
+def kit(piece, nth=0):
+    """A mesh of the stone kit by part of its folder name, walkable and shootable as it looks."""
+    if not _kit:
+        for p in E.list_assets(KIT + "/3D", recursive=True):
+            if "StaticMeshes" in p:
+                _kit.setdefault(p.split("/")[5], []).append(p)
+    mesh = u.load_asset([p for k in sorted(_kit) if piece in k for p in sorted(_kit[k])][nth])
+    body, flag = mesh.get_editor_property("body_setup"), u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE
+    if body and body.get_editor_property("collision_trace_flag") != flag:
+        body.set_editor_property("collision_trace_flag", flag)
+        E.save_loaded_asset(mesh, only_if_is_dirty=False)
+    return mesh
+
+
+def gilded(mesh):
+    """The piece's own scanned material, warmed to the town's gold."""
+    src = mesh.get_material(0)
+    name = "MI_TW_" + src.get_name().replace("MI_", "")
+    if name not in _gilded:
+        path = MATS + "/" + name
+        mi = u.load_asset(path) if E.does_asset_exist(path) else tools.create_asset(
+            name, MATS, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
+        L.set_material_instance_parent(mi, src)
+        L.set_material_instance_vector_parameter_value(mi, "BaseColor Tint", u.LinearColor(*GOLD, 1))
+        L.set_material_instance_scalar_parameter_value(mi, "Brightness", 2.0)
+        L.set_material_instance_scalar_parameter_value(mi, "Saturation", .85)
+        L.update_material_instance(mi)
+        E.save_loaded_asset(mi, only_if_is_dirty=False)
+        _gilded[name] = mi
+    return _gilded[name]
+
+
+def make_plants():
+    """Leaf pieces that ship with Unreal, copied into the game with plain leaf materials of our own."""
+    for tree, names in (("ConiferTree_01", ["Conifer_Twig_01"]), ("DeciduousTree_01", ["Leaf_Twig_01", "Leaf_Twig_03", "Leaf_Twig_04"])):
+        for n in names:
+            dst = "/Game/EnginePlants/" + n
+            if not E.does_asset_exist(dst):
+                src = u.load_asset(PVE + tree + "/Instances/" + n)
+                if not src:
+                    log("WARN no plants: run through tools/ue-town.ps1, which turns on Unreal's plant samples")
+                    return
+                tools.duplicate_asset(n, "/Game/EnginePlants", src)
+                mesh = u.load_asset(dst)
+                for i in range(len(mesh.static_materials)):
+                    mesh.set_material(i, M["leaf"])
+                E.save_loaded_asset(mesh, only_if_is_dirty=False)
+            _plants[n] = u.load_asset(dst)
+
+
+# ------------------------------------------------------------------ placing
+def done(a, folder, scale=None):
+    if scale:
+        a.set_actor_scale3d(u.Vector(*scale))
+    a.set_folder_path("Town/" + folder)
+    a.set_editor_property("tags", [TAG])
+    return a
+
+
+def spawn(cls, x, y, z, folder, yaw=0, pitch=0):
+    return done(actors.spawn_actor_from_class(cls, u.Vector(x, y, z), u.Rotator(yaw=yaw, pitch=pitch, roll=0)), folder)
+
+
+def put(mesh, x, y, z, yaw=0, folder="Stone", scale=None, pitch=0, roll=0, mat=None, solid=True):
+    a = actors.spawn_actor_from_object(mesh, u.Vector(x, y, z), u.Rotator(roll=roll, pitch=pitch, yaw=yaw))
+    c = a.static_mesh_component
+    if mat:
+        c.set_material(0, mat)
+    c.set_collision_profile_name("BlockAll" if solid else "NoCollision")
+    return done(a, folder, scale)
+
+
+def stone(piece, x, y, z, yaw=0, folder="Stone", scale=None, nth=0, **kw):
+    m = kit(piece, nth)
+    return put(m, x, y, z, yaw, folder, scale, mat=gilded(m), **kw)
+
+
+def box(x0, x1, y0, y1, z0, z1, mat="wall", folder="Walls", **kw):
+    return put(shape["Cube"], (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0, folder,
+               (abs(x1 - x0) / 100, abs(y1 - y0) / 100, abs(z1 - z0) / 100), mat=M[mat], **kw)
+
+
+def disc(x, y, z, radius, height, mat, folder="Stone", **kw):
+    return put(shape["Cylinder"], x, y, z + height / 2, 0, folder, (radius / 50, radius / 50, height / 100), mat=M[mat], **kw)
+
+
+def prop(name, x, y, z=0, yaw=0, scale=None, folder="Props", **kw):
+    path = SAL + name + "/SM_" + name
+    if E.does_asset_exist(path):
+        return put(u.load_asset(path), x, y, z, yaw, folder, scale, **kw)
+    log("WARN missing " + name)
+
+
+def solid(x, y, z, sx, sy, sz, yaw=0):
+    """An unseen block that stops people and shots, for things made of many small pieces."""
+    a = put(shape["Cube"], x, y, z + sz / 2, yaw, "Solid", (sx / 100, sy / 100, sz / 100), mat=M["dark"])
+    a.static_mesh_component.set_visibility(False)
+    a.static_mesh_component.set_cast_shadow(False)
+
+
+_batches = {}
+
+
+def many(mesh, x, y, z, yaw=0, pitch=0, roll=0, scale=(1, 1, 1), mat=None):
+    """Small repeated pieces (planks, leaves, ribs): drawn together, with no collision of their own."""
+    _batches.setdefault((mesh, mat), []).append(
+        u.Transform(u.Vector(x, y, z), u.Rotator(roll=roll, pitch=pitch, yaw=yaw), u.Vector(*scale)))
+
+
+def flush():
+    subs, lib = u.get_engine_subsystem(u.SubobjectDataSubsystem), u.SubobjectDataBlueprintFunctionLibrary
+    for (mesh, mat), spots in _batches.items():
+        a = spawn(u.Actor, 0, 0, 0, "Many")
+        a.set_actor_label("Many_" + mesh.get_name())
+        top = subs.k2_gather_subobject_data_for_instance(a)[0]
+        handle, _ = subs.add_new_subobject(u.AddNewSubobjectParams(parent_handle=top, new_class=u.InstancedStaticMeshComponent))
+        c = lib.get_object(subs.k2_find_subobject_data_from_handle(handle))
+        c.set_static_mesh(mesh)
+        for i in range(mesh.get_num_sections(0) if mat else 0):
+            c.set_material(i, mat)
+        c.set_collision_profile_name("NoCollision")
+        c.add_instances(spots, False, True)
+    _batches.clear()
+
+
+def lamp(x, y, z, colour, strength, radius, shadows=False):
+    c = spawn(u.PointLight, x, y, z, "Lights").light_component
+    c.set_mobility(u.ComponentMobility.MOVABLE)
+    setp(c, "intensity_units", u.LightUnits.CANDELAS)
+    c.set_intensity(strength)
+    c.set_light_color(u.LinearColor(*colour))
+    c.set_attenuation_radius(radius)
+    c.set_cast_shadows(shadows)
+
+
+def fire(name, x, y, z, scale=1.0, light=0, radius=1500):
+    a = actors.spawn_actor_from_object(u.load_asset(FIRE + "NS_Fire_" + name), u.Vector(x, y, z), u.Rotator())
+    done(a, "Fire", (scale, scale, scale))
+    if light:
+        lamp(x, y, z + 60 * scale, (1.0, .42, .12), light, radius)
+
+
+# ------------------------------------------------------------------ walls and houses
+class Face:
+    """Builds along a wall: `a` runs along it and `o` sticks out of it. Yaw 0 runs +X and faces -Y."""
+    def __init__(self, x, y, yaw):
+        self.x, self.y, self.yaw = x, y, yaw
+        self.c, self.s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+
+    def at(self, a, o=0):
+        return self.x + a * self.c + o * self.s, self.y + a * self.s - o * self.c
+
+    def stone(self, piece, a, o, z, turn=0, **kw):
+        x, y = self.at(a, o)
+        return stone(piece, x, y, z, self.yaw + turn, **kw)
+
+    def box(self, a0, a1, o0, o1, z0, z1, mat="wall", **kw):
+        x, y = self.at((a0 + a1) / 2, (o0 + o1) / 2)
+        return put(shape["Cube"], x, y, (z0 + z1) / 2, self.yaw, "Walls",
+                   (abs(a1 - a0) / 100, abs(o1 - o0) / 100, abs(z1 - z0) / 100), mat=M[mat], **kw)
+
+
+def window_bay(f, a, z, burning=False, tall=TIER):
+    """One bay of upper wall with a real stone window in it."""
+    f.stone("window_stone_modular_05", a + 75, 0, z + 95, folder="Windows")
+    f.box(a, a + 75, -30, 30, z, z + tall)
+    f.box(a + 275, a + BAY, -30, 30, z, z + tall)
+    f.box(a + 75, a + 275, -30, 30, z, z + 95)
+    f.box(a + 75, a + 275, -30, 30, z + 295, z + tall)
+    f.box(a + 60, a + 290, -60, -48, z + 80, z + 310, "glow" if burning else "dark", solid=False)
+    if burning:
+        x, y = f.at(a + 175, 25)
+        fire("Medium" if random.random() < .5 else "Big_Simple", x, y, z + 110, 1.5)
+
+
+def course(f, a0, a1, z, out=20):
+    """A run of carved stone along a wall."""
+    n = max(1, round((a1 - a0) / 300))
+    k = (a1 - a0) / (n * 300)
+    for i in range(n):
+        f.stone("trim_stone_rough_01", a0 + i * 300 * k, out, z, scale=(k, 1.2, 1.0), folder="Trim")
+
+
+def roof(f, a0, a1, front, back, z, rise=170):
+    """Two tiled slopes."""
+    mid, run = (front + back) / 2, (front - back) / 2
+    ang = math.degrees(math.atan2(rise, run))
+    for side in (1, -1):
+        x, y = f.at((a0 + a1) / 2, mid + side * run / 2)
+        put(shape["Cube"], x, y, z + rise / 2, f.yaw, "Roofs", ((a1 - a0) / 100, math.hypot(run, rise) / 100 + .1, .18),
+            roll=-side * ang, mat=M["roof"])
+
+
+def house(x, y, yaw, bays, floors, deep=700, burning=0.0, door=True):
+    """A town house: a door, windows, carved courses between floors and a tiled roof."""
+    f, w = Face(x, y, yaw), bays * BAY
+    f.box(0, w, -deep, -62, 0, TIER * floors)
+    for b in range(bays):
+        if door and b == bays // 2:
+            f.stone("door_stone_modular_01", b * BAY + 175, 0, 0, folder="Windows")
+            f.box(b * BAY, b * BAY + 55, -62, 30, 0, TIER)
+            f.box(b * BAY + 295, b * BAY + BAY, -62, 30, 0, TIER)
+            f.box(b * BAY + 55, b * BAY + 295, -62, 25, 285, TIER)
+        else:
+            window_bay(f, b * BAY, 0, random.random() < burning)
+        for k in range(1, floors):
+            window_bay(f, b * BAY, k * TIER, random.random() < burning)
+    for k in range(1, floors + 1):
+        course(f, 0, w, k * TIER - 12, out=34 if k < floors else 46)
+    for a in (0, w):
+        for k in range(floors):
+            f.stone("pillar_stone_fence_01", a, 26, k * TIER, scale=(1.1, 1.1, 1.77), folder="Trim")
+    roof(f, -30, w + 30, 70, -deep - 30, TIER * floors + 10)
+
+
+def arcade(f, bays):
+    for b in range(bays + 1):
+        f.stone("column_stone_02", b * BAY, 0, 0, folder="Arcade")
+    for b in range(bays):
+        f.stone("arch_stone_modular_03", b * BAY, 0, 200, folder="Arcade")
+
+
+def steps(x, y, yaw, width, rise, run, base=0):
+    """Worn stone steps over a hidden ramp, climbing along `yaw` from x, y."""
+    m = kit("stairs_stone_step_01")
+    n, across, r = round(rise / 18), max(1, round(width / 122)), math.radians(yaw)
+    c, s = math.cos(r), math.sin(r)
+    for i in range(n):
+        d = (i + .5) * run / n
+        for k in range(across):
+            q = (k - (across - 1) / 2) * width / across
+            many(m, x + d * c - q * s, y + d * s + q * c, base + i * rise / n - 2, yaw + 90,
+                 scale=(width / across / 122, max(1.0, run / n / 38), 1.05), mat=M["step"])
+    ang = math.atan2(rise, run)
+    d, z = run / 2 + 15 * math.sin(ang), rise / 2 - 15 * math.cos(ang) - 10      # its top face lies on the step fronts
+    put(shape["Cube"], x + d * c, y + d * s, base + z, yaw, "Steps", (math.hypot(run, rise) / 100, width / 100, .3),
+        pitch=math.degrees(ang), mat=M["dark"])
+
+
+# ------------------------------------------------------------------ cover and clutter
+def plank():
+    n = "Ind_Con_Supplies_Plank_wood_Long_01"
+    return u.load_asset(SAL + n + "/SM_" + n)
+
+
+def crate(x, y, z=0, size=110, yaw=0, long=1.0):
+    p, f = plank(), Face(x, y, yaw)
+    hx, hy, w = size * long / 2, size / 2, size / 5
+    for i in range(5):
+        h = z + (i + .5) * w
+        for side in (1, -1):
+            many(p, *f.at(0, side * hy), h, yaw, roll=90, scale=(2 * hx / 300, w / 22.5, 1))
+            many(p, *f.at(side * hx, 0), h, yaw + 90, roll=90, scale=(size / 300, w / 22.5, 1))
+        many(p, *f.at(0, (i + .5) * w - hy), z + size, yaw, scale=(2 * hx / 300, w / 22.5, 1))
+    for sa in (1, -1):
+        for so in (1, -1):
+            many(p, *f.at(sa * (hx - 4), so * (hy + 3)), z + size / 2, yaw, pitch=90, roll=90, scale=(size / 300, .6, 1.2))
+    solid(x, y, z, 2 * hx + 4, size + 4, size + 2, yaw)
+
+
+def wagon(x, y, yaw, covered=True):
+    """A wagon from real cart wheels, beams and planks: tall enough to hide behind standing."""
+    f, p = Face(x, y, yaw), plank()
+    for i in range(7):
+        many(p, *f.at(0, -75 + i * 25), 88, yaw, scale=(1.25, 1.15, 1.6))
+    for h in (102, 127, 152):
+        for side in (1, -1):
+            many(p, *f.at(0, side * 90), h, yaw, roll=90, scale=(1.25, 1.1, 1))
+            many(p, *f.at(side * 187, 0), h, yaw + 90, roll=90, scale=(.6, 1.1, 1))
+    for a in (-125, 125):
+        prop("Ind_Sup_Beam_Wood_Old_04", *f.at(a, 0), 72, yaw + 90, (.62, .4, .5), solid=False)
+        for side in (1, -1):
+            prop("His_Wil_Cart_Wheel_Wood_Old_01", *f.at(a, side * 104), 72, yaw, roll=90 * side, solid=False)
+        solid(*f.at(a, 0), 0, 120, 240, 130, yaw)
+    if covered:
+        put(shape["Cylinder"], *f.at(0, 0), 168, yaw, "Props", (1.5, 1.86, 3.7), pitch=90, mat=M["canvas"], solid=False)
+    else:
+        for a, o in ((-120, 20), (-50, -30), (40, 25), (120, -15)):
+            prop("His_Med_Storage_Barrel_Wood_Worn_02", *f.at(a, o), 92, a, solid=False)
+    solid(x, y, 60, 378, 186, 180 if covered else 120, yaw)
+
+
+def barrels(x, y, n=3, seed=0):
+    r = random.Random(seed)
+    for i, (dx, dy) in enumerate(((0, 0), (92, 14), (34, 84), (-62, 74))[:n]):
+        prop("His_Med_Storage_Barrel_Wood_Worn_0%d" % (2 if i % 2 == 0 else 1), x + dx, y + dy, 0, r.randint(0, 359), (1.25,) * 3)
+
+
+def ring(piece, x, y, z, radius, n, turn=0, scale=None, nth=0, folder="Stone"):
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        stone(piece, x + radius * math.cos(t), y + radius * math.sin(t), z, math.degrees(t) + turn, folder, scale, nth)
+
+
+def fountain(x, y, wet=True):
+    disc(x, y, 0, 470, 22, "smooth", "Fountain")
+    n, rad = 16, 400
+    w = 2 * math.pi * rad / n
+    for i in range(n):                                        # the basin wall: waist high, good cover
+        t = 2 * math.pi * (i + .5) / n
+        px, py, yaw = x + rad * math.cos(t), y + rad * math.sin(t), math.degrees(t)
+        put(shape["Cube"], px, py, 60, yaw, "Fountain", (.42, w / 100 + .08, .76), mat=M["smooth"])
+        stone("lip_stone_straight_02", px, py, 94, yaw + 90, "Fountain", (w / 233 + .02, .9, .7))
+    ring("pillar_stone_modular_01", x, y, 22, 408, 8, scale=(.8, .8, 1.55), folder="Fountain")
+    disc(x, y, 22, 120, 120, "smooth", "Fountain")
+    stone("column_stone_02", x, y, 140, 0, "Fountain", (1.5, 1.5, 1.0))
+    for z, r in ((330, 215), (560, 120)):
+        for k in range(4):                                    # a bowl, widening upwards
+            disc(x, y, z + k * 12, r * (.55 + .15 * k), 14, "smooth", "Fountain")
+        if wet:
+            disc(x, y, z + 47, r * .93, 4, "water", "Fountain")
+    if wet:
+        disc(x, y, 30, 385, 46, "water", "Fountain")
+    stone("pillar_stone_modular_01", x, y, 378, 0, "Fountain", (1.5, 1.5, 1.8), 1)
+    put(shape["Sphere"], x, y, 640, 0, "Fountain", (.5, .5, .8), mat=M["smooth"])
+
+
+def dome(x, y, z, r, tall=1.0, ribs=16, n=10, folder="Palace"):
+    """Weathered copper, with ribs running to the top."""
+    put(shape["Sphere"], x, y, z, 0, folder, (r / 50, r / 50, r / 50 * tall), mat=M["copper"])
+    for i in range(ribs):
+        t = 2 * math.pi * i / ribs
+        for k in range(n):
+            e0, e1 = math.pi / 2 * k / n, math.pi / 2 * (k + 1) / n
+            em, dr, dz = (e0 + e1) / 2, r * (math.cos(e0) - math.cos(e1)), r * tall * (math.sin(e1) - math.sin(e0))
+            many(shape["Cube"], x + r * math.cos(em) * math.cos(t), y + r * math.cos(em) * math.sin(t), z + r * tall * math.sin(em),
+                 math.degrees(t), pitch=math.degrees(math.atan2(dz, -dr)),
+                 scale=(math.hypot(dr, dz) / 96, r / 1600, r / 1800), mat=M["copper"])
+
+
+# ------------------------------------------------------------------ plants
+def cypress(x, y, h=900, z=0):
+    twig = _plants.get("Conifer_Twig_01")
+    if not twig:
+        return
+    r = random.Random(int(x * 7 + y))
+    disc(x, y, z, 9, h * .5, "dark", "Plants")
+    rows = int(h / 26)
+    for i in range(rows):
+        t = i / rows
+        rad = h * .078 * min(1, t * 5 + .35) * (1 - t) ** .55 + 6
+        for _ in range(max(4, int(rad / 4))):
+            a, s = r.uniform(0, 360), r.uniform(3.2, 4.6) * h / 900
+            many(twig, x + rad * .55 * math.cos(math.radians(a)), y + rad * .55 * math.sin(math.radians(a)),
+                 z + 40 + t * (h - 60), a, pitch=r.uniform(-32, -14), scale=(s, s, s), mat=M["cypress"])
+
+
+def vine(f, a0, a1, z0, z1, seed, thick=1.0):
+    """Flowering vine hanging over a wall, densest at the top."""
+    leaves = [_plants.get("Leaf_Twig_0%d" % i) for i in (1, 3, 4)]
+    if not all(leaves):
+        return
+    r = random.Random(seed)
+    for _ in range(int((a1 - a0) * (z1 - z0) / 420 * thick)):
+        a, s = r.uniform(a0, a1), r.uniform(.9, 1.7)
+        drop = (z1 - z0) * (.45 + .55 * abs(math.sin(a * .011 + seed)))
+        x, y = f.at(a, 34 + r.uniform(0, 26))
+        many(r.choice(leaves), x, y, z1 - r.random() ** 1.7 * drop, f.yaw - 90 + r.uniform(-70, 70), pitch=r.uniform(-70, 10),
+             roll=r.uniform(-40, 40), scale=(s, s, s), mat=M["flower"] if r.random() < .55 else M["leaf"])
