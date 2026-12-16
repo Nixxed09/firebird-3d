@@ -71,7 +71,8 @@ struct FRegalia
         const FVector Pivot = ToMesh.UnrotateVector(Pose.GetTranslation());
         Parts->SetRelativeRotation(Pose.GetRotation().Inverse() * ToMesh);
         const FVector Scale = Body->GetRelativeScale3D();
-        Parts->SetRelativeScale3D(FVector(Scale.Y / Scale.X, Scale.X / Scale.Y, 1));
+        // Imported rigs may carry a metres-to-centimetres scale at the root.
+        Parts->SetRelativeScale3D(FVector(Scale.Y / Scale.X, Scale.X / Scale.Y, 1) / Pose.GetScale3D());
         Parts->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Parts->SetGenerateOverlapEvents(false);
         Parts->SetCanEverAffectNavigation(false);
@@ -100,12 +101,12 @@ void FBEquipBotArmor(USkeletalMeshComponent* Body, UMaterialInterface* Light)
     const bool Hound = Owner->IsA<AFBHound>();
     const bool Bell = Owner->IsA<AFBBellkeeper>();
     const bool Titan = Owner->IsA<AForgeTitan>();
-    const FLinearColor Tint = Rival ? FLinearColor(.025,.14,.32) :
-        Hound ? FLinearColor(.32,.044,.012) : Bell ? FLinearColor(.042,.095,.19) :
-        Titan ? FLinearColor(.11,.033,.016) : FLinearColor(.095,.035,.065);
+    const FLinearColor Tint = Rival ? FLinearColor(.025f,.14f,.32f) :
+        Hound ? FLinearColor(.32f,.044f,.012f) : Bell ? FLinearColor(.042f,.095f,.19f) :
+        Titan ? FLinearColor(.11f,.033f,.016f) : FLinearColor(.095f,.035f,.065f);
     auto* Coat = FB::MakeSurface(Body, Tint, .13f, .32f, .48f);
-    auto* Edge = FB::MakeSurface(Body, Bell ? FLinearColor(.62,.78,.92) :
-        FLinearColor(.95,.47,.105), .18f, .27f, .64f);
+    auto* Edge = FB::MakeSurface(Body, Bell ? FLinearColor(.62f,.78f,.92f) :
+        FLinearColor(.95f,.47f,.105f), .18f, .27f, .64f);
     FRegalia Mask, Mantle;
     const double Eye = Rival ? 158 : 171;
     const double Front = Rival ? 18 : 25;
