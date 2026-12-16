@@ -17,6 +17,10 @@ Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its
 **Proof (bot-played, editor build).** `arms` passes with a new check that both ends of each sight sit
 on the aim point. `gun`, `feel`, `solo`, `rival` and `motion` pass.
 
+**Windows version.** `builds/windows` is 6f9869c, build fceb62e80b92beb0. On that version: controller
+9 of 9, `arms`, and a two-player Siege with every gun pass. The carry test checks the Titan's fan again.
+The Studio asks one aiming question: is the Sun Lance too big on screen?
+
 **Hip fire, worked out from the numbers, not measured in play.** Chance that a centred shot hits a
 body 70 cm wide at 20 m, standing / running: sixgun 100 / 100, repeater 100 / 77, carbine 100 / 80,
 long rifle 74 / 14 (it is meant to be aimed).
