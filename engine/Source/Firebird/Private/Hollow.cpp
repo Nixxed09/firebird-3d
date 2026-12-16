@@ -47,6 +47,7 @@ AHollow::AHollow()
 void AHollow::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(AHollow, bUndead);
     DOREPLIFETIME(AHollow, State);
     DOREPLIFETIME(AHollow, WindupT);
 }
@@ -189,6 +190,25 @@ void AHollow::Think(float DeltaSeconds)
 
     case EHollowState::Chase:
     {
+        if (bUndead)
+        {
+            // Climb the side ramps to reach players on the gallery.
+            FVector Seek = Dir2D;
+            const FVector Here = GetActorLocation();
+            if (To.Z > 100 && FMath::Abs(Here.Y)<905 && FMath::Abs(Here.X)<1280)
+            {
+                const FVector Ramp(Here.X>0 ? 1390 : -1390,P->GetActorLocation().Y>0 ? 1100 : -1100,100);
+                Seek = (Ramp-Here).GetSafeNormal2D();
+            }
+            if (Dist > 105) AddMovementInput(Seek);
+            AttackCooldown -= DeltaSeconds;
+            if (AttackCooldown <= 0 && bSees && Dist < 165 && FMath::Abs(To.Z)<120)
+            {
+                State = EHollowState::Windup;
+                WindupT = 0;
+            }
+            break;
+        }
         // keep a throwing distance: close in, back off, strafe in between
         StrafeT -= DeltaSeconds;
         if (StrafeT <= 0.f) { StrafeT = FMath::FRandRange(1.0f, 2.0f); StrafeDir = FMath::RandBool() ? 1.f : -1.f; }
@@ -210,7 +230,11 @@ void AHollow::Think(float DeltaSeconds)
         WindupT += DeltaSeconds;
         if (WindupT >= WindupTime)
         {
-            Throw(P);
+            if (bUndead)
+            {
+                if (Dist < 195 && FMath::Abs(To.Z)<125 && bSees) P->Hurt(14.f,GetActorLocation());
+            }
+            else Throw(P);
             AttackCooldown = FMath::FRandRange(1.8f, 2.8f) / Aggression;
             State = EHollowState::Chase;
             WindupT = 0.f;
@@ -255,7 +279,7 @@ void AHollow::Draw(float DeltaSeconds)
         {
             GetMesh()->SetPlayRate(bWalking ? FMath::Clamp(GetVelocity().Size2D() / 260.f, .55f, 1.65f) : 1.f);
             const bool bCracked = State == EHollowState::Cracked;
-            SetSeams(bCracked ? FB::Amber : FB::Crimson, bCracked ? 2.5f + .7f * FMath::Sin(Bob * 12) : 1.3f, bCracked ? 12.f : 1.5f);
+            SetSeams(bCracked ? FB::Amber : bUndead ? FLinearColor(.2f,1,.17f) : FB::Crimson, bCracked ? 2.5f + .7f * FMath::Sin(Bob * 12) : 1.3f, bCracked ? 12.f : 1.5f);
         }
         ShellMat->SetScalarParameterValue(TEXT("HitFlash"), .2f * FMath::Clamp(FlashT / .08f, 0.f, 1.f));   // a glint, not a white-out: the tell must stay readable under fire
         bArtWalking = bWalking;

@@ -53,6 +53,7 @@ public:
     bool IsAlive() const { return State != EHollowState::Gone; }
 
     float Hp = 40.f;
+    UPROPERTY(Replicated) bool bUndead = false;
     UPROPERTY(Replicated) EHollowState State = EHollowState::Idle;
     UPROPERTY(Replicated) float WindupT = 0.f;   // counts up during a windup (automation reads it to dodge)
     bool bAwake = false;

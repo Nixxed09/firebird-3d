@@ -370,7 +370,7 @@ void AFirebirdHUD::DrawHUD()
         const FLinearColor Accent = Rush ? FBUI::Gold : FBUI::Aether;
         const float Y = 22*S;
         DrawRect(FBUI::A(FBUI::Soot,.82f), M,Y,144*S,34*S);
-        Spaced(Hall->bDuel ? TEXT("DUEL") : Rush ? TEXT("SPARK RUSH") : TEXT("SIEGE"), 14, Accent,M+10*S,Y+8*S,2*S);
+        Spaced(Hall->bArena ? TEXT("FREE FOR ALL") : Hall->bMission ? TEXT("FURNACE") : Hall->bHorde ? TEXT("ZOMBIES") : Hall->bDuel ? TEXT("DUEL") : Rush ? TEXT("SPARK RUSH") : TEXT("SIEGE"), 14, Accent,M+10*S,Y+8*S,2*S);
         if (!Rush && Hall->Winner < 0 && !Hall->bWaiting)
         {
             const float Wait = P->BellRemaining();
@@ -454,6 +454,29 @@ void AFirebirdHUD::DrawHUD()
                 }
             }
         }
+        else if (Hall->bMission && !Hall->Countdown)
+        {
+            Goal = FString::Printf(TEXT("RELAY %d / 3    %s    |    %d LEFT"),Hall->Wave,
+                Hall->Charge == 100 ? TEXT("SECURED") : *FString::Printf(TEXT("HOLD %d%%"),Hall->Charge), Hall->Left);
+            if (Hall->Charge < 100)
+            {
+                const FVector Site = Hall->Beacon();
+                const FVector Marker = Project(Site+FVector(0,0,150));
+                const FVector Delta = Site - P->GetActorLocation();
+                const bool Inside = Delta.Size2D() <= 240;
+                const bool RightSide = FVector::DotProduct(Delta, FRotationMatrix(P->GetControlRotation()).GetScaledAxis(EAxis::Y))>0;
+                const float X = Inside ? Cx : Marker.Z>0 ? FMath::Clamp(float(Marker.X),100*S,W-100*S) : RightSide ? W-100*S : 100*S;
+                const float My = Inside ? Cy+86*S : Marker.Z>0 ? FMath::Clamp(float(Marker.Y),125*S,H-155*S) : Cy;
+                DrawRect(FBUI::A(FBUI::Soot,.86f),X-78*S,My-3*S,156*S,30*S);
+                Txt(Inside ? FString(TEXT("HOLD HERE")) : FString::Printf(TEXT("%s RELAY   %dm"),Marker.Z>0 ? TEXT("") : RightSide ? TEXT(">>") : TEXT("<<"),FMath::CeilToInt(Delta.Size2D()/100)),15,FBUI::Aether,X,My,1);
+                DrawRect(FBUI::Aether,X-78*S,My+24*S,1.56f*Hall->Charge*S,3*S);
+            }
+        }
+        else if (Hall->bHorde && !Hall->Countdown)
+            Goal = FString::Printf(TEXT("SWARM  %d / %d    |    %d LEFT    |    KEEP ONE PLAYER UP"),Hall->Wave,AFBHall::HordeWaves,Hall->Left);
+        else if ((Hall->bMission || Hall->bHorde) && Hall->Countdown)
+            Goal = FString::Printf(TEXT("%s    /    %d"), Hall->Wave ? TEXT("REGROUP") : Hall->bMission ? TEXT("HOLD EACH RELAY FOR 4 SECONDS") : TEXT("SURVIVE FIVE SWARMS"),Hall->Countdown);
+        else if (Hall->bArena) Goal = Hall->Countdown ? FString::Printf(TEXT("CINDER YARD    /    %d"),Hall->Countdown) : TEXT("FREE FOR ALL    /    FIRST TO 8 TAGS");
         else if (Hall->bDuel) Goal = Hall->Countdown ? FString::Printf(TEXT("DUEL STARTS IN %d"), Hall->Countdown) : TEXT("FIRST TO 3 TAGS");
         else if (Hall->Countdown > 0) Goal = FString::Printf(TEXT("%s    /    %d"), Rush ? TEXT("First to free 10 Hollows") : Hall->Wave ? TEXT("Wave clear!   Regroup") : TEXT("Defend the hall for 3 waves"), Hall->Countdown);
         else if (Rush) Goal = FString::Printf(TEXT("FIRST TO %d    /    FREE THE HOLLOWS"), AFBHall::Goal);
@@ -467,11 +490,12 @@ void AFirebirdHUD::DrawHUD()
         if (Hall->Winner >= 0)
         {
             const FString Result = Hall->RivalSkill ? (Hall->Winner == 1 ? TEXT("YOU WIN") : TEXT("RIVAL WINS")) :
-                Hall->Winner == 0 ? TEXT("HALL RESTORED") : FString::Printf(TEXT("P%d WINS"), Hall->Winner);
+                Hall->bHorde ? (Hall->Winner == 5 ? TEXT("OVERRUN") : TEXT("SURVIVED")) :
+                Hall->bMission ? TEXT("FURNACE ONLINE") : Hall->Winner == 0 ? TEXT("HALL RESTORED") : FString::Printf(TEXT("P%d WINS"), Hall->Winner);
             DrawRect(FBUI::A(FBUI::Soot,.84f),0,Cy-70*S,W,140*S);
             Txt(Result,54,Accent,Cx,Cy-55*S,1);
             if (Hall->ReleasedBy) Txt(FString::Printf(TEXT("P%d FREED THE FORGE TITAN"),Hall->ReleasedBy),16,FBUI::Gold,Cx,Cy+25*S,1);
-            else Spaced(TEXT("A S H G A T E"),13,FBUI::Cream,Cx-74*S,Cy+26*S,4*S);
+            else Spaced(Hall->bArena ? TEXT("CINDER YARD") : Hall->bHorde || Hall->bMission ? TEXT("THE FURNACE") : TEXT("A S H G A T E"),13,FBUI::Cream,Cx-74*S,Cy+26*S,4*S);
         }
     }
     const bool bWave = R && R->Wave > 0 && !R->bArenaClear;
@@ -608,6 +632,15 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         : TEXT("Back to the title menu. This run is not saved.");
     switch (S->Screen)
     {
+    case EFirebirdScreen::Foundry:
+        Add(TEXT("FURNACE MISSION"),TEXT("furnace"),TEXT("Capture three relays and clear the Furnace with friends.")).Value = TEXT("HOST CO-OP");
+        Add(TEXT("ZOMBIE SWARMS"),TEXT("horde"),TEXT("Hold out for five waves. Keep at least one player standing.")).Value = TEXT("HOST CO-OP");
+        Add(TEXT("FREE FOR ALL"),TEXT("arena"),TEXT("Fight friends in Cinder Yard. First to eight tags wins.")).Value = TEXT("HOST 2-4");
+        Add(TEXT("SOLO MISSION"),TEXT("solo_furnace"),TEXT("Restore power to all three relays alone."));
+        Add(TEXT("SOLO ZOMBIES"),TEXT("solo_horde"),TEXT("Five swarms. One life. Use the ramps to escape."));
+        Add(TEXT("JOIN A FRIEND"),TEXT("multiplayer"),TEXT("Find a friend's game or enter a private code."));
+        Add(TEXT("BACK"),TEXT("back"),FString());
+        break;
     case EFirebirdScreen::Duel:
         Add(TEXT("FIGHT AI"),TEXT("duel_ai"),TEXT("Pick a difficulty and fight offline."));
         Add(TEXT("FIGHT A FRIEND"),TEXT("host_duel"),TEXT("Host a public or private duel on your home network.")).Value = TEXT("HOST");
@@ -636,11 +669,15 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
             FMenuItem& It = Add(TEXT(""), TEXT("join"), FString());
             It.Label = TEXT("JOIN   ") + R.Host;
             It.Room = R.Room;
-            const TCHAR* Activity = R.Activity == TEXT("duel") ? TEXT("DUEL") : R.Activity == TEXT("rush") ? TEXT("RUSH") : R.Activity == TEXT("siege") ? TEXT("SIEGE") : TEXT("COURSE");
+            const TCHAR* Activity = R.Activity == TEXT("furnace") ? TEXT("MISSION") : R.Activity == TEXT("horde") ? TEXT("ZOMBIES") :
+                R.Activity == TEXT("arena") ? TEXT("FFA") : R.Activity == TEXT("duel") ? TEXT("DUEL") : R.Activity == TEXT("rush") ? TEXT("RUSH") : R.Activity == TEXT("siege") ? TEXT("SIEGE") : TEXT("COURSE");
             It.Value = FString::Printf(TEXT("%s    %d / %d"), Activity, R.Players, R.MaxPlayers);
             It.bEnabled = R.bSameBuild && R.Players < R.MaxPlayers;
             It.Why = !R.bSameBuild ? R.BuildMessage : (R.Players >= R.MaxPlayers ? FString(UFirebirdArcadeLan::MSG_FULL) : FString::Printf(TEXT("Join %s."), *R.Host));
         }
+        Add(TEXT("HOST MISSION"),TEXT("furnace"),TEXT("Hold three relays together in the Furnace.")).Value = TEXT("CO-OP");
+        Add(TEXT("HOST ZOMBIES"),TEXT("horde"),TEXT("Survive five swarms together. If everyone falls, the run ends.")).Value = TEXT("SURVIVAL");
+        Add(TEXT("HOST FREE FOR ALL"),TEXT("arena"),TEXT("Every player for themselves in Cinder Yard. First to eight tags.")).Value = TEXT("2-4 PLAYERS");
         Add(TEXT("HOST SIEGE"), TEXT("host"), TEXT("Survive three waves and free the Forge Titan. Starts when a friend joins.")).Value = TEXT("CO-OP   /   BOSS");
         Add(TEXT("HOST SPARK RUSH"), TEXT("rush"), TEXT("Race your friends to free ten Hollows. Each final hit scores a point.")).Value = TEXT("RACE   /   FIRST TO 10");
         Add(TEXT("HOST COURSE"), TEXT("host_course"), TEXT("Jump the furnace, slide under the gate and clear the arena together.")).Value = TEXT("CO-OP   /   TRAINING");
@@ -722,8 +759,9 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         Add(TEXT("SOLO SIEGE"), TEXT("play"), TEXT("Defend the hall for three waves, then face the Forge Titan."));
         const int32 Open = S->Rooms().Num();
         FMenuItem& Multi = Add(TEXT("PLAY LAN"), TEXT("multiplayer"), TEXT("Play co-op or race friends on the same home network."));
-        Multi.Value = TEXT("CO-OP + RACE");
+        Multi.Value = TEXT("HOST OR JOIN");
         if (Open > 0) Multi.Value = Open == 1 ? FString(TEXT("1 GAME OPEN")) : FString::Printf(TEXT("%d GAMES OPEN"), Open);
+        Add(TEXT("NEW MISSIONS"),TEXT("foundry"),TEXT("Play solo or host for friends. Capture relays, survive zombies or battle each other.")).Value = TEXT("FURNACE + YARD");
         Add(TEXT("DUEL"), TEXT("duel"), TEXT("Fight an AI or a friend. First to three tags wins.")).Value = TEXT("AI OR FRIEND");
         Add(TEXT("SPARK RUSH VS AI"), TEXT("rival"), TEXT("Race a computer rival to ten Hollows. No connection needed."));
         Add(TEXT("TRAINING COURSE"), TEXT("course"), TEXT("Learn to jump, dash and slide on the way to the arena."));
@@ -822,12 +860,16 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         {
         case EFirebirdScreen::Multiplayer: Name = TEXT("PLAY LAN"); Under = TEXT("2-4 players   /   Same Wi-Fi or wired network   /   One PC each"); break;
         case EFirebirdScreen::HostSetup:
-            Name = S->PendingActivity == EFirebirdActivity::Course ? TEXT("HOST COURSE") :
+            Name = S->PendingActivity == EFirebirdActivity::Furnace ? TEXT("HOST MISSION") :
+                S->PendingActivity == EFirebirdActivity::Horde ? TEXT("HOST ZOMBIES") :
+                S->PendingActivity == EFirebirdActivity::Arena ? TEXT("FREE FOR ALL") :
+                S->PendingActivity == EFirebirdActivity::Course ? TEXT("HOST COURSE") :
                 S->PendingActivity == EFirebirdActivity::Duel ? TEXT("HOST DUEL") : S->PendingActivity == EFirebirdActivity::Rush ? TEXT("HOST SPARK RUSH") : TEXT("HOST SIEGE");
             Under = S->bPrivate ? TEXT("Only friends with the code can join. Find it in the pause menu.")
                                 : TEXT("Anyone on your home network can see and join this game.");
             break;
         case EFirebirdScreen::EnterCode: Name = TEXT("JOIN BY CODE"); Under = TEXT("Ask the host for the eight-character code."); break;
+        case EFirebirdScreen::Foundry: Name = TEXT("FOUNDRY"); Under = TEXT("Play solo or host a game for friends in Teneo Play"); break;
         case EFirebirdScreen::Duel: Name = TEXT("DUEL"); Under = TEXT("One on one    /    First to three tags wins"); break;
         case EFirebirdScreen::DuelAI: Name = TEXT("FIGHT AI"); Under = TEXT("Choose your opponent    /    First to three tags wins"); break;
         case EFirebirdScreen::Rival: Name = TEXT("SPARK RUSH"); Under = TEXT("Choose your AI rival    /    First to ten Hollows wins"); break;

@@ -154,7 +154,7 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
     {
     case 0:   // the title screen
         if (S->Mode != EFirebirdSessionMode::Menu || Hud->MenuItems.Num() == 0 || !Step(3.f)) break;
-        Proof(TEXT("title_items"), Labels() == TEXT("SOLO SIEGE, PLAY LAN, DUEL, SPARK RUSH VS AI, TRAINING COURSE, SETTINGS, CONTROLS, QUIT"), Labels());
+        Proof(TEXT("title_items"), Labels() == TEXT("SOLO SIEGE, PLAY LAN, NEW MISSIONS, DUEL, SPARK RUSH VS AI, TRAINING COURSE, SETTINGS, CONTROLS, QUIT"), Labels());
         Shot(TEXT("01-title"));
         break;
     case 1: if (Step(0.3f)) Tap(EKeys::Down); break;
@@ -476,14 +476,18 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
     {
         auto* S = UFirebirdSession::Get(P);
         auto* Hall = AFBHall::Get(GetWorld());
-        const bool Duel = FParse::Param(FCommandLine::Get(), TEXT("FBDuel"));
+        const bool Mission = FParse::Param(FCommandLine::Get(), TEXT("FBFurnace"));
+        const bool Horde = FParse::Param(FCommandLine::Get(), TEXT("FBHorde"));
+        const bool Arena = FParse::Param(FCommandLine::Get(), TEXT("FBArena"));
+        const bool Duel = Arena || FParse::Param(FCommandLine::Get(), TEXT("FBDuel"));
         const bool Rival = Scenario == TEXT("rival");
         const bool Rush = Rival || FParse::Param(FCommandLine::Get(), TEXT("FBRush"));
         const bool Guest = FParse::Param(FCommandLine::Get(), TEXT("FBGuest"));
         const bool Solo = Rival || Scenario == TEXT("solo");
         if (Solo && S && TotalT > 1.f && !Hall && !S->bSoloHall)
         {
-            if (!Rival) S->Activate("play");
+            if (Mission || Horde) S->Activate(Mission ? "solo_furnace" : "solo_horde");
+            else if (!Rival) S->Activate("play");
             else if (Duel && S->Screen == EFirebirdScreen::Main) { S->Activate("duel"); Next(9); }
             else if (Duel && S->Screen == EFirebirdScreen::Duel)
             {
@@ -501,7 +505,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         }
         if (S && S->Mode == EFirebirdSessionMode::Menu && TotalT > 1.f)
         {
-            if (Stage == 0) { S->Activate(Duel && !Guest ? "duel" : "multiplayer"); Next(1); return; }
+            if (Stage == 0) { S->Activate((Mission || Horde || Arena) && !Guest ? "foundry" : Duel && !Guest ? "duel" : "multiplayer"); Next(1); return; }
             auto* PC = Cast<APlayerController>(P->GetController());
             auto* HUD = PC ? Cast<AFirebirdHUD>(PC->GetHUD()) : nullptr;
             if (!HUD || StageT < .5f) return;
@@ -561,11 +565,11 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                 S->Activate("join_code");
                 return;
             }
-            const FName Action = Guest ? FName("join") : Duel ? FName("host_duel") : Rush ? FName("rush") : FName("host");
+            const FName Action = Guest ? FName("join") : Mission ? FName("furnace") : Horde ? FName("horde") : Arena ? FName("arena") : Duel ? FName("host_duel") : Rush ? FName("rush") : FName("host");
             for (const auto& Item : HUD->MenuItems)
             {
                 if (Item.Action != Action || !Item.bEnabled) continue;
-                if (Guest && !Item.Value.Contains(Duel ? TEXT("DUEL") : Rush ? TEXT("RUSH") : TEXT("SIEGE"))) continue;
+                if (Guest && !Item.Value.Contains(Mission ? TEXT("MISSION") : Horde ? TEXT("ZOMBIES") : Arena ? TEXT("FFA") : Duel ? TEXT("DUEL") : Rush ? TEXT("RUSH") : TEXT("SIEGE"))) continue;
                 UE_LOG(LogFirebird, Display, TEXT("FB_AUTO pick %s %s"), *Item.Label, *Item.Value);
                 if (Stage == 1) { Shot(TEXT("01-lan")); Next(6); return; }
                 if (Guest) Proof(TEXT("named_game"), Item.Label.Contains(TEXT("Dawn Squad")), Item.Label);
@@ -576,18 +580,23 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         }
         if (!Hall || Hall->bWaiting) return;
         P->Input = FFirebirdInput();
+        if ((Mission || Horde || Arena) && Hall->Wave == 1 && Stage == 0 && Hall->Countdown == 0)
+        {
+            Shot(TEXT("02-map"));
+            Next(10);
+        }
         if (Duel && Stage != 99)
         {
             if (Hall->Winner > 0)
             {
-                if (Guest && Hall->Countdown >= 10 && P->HallScore < AFBHall::DuelGoal) return;
-                Proof(TEXT("mode"), Hall->bDuel && !Hall->bRush && !Hall->Titan, TEXT("duel"));
+                if (Guest && Hall->Countdown >= 10 && P->HallScore < Hall->TagGoal()) return;
+                Proof(TEXT("mode"), Hall->bDuel && !Hall->bRush && !Hall->Titan && Hall->bArena == Arena && (!Arena || GetWorld()->GetMapName().EndsWith(TEXT("L_CinderYard"))), Arena ? TEXT("arena") : TEXT("duel"));
                 Proof(TEXT("round_finished"), Hall->Winner == 2,
                     FString::Printf(TEXT("winner=%d"),Hall->Winner));
                 Proof(TEXT("player_joined"), GetWorld()->GetNetMode() == (Solo ? NM_Standalone : Guest ? NM_Client : NM_ListenServer),
                     FString::Printf(TEXT("P%d score=%d hits=%d"), P->PlayerIndex+1,P->HallScore,P->ConfirmedHits));
                 if (Rival) Proof(TEXT("ai_scores"), Hall->Rival && Hall->Rival->HallScore == AFBHall::DuelGoal, TEXT("AI wins by tags"));
-                if (Guest) Proof(TEXT("guest_scores"), P->HallScore == AFBHall::DuelGoal && P->ConfirmedHits > 0, TEXT("guest tags host"));
+                if (Guest) Proof(TEXT("guest_scores"), P->HallScore == Hall->TagGoal() && P->ConfirmedHits > 0, TEXT("guest tags host"));
                 Shot(TEXT("03-result"));
                 if (Solo) Next(99);
                 else Finish();
@@ -597,6 +606,13 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                 for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
                     if (*It != P && !It->bDead)
                     {
+                        if (Arena && !P->GetController()->LineOfSightTo(*It))
+                        {
+                            AimAt(P,FVector(0,0,100));
+                            P->Input.Move.Y = .9f;
+                            P->Input.Move.X = .35f;
+                            continue;
+                        }
                         AimAt(P,It->GetActorLocation()+FVector(0,0,20));
                         P->Input.bFireHeld = P->Input.bAimHeld = true;
                         P->Input.Move.Y = P->GetDistanceTo(*It)>650 ? .7f : 0.f;
@@ -614,6 +630,18 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         }
         if (Hall->Winner >= 0)
         {
+            if (Mission || Horde)
+            {
+                Proof(TEXT("mode"), GetWorld()->GetMapName().EndsWith(TEXT("L_Furnace")) && Mission == Hall->bMission && Horde == Hall->bHorde && !Hall->Titan, Mission ? TEXT("mission") : TEXT("horde"));
+                Proof(TEXT("round_finished"), Hall->Winner==0 && (Mission ? Hall->Wave==3 && Hall->Charge==100 : Hall->Wave==AFBHall::HordeWaves),
+                    FString::Printf(TEXT("winner=%d wave=%d"),Hall->Winner,Hall->Wave));
+                Proof(TEXT("player_joined"), GetWorld()->GetNetMode()==(Solo ? NM_Standalone : Guest ? NM_Client : NM_ListenServer),
+                    FString::Printf(TEXT("P%d score=%d hits=%d"),P->PlayerIndex+1,P->HallScore,P->ConfirmedHits));
+                Shot(TEXT("03-result"));
+                if (Solo) Next(99);
+                else Finish();
+                return;
+            }
             // The winning seat and its pawn's score replicate separately.
             if (Rush && Guest && Hall->Winner == P->PlayerIndex+1 && P->HallScore < AFBHall::Goal && Hall->Countdown >= 10) return;
             if (Rival)
@@ -640,6 +668,12 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             if (Solo) Next(99);
             else Finish();
             return;
+        }
+        if (Mission && Hall->Wave && !Hall->Countdown && Hall->Charge < 100)
+        {
+            AimAt(P,Hall->Beacon()+FVector(0,0,110));
+            if (FVector::Dist2D(P->GetActorLocation(),Hall->Beacon())>110) P->Input.Move.Y = .78f;
+            if (!Guest || Solo) return;
         }
         if (Rival && P->HallScore >= 3) return; // Leave the rest to the AI. No help or free points.
         if (!Rush && Hall->OffersBlessing())
@@ -713,8 +747,9 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             }
             // Leave the waystone's shadow and close on a retreating Bellkeeper.
             const bool CloseIn = Near > 780 || P->Sparks == 0 || Best->IsCracked();
-            if (CloseIn && Near>200) P->Input.Move.Y = .77f;
-            if (Near > 300) P->Input.Move.X = Guest ? -.48f : .48f;
+            if (Horde) { P->Input.bAimHeld = true; P->Input.bFireHeld = true; }
+            if (!Horde && CloseIn && Near>200) P->Input.Move.Y = .77f;
+            if (!Horde && Near > 300) P->Input.Move.X = Guest ? -.48f : .48f;
             if (P->ReleaseTarget()) P->Input.bFist = true;
             else P->Input.bFireHeld = true;
             if ((Stage == 0 || Stage == 10) && P->ConfirmedHits >= 2) { Shot(TEXT("02-fight")); Next(1); }

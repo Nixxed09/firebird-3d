@@ -19,13 +19,20 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
     static AFBHall* Get(UWorld* World);
     static constexpr int32 DuelGoal = 3;
+    UPROPERTY(Replicated) bool bMission = false;
+    UPROPERTY(Replicated) bool bHorde = false;
+    UPROPERTY(Replicated) bool bArena = false;
+    UPROPERTY(Replicated) int32 Charge = 0;
+    static constexpr int32 HordeWaves = 5;
+    int32 TagGoal() const { return bArena ? 8 : DuelGoal; }
+    FVector Beacon() const { return FVector(Wave == 1 ? 1000 : Wave == 2 ? -1000 : 0,0,8); }
     bool Competitive() const { return bRush || bDuel; }
     bool DuelLive() const { return bDuel && !bWaiting && !Countdown && Winner < 0 && Wave > 0; }
     UPROPERTY(Replicated) bool bDuel = false;
     static constexpr int32 Goal = 10;
     static constexpr int32 Waves = 3;
     void Credit(AFirebirdCharacter* Player);
-    bool OffersBlessing() const { return !Competitive() && Wave > 0 && Countdown > 0 && !bWaiting && Winner < 0; }
+    bool OffersBlessing() const { return !Competitive() && Wave > 0 && Wave <= 3 && Countdown > 0 && !bWaiting && Winner < 0; }
 
     UPROPERTY(Replicated) bool bRush = false;
     int32 RivalSkill = 0;
@@ -50,5 +57,6 @@ private:
     bool SpawnHollow(const TArray<AFirebirdCharacter*>& Players);
     TArray<TWeakObjectPtr<AHollow>> Enemies;
     int32 Pending = 0, SpawnIndex = 0;
+    float HoldTime = 0.f, FlareIn = 0.f;
     float Delay = 0.f, SpawnDelay = 0.f;
 };

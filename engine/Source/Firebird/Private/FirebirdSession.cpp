@@ -111,7 +111,7 @@ void UFirebirdSession::Back()
         Status.Reset();
         InviteCode.Reset();
         bPrivate = false;
-        Go(bFromDuel ? EFirebirdScreen::Duel : EFirebirdScreen::Multiplayer);
+        Go(RoomParent);
         break;
     default: Go(bPaused ? EFirebirdScreen::Pause : EFirebirdScreen::Main); break;
     }
@@ -211,6 +211,16 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     }
     else if (Dir != 0) return;
     else if (Action == Play) PlayAlone();
+    else if (Action == "foundry") Go(EFirebirdScreen::Foundry);
+    else if (Action == "solo_furnace" || Action == "solo_horde")
+    {
+        Activity = Action == "solo_furnace" ? EFirebirdActivity::Furnace : EFirebirdActivity::Horde;
+        Mode = EFirebirdSessionMode::Solo;
+        bSoloHall = true;
+        RivalSkill = 0;
+        Status.Reset();
+        UGameplayStatics::OpenLevel(GetGameInstance(), TEXT("/Game/Firebird/Maps/L_Furnace"));
+    }
     else if (Action == "duel") Go(EFirebirdScreen::Duel);
     else if (Action == "duel_ai") Go(EFirebirdScreen::DuelAI);
     else if (Action == "rival") Go(EFirebirdScreen::Rival);
@@ -220,7 +230,7 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     else if (Action == "champion") PlayAlone(4);
     else if (Action == Multiplayer)
     {
-        bFromDuel = false;
+        RoomParent = EFirebirdScreen::Multiplayer;
         Go(EFirebirdScreen::Multiplayer);
         SelectedItem = 0;
         Status.Empty();
@@ -233,10 +243,12 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         UWorld* W = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
         if (W) UKismetSystemLibrary::QuitGame(W, GetGameInstance()->GetFirstLocalPlayerController(), EQuitPreference::Quit, false);
     }
-    else if (Action == HostIt || Action == "rush" || Action == "host_course" || Action == "host_duel")
+    else if (Action == HostIt || Action == "rush" || Action == "host_course" || Action == "host_duel" || Action == "furnace" || Action == "horde" || Action == "arena")
     {
-        PendingActivity = Action == "host_duel" ? EFirebirdActivity::Duel : Action == HostIt ? EFirebirdActivity::Siege : Action == "rush" ? EFirebirdActivity::Rush : EFirebirdActivity::Course;
-        bFromDuel = Screen == EFirebirdScreen::Duel;
+        PendingActivity = Action == "furnace" ? EFirebirdActivity::Furnace :
+            Action == "horde" ? EFirebirdActivity::Horde : Action == "arena" ? EFirebirdActivity::Arena :
+            Action == "host_duel" ? EFirebirdActivity::Duel : Action == HostIt ? EFirebirdActivity::Siege : Action == "rush" ? EFirebirdActivity::Rush : EFirebirdActivity::Course;
+        RoomParent = Screen;
         Go(EFirebirdScreen::HostSetup);
         SelectedItem = 0;
         SuggestedName = -1;
@@ -326,6 +338,9 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
     {
         Mode = EFirebirdSessionMode::Hosting;
         if (Cmd.Contains(TEXT("/Engine/Maps/Entry"))) Activity = EFirebirdActivity::Course;
+        else if (Cmd.Contains(TEXT("?horde"))) Activity = EFirebirdActivity::Horde;
+        else if (Cmd.Contains(TEXT("L_Furnace"))) Activity = EFirebirdActivity::Furnace;
+        else if (Cmd.Contains(TEXT("L_CinderYard"))) Activity = EFirebirdActivity::Arena;
         else if (Cmd.Contains(TEXT("?rush"))) Activity = EFirebirdActivity::Rush;
     }
     else if (!FPlatformMisc::GetEnvironmentVariable(TEXT("ARCADE_JOIN")).IsEmpty()) Mode = EFirebirdSessionMode::Menu;   // joins at once (Tick)
@@ -392,7 +407,10 @@ void UFirebirdSession::Host(EFirebirdActivity Choice)
     Activity = Choice;
     Mode = EFirebirdSessionMode::Hosting;
     Status = TEXT("STARTING YOUR GAME...");
-    UGameplayStatics::OpenLevel(GetGameInstance(), Choice == EFirebirdActivity::Course
+    UGameplayStatics::OpenLevel(GetGameInstance(),
+        Choice == EFirebirdActivity::Arena ? TEXT("/Game/Firebird/Maps/L_CinderYard") :
+        Choice == EFirebirdActivity::Furnace || Choice == EFirebirdActivity::Horde ? TEXT("/Game/Firebird/Maps/L_Furnace") :
+        Choice == EFirebirdActivity::Course
         ? TEXT("/Engine/Maps/Entry") : TEXT("/Game/Firebird/Maps/L_LookRoom"), true, TEXT("listen"));
 }
 
@@ -486,7 +504,9 @@ bool UFirebirdSession::Tick(float DeltaTime)
         const int32 Players = W->GetGameState() ? W->GetGameState()->PlayerArray.Num() : 1;
         if (HostedRoom.IsEmpty())
         {
-            const TCHAR* Label = Activity == EFirebirdActivity::Duel ? TEXT("duel") : Activity == EFirebirdActivity::Rush ? TEXT("rush") : Activity == EFirebirdActivity::Course ? TEXT("course") : TEXT("siege");
+            const TCHAR* Label = Activity == EFirebirdActivity::Furnace ? TEXT("furnace") :
+                Activity == EFirebirdActivity::Horde ? TEXT("horde") : Activity == EFirebirdActivity::Arena ? TEXT("arena") :
+                Activity == EFirebirdActivity::Duel ? TEXT("duel") : Activity == EFirebirdActivity::Rush ? TEXT("rush") : Activity == EFirebirdActivity::Course ? TEXT("course") : TEXT("siege");
             HostedRoom = L->AnnounceRoom(GamePort, FMath::Max(1, Players), Activity == EFirebirdActivity::Duel ? 2 : MaxPlayers, Label, RoomName,
                 bPrivate ? UFirebirdArcadeLan::InviteKey(InviteCode, false) : FString());
             if (HostedRoom.IsEmpty()) { BackToMenu(L->LastError); return true; }

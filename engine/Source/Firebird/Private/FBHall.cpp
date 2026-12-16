@@ -11,6 +11,7 @@
 #include "EngineUtils.h"
 #include "Net/UnrealNetwork.h"
 #include "AIController.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 AFBHall::AFBHall()
 {
@@ -33,7 +34,10 @@ void AFBHall::BeginPlay()
     if (const auto* S = UFirebirdSession::Get(this))
     {
         bRush = S->Activity == EFirebirdActivity::Rush;
-        bDuel = S->Activity == EFirebirdActivity::Duel;
+        bMission = S->Activity == EFirebirdActivity::Furnace;
+        bHorde = S->Activity == EFirebirdActivity::Horde;
+        bArena = S->Activity == EFirebirdActivity::Arena;
+        bDuel = bArena || S->Activity == EFirebirdActivity::Duel;
         if (Competitive() && GetNetMode() == NM_Standalone) RivalSkill = S->RivalSkill;
     }
 }
@@ -131,6 +135,10 @@ void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AFBHall, bRush);
     DOREPLIFETIME(AFBHall, bDuel);
+    DOREPLIFETIME(AFBHall, bMission);
+    DOREPLIFETIME(AFBHall, bHorde);
+    DOREPLIFETIME(AFBHall, bArena);
+    DOREPLIFETIME(AFBHall, Charge);
     DOREPLIFETIME(AFBHall, bWaiting);
     DOREPLIFETIME(AFBHall, Countdown);
     DOREPLIFETIME(AFBHall, Wave);
@@ -159,13 +167,21 @@ bool AFBHall::SpawnHollow(const TArray<AFirebirdCharacter*>& Players)
     for (int32 Pass = 0; Pass < 2; ++Pass)
     for (int32 i = 0; i < UE_ARRAY_COUNT(Sites); ++i)
     {
-        const FVector Site = Sites[SpawnIndex++ % UE_ARRAY_COUNT(Sites)];
+        const int32 Index = SpawnIndex++ % UE_ARRAY_COUNT(Sites);
+        const FVector Site = (bMission || bHorde) ?
+            FVector((Index%2 ? 1 : -1)*(Index<4 ? 1700 : 650), (Index%4<2 ? 1 : -1)*695, 115) : Sites[Index];
         if (!Pass && Players.ContainsByPredicate([Site](auto* P) { return FVector::Dist2D(P->GetActorLocation(), Site) < 590.f; })) continue;
         FActorSpawnParameters Args;
         Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
-        AHollow* H = GetWorld()->SpawnActor<AHollow>(FBRoster::Pick(Wave, bRush, Pending, Players.Num()), Site, (-Site).Rotation(), Args);
+        AHollow* H = GetWorld()->SpawnActor<AHollow>(bHorde ? AHollow::StaticClass() : FBRoster::Pick(Wave, bRush, Pending, Players.Num()), Site, (-Site).Rotation(), Args);
         if (!H) continue;
-        H->Aggression = bRush ? 1.f : .75f + .18f * Wave;
+        if (bHorde)
+        {
+            H->bUndead = true;
+            H->Hp = H->MaxHp = 24 + Wave*3;
+            H->GetCharacterMovement()->MaxWalkSpeed = 220 + 37*Wave + (Pending%4 == 0 ? 115 : 0);
+        }
+        H->Aggression = bHorde ? 1.8f : bRush ? 1.f : .75f + .18f * Wave;
         H->Alert();
         Enemies.Add(H);
         Multi_Flare(Site - FVector(0,0,90), false);
@@ -180,7 +196,7 @@ void AFBHall::Credit(AFirebirdCharacter* Player)
     ++Player->HallScore;
     if (bFinale && Titan && !Titan->IsAlive()) ReleasedBy = Player->PlayerIndex + 1;
     Player->Sparks = FMath::Min(Player->MaxSparks, Player->Sparks + 3);
-    if (Competitive() && Player->HallScore >= (bDuel ? DuelGoal : Goal)) EndRound(Player->PlayerIndex + 1);
+    if (Competitive() && Player->HallScore >= (bDuel ? TagGoal() : Goal)) EndRound(Player->PlayerIndex + 1);
 }
 
 void AFBHall::ResetField()
@@ -233,7 +249,8 @@ void AFBHall::Tick(float Dt)
         bFinale = false;
         ReleasedBy = 0;
         bWaiting = true;
-        Wave = Countdown = 0;
+        Wave = Countdown = Charge = 0;
+        HoldTime = FlareIn = 0;
     }
     if (bWaiting)
     {
@@ -252,7 +269,9 @@ void AFBHall::Tick(float Dt)
         if (!bRush && Wave > 0)
             for (auto* P : Players) if (!P->Choice(Wave)) P->GrantBlessing(Wave,1);
         if (!bFinale) ++Wave;
-        Pending = bFinale ? 0 : 1 + Wave * 2 + (N - 1) * 2;
+        Charge = 0;
+        HoldTime = FlareIn = 0;
+        Pending = bHorde ? 4 + Wave*2 + (N-1)*3 : bFinale ? 0 : 1 + Wave * 2 + (N - 1) * 2;
         for (auto* P : Players)
         {
             if (!P->bDead) P->Health = Wave == 1 ? P->MaxHealth : FMath::Min(P->MaxHealth, P->Health + 25.f);
@@ -262,6 +281,30 @@ void AFBHall::Tick(float Dt)
         UE_LOG(LogFirebird, Display, TEXT("FB_EVENT hall_wave=%d players=%d rush=%d finale=%d"), Wave, N, bRush, bFinale);
     }
     if (bDuel) return;
+    if (bHorde && N && !Players.ContainsByPredicate([](auto* P){ return !P->bDead; }))
+    {
+        EndRound(5); // team wiped
+        return;
+    }
+    if (bMission && Charge < 100)
+    {
+        const FVector Site = Beacon();
+        const bool Here = Players.ContainsByPredicate([Site](auto* P){
+            return !P->bDead && FVector::Dist2D(P->GetActorLocation(),Site) <= 240;
+        });
+        if (Here)
+        {
+            HoldTime += Dt;
+            Charge = FMath::Min(100,FMath::FloorToInt(HoldTime*25.f));
+        }
+        FlareIn -= Dt;
+        if (Charge == 100) Multi_Flare(Site,true);
+        else if (FlareIn <= 0)
+        {
+            Multi_Flare(Site,false);
+            FlareIn = 1.f;
+        }
+    }
     if (bFinale)
     {
         if (ReleasedBy) { EndRound(0); return; }
@@ -284,22 +327,24 @@ void AFBHall::Tick(float Dt)
     }
     Enemies.RemoveAll([](const auto& E) { return !E.IsValid() || !E->IsAlive(); });
     SpawnDelay -= Dt;
-    if ((bRush || Pending > 0) && Enemies.Num() < FMath::Min(6, 2 + N) && SpawnDelay <= 0.f)
+    if ((bRush || Pending > 0) && Enemies.Num() < (bHorde ? FMath::Min(10,4+Wave+N) : FMath::Min(6, 2 + N)) && SpawnDelay <= 0.f)
     {
         if (SpawnHollow(Players) && !bRush) --Pending;
-        SpawnDelay = bRush ? .55f : .85f;
+        SpawnDelay = bHorde ? .38f : bRush ? .55f : .85f;
     }
     if (bRush) return;
     Left = Pending + Enemies.Num();
-    if (Left == 0)
+    if (Left == 0 && (!bMission || Charge == 100))
     {
-        if (Wave == Waves)
+        if ((bMission && Wave == Waves) || (bHorde && Wave == HordeWaves)) { EndRound(0); return; }
+        if (!bHorde && Wave == Waves)
         {
             bFinale = true;
             SpawnIndex = 0;
             for (TActorIterator<AEmberProjectile> It(GetWorld()); It; ++It) It->Destroy();
         }
-            Delay = 9.f; Countdown = 9;
+            Delay = bHorde && Wave > 3 ? 4.f : 9.f;
+            Countdown = FMath::CeilToInt(Delay);
             ForceNetUpdate();
     }
 }
