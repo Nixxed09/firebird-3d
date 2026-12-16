@@ -25,6 +25,8 @@ the same fight. A frame rate over the title menu cannot answer those questions.
 
 ### Build order and proof
 
+Weapons, aiming and loot have their own numbered roadmap: [WEAPONS.md](WEAPONS.md).
+
 1. **One family library.** The installed game comes from a matching cooked Windows
    package even on PCs that have Unreal. The editor is for making levels. Pull the
    launcher integration once, then let the tile check for updated packages. Keep a

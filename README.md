@@ -58,6 +58,13 @@ out, you get Quicksilver. Replay starts fresh.
 | 2 / down | Echo | Ring the bell 1.5 seconds sooner |
 | 3 / right | Dawnheart | Your rescues heal you for 10 extra HP and each ally for 5 extra HP |
 
+### Weapons
+
+You always have the sixgun. Five more guns stand around the hall and change every wave.
+Walk over one to take it, or press **E / X** to swap. Switch with **1 2 3**, the wheel or **Y**.
+**R / X** reloads. While a blessing is offered, 1 2 3 pick the blessing first. How they work
+and what comes next: [the weapon guide](docs/WEAPONS.md).
+
 ### From source
 
 The hall depends on locally installed packs listed in [ASSETS.md](docs/ASSETS.md).
