@@ -48,6 +48,18 @@ def ensure_project_materials():
         log("copying /Fab/Materials to /Game/Fab/Materials (slow the first time)")
         eal.duplicate_directory("/Fab/Materials", "/Game/Fab/Materials")
         eal.save_directory("/Game/Fab/Materials", only_if_is_dirty=False, recursive=True)
+    # The church ruins use both parent variants. Cook the Nanite permutations
+    # even on machines where the map has never been opened in the editor.
+    for name in ("M_MS_Base", "M_MS_Base_Fuzz"):
+        path = "/Game/Fab/Materials/Standard/" + name
+        material = unreal.load_asset(path)
+        if not isinstance(material, unreal.Material):
+            raise RuntimeError("Missing project material " + path)
+        if not material.get_editor_property("used_with_nanite"):
+            material.set_editor_property("used_with_nanite", True)
+            if not eal.save_loaded_asset(material, only_if_is_dirty=False):
+                raise RuntimeError("Could not save " + path)
+        log("Nanite enabled " + path)
 
 
 def reparent_to_project(dest):
@@ -157,4 +169,9 @@ def main():
     log("DONE %d ok of %d" % (sum(1 for r in results if r.get("ok")), len(results)))
 
 
-main()
+# Repair existing project copies without importing downloaded assets.
+if "-FBMaterialsOnly" in unreal.SystemLibrary.get_command_line().split():
+    ensure_project_materials()
+    log("MATERIALS_READY")
+else:
+    main()
