@@ -57,8 +57,11 @@ No code beyond the table is needed unless the weapon does something no weapon do
    and a glass one `M_JarGlass`. To import only yours, set `$env:FB_FORGE_ONLY = "<asset>"`, then run
    `tools/editor/import_forge_asset.py` and `import_forge_rig.py` in the editor. Until it exists, leave
    `Mesh` pointing at the name it will have. The game shows the lever rifle in its place.
-5. Fill in the model's points in centimetres: `Muzzle`, `Sight` (the point that meets the
-   crosshair when aimed; 1 to 2 cm above the front sight keeps the target clear), `Support` (the left hand).
+5. Fill in the model's points in centimetres: `Muzzle`, `Sight` (the front sight),
+   `SightRear` (the point you look through), `Support` (the left hand). Aiming lays the line from
+   `SightRear` to `Sight` along your view, `Relief` cm from the eye. Put `SightRear` 3 to 5 cm above the
+   gun's top, or the gun hides the target. `SightRing` adds a fold-up rear ring (a negative number makes
+   a notch) and `SightPost` a lit front post; leave both out if the model has its own sights.
 6. Close Unreal and run `.\tools\ue-build.ps1`.
 7. Run `.\tools\ue-capture.ps1 -Scenario arms`. It tests every weapon in the table by itself.
 8. Run `pwsh .\tools\ue-hall-test.ps1 -Carry`. Two copies of the game play Siege over LAN and are handed

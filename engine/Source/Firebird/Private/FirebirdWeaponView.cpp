@@ -139,6 +139,9 @@ void AFirebirdCharacter::BuildViewModel()
     Fist = FBArt::Attach(this, ViewRig, TEXT("SM_FB_EmberGauntlet"), FVector(22, -18, -22), FRotator(0, -90, 0), FVector(1.2f)); Parts.Add(Fist);
     Fist->SetVisibility(false);
     InHandSlot = -1;   // TickWeapon loads it and brings it up
+    TArray<UPrimitiveComponent*> Irons;
+    BuildSights(uint8(EFBWeapon::Sixgun), Sixgun, Irons);
+    for (UPrimitiveComponent* C : Irons) Parts.Add(Cast<UStaticMeshComponent>(C));
     for (UStaticMeshComponent* C : Parts)
     {
         C->SetCastShadow(false);
@@ -157,6 +160,59 @@ void AFirebirdCharacter::BuildViewModel()
     Fill->SetLightColor(FLinearColor(1.f, 0.75f, 0.5f));
     Fill->SetCastShadows(false);
     Fill->RegisterComponent();
+}
+
+// The iron sights a weapon's numbers ask for: a leaf behind, folded flat until you aim, and a lit post in front.
+void AFirebirdCharacter::BuildSights(uint8 Kind, USceneComponent* Root, TArray<UPrimitiveComponent*>& Out)
+{
+    const FFBWeaponDef& D = FBWeapons::Get(Kind);
+    UMaterialInterface* Dark = FB::MakeSurface(this, FLinearColor(.02f, .018f, .016f), 0.f, .6f, .6f);
+    int32 N = 0;
+    auto Bit = [&](USceneComponent* To, const FVector& Size, const FVector& At, float Roll, UMaterialInterface* Mat, UStaticMesh* Shape = nullptr)
+    {
+        UStaticMeshComponent* C = FB::AddPart(this, To, *FString::Printf(TEXT("Sight%d_%d"), Kind, N++), Size, At, Mat, Shape);
+        C->SetRelativeRotation(FRotator(0, 0, Roll));
+        Out.Add(C);
+    };
+    if (D.SightPost > 0.f)
+    {
+        USceneComponent* Front = NewObject<USceneComponent>(this, *FString::Printf(TEXT("SightFront%d"), Kind));
+        Front->SetupAttachment(Root);
+        Front->RegisterComponent();
+        SightFronts.Add(Kind, Front);
+        Bit(Front, FVector(.6f, .2f, D.SightPost), D.Sight - FVector(0, 0, D.SightPost * .5f + .2f), 0, Dark);
+        Bit(Front, FVector(.42f), D.Sight, 0, FB::MakeGlow(this, D.Glow, 2.2f), FB::Sphere());
+    }
+    if (D.SightRing == 0.f) return;
+    const float Stem = 4.6f, R = FMath::Abs(D.SightRing);
+    USceneComponent* Leaf = NewObject<USceneComponent>(this, *FString::Printf(TEXT("SightLeaf%d"), Kind));
+    Leaf->SetupAttachment(Root);
+    Leaf->SetRelativeLocation(D.SightRear - FVector(0, 0, Stem));
+    Leaf->RegisterComponent();
+    SightLeaves.Add(Kind, Leaf);
+    if (D.SightRing > 0.f)
+    {
+        for (int32 k = 0; k < 20; ++k)
+        {
+            const float A = k * 18.f, Rad = FMath::DegreesToRadians(A);
+            Bit(Leaf, FVector(.2f, R * .34f, .11f), FVector(0, FMath::Sin(Rad) * R, Stem + FMath::Cos(Rad) * R), A, Dark);
+        }
+        Bit(Leaf, FVector(.2f, .13f, Stem - R), FVector(0, 0, (Stem - R) * .5f), 0, Dark);
+    }
+    else
+    {
+        for (int32 Side : { -1, 1 }) Bit(Leaf, FVector(.25f, .3f, .8f), FVector(0, Side * (R + .15f), Stem - .4f), 0, Dark);
+        Bit(Leaf, FVector(.25f, 2 * R + .6f, .3f), FVector(0, 0, Stem - .95f), 0, Dark);
+        Bit(Leaf, FVector(.25f, .3f, Stem - 1.f), FVector(0, 0, (Stem - 1.f) * .5f), 0, Dark);
+    }
+}
+
+FVector2D AFirebirdCharacter::SightError() const
+{
+    const FFBWeaponDef& D = Weapon();
+    const FTransform Cam = Camera->GetComponentTransform(), Gun = GunPivot->GetComponentTransform();
+    auto Off = [&](const FVector& P) { const FVector V = Cam.InverseTransformPosition(Gun.TransformPosition(P)); return float(FMath::RadiansToDegrees(FMath::Atan2(FVector2D(V.Y, V.Z).Size(), V.X))); };
+    return FVector2D(Off(D.SightRear), Off(D.Sight));
 }
 
 // the model for a weapon in your own hands: built the first time you hold one
@@ -187,6 +243,7 @@ USceneComponent* AFirebirdCharacter::ViewWeapon(uint8 Kind)
             Mine.Add(Sleeve);
         }
     }
+    BuildSights(Kind, Model.Root, Mine);
     for (UPrimitiveComponent* C : Mine)
     {
         C->SetCastShadow(false);
@@ -277,8 +334,20 @@ void AFirebirdCharacter::PoseWeapon(float Dt)
 
     const bool bSixgun = WeaponKind() == 0;
     // aimed: either posed by hand, or with the sight's own point brought onto the crosshair
-    const FVector Aimed = D.AimAt.IsZero() ? FVector(D.AimAhead, -D.Sight.Y, -D.Sight.Z) : D.AimAt;
-    const float AimPitch = D.AimAt.IsZero() ? 0.f : 1.5f;
+    const bool bIrons = !D.SightRear.IsZero();
+    const FVector Line = D.Sight - D.SightRear;
+    const float AimPitch = bIrons ? FMath::RadiansToDegrees(FMath::Atan2(-Line.Z, Line.X)) : D.AimAt.IsZero() ? 0.f : 1.5f;
+    const FVector Aimed = bIrons ? FVector(D.Relief, 0, 0) - FRotator(AimPitch, 0, 0).RotateVector(D.SightRear)
+        : D.AimAt.IsZero() ? FVector(D.AimAhead, -D.Sight.Y, -D.Sight.Z) : D.AimAt;
+    // the rear leaf flips up as the gun comes to the eye
+    // and neither sight is there at the hip, where they would only be clutter
+    if (USceneComponent** Leaf = SightLeaves.Find(WeaponKind()))
+    {
+        (*Leaf)->SetRelativeRotation(FRotator(86.f * (1.f - FMath::SmoothStep(.25f, .9f, AimBlend)), 0, 0));
+        if ((*Leaf)->IsVisible() != AimBlend > .2f) (*Leaf)->SetVisibility(AimBlend > .2f, true);
+    }
+    if (USceneComponent** Front = SightFronts.Find(WeaponKind()))
+        if ((*Front)->IsVisible() != AimBlend > .2f) (*Front)->SetVisibility(AimBlend > .2f, true);
     FVector At = FMath::Lerp(D.Hip, Aimed, A);
     At += FVector(-KickBack * 0.25f, Sway.X * 0.25f, Sway.Y * 0.2f + Breathe - (1.f - Draw) * 18.f - Dash * 3.f);
     FRotator Rot(AimPitch * A + KickPitch * (bSixgun ? .35f : FMath::Lerp(.3f, .12f, A)) + Sway.Y * 0.8f - (1.f - Draw) * 35.f - Dash * 8.f,

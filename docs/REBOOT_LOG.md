@@ -2,6 +2,31 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-16: iron sights, a clear middle of the screen, and the golden town
+
+**Did.**
+- Aiming now looks through real sights on every gun: rings on the repeater, carbine and lance, a
+  notch on the sixgun, a rib and bead on the coach gun. The long rifle keeps its scope. The gun sits
+  lower, so you see the target. The drawn crosshair goes away while you aim.
+- Moved out of the middle: rescue prompt, pick-up card, relay label, blessing choice. Smaller: hit
+  mark, damage numbers (now beside the target), reload ring, weapon slots (names show for 2.6 s).
+- The carbine was meant to spread when held and never did; now it goes from 0.35 to about 1.1 degrees
+  in a second.
+- The look is decided: the golden town, at four moments. Order of work in [LEVELS.md](LEVELS.md).
+
+**Proof (bot-played, editor build).** `arms` passes with a new check that both ends of each sight sit
+on the aim point. `gun`, `feel`, `solo`, `rival` and `motion` pass.
+
+**Hip fire, worked out from the numbers, not measured in play.** Chance that a centred shot hits a
+body 70 cm wide at 20 m, standing / running: sixgun 100 / 100, repeater 100 / 77, carbine 100 / 80,
+long rifle 74 / 14 (it is meant to be aimed).
+
+**Phoenix said.** "on mkaingh it so the view of the retical isnt in the way, rn theres a lot of
+distracting stuff on the screen". "C is dope, thats tartaria". Has not played this version.
+
+**Next.** Phoenix plays it and says which gun still blocks the view. The sun lance is the biggest.
+Then LEVELS.md step 1: find the town's buildings.
+
 ## 2026-12-16 A hit no longer whites out the bad guy; portraits for the Game Studio
 
 - A hit used to brighten the whole body, which hid the target while aiming. Now only the spot that was hit brightens, with the stone chips. Proof: capture picture only, at one range; nobody has judged it in play.

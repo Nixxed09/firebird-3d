@@ -198,10 +198,11 @@ void AFirebirdHUD::DrawHUD()
         const FString Prompt = (Ses && Ses->bUsingPad) ? TEXT("LB  -  RELEASE THE LIGHT") : TEXT("F  -  RELEASE THE LIGHT");
         const float Pw = Measure(Prompt, 20.f).X + 36 * S;
         const float Pulse = 0.75f + 0.25f * FMath::Sin(GetWorld()->GetTimeSeconds() * 8.f);
-        DrawRect(FLinearColor(0.06f, 0.03f, 0.01f, 0.8f), Cx - Pw * 0.5f, Cy + 34 * S, Pw, 38 * S);
-        DrawRect(FBUI::A(FBUI::Gold, Pulse), Cx - Pw * 0.5f, Cy + 34 * S, Pw, 2 * S);
-        DrawRect(FBUI::A(FBUI::Gold, Pulse), Cx - Pw * 0.5f, Cy + 70 * S, Pw, 2 * S);
-        Txt(Prompt, 20.f, FBUI::Gold, Cx, Cy + 40 * S, 1);
+        const float Py = H * .7f;   // low, so it never covers the Hollow you are walking up to
+        DrawRect(FLinearColor(0.06f, 0.03f, 0.01f, 0.8f), Cx - Pw * 0.5f, Py, Pw, 38 * S);
+        DrawRect(FBUI::A(FBUI::Gold, Pulse), Cx - Pw * 0.5f, Py, Pw, 2 * S);
+        DrawRect(FBUI::A(FBUI::Gold, Pulse), Cx - Pw * 0.5f, Py + 36 * S, Pw, 2 * S);
+        Txt(Prompt, 20.f, FBUI::Gold, Cx, Py + 6 * S, 1);
     }
 
     // ---- the play HUD -------------------------------------------------------------------------
@@ -323,7 +324,7 @@ void AFirebirdHUD::DrawHUD()
             if (Hall->OffersBlessing())
             {
                 const int32 Pick = P->Choice(Hall->Wave);
-                const float TopY = H*.58f;
+                const float TopY = H*.68f;
                 if (!Pick)
                 {
                     const TCHAR* Perks[] = { TEXT("Reload 0.2 s sooner"),TEXT("Bell returns 1.5 s sooner"),TEXT("Rescue +10 HP, allies +5") };
@@ -395,7 +396,7 @@ void AFirebirdHUD::DrawHUD()
                 const bool Inside = Delta.Size2D() <= 240;
                 const bool RightSide = FVector::DotProduct(Delta, FRotationMatrix(P->GetControlRotation()).GetScaledAxis(EAxis::Y))>0;
                 const float X = Inside ? Cx : Marker.Z>0 ? FMath::Clamp(float(Marker.X),100*S,W-100*S) : RightSide ? W-100*S : 100*S;
-                const float My = Inside ? Cy+86*S : Marker.Z>0 ? FMath::Clamp(float(Marker.Y),125*S,H-155*S) : Cy;
+                const float My = Inside ? H*.78f : Marker.Z>0 ? FMath::Clamp(float(Marker.Y),125*S,H-155*S) : Cy;
                 DrawRect(FBUI::A(FBUI::Soot,.86f),X-78*S,My-3*S,156*S,30*S);
                 Txt(Inside ? FString(TEXT("HOLD HERE")) : FString::Printf(TEXT("%s RELAY   %dm"),Marker.Z>0 ? TEXT("") : RightSide ? TEXT(">>") : TEXT("<<"),FMath::CeilToInt(Delta.Size2D()/100)),15,FBUI::Aether,X,My,1);
                 DrawRect(FBUI::Aether,X-78*S,My+24*S,1.56f*Hall->Charge*S,3*S);

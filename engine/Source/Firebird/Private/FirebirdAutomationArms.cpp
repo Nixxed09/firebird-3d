@@ -168,6 +168,11 @@ void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
         {
             Proof(FString::Printf(TEXT("%s_aims"), D.Id), P->AimBlend > .98f && P->SpreadDeg <= D.Stand * D.AimedSpread + .02f,
                 FString::Printf(TEXT("aim %.2f, cone %.2f deg"), P->AimBlend, P->SpreadDeg));
+            if (!D.SightRear.IsZero())
+            {
+                const FVector2D Off = P->SightError();   // both ends of the sights must sit on the crosshair
+                Proof(FString::Printf(TEXT("%s_sights_line_up"), D.Id), Off.X < .4f && Off.Y < .4f, FString::Printf(TEXT("rear %.2f deg, front %.2f deg off"), Off.X, Off.Y));
+            }
             Shot(Name(TEXT("c-aim")));
             Next(4);
         }
@@ -236,6 +241,8 @@ void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
         if (bFirst) { DrumBefore = P->Drum; if (Target.IsValid()) Target->Destroy(); P->Sparks = P->MaxSparks; AimAt(P, Here + FVector(2000, 0, 60)); }
         I.bFireHeld = P->Drum > 0 && StageT < 1.f;
         if (At(.7f)) Shot(Name(TEXT("f-burst")));
+        if (D.bAuto && At(.95f))   // held down, the cone has to open, and stay usable
+            Proof(FString::Printf(TEXT("%s_spreads_when_held"), D.Id), P->SpreadDeg > D.Stand + .3f && P->SpreadDeg < D.Stand + D.BloomMax + .01f, FString::Printf(TEXT("%.2f deg after a second, %.2f rested"), P->SpreadDeg, D.Stand));
         if (At(1.f) && D.bAuto) Proof(FString::Printf(TEXT("%s_fire_rate"), D.Id), FMath::Abs((DrumBefore - P->Drum) - 1.f / D.Interval) <= 2.f,
             FString::Printf(TEXT("%d shots in a second"), DrumBefore - P->Drum));
         if (StageT > 1.4f) Next(7);

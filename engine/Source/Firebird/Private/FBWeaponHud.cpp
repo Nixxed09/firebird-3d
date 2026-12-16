@@ -56,7 +56,8 @@ void AFirebirdHUD::DrawAim(AFirebirdCharacter* P, bool bRescue)
     // the marks open with the shot cone and close down the sights, so the crosshair always says
     // honestly where the next shot can land
     const float Gap = 4.f * S + Pixels(P->SpreadDeg);
-    const float Fade = D.bScope ? 1.f - P->AimBlend : D.Pellets > 1 ? 1.f : 1.f - 0.85f * P->AimBlend;
+    // down the sights the sights do the aiming: the marks go, and a shotgun keeps a faint ring
+    const float Fade = D.Pellets > 1 ? 1.f - .65f * P->AimBlend : FMath::Max(0.f, 1.f - 1.4f * P->AimBlend);
     auto Tick = [&](float X, float Y, float Bw, float Bh) { DrawRect(FBUI::A(Ol, Fade), X - S, Y - S, Bw + 2 * S, Bh + 2 * S); DrawRect(FBUI::A(Ch, Fade), X, Y, Bw, Bh); };
     if (D.Pellets > 1)
     {
@@ -67,8 +68,8 @@ void AFirebirdHUD::DrawAim(AFirebirdCharacter* P, bool bRescue)
             {
                 const float A0 = (q * 90.f + 18.f + k * 9.f) * PI / 180.f, A1 = A0 + 9.f * PI / 180.f;
                 const FVector2D U(Cx + FMath::Cos(A0) * R, Cy + FMath::Sin(A0) * R), V(Cx + FMath::Cos(A1) * R, Cy + FMath::Sin(A1) * R);
-                DrawLine(U.X, U.Y, V.X, V.Y, Ol, 4.f * S);
-                DrawLine(U.X, U.Y, V.X, V.Y, Ch, 2.f * S);
+                DrawLine(U.X, U.Y, V.X, V.Y, FBUI::A(Ol, .6f * Fade), 4.f * S);
+                DrawLine(U.X, U.Y, V.X, V.Y, FBUI::A(Ch, .95f * Fade), 2.f * S);
             }
     }
     else
@@ -79,10 +80,10 @@ void AFirebirdHUD::DrawAim(AFirebirdCharacter* P, bool bRescue)
         if (!D.bAuto) Tick(Cx - 1 * S, Cy - Gap - L, 2 * S, L);
         Tick(Cx - 1 * S, Cy + Gap, 2 * S, L);
     }
-    if (!D.bScope || P->AimBlend < .7f)
+    if (const float Dot = FMath::Max(0.f, 1.f - 1.4f * P->AimBlend); Dot > 0.f)
     {
-        DrawRect(Ol, Cx - 2 * S, Cy - 2 * S, 4 * S, 4 * S);
-        DrawRect(Ch, Cx - 1 * S, Cy - 1 * S, 2 * S, 2 * S);
+        DrawRect(FBUI::A(Ol, .6f * Dot), Cx - 2 * S, Cy - 2 * S, 4 * S, 4 * S);
+        DrawRect(FBUI::A(Ch, .95f * Dot), Cx - 1 * S, Cy - 1 * S, 2 * S, 2 * S);
     }
 
     if (P->IsReloading())
@@ -93,7 +94,7 @@ void AFirebirdHUD::DrawAim(AFirebirdCharacter* P, bool bRescue)
         {
             const float A0 = (-90.f + 15.f * k) * PI / 180.f, A1 = A0 + 12.f * PI / 180.f, R = 25.f * S;
             DrawLine(Cx + FMath::Cos(A0) * R, Cy + FMath::Sin(A0) * R, Cx + FMath::Cos(A1) * R, Cy + FMath::Sin(A1) * R,
-                Pr * 24.f > k ? FBUI::A(FBUI::Gold, .95f) : FLinearColor(0, 0, 0, .45f), 3.f * S);
+                Pr * 24.f > k ? FBUI::A(FBUI::Gold, .6f) : FLinearColor(0, 0, 0, .2f), 2.f * S);
         }
     }
     if (P->HitMarker > 0.f || P->KillMarker > 0.f || P->CritMarker > 0.f)
@@ -101,16 +102,16 @@ void AFirebirdHUD::DrawAim(AFirebirdCharacter* P, bool bRescue)
         // white for a hit, gold for a weak spot, ember red for the one that ended it
         const bool bEnd = P->KillMarker > 0.f, bWeak = P->CritMarker > 0.f;
         const FLinearColor Mk = bEnd ? FBUI::Ember : bWeak ? FBUI::Gold : FLinearColor(1.f, 1.f, 1.f);
-        const float R = (bEnd ? 20.f : bWeak ? 18.f : 15.f) * S;
+        const float R = (bEnd ? 17.f : bWeak ? 14.f : 11.f) * S;
         for (int k = 0; k < 4; ++k)
         {
             const float Sx = (k & 1) ? 1.f : -1.f, Sy = (k & 2) ? 1.f : -1.f;
-            DrawLine(Cx + Sx * R * 0.45f, Cy + Sy * R * 0.45f, Cx + Sx * R, Cy + Sy * R, FLinearColor(0, 0, 0, .55f), 5.f * S);
-            DrawLine(Cx + Sx * R * 0.45f, Cy + Sy * R * 0.45f, Cx + Sx * R, Cy + Sy * R, Mk, 3.f * S);
+            DrawLine(Cx + Sx * R * 0.45f, Cy + Sy * R * 0.45f, Cx + Sx * R, Cy + Sy * R, FLinearColor(0, 0, 0, .45f), 3.5f * S);
+            DrawLine(Cx + Sx * R * 0.45f, Cy + Sy * R * 0.45f, Cx + Sx * R, Cy + Sy * R, Mk, 2.f * S);
         }
     }
 
-    // what each hit did, rising off the place it landed
+    // what each hit did, rising beside the place it landed and never over it
     for (const AFirebirdCharacter::FDamageNumber& N : P->DamageNumbers)
     {
         const FVector Sp = Project(N.At + FVector(0, 0, 18));
@@ -118,8 +119,8 @@ void AFirebirdHUD::DrawAim(AFirebirdCharacter* P, bool bRescue)
         const float Pop = 1.f + .45f * FMath::Max(0.f, 1.f - N.T / .1f);   // it lands big, then settles
         const float Alpha = FMath::Clamp((.9f - N.T) / .3f, 0.f, 1.f);
         const FLinearColor C = N.bWeak ? FBUI::Gold : FBUI::Cream;
-        Txt(FString::FromInt(FMath::Max(1, FMath::RoundToInt(N.Amount))), FMath::RoundToFloat((N.bWeak ? 27.f : 21.f) * Pop), FBUI::A(C, Alpha),
-            Sp.X + 26.f * S, Sp.Y - (14.f + 46.f * N.T) * S, 1);
+        Txt(FString::FromInt(FMath::Max(1, FMath::RoundToInt(N.Amount))), FMath::RoundToFloat((N.bWeak ? 22.f : 17.f) * Pop), FBUI::A(C, .85f * Alpha),
+            Sp.X + 58.f * S, Sp.Y - (14.f + 46.f * N.T) * S, 1);
     }
 }
 
@@ -167,32 +168,31 @@ void AFirebirdHUD::DrawArms(AFirebirdCharacter* P, bool bPad, bool bRescue)
         Txt(bPad ? TEXT("X  RELOAD") : TEXT("R  RELOAD"), 12.f, FBUI::A(FBUI::Gold, 0.7f + 0.3f * FMath::Sin(Now * 8.f)), Rx - 160.f * S, Base - 13.f * S, 2);
     else if (bDry && P->Sparks > 0) Txt(TEXT("NOT ENOUGH SPARKS"), 12.f, FBUI::Blood, Rx - 160.f * S, Base - 13.f * S, 2);
 
-    // the slots: one card each, the rarity as its edge, the one in hand raised and bright
+    // the slots: named cards for a moment after a change, then three small tabs out of the way
     {
-        const float Cw = 112.f * S, Chh = 30.f * S, G = 5.f * S;
-        const float X0 = Cx - (FBWeapons::Slots * (Cw + G) - G) * .5f;
+        const float Open = FMath::Clamp((2.6f - P->DrawnFor) / .3f, 0.f, 1.f) * (1.f - P->AimBlend);
+        const float Cw = FMath::Lerp(26.f, 112.f, Open) * S, Chh = FMath::Lerp(14.f, 30.f, Open) * S, G = 5.f * S;
+        const float X0 = Cx - (FBWeapons::Slots * (Cw + G) - G) * .5f, Dim = 1.f - .6f * P->AimBlend;
         int32 Carried = 0;
         for (const FFBHeld& K : P->Held) Carried += !K.IsEmpty();
         for (int32 i = 0; i < FBWeapons::Slots && Carried > 1; ++i)
         {
             const FFBHeld& Slot = P->Held[i];
             const bool bIn = i == P->Slot;
-            const float X = X0 + i * (Cw + G), Y = Base - Chh + (bIn ? -5.f * S : 0.f);
-            DrawRect(FBUI::A(FBUI::Soot, bIn ? .92f : .6f), X, Y, Cw, Chh);
-            if (Slot.IsEmpty()) { Txt(TEXT("EMPTY"), 11.f, FBUI::A(FBUI::Brass, .45f), X + Cw * .5f, Y + 8.f * S, 1); continue; }
-            const FFBWeaponDef& K = FBWeapons::Get(Slot.Kind);
+            const float X = X0 + i * (Cw + G), Y = Base - Chh + (bIn ? -4.f * S : 0.f);
+            DrawRect(FBUI::A(FBUI::Soot, (bIn ? .9f : .5f) * Dim), X, Y, Cw, Chh);
+            if (Slot.IsEmpty()) continue;
             const FLinearColor Rare = FBWeapons::RarityColor(Slot.Rarity);
-            DrawRect(FBUI::A(Rare, bIn ? .28f : .1f), X, Y, Cw, Chh);
-            DrawRect(FBUI::A(Rare, bIn ? 1.f : .65f), X, Y + Chh - 3.f * S, Cw, 3.f * S);
-            Txt(FString::FromInt(i + 1), 10.f, FBUI::A(FBUI::Brass, bIn ? 1.f : .7f), X + 5.f * S, Y + 2.f * S);
-            const FString Name(K.Name);
-            Txt(Name, 11.f, FBUI::A(FBUI::Cream, bIn ? 1.f : .62f), X + Cw * .5f, Y + 8.f * S, 1);
+            DrawRect(FBUI::A(Rare, (bIn ? .28f : .1f) * Dim), X, Y, Cw, Chh);
+            DrawRect(FBUI::A(Rare, (bIn ? 1.f : .55f) * Dim), X, Y + Chh - 3.f * S, Cw, 3.f * S);
+            Txt(FString::FromInt(i + 1), 10.f, FBUI::A(FBUI::Cream, (bIn ? 1.f : .6f) * Dim), X + FMath::Lerp(13.f, 8.f, Open) * S, Y - 1.f * S, 1);
+            if (Open > .6f) Txt(FBWeapons::Get(Slot.Kind).Name, 11.f, FBUI::A(FBUI::Cream, (bIn ? 1.f : .62f) * Open), X + Cw * .5f, Y + 9.f * S, 1);
         }
         // a new weapon in hand says its name for a moment
         if (P->EquipT > 0.f || P->DrawnFor < 1.6f)
         {
             const float A = FMath::Clamp((1.6f - P->DrawnFor) / .4f, 0.f, 1.f);
-            if (Carried > 1) Txt(FString::Printf(TEXT("%s  %s"), FBWeapons::RarityName(Gun.Rarity), D.Name), 15.f, FBUI::A(FBWeapons::RarityColor(Gun.Rarity), A), Cx, Base - Chh - 34.f * S, 1);
+            if (Carried > 1) Txt(FString::Printf(TEXT("%s  %s"), FBWeapons::RarityName(Gun.Rarity), D.Name), 15.f, FBUI::A(FBWeapons::RarityColor(Gun.Rarity), A), Cx, Base - 64.f * S, 1);
         }
     }
 
@@ -207,7 +207,7 @@ void AFirebirdHUD::DrawArms(AFirebirdCharacter* P, bool bPad, bool bRescue)
         const FFBWeaponDef& Out = P->Slot > 0 ? D : FBWeapons::Get(P->Held[1].Kind);
         const FString Act = bSwap ? FString::Printf(TEXT("Swap for %s"), Out.Name) : TEXT("Take");
         const float Bw = FMath::Max(Measure(Title, 17.f).X, Measure(Act, 13.f).X + 44.f * S) + 34.f * S;
-        const float X = Cx - Bw * .5f, Y = Cy + 64.f * S;
+        const float X = Cx - Bw * .5f, Y = H * .7f;   // low: the crosshair and what is behind it stay clear
         DrawRect(FBUI::A(FBUI::Soot, .9f), X, Y, Bw, 62.f * S);
         DrawRect(Rare, X, Y, Bw, 3.f * S);
         Txt(Title, 17.f, Rare, Cx, Y + 9.f * S, 1);

@@ -129,6 +129,7 @@ public:
     int32 WeakHits = 0;
     float DamageDealt = 0.f;
     class USkeletalMeshComponent* HeldRig() const { USkeletalMeshComponent* const* R = ViewRigs.Find(WeaponKind()); return R ? *R : nullptr; }
+    FVector2D SightError() const;   // how far the rear and front sights are from the crosshair, in degrees
     float ViewClimb() const { return RecoilOwed.X; }
     struct FDamageNumber { FVector At; float Amount; float T; bool bWeak; bool bBroke; TWeakObjectPtr<AActor> Target; };
     TArray<FDamageNumber> DamageNumbers;         // the HUD draws them
@@ -237,6 +238,7 @@ private:
     void ImpactFx(const FVector& Impact, const FVector& Normal, bool bHitHollow, float Scale);
     FVector DrawnMuzzle() const;
     USceneComponent* ViewWeapon(uint8 Kind);   // builds it the first time it is needed
+    void BuildSights(uint8 Kind, USceneComponent* Root, TArray<class UPrimitiveComponent*>& Out);
     void PoseWeapon(float DeltaSeconds);
     void BuildViewModel();
     void BuildBody();
@@ -268,6 +270,8 @@ private:
 
     // the models, one per kind, built when first held
     UPROPERTY() TMap<uint8, USceneComponent*> ViewRoots;
+    UPROPERTY() TMap<uint8, USceneComponent*> SightLeaves;   // fold-up rear sights
+    UPROPERTY() TMap<uint8, USceneComponent*> SightFronts;
     UPROPERTY() TMap<uint8, class USkeletalMeshComponent*> ViewRigs;
     UPROPERTY() TMap<uint8, USceneComponent*> BodyRoots;
     uint8 ShownView = 254, ShownBody = 254;

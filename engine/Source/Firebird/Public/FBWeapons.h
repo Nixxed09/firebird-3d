@@ -62,6 +62,12 @@ struct FFBWeaponDef
     FVector Hip = FVector(33.f, 16.f, -18.f);    // the grip in camera space
     float AimAhead = 24.f;          // how far ahead of the eye the grip sits when aiming
     FVector Sight = FVector(0.f, 0.f, 7.f);      // the point on the gun that meets the crosshair when aimed
+    // Iron sights. SightRear is the point you look through; set, the line from it to Sight is laid along
+    // your view, Relief cm from the eye. Putting it above the gun's top keeps the gun out of the picture.
+    FVector SightRear = FVector::ZeroVector;
+    float Relief = 26.f;
+    float SightRing = 0.f;          // a fold-up rear sight: above 0 a ring of this radius, below 0 a notch this wide
+    float SightPost = 0.f;          // a lit front post this tall, ending at Sight
     FVector Muzzle = FVector(25.4f, 0.f, 6.2f);
     FVector Support = FVector::ZeroVector;       // the left hand (zero: one-handed)
     FVector AimAt = FVector::ZeroVector;         // set: the aimed pose by hand, instead of lining up Sight

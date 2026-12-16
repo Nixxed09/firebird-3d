@@ -20,7 +20,7 @@ namespace
                 D.Damage = 16; D.WeakSpot = 2.f;
                 D.FalloffStart = 2600; D.FalloffEnd = 5000; D.FalloffMin = .6f;
                 D.KickUp = .55f; D.KickSide = .18f;
-                D.AimAt = FVector(40.f, 4.5f, -12.5f);   // low: lined up, the drum would hide the target
+                D.Sight = FVector(23.f, 0, 9.1f); D.SightRear = FVector(1.4f, 0, 10.6f); D.Relief = 46; D.SightRing = -.55f; D.SightPost = .7f;
                 D.Report = { { TEXT("spark_fire"), .75f, 1.f } };
             }
             {   // mid range: a steady rhythm of heavy, exact shots
@@ -35,7 +35,8 @@ namespace
                 D.Mesh = TEXT("/Game/Firebird/Packs/PeriodArms/SK_lever_rifle.SK_lever_rifle");
                 D.Anim = TEXT("/Game/Firebird/Packs/PeriodArms/SK_lever_rifle_Anim.SK_lever_rifle_Anim");
                 D.bCycleShot = true;
-                D.Hip = FVector(26, 12.5f, -15.5f); D.AimAhead = 30; D.Sight = FVector(79, 0, 9.2f);
+                D.Hip = FVector(26, 12.5f, -15.5f); D.Sight = FVector(79, 0, 9.9f); D.SightRear = FVector(1, 0, 12.6f);
+                D.Relief = 25; D.SightRing = 1.25f; D.SightPost = .9f;
                 D.Muzzle = FVector(81.5f, 0, 5.0f); D.Support = FVector(33, 0, 1.0f);
                 D.ViewKick = .95f; D.FlashSize = 1.2f;
                 D.Report = { { TEXT("spark_fire"), .72f, .86f }, { TEXT("spark_hit_wall"), .25f, .7f } };
@@ -52,7 +53,8 @@ namespace
                 D.Mesh = TEXT("/Game/Firebird/Packs/PeriodArms/SK_coach_gun.SK_coach_gun");
                 D.Anim = TEXT("/Game/Firebird/Packs/PeriodArms/SK_coach_gun_Anim.SK_coach_gun_Anim");
                 D.bCycleReload = true;
-                D.Hip = FVector(26, 13, -15.5f); D.AimAhead = 28; D.Sight = FVector(59.4f, 0, 7.8f);
+                D.Hip = FVector(26, 13, -15.5f); D.Sight = FVector(59.4f, 0, 7.9f); D.SightRear = FVector(5, 0, 11.4f);
+                D.Relief = 30; D.SightPost = 1.4f;   // a bead and the long rib, as on a real one
                 D.Muzzle = FVector(60.5f, 0, 4.65f); D.Support = FVector(28.5f, 0, .5f);
                 D.ViewKick = 1.9f; D.FlashSize = 2.2f;
                 D.Report = { { TEXT("spark_fire"), .95f, .62f }, { TEXT("hollow_break"), .4f, .6f } };
@@ -63,13 +65,14 @@ namespace
                 D.Interval = D.ClickInterval = .105f; D.Mag = 28; D.Reload = 1.6f; D.SparkCost = 1; D.Equip = .35f;
                 D.Damage = 11; D.WeakSpot = 1.6f;
                 D.FalloffStart = 2200; D.FalloffEnd = 4500; D.FalloffMin = .55f;
-                D.Stand = .35f; D.Run = 1.1f; D.Air = 1.f; D.BloomShot = .2f; D.BloomMax = 1.9f; D.BloomDecay = 4.2f; D.AimedSpread = .22f;
+                D.Stand = .35f; D.Run = 1.1f; D.Air = 1.f; D.BloomShot = .2f; D.BloomMax = 1.6f; D.BloomDecay = 1.2f; D.AimedSpread = .22f;
                 D.KickUp = .26f; D.KickSide = .16f; D.KickReturn = .6f;
                 D.AimTime = .19f; D.AimZoom = .68f; D.AimMove = .75f;
                 D.Mesh = TEXT("/Game/Firebird/Packs/AetherArms/SK_coil_carbine.SK_coil_carbine");
                 D.Anim = TEXT("/Game/Firebird/Packs/AetherArms/SK_coil_carbine_Anim.SK_coil_carbine_Anim");
                 D.bCycleReload = true;
-                D.Hip = FVector(26, 12.5f, -15); D.AimAhead = 27; D.Sight = FVector(45, 0, 11.9f);
+                D.Hip = FVector(26, 12.5f, -15); D.Sight = FVector(45, 0, 12.4f); D.SightRear = FVector(1, 0, 14.6f);
+                D.Relief = 25; D.SightRing = 1.25f; D.SightPost = 1.2f;
                 D.Muzzle = FVector(50, 0, 7.2f); D.Support = FVector(28, 0, 3.4f);
                 D.ViewKick = .34f; D.FlashSize = .75f; D.Tracer = FLinearColor(.3f, .85f, 1.f);
                 D.Report = { { TEXT("spark_fire"), .4f, 1.55f }, { TEXT("spark_hit_hollow"), .3f, 1.5f } };
@@ -102,7 +105,7 @@ namespace
                 D.Anim = TEXT("/Game/Firebird/Packs/AetherArms/SK_sun_lance_Anim.SK_sun_lance_Anim");
                 D.bCycleReload = true;
                 D.Hip = FVector(34, 21, -22);
-                D.AimAt = FVector(40, 15, -21);   // on the shoulder: lined up, the tube would fill the screen
+                D.Sight = FVector(41.3f, 0, 16.2f); D.SightRear = FVector(2.3f, 0, 16.2f); D.Relief = 34;   // the model's own ring and bead
                 D.Muzzle = FVector(52, 0, 8.5f); D.Support = FVector(24.5f, 0, 0);
                 D.ViewKick = 1.6f; D.FlashSize = 2.f; D.Tracer = D.Glow = FLinearColor(1.f, .62f, .16f);
                 D.Report = { { TEXT("ember_throw"), .9f, .6f }, { TEXT("spark_fire"), .5f, .6f } };
