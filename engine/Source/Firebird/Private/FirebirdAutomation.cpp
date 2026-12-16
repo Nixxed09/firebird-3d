@@ -154,7 +154,7 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
     {
     case 0:   // the title screen
         if (S->Mode != EFirebirdSessionMode::Menu || Hud->MenuItems.Num() == 0 || !Step(3.f)) break;
-        Proof(TEXT("title_items"), Labels() == TEXT("SOLO SIEGE, PLAY LAN, NEW MISSIONS, DUEL, SPARK RUSH VS AI, TRAINING COURSE, SETTINGS, CONTROLS, QUIT"), Labels());
+        Proof(TEXT("title_items"), Labels() == TEXT("SOLO SIEGE, PLAY LAN, THE GOLDEN TOWN, NEW MISSIONS, DUEL, SPARK RUSH VS AI, TRAINING COURSE, SETTINGS, CONTROLS, QUIT"), Labels());
         Shot(TEXT("01-title"));
         break;
     case 1: if (Step(0.3f)) Tap(EKeys::Down); break;
