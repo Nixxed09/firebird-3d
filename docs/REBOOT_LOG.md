@@ -13,6 +13,10 @@ which froze the match for about a fifth of a second.
 **Proof (bot-played, one PC).** Guest rings that hit: 13 of 30 before, 19 of 21 after, over five
 two-client Siege matches (host in the same five: 16 of 19). `brains` and `solo` pass.
 
+**Packaged** at 2c688a9, build cf7bfa58b7449094, in `builds/windows`. On it the controller test,
+`brains`, `solo`, two-client Siege (once plain, twice with `-Carry`) and Horde all pass. Guest
+rings that hit in those four matches: 16 of 19. Not sent to the arcade.
+
 **Not proven.** Two physical PCs. One earlier test run ended when the second copy's graphics
 device crashed (`GPU Crashed or D3D Device Removed`) while starting up; not seen again in the six
 matches since, cause unknown.
