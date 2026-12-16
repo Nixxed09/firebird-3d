@@ -2,6 +2,17 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-15: one-on-one duels
+
+Choose Duel for an offline AI opponent or a two-player LAN match.
+First to three tags wins. Only Duel enables direct player hits.
+Packaged 1467318 passed the Veteran AI win and rematch test
+(-FBScenario=rival -FBDuel), 21 frontend checks, and two-client
+ue-hall-test.ps1 -Packaged -Duel with and without -Private on WhiteNova.
+Both clients reported P2 winning 3-0. The private room rejected a wrong
+code. Verified all 50 files and queued the build for next launch here.
+Separate PCs have not been updated or tested.
+
 ## 2026-12-15: burning roof timbers
 
 Six beams and two loose planks in the west hall now show charred grain,
