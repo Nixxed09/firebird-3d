@@ -2,6 +2,23 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-15: Furnace and Cinder Yard
+
+WhiteNova installed fafd8c7 and Teneo Play 5f8341ac. Open Firebird's
+Details page to host, or New Missions in the game for solo and private
+options. The Furnace has three relay holds and a separate five-wave zombie
+survival game. Cinder Yard is a free-for-all to eight tags.
+
+Bot-played on one PC with two packaged clients. Both matched on the final
+result in Furnace-20261215-220512, Horde-20261215-220618 and
+Arena-20261215-220732 under captures/ue. Both solo modes cleared and
+reset in the installed build. The frontend passed 21 checks. For a repeat
+run use tools/ue-hall-test.ps1 -Packaged -Foundry Furnace, Horde or Arena
+one at a time. The packaged launcher test-play-firebird.ps1 -Online -Pack
+-Mode horde (also furnace and arena) confirmed the second seat through a
+loopback relay with separate beacon ports. No public endpoint configured.
+Physical PCs, cross-household play and human balance feedback remain open.
+
 ## 2026-12-15: one-on-one duels
 
 Choose Duel for an offline AI opponent or a two-player LAN match.
