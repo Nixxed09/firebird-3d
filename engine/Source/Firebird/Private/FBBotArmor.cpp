@@ -21,7 +21,7 @@ struct FPlateBatch
     void Face(FVector A, FVector B, FVector C)
     {
         FVector Normal = FVector::CrossProduct(C-A, B-A).GetSafeNormal();
-        if (Normal.X < 0) { Swap(B,C); Normal = -Normal; }
+        if (Normal.X * A.X < 0) { Swap(B,C); Normal = -Normal; }
         const int32 I = Vertices.Num();
         Vertices.Append({A,B,C});
         Normals.Append({Normal,Normal,Normal});
@@ -34,6 +34,7 @@ struct FPlateBatch
         for (const auto& P : Points) Center += P;
         Center /= double(Points.size());
         Center.Y *= Side;
+        Rise *= FMath::Sign(Center.X);
         FVector A = *(Points.end()-1);
         A.Y *= Side;
         for (FVector B : Points)
@@ -64,15 +65,22 @@ struct FRegalia
             Pose *= Skeleton.GetRefBonePose()[I];
         auto* Parts = NewObject<UProceduralMeshComponent>(Body->GetOwner());
         Parts->SetupAttachment(Body, Bone);
-        Parts->SetRelativeTransform(FTransform(FRotator(0,90,0)) * Pose.Inverse());
+        // Pivot the plates at their bone, not at the soles. Otherwise a scaled
+        // Hound rotates a scaled full-body offset when it bows its head.
+        const FQuat ToMesh = FRotator(0,90,0).Quaternion();
+        const FVector Pivot = ToMesh.UnrotateVector(Pose.GetTranslation());
+        Parts->SetRelativeRotation(Pose.GetRotation().Inverse() * ToMesh);
+        const FVector Scale = Body->GetRelativeScale3D();
+        Parts->SetRelativeScale3D(FVector(Scale.Y / Scale.X, Scale.X / Scale.Y, 1));
         Parts->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Parts->SetGenerateOverlapEvents(false);
         Parts->SetCanEverAffectNavigation(false);
         Parts->SetCastShadow(false);
         Parts->PrimaryComponentTick.bCanEverTick = false;
         Parts->SetCullDistance(4500.f);
-        auto Add = [Parts](int32 Slot, const FPlateBatch& Batch, UMaterialInterface* Material)
+        auto Add = [Parts, Pivot](int32 Slot, FPlateBatch& Batch, UMaterialInterface* Material)
         {
+            for (FVector& V : Batch.Vertices) V -= Pivot;
             Parts->CreateMeshSection(Slot, Batch.Vertices, Batch.Indices, Batch.Normals, {}, {}, {}, false);
             Parts->SetMaterial(Slot, Material);
         };
@@ -138,6 +146,16 @@ void FBEquipBotArmor(USkeletalMeshComponent* Body, UMaterialInterface* Light)
             const double X = 25-I*1.5;
             Mantle.Enamel.Plate(S, 2, {{X,5,Z},{X-4,22-I*1.,Z+6},{X-5,19-I*1.,Z},{X,6,Z-5}});
             Mantle.Metal.Plate(S, .8, {{X+1,5,Z},{X-3,22-I*1.,Z+6},{X+1,6,Z-2}});
+        }
+        // A swept, split mantle across the back, with a luminous centre seam.
+        for (int I=0; I<3; ++I)
+        {
+            const double Z = Breast+13-I*8;
+            const double X = Rival ? -18 : -24;
+            const double Wing = 37-4*I;
+            Mantle.Enamel.Plate(S, 3, {{X,1,Z-5},{X+6,Wing,Z+6},{X+4,Wing-6,Z-5},{X,4,Z-13}});
+            Mantle.Metal.Plate(S, 1, {{X-1,2,Z-5},{X+6,Wing,Z+6},{X-2,9,Z-5}});
+            Mantle.Fire.Plate(S, .8, {{X-2,1,Z-5},{X-3,5,Z-6},{X-1,1,Z-12}});
         }
     }
     Mask.Metal.Plate(1, 2, {{Front,0,Eye+2},{Front-2,5,Eye+9},{Front-6,0,Eye+16},{Front-2,-5,Eye+9}});

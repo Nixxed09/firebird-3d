@@ -21,14 +21,10 @@ AFBHound::AFBHound()
 
 void AFBHound::BeginPlay()
 {
+    // Set the proportions before BuildShell fits the mask and shoulder plates.
+    GetMesh()->SetRelativeScale3D(FVector(1.3f, .8f, .62f));
     Super::BeginPlay();
     AttackCooldown = FMath::FRandRange(.9f, 1.4f);
-    // Low and long: the same ash shell on all fours, read by its silhouette
-    // before its colour. (Pictured 2026-12-14: the mesh's Y runs across the body.)
-    if (bArtShell)
-    {
-        GetMesh()->SetRelativeScale3D(FVector(1.3f, .8f, .62f));
-    }
     // A ridge of glowing shards down the back: the Hound's mark at a distance.
     if (UStaticMesh* Shard = FBArt::Mesh(TEXT("SM_FB_AshShard")))
     {
