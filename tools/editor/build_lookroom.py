@@ -479,6 +479,11 @@ for x, y in BOWLS:
 for x, y, yaw in [(1300, 500, 200), (1300, -500, 160), (-200, 700, -90), (-200, -700, 90)]:
     spawn(unreal.PlayerStart, x, y, 110, "Starts", yaw=yaw)
 
+if eal.does_asset_exist(SALOON + BEAM + "/SM_" + BEAM):
+    import runpy
+    from pathlib import Path
+    runpy.run_path(str(Path(__file__).with_name("burning_timbers.py")))["apply"]()
+
 les.editor_set_game_view(True)     # hide editor icons in the viewport
 les.save_current_level()
 log("placed %d actors in %s" % (len([a for a in eas.get_all_level_actors() if TAG in a.get_editor_property("tags")]), MAP))

@@ -13,6 +13,9 @@
 #include "Camera/CameraComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/PrimitiveComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMeshActor.h"
+#include "Materials/MaterialInterface.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -752,6 +755,37 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         TickMotion(P, DeltaSeconds);
         if (bFrames && !bShotTaken)
             FScreenshotRequest::RequestScreenshot(OutDir / FString::Printf(TEXT("frames/f_%05d.png"), Frame++), true, false);
+        return;
+    }
+
+    if (Scenario == TEXT("timber"))
+    {
+        if (Stage == 0)
+        {
+            int32 Beams = 0, Planks = 0;
+            for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
+            {
+                const auto* Mat = It->GetStaticMeshComponent()->GetMaterial(0);
+                if (!Mat) continue;
+                Beams += Mat->GetFName() == TEXT("M_FB_EmberBeam");
+                Planks += Mat->GetFName() == TEXT("M_FB_EmberPlank");
+            }
+            Proof(TEXT("burning_wood"), Beams == 6 && Planks == 2,
+                FString::Printf(TEXT("%d beams, %d planks"), Beams, Planks));
+            P->GetCharacterMovement()->DisableMovement();
+            P->TeleportOwned(FVector(360, 0, 110), 180);
+            P->GetController()->SetControlRotation(FRotator(10,180,0));
+            Next(1);
+        }
+        else if (Stage == 1 && StageT > 3.f) { Shot(TEXT("01-hall")); Next(2); }
+        else if (Stage == 2 && StageT > .3f)
+        {
+            P->TeleportOwned(FVector(-565,-10,125), 169);
+            Next(3);
+        }
+        else if (Stage == 3 && StageT > 1.5f) { Shot(TEXT("02-embers")); Next(4); }
+        else if (Stage == 4 && StageT > .6f) { Shot(TEXT("03-flicker")); Next(5); }
+        else if (Stage == 5 && StageT > .3f) { Finish(); Next(200); }
         return;
     }
 

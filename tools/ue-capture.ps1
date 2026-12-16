@@ -6,7 +6,7 @@
 # gun holds the sidearm still in front of a Hollow: hip, aim, firing, reload, punch.
 # kinds answers the Hound (dodge the locked lunge, free it) and the Bellkeeper (ward, spark, fist).
 param(
-  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'solo', 'rival', 'kinds')][string]$Scenario = 'feel',
+  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'solo', 'rival', 'kinds', 'timber')][string]$Scenario = 'feel',
   [switch]$Video,
   [switch]$Visible,
   [switch]$Packaged,
@@ -24,7 +24,7 @@ $argList = @(
   "-BENCHMARK", "-FPS=30", "-unattended", "-abslog=`"$log`"",
   "-ExecCmds=`"DisableAllScreenMessages`"", "-FBAuto", "-FBScenario=$Scenario", "-FBOut=`"$out`""
 )
-if ($Scenario -notin @('frontend','solo','rival')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
+if ($Scenario -notin @('frontend','solo','rival','timber')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
 $captureExe = $FBEditor
 if ($Packaged) {
   $captureExe = Join-Path $FBRoot 'builds\windows\Firebird.exe'

@@ -1,0 +1,128 @@
+"""Unreal editor pass for the burning west roof in L_LookRoom."""
+import unreal as u
+
+MAP = "/Game/Firebird/Maps/L_LookRoom"
+DEST = "/Game/Firebird/Materials"
+mel = u.MaterialEditingLibrary
+eal = u.EditorAssetLibrary
+
+# Stable fissures in the charcoal, with independently pulsing patches of light.
+COALS = """
+float3 p=Pos, n=abs(NormalWS);
+float2 st=n.z>max(n.x,n.y)?p.xy:(n.y>n.x?p.xz:p.yz);
+float grain=dot(Wood.rgb,float3(.3,.55,.15));
+float2 uv=st*float2(.060,.091);
+uv+=.22*sin(uv.yx*1.4)+.047*sin(uv.yx*5.6)+.28*grain;
+float2 cell=floor(uv), f=frac(uv);
+float first=9, second=9;
+[unroll] for(int y=-1;y<=1;++y){
+    [unroll] for(int x=-1;x<=1;++x){
+        float2 off=float2(x,y);
+        float3 h=frac((cell+off).xyx*float3(.1031,.1030,.0973));
+        h+=dot(h,h.yzx+33.33);
+        float2 delta=off+.12+.76*frac((h.xx+h.yz)*h.zy)-f;
+        float d=dot(delta,delta);
+        second=min(second,max(first,d));
+        first=min(first,d);
+    }
+}
+float gap=second-first;
+float aa=clamp(fwidth(gap),.012,.28);
+float crack=(1-smoothstep(.018,.048+aa,gap))*(.075/(.075+aa));
+float zone=dot(p,float3(.017,.021,.024));
+float heat=saturate(.54+.37*sin(zone+sin(p.z*.034))+.19*sin(uv.x+uv.y*.64)-grain*.65);
+float pulse=.86+.15*sin(Clock*3.4+zone)+.085*sin(Clock*7.2+uv.y);
+float ember=heat*pulse*(.15+.6*exp2(-10*gap)+crack*3.5);
+return float3(1.8,.073,.006)*ember+float3(7,1.68,.09)*max(0,ember-.64);
+"""
+
+
+def material(asset, name):
+    path = DEST + "/" + name
+    mat = eal.load_asset(path) if eal.does_asset_exist(path) else (
+        u.AssetToolsHelpers.get_asset_tools().create_asset(name, DEST, u.Material, u.MaterialFactoryNew()))
+    mel.delete_all_material_expressions(mat)
+    mat.set_editor_property("used_with_nanite", True)
+    prefix = "/Game/Scene_Saloon/Assets/MS/3D/" + asset + "/T_" + asset
+
+    def node(cls, x, y, **props):
+        obj = mel.create_material_expression(mat, cls, x, y)
+        for key, val in props.items():
+            obj.set_editor_property(key, val)
+        return obj
+
+    def shader(code, y, **args):
+        pins = []
+        for key in args:
+            pin = u.CustomInput()
+            pin.set_editor_property("input_name", key)
+            pins.append(pin)
+        out = node(u.MaterialExpressionCustom, -410, y, inputs=pins, code=code,
+                   output_type=u.CustomMaterialOutputType.CMOT_FLOAT3)
+        for key, src in args.items():
+            if not mel.connect_material_expressions(src, "", out, key):
+                raise RuntimeError("Missing material input " + key)
+        return out
+
+    wood = node(u.MaterialExpressionTextureSample, -1200, -280, texture=eal.load_asset(prefix+"_D"))
+    normal = node(u.MaterialExpressionTextureSample, -780, 630, texture=eal.load_asset(prefix+"_N"),
+                  sampler_type=u.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+    pos = node(u.MaterialExpressionWorldPosition, -1200, 60)
+    clock = node(u.MaterialExpressionTime, -1200, 270)
+    direction = node(u.MaterialExpressionVertexNormalWS, -1200, 420)
+    ash = shader("""float soot=.5+.5*sin(dot(Pos,float3(.021,.014,.019))+Wood.r*4);
+        return Wood.rgb*lerp(float3(.055,.059,.067),float3(.49,.32,.22),soot)
+             + float3(.012,.011,.01);""", -220, Wood=wood, Pos=pos)
+    glow = shader(COALS, 160, Pos=pos, Wood=wood, Clock=clock, NormalWS=direction)
+    rough = node(u.MaterialExpressionConstant, -380, 490, r=.91)
+    for src, prop in [(ash, u.MaterialProperty.MP_BASE_COLOR), (normal, u.MaterialProperty.MP_NORMAL),
+                      (glow, u.MaterialProperty.MP_EMISSIVE_COLOR), (rough, u.MaterialProperty.MP_ROUGHNESS)]:
+        if not mel.connect_material_property(src, "", prop):
+            raise RuntimeError("Missing material output " + str(prop))
+    mel.recompile_material(mat)
+    if not eal.save_loaded_asset(mat, only_if_is_dirty=False):
+        raise RuntimeError("Cannot save " + path)
+    return mat
+
+
+def apply():
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
+    beam = "Ind_Sup_Beam_Wood_Old_04"
+    plank = "Ind_Con_Supplies_Plank_wood_Long_01"
+    surfaces = {"SM_"+beam: material(beam, "M_FB_EmberBeam"),
+                "SM_"+plank: material(plank, "M_FB_EmberPlank")}
+    changed = 0
+    for actor in actors.get_all_level_actors():
+        if not isinstance(actor, u.StaticMeshActor) or actor.get_actor_location().x > -500:
+            continue
+        comp = actor.static_mesh_component
+        mesh = comp.static_mesh
+        if mesh and mesh.get_name() in surfaces:
+            comp.modify()
+            comp.set_material(0, surfaces[mesh.get_name()])
+            changed += 1
+    if changed != 8:
+        raise RuntimeError("Expected eight west timbers, found %s" % changed)
+    fire = u.load_asset("/Game/Vefects/Free_Fire/Shared/Particles/NS_Fire_Small")
+    existing = {a.get_actor_label(): a for a in actors.get_all_level_actors()}
+    points = [(-1128, 99, 203, .46), (-954, 162, 282, .60), (-878, 190, 315, .34),
+              (-820, -70, 43, .38), (-700, -329, 44, .46), (-1300, 836, 497, .38)]
+    for i, (x, y, z, size) in enumerate(points):
+        label = "FB_EmberFlame_%02d" % i
+        loc = u.Vector(x, y, z)
+        a = existing.get(label) or actors.spawn_actor_from_object(fire, loc, u.Rotator())
+        a.set_actor_label(label)
+        a.set_folder_path("Fire")
+        a.set_actor_location(loc, False, True)
+        a.set_actor_scale3d(u.Vector(size, size, size))
+    u.log("FB_TIMBER surfaces=%d flames=%d" % (changed, len(points)))
+
+
+if __name__ == "__main__":
+    level = u.get_editor_subsystem(u.LevelEditorSubsystem)
+    if not level.load_level(MAP):
+        raise RuntimeError("Could not load " + MAP)
+    apply()
+    if not level.save_current_level():
+        raise RuntimeError("Could not save " + MAP)
+    u.log("FB_TIMBER saved")
