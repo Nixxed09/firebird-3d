@@ -7,9 +7,9 @@
 class UStaticMeshComponent;
 class UMaterialInstanceDynamic;
 
-// The Bellkeeper: a tall Hollow carrying a stolen bell. It throws nothing.
-// It hangs back behind the others, and every few seconds it rings the bell
-// (a 0.8 s tell: it raises its arms, the bell swings, the seams flare) and
+// The Bellkeeper: a tall robed Hollow with a stolen bell slung over its head. It throws nothing.
+// It hangs back, out of your sight if it can, and runs if you come for it. Every few seconds it
+// rings the bell (a 0.8 s tell: it draws back its mallet and swings up, the seams flare) and
 // wards up to three Hollows near it. A ward is a crimson ring at the waist.
 // Sparks do a quarter of their damage to a warded Hollow; one Ember Fist
 // cracks the ward. Free the Bellkeeper and every ward it holds falls.
@@ -45,15 +45,17 @@ public:
 
 protected:
     virtual void Think(float DeltaSeconds) override;
+    virtual FFBBody Body() const override { return { TEXT("SK_FB_Keeper"), TEXT("Keeper"), FLinearColor(.9f, .04f, .06f), 1.44f, .89f }; }
+    virtual bool HoldsEmber() const override { return false; }
 
 private:
     void Toll();
     bool HasSomethingToWard() const;
 
-    UPROPERTY() UStaticMeshComponent* Bell = nullptr;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Rings;
     UPROPERTY() UMaterialInstanceDynamic* WardMat = nullptr;
     float WardT = 0.f;
     float RingUnit = 100.f;
-    float SwingT = 0.f;
+    float HideAgainT = 0.f;
+    FVector Post = FVector::ZeroVector;   // host: where it has chosen to stand
 };

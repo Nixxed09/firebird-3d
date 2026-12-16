@@ -1,9 +1,6 @@
 #include "FBBotArmor.h"
 #include "Firebird.h"
 #include "FirebirdCharacter.h"
-#include "FBBellkeeper.h"
-#include "FBHound.h"
-#include "ForgeTitan.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -97,20 +94,14 @@ void FBEquipBotArmor(USkeletalMeshComponent* Body, UMaterialInterface* Light)
 {
     const auto* Owner = Body->GetOwner();
     if (Owner->GetNetMode() == NM_DedicatedServer || !Light) return;
-    const bool Rival = Owner->IsA<AFirebirdCharacter>();
-    const bool Hound = Owner->IsA<AFBHound>();
-    const bool Bell = Owner->IsA<AFBBellkeeper>();
-    const bool Titan = Owner->IsA<AForgeTitan>();
-    const FLinearColor Tint = Rival ? FLinearColor(.025f,.14f,.32f) :
-        Hound ? FLinearColor(.32f,.044f,.012f) : Bell ? FLinearColor(.042f,.095f,.19f) :
-        Titan ? FLinearColor(.11f,.033f,.016f) : FLinearColor(.095f,.035f,.065f);
+    // Only the duel rival wears this now: the Hollow family has bodies of its own (art/source/bad_guys).
+    const FLinearColor Tint = FLinearColor(.025f,.14f,.32f);
     auto* Coat = FB::MakeSurface(Body, Tint, .13f, .32f, .48f);
-    auto* Edge = FB::MakeSurface(Body, Bell ? FLinearColor(.62f,.78f,.92f) :
-        FLinearColor(.95f,.47f,.105f), .18f, .27f, .64f);
+    auto* Edge = FB::MakeSurface(Body, FLinearColor(.95f,.47f,.105f), .18f, .27f, .64f);
     FRegalia Mask, Mantle;
-    const double Eye = Rival ? 158 : 171;
-    const double Front = Rival ? 18 : 25;
-    const double Breast = Rival ? 115 : 130;
+    const double Eye = 158;
+    const double Front = 18;
+    const double Breast = 115;
     for (double S : {-1., 1.})
     {
         // Cheek blades frame the existing slit. A forked brow sweeps out to the temples.
@@ -122,19 +113,18 @@ void FBEquipBotArmor(USkeletalMeshComponent* Body, UMaterialInterface* Light)
             const double Z = Eye-5-J*3;
             Mask.Metal.Plate(S, .6, {{Front,5,Z},{Front-2,12,Z+2},{Front-2,11,Z+.5},{Front,5,Z-1}});
         }
-        // Each family has a different silhouette above the mask.
-        const double Reach = Hound ? 34 : Bell ? 19 : Rival ? 27 : Titan ? 32 : 22;
-        const double Height = Hound ? 20 : Bell ? 29 : Rival ? 19 : Titan ? 37 : 14;
+        const double Reach = 27;
+        const double Height = 19;
         Mask.Enamel.Plate(S, 3, {{14,10,Eye+3},{5,Reach,Eye+Height},{2,19,Eye-4},{10,13,Eye-7}});
         Mask.Metal.Plate(S, 1, {{16,10,Eye+5},{5,Reach,Eye+Height},{12,17,Eye+8}});
         Mask.Fire.Plate(S, .7, {{15,14,Eye+2},{10,Reach-3,Eye+Height-5},{13,17,Eye+2}});
-        // Overlapping flight feathers on the rival, scalloped pauldrons on the keepers.
-        const int Count = Rival || Titan ? 4 : 3;
+        // Overlapping flight feathers.
+        const int Count = 4;
         for (int I=0; I<Count; ++I)
         {
             const double Z = Breast+14-I*6;
-            const double Tip = (Rival ? 53 : Titan ? 57 : Hound ? 46 : 43)-I*2;
-            const double Lift = (Rival ? 15 : Bell ? -6 : Titan ? 12 : 4)-I*2;
+            const double Tip = 53-I*2;
+            const double Lift = 15-I*2;
             const double X = 22-I;
             Mantle.Enamel.Plate(S, 3.5, {{X,12,Z},{X-5,26,Z+6},{8,Tip,Z+Lift},{X-6,31,Z-7},{X,19,Z-7}});
             Mantle.Metal.Plate(S, 1, {{X+1,12,Z},{X-4,26,Z+6.8},{9,Tip,Z+Lift},{X-2,26,Z+4}});
@@ -152,7 +142,7 @@ void FBEquipBotArmor(USkeletalMeshComponent* Body, UMaterialInterface* Light)
         for (int I=0; I<3; ++I)
         {
             const double Z = Breast+13-I*8;
-            const double X = Rival ? -18 : -24;
+            const double X = -18;
             const double Wing = 37-4*I;
             Mantle.Enamel.Plate(S, 3, {{X,1,Z-5},{X+6,Wing,Z+6},{X+4,Wing-6,Z-5},{X,4,Z-13}});
             Mantle.Metal.Plate(S, 1, {{X-1,2,Z-5},{X+6,Wing,Z+6},{X-2,9,Z-5}});

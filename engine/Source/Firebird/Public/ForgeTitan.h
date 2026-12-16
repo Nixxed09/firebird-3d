@@ -16,6 +16,9 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
     virtual bool TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebirdCharacter* By) override;
     virtual void Think(float Dt) override;
+    virtual FFBBody Body() const override { return { TEXT("SK_FB_Titan"), TEXT("Titan"), FLinearColor(1.f, .2f, .03f), 1.32f, .82f }; }
+    virtual bool HoldsEmber() const override { return false; }
+    virtual EFBAct CurrentAct(float& Pinned) const override;
     static constexpr float PulseSpeed = 820.f;
     float Radius() const;
     UPROPERTY(Replicated) float LifeFraction = 1.f;
@@ -33,6 +36,7 @@ private:
     UPROPERTY() UMaterialInstanceDynamic* HaloMaterial;
     FVector AimPoint = FVector::ZeroVector;
     float Cooldown = 1.f;
+    float CrowdT = 0.f;      // how long someone has stood at its feet
     float RingUnit = 1.f;
     int32 NextSeat = 0;
     TSet<TWeakObjectPtr<AFirebirdCharacter>> Passed;

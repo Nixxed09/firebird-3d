@@ -4,7 +4,10 @@
 #include "Hollow.h"
 #include "FBHound.generated.h"
 
-// The Hollow Hound: a low, fast Hollow that runs you down and lunges.
+// The Hollow Hound: four legs, a splitting wedge of a jaw, blades down its spine. It runs you down and lunges.
+//
+// A pack circles and spreads out, so while you watch one another is behind you. They take
+// turns, they do not lunge into walls, and a badly hurt one breaks away before it comes back.
 //
 // The tell: it stops, drops low and its seams flare for 0.6 s (contract E4).
 // It tracks you for the first 0.35 s, then the line is locked, so a sidestep or
@@ -28,10 +31,14 @@ public:
 
 protected:
     virtual void Think(float DeltaSeconds) override;
+    virtual FFBBody Body() const override { return { TEXT("SK_FB_HoundV2"), TEXT("Hound"), FLinearColor(1.f, .16f, .03f), 2.39f, .68f }; }
+    virtual bool HoldsEmber() const override { return false; }
 
 private:
     FVector LungeDir = FVector::ForwardVector;
     float LungeT = 0.f;     // > 0 while the lunge is live
     float BackOffT = 0.f;
+    bool bFled = false;     // it runs from a beating once
+    FVector Circle(const FFBSense& S, float Far) const;   // its own place in the ring round you
     bool bBit = false;
 };

@@ -181,6 +181,8 @@ bool AFBHall::SpawnHollow(const TArray<AFirebirdCharacter*>& Players)
             H->Hp = H->MaxHp = 24 + Wave*3;
             H->GetCharacterMovement()->MaxWalkSpeed = 220 + 37*Wave + (Pending%4 == 0 ? 115 : 0);
         }
+        // the first wave teaches; after that they work as a team, and then they read you
+        H->Skill = bRush ? 1 : FMath::Clamp(Wave - 1, 0, 2);
         H->Aggression = bHorde ? 1.8f : bRush ? 1.f : .75f + .18f * Wave;
         H->Alert();
         Enemies.Add(H);

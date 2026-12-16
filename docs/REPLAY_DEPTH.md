@@ -63,15 +63,32 @@ without a verbal hint and whether two players find different roles by the Titan.
 
 Rule for every kind: a tell of at least half a second, one clear counter, and a first
 meeting before it appears in a crowd. All of them are Hollows, so original art is allowed
-(rule R5); the current looks are stand-ins built from the existing kit pieces.
+(rule R5). Since 2026-12-15 each has its own sculpted body, skeleton and clips, built by
+`art/source/bad_guys/build_bad_guys.py` and brought in by `tools/ue-import-bad-guys.ps1`.
 
 | Kind | Job | Its tell | The answer | State |
 |---|---|---|---|---|
-| Hollow | Keeps its distance and throws embers | Arms up, seams flare crimson, 0.65 s | Strafe; crack it, punch it | Built |
+| Hollow | Throws embers; takes cover, comes round the side, shields a cracked friend | An ember lights in its raised hand, 0.65 s | Strafe; crack it, punch it. Or shoot the ember: it bursts in its hand | Built |
 | **Hollow Hound** | Runs you down, stalks at about 5 m, lunges | Drops low, seams flare, 0.6 s; the aim locks at 0.35 s | Sidestep or dash after the lock: it skids open, one Ember Fist frees it and heals you. Punching it during the tell stops the lunge. Stand still and it bites (14). | **Built 2026-12-14** |
-| **Bellkeeper** | Hangs back and protects the others | Bell swings, arms up, 0.8 s; a crimson pulse | It wards up to 3 Hollows for 7 s: sparks do a quarter damage to them, one Ember Fist breaks a ward. Free the Bellkeeper and all its wards fall. | **Built 2026-12-14** |
+| **Bellkeeper** | Hangs back and protects the others | Draws back its mallet and swings up at the bell, 0.8 s; a crimson pulse | It wards up to 3 Hollows for 7 s: sparks do a quarter damage to them, one Ember Fist breaks a ward. Free the Bellkeeper and all its wards fall. | **Built 2026-12-14** |
 | Torchman | Sets fires that cut the floor into lanes | Torch raised, 0.7 s | Keep moving; fight around the fire, or put it out with a release | To build |
 | Warden | Holds a high ledge with a long shot | A glint and a red sight line, 1 s | Break line of sight, then climb or flank | To build |
+
+**Where a shot counts** (`FBHitZones.cpp`): shots are tested against the moving head, body, arms
+and legs, not one big capsule. The head is the weak spot, a leg shot makes it limp, and a shot
+between the legs misses. `fb.ShowHitZones 1` in the console draws the zones.
+
+**How they think** (`FBTactics.cpp`, `Hollow.cpp`): the squad shares what it has seen and heard.
+They only know where you were last seen or heard shooting. They find their way round walls on a
+floor map made while the game runs. Only a few may attack at once, and none starts a throw unless
+both its shoulders are in the open, so you can see the tell. The one exception is skill 2, which
+lobs a slow ember at the spot where you ducked out of sight.
+
+| Skill | Where | What they do | Attack turns (one player) |
+|---|---|---|---|
+| 0 | Wave 1, the course | Circle, search for you, throw where you stand | 1 |
+| 1 | Wave 2, Spark Rush | Cover, flanks, shielding, short hops out of your aim, some lead on throws | 2 |
+| 2 | Wave 3 onward | More lead, quicker to react, throws at your hiding place to pin you | 3 |
 
 **Where they appear in Siege** (`FBRoster.cpp`): wave 1 is plain Hollows. Wave 2 opens with a
 Hound and alternates with Hollows. Wave 3 opens with a Bellkeeper, then Hounds and Hollows for

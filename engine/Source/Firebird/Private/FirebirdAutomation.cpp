@@ -778,6 +778,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         return;
     }
     if (Scenario == TEXT("arms")) { TickArms(P, DeltaSeconds); return; }
+    if (Scenario == TEXT("brains")) { TickBrains(P, DeltaSeconds); return; }
     if (Scenario == TEXT("kinds"))
     {
         TickKinds(P, DeltaSeconds);

@@ -127,7 +127,8 @@ void UFirebirdAutomation::TickKinds(AFirebirdCharacter* P, float Dt)
             AimAt(P, K->GetActorLocation() + FVector(0, 0, 60));
             if (K->Warded.Num() > 0)
             {
-                Ward = K->Warded[0].Get();
+                for (const auto& H : K->Warded)   // the one right in front of the bot
+                    if (H && (!Ward.IsValid() || H->GetDistanceTo(P) < Ward->GetDistanceTo(P))) Ward = H.Get();
                 Shot(TEXT("03-bell-ward"));
                 Proof(TEXT("bell_wards"), true, FString::Printf(TEXT("%d warded"), K->Warded.Num()));
                 Next(4);

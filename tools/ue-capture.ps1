@@ -6,8 +6,9 @@
 # gun holds the sidearm still in front of a Hollow: hip, aim, firing, reload, punch.
 # arms takes, aims, fires and reloads every weapon in the table, with pictures of each.
 # kinds answers the Hound (dodge the locked lunge, free it) and the Bellkeeper (ward, spark, fist).
+# brains shows the bad guys side by side, checks where shots count on them, then their pathfinding, cover, flanks and turns.
 param(
-  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'timber')][string]$Scenario = 'feel',
+  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'timber')][string]$Scenario = 'feel',
   [switch]$Video,
   [switch]$Visible,
   [switch]$Packaged,

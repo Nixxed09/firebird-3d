@@ -66,6 +66,7 @@ void AFirebirdCharacter::Server_RingBell_Implementation()
             if (auto* H = Cast<AHollow>(ToneHit.GetActor()); H && H->IsAlive() && !H->IsCracked())
                 ++Contacts.FindOrAdd(H);
     }
+    UE_LOG(LogFirebird, Display, TEXT("FB_EVENT bell P%d hollows=%d"), PlayerIndex + 1, Contacts.Num());
     // One reaction per Hollow. Leave a cracked shell intact for a rescue.
     for (const auto& Pair : Contacts)
     {

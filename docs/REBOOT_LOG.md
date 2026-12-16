@@ -2,6 +2,36 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-15: new bad guys (bodies, hit zones, brains)
+
+**Did.**
+- Five sculpted bodies replace the plated mannequins: Hollow, Risen (the Horde), Hound,
+  Bellkeeper, Forge Titan. Each has its own skeleton and 11 to 13 clips. They crack and glow as
+  they are hurt, look at you, lean into turns, and burn away when they go. Source:
+  `art/source/bad_guys`. The enamel bot armor is now worn only by the duel rival.
+- Shots are tested against the moving head, body, arms and legs. A raised ember can be shot in
+  the hand: it bursts and cancels the throw. `fb.ShowHitZones 1` draws the zones.
+- They find their way round walls, share what they saw or heard, search for you, hide when hurt,
+  flank, stand over a cracked friend, hop out of your aim, lead throws, and take turns. Skill
+  rises by wave. See the tables in [REPLAY_DEPTH.md](REPLAY_DEPTH.md).
+
+**Proof (bot-played, development build only).** `ue-capture.ps1 -Scenario brains` is new: 16
+checks, all pass. `kinds`, `solo`, `rival`, `feel`, `nodash` and `gun` pass. Two-client Siege,
+Horde and Furnace matches pass on one PC, both sides agreeing on the result.
+One of five Siege matches failed a check: the guest's Bell Blaster hit nobody all match. In the
+next two, with each ring logged, 12 of 15 rings hit. A fourth rerun was cut off because the PC
+ran low on memory. The `04-the-tell` picture is empty: the test clears the stage in the frame
+it takes the photo. The Hollow was in plain view by the game's own sight check.
+
+**Not proven.** No person has played against them. Not packaged, so the installed game does not
+have them. Two physical PCs not tried. The dark hall with four players has not been timed.
+
+**Phoenix said.** Asked for better looking bad guys, real hitboxes and intelligence. Has not
+seen these yet.
+
+**Next.** Play one Siege and one Horde. Are they fair? Do the Hounds feel cheap when they circle?
+Is wave 3 too clever? Skill is one line in `FBHall.cpp`; attack turns are in `FBTactics.cpp`.
+
 ## 2026-12-15: Furnace and Cinder Yard
 
 WhiteNova installed fafd8c7 and Teneo Play 5f8341ac. Open Firebird's

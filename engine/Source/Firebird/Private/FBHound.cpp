@@ -1,16 +1,13 @@
 #include "FBHound.h"
 #include "Firebird.h"
-#include "FBArt.h"
 #include "FBAudio.h"
 #include "FirebirdCharacter.h"
 #include "Components/CapsuleComponent.h"
-#include "Components/SkeletalMeshComponent.h"
-#include "Components/StaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 AFBHound::AFBHound()
 {
-    ShellTint = FLinearColor(.19f, .115f, .085f);   // warm charcoal
+    ShellTint = FLinearColor(.10f, .048f, .032f);   // warm charcoal
     MaxHp = 24.f;
     CrackBelow = 9.f;
     WindupTime = .6f;
@@ -21,39 +18,44 @@ AFBHound::AFBHound()
 
 void AFBHound::BeginPlay()
 {
-    // Set the proportions before BuildShell fits the mask and shoulder plates.
-    GetMesh()->SetRelativeScale3D(FVector(1.3f, .8f, .62f));
     Super::BeginPlay();
     AttackCooldown = FMath::FRandRange(.9f, 1.4f);
-    // A ridge of glowing shards down the back: the Hound's mark at a distance.
-    if (UStaticMesh* Shard = FBArt::Mesh(TEXT("SM_FB_AshShard")))
-    {
-        UMaterialInstanceDynamic* Glow = FB::MakeGlow(this, FB::Orange, 4.f);
-        for (int32 i = 0; i < 3; ++i)
-        {
-            const FName Part(*FString::Printf(TEXT("HoundRidge%d"), i));
-            UStaticMeshComponent* C = FB::AddPart(this, GetCapsuleComponent(), Part, FVector(18, 18, 44 - 8 * i), FVector(20 - 26 * i, 0, 62 - 6 * i), Glow, Shard);
-            C->SetRelativeRotation(FRotator(-25.f, 0.f, 0.f));
-            C->SetCastShadow(false);
-        }
-    }
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT spawn kind=hound"));
+}
+
+FVector AFBHound::Circle(const FFBSense& S, float Far) const
+{
+    const FVector Centre = S.Known->At;
+    float Yaw = (GetActorLocation() - Centre).Rotation().Yaw + 38.f * StrafeDir;
+    // drift away from the nearest pack-mate in the ring, so they end up on opposite sides of you
+    if (UFBTactics* T = UFBTactics::Get(this))
+    {
+        float Near = 180.f, Push = 0.f;
+        for (const auto& M : T->Squad())
+        {
+            if (M.Get() == this || !M->IsA<AFBHound>()) continue;
+            const float D = FMath::FindDeltaAngleDegrees((M->GetActorLocation() - Centre).Rotation().Yaw, Yaw);
+            if (FMath::Abs(D) < Near) { Near = FMath::Abs(D); Push = D >= 0 ? 1.f : -1.f; }
+        }
+        if (Near < 110.f) Yaw += Push * (110.f - Near) * .6f;
+        FVector Goal = Centre + FRotator(0, Yaw, 0).Vector() * Far;
+        if (T->Ground(Goal, 160.f)) return Goal;
+    }
+    return Centre + FRotator(0, Yaw, 0).Vector() * Far;
 }
 
 void AFBHound::Think(float Dt)
 {
-    float Dist = 0.f;
-    AFirebirdCharacter* P = NearestPlayer(Dist);
-    if (!P) return;
-    const FVector To = P->GetActorLocation() - GetActorLocation();
-    const FVector Dir = FVector(To.X, To.Y, 0.f).GetSafeNormal();
-    const FVector Side = FVector::CrossProduct(Dir, FVector::UpVector);
-    const bool bSees = Sees(P);
+    FFBSense S;
+    if (!Sense(S, Dt)) return;
+    AFirebirdCharacter* P = S.P;
+    UFBTactics* T = UFBTactics::Get(this);
 
     if (LungeT > 0.f)
     {
         LungeT -= Dt;
-        if (!bBit && Dist < 130.f && FMath::Abs(To.Z) < 140.f)
+        const FVector To = P->GetActorLocation() - GetActorLocation();
+        if (!bBit && To.Size2D() < 130.f && FMath::Abs(To.Z) < 140.f)
         {
             bBit = true;
             P->Hurt(Bite, GetActorLocation());
@@ -80,43 +82,40 @@ void AFBHound::Think(float Dt)
         return;
     }
 
-    const bool bLocked = State == EHollowState::Windup && WindupT > LockAt;
-    const float Yaw = bLocked ? LungeDir.Rotation().Yaw : Dir.Rotation().Yaw;
-    SetActorRotation(FMath::RInterpTo(GetActorRotation(), FRotator(0, Yaw, 0), Dt, State == EHollowState::Cracked ? 1.f : 10.f));
-
     switch (State)
     {
     case EHollowState::Idle:
-        if (Dist < WakeRange && bSees) { bAwake = true; State = EHollowState::Chase; }
+        if (S.Dist < WakeRange && S.bSees) Alert();
         break;
 
     case EHollowState::Chase:
         AttackCooldown -= Dt;
+        if (!bFled && Hp < MaxHp * .6f && T->Fighters() > 1) { bFled = true; BackOffT = 1.8f; }
+        StrafeT -= Dt;
+        if (StrafeT <= 0.f) { StrafeT = FMath::FRandRange(1.4f, 2.6f); if (FMath::FRand() < .35f) StrafeDir = -StrafeDir; }
         if (BackOffT > 0.f)
         {
             BackOffT -= Dt;
-            AddMovementInput((-Dir + Side * StrafeDir * .6f).GetSafeNormal());
-            break;
+            Go(Circle(S, 1050.f), Dt);
         }
-        StrafeT -= Dt;
-        if (StrafeT <= 0.f) { StrafeT = FMath::FRandRange(.8f, 1.6f); StrafeDir = FMath::RandBool() ? 1.f : -1.f; }
-        // it stalks: weaves in to lunge range, circles there, and backs off if crowded
-        // (without the circle it ran faster than its cooldown and hugged you, never lunging)
-        if (Dist > 650.f || !bSees) AddMovementInput((Dir + Side * StrafeDir * .35f).GetSafeNormal());
-        else if (Dist < 380.f) AddMovementInput((-Dir + Side * StrafeDir * .5f).GetSafeNormal());
-        else AddMovementInput((Side * StrafeDir + Dir * .15f).GetSafeNormal());
-        if (AttackCooldown <= 0.f && bSees && !bHoldFire && Dist < 800.f && Dist > 300.f)
+        // it runs you down, then circles just outside your reach until its turn comes
+        else if (S.Dist > 820.f || !S.bSees) Go(S.Known->At, Dt);
+        else Go(Circle(S, 560.f), Dt, .85f);
+        // it runs the way it faces, like a dog; only its head follows you
+        Face(Heading.Rotation().Yaw, Dt, 9.f);
+        if (AttackCooldown <= 0.f && BackOffT <= 0.f && S.bSees && !bHoldFire && S.Dist < 800.f && S.Dist > 300.f && FMath::Abs(S.To.Z) < 150.f
+            && (!T->Ready() || T->Straight(GetActorLocation(), P->GetActorLocation())) && T->Claim(this, WindupTime + .6f))
         {
-            State = EHollowState::Windup;
-            WindupT = 0.f;
-            LungeDir = Dir;
+            BeginWindup();
+            LungeDir = S.Dir;
             GetCharacterMovement()->StopMovementImmediately();
         }
         break;
 
     case EHollowState::Windup:
         WindupT += Dt;
-        if (WindupT <= LockAt) LungeDir = Dir;
+        if (WindupT <= LockAt) LungeDir = S.Dir;
+        Face(LungeDir.Rotation().Yaw, Dt, 16.f);
         if (WindupT >= WindupTime)
         {
             State = EHollowState::Chase;

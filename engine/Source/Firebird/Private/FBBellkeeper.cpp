@@ -5,7 +5,6 @@
 #include "FBFx.h"
 #include "FirebirdCharacter.h"
 #include "Components/CapsuleComponent.h"
-#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
@@ -15,7 +14,7 @@
 
 AFBBellkeeper::AFBBellkeeper()
 {
-    ShellTint = FLinearColor(.16f, .165f, .21f);   // cool slate
+    ShellTint = FLinearColor(.066f, .072f, .098f);   // cool slate
     MaxHp = 64.f;
     CrackBelow = 22.f;
     CrackTime = 3.f;
@@ -35,17 +34,7 @@ void AFBBellkeeper::BeginPlay()
 {
     Super::BeginPlay();
     AttackCooldown = 2.5f;   // the first toll comes after the wave has arrived
-    if (bArtShell)
-    {
-        GetMesh()->SetRelativeScale3D(FVector(1.4f));
-    }
     USceneComponent* Root = GetCapsuleComponent();
-    // the bell it carries, hung above its head: its mark at any distance
-    if (UStaticMesh* BellMesh = FBArt::Mesh(TEXT("SM_FB_Bell")))
-    {
-        const float H = FMath::Max(1.f, 2.f * float(BellMesh->GetBounds().BoxExtent.Z));
-        Bell = FB::AddPart(this, Root, TEXT("KeeperBell"), FVector(100.f * 90.f / H), FVector(10, 0, 185), FB::MakeSurface(this, FB::Brass, .4f, .35f, 1.f), BellMesh);
-    }
     // ward rings: hidden until the bell rings, then placed on the warded Hollows
     if (UStaticMesh* Ring = FBArt::Mesh(TEXT("SM_FB_ResonanceRing")))
     {
@@ -123,35 +112,37 @@ void AFBBellkeeper::Think(float Dt)
         if (Warded.Num() != Before) ForceNetUpdate();
     }
 
-    float Dist = 0.f;
-    AFirebirdCharacter* P = NearestPlayer(Dist);
-    if (!P) return;
-    const FVector To = P->GetActorLocation() - GetActorLocation();
-    const FVector Dir = FVector(To.X, To.Y, 0.f).GetSafeNormal();
-    const bool bSees = Sees(P);
-    SetActorRotation(FMath::RInterpTo(GetActorRotation(), FRotator(0, Dir.Rotation().Yaw, 0), Dt, 4.f));
+    FFBSense S;
+    if (!Sense(S, Dt)) return;
+    UFBTactics* T = UFBTactics::Get(this);
 
     switch (State)
     {
     case EHollowState::Idle:
-        if (Dist < WakeRange && bSees) { bAwake = true; State = EHollowState::Chase; }
+        if (S.Dist < WakeRange && S.bSees) Alert();
         break;
 
     case EHollowState::Chase:
     {
-        // keep to the back line: far enough to be hard to reach, close enough to be seen
-        StrafeT -= Dt;
-        if (StrafeT <= 0.f) { StrafeT = FMath::FRandRange(1.5f, 2.5f); StrafeDir = FMath::RandBool() ? 1.f : -1.f; }
-        FVector Move;
-        if (Dist < 1250.f) Move = -Dir;
-        else if (Dist > 1900.f || !bSees) Move = Dir;
-        else Move = FVector::CrossProduct(Dir, FVector::UpVector) * StrafeDir * .6f;
-        AddMovementInput(Move);
+        // keep to the back line, out of sight if there is somewhere to stand; run if you come for it
+        HideAgainT -= Dt;
+        const bool bRushed = S.bSees && S.Dist < 750.f;
+        if (HideAgainT <= 0.f || (bRushed && HideAgainT < 2.5f))
+        {
+            HideAgainT = 4.f;
+            Post = FVector::ZeroVector;
+            if (bRushed || !T->FindCover(this, S.Known->At, Post))
+            {
+                Post = GetActorLocation() + (S.Dist < 1250.f ? -S.Dir : S.Dist > 1900.f ? S.Dir : FVector::CrossProduct(S.Dir, FVector::UpVector) * (FMath::RandBool() ? 1.f : -1.f)) * 600.f;
+                T->Ground(Post, 400.f);
+            }
+        }
+        const bool bThere = Go(Post, Dt, bRushed ? 1.25f : 1.f);
+        Face(bThere || (S.bSees && !bRushed) ? S.Dir.Rotation().Yaw : Heading.Rotation().Yaw, Dt, 4.f);
         AttackCooldown -= Dt;
         if (AttackCooldown <= 0.f && !bHoldFire && HasSomethingToWard())
         {
-            State = EHollowState::Windup;
-            WindupT = 0.f;
+            BeginWindup();
             GetCharacterMovement()->StopMovementImmediately();
         }
         break;
@@ -182,14 +173,6 @@ void AFBBellkeeper::Tick(float Dt)
     Super::Tick(Dt);
     if (IsActorBeingDestroyed()) return;
     const bool bAlive = IsAlive();
-    // the bell swings through the tell and keeps ringing a moment after
-    SwingT = State == EHollowState::Windup ? 1.f : FMath::Max(0.f, SwingT - Dt * 1.2f);
-    if (Bell)
-    {
-        const float Swing = 28.f * SwingT * FMath::Sin(GetWorld()->GetTimeSeconds() * 14.f);
-        Bell->SetRelativeRotation(FRotator(Swing, 0.f, 0.f));
-        Bell->SetVisibility(bAlive);
-    }
     const float Pulse = .5f + .5f * FMath::Sin(GetWorld()->GetTimeSeconds() * 6.f);
     if (WardMat) WardMat->SetScalarParameterValue(TEXT("Emissive"), 3.f + 3.f * Pulse);
     for (int32 i = 0; i < Rings.Num(); ++i)

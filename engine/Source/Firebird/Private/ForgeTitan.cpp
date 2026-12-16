@@ -18,7 +18,9 @@
 
 AForgeTitan::AForgeTitan()
 {
-    ShellTint = FLinearColor(.12f, .10f, .09f);   // near basalt, so the corona and the gold read
+    ShellTint = FLinearColor(.045f, .036f, .031f);   // near basalt, so the furnace and the gold read
+    Skill = 1;
+    ZoneBulk = 1.35f;
     WindupTime = 1.25f;
     bAlwaysRelevant = true;
 }
@@ -107,7 +109,8 @@ bool AForgeTitan::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFi
     }
     Hp = FMath::Max(0.f, Hp - Damage);
     LifeFraction = Hp/MaxHp;
-    Multi_Hit(bMelee);
+    Worn = uint8((1.f - LifeFraction) * 255.f);
+    Multi_Hit(bMelee, HitAt.IsZero() ? GetActorLocation() - FromDir.GetSafeNormal2D() * 90.f : HitAt, FromDir.GetSafeNormal());
     if (Hp <= 0)
     {
         State = EHollowState::Cracked;
@@ -134,6 +137,13 @@ void AForgeTitan::BeginAttack(bool bRing)
     WindupT = 0;
     GetCharacterMovement()->StopMovementImmediately();
     ForceNetUpdate();
+}
+
+EFBAct AForgeTitan::CurrentAct(float& Pinned) const
+{
+    const EFBAct Act = Super::CurrentAct(Pinned);
+    if (!bPulse) return Act;
+    return Act == EFBAct::Windup ? EFBAct::Slam : Act == EFBAct::Throw ? EFBAct::Impact : Act;
 }
 
 void AForgeTitan::SweepPulse()
@@ -199,11 +209,16 @@ void AForgeTitan::Think(float Dt)
     }
     if (!Target) return;
     const FVector To = Target->GetActorLocation()-GetActorLocation();
-    SetActorRotation(To.GetSafeNormal2D().Rotation());
-    if (To.Size2D()>1350.f || Best>=4) AddMovementInput(To.GetSafeNormal2D());
-    if (Cooldown > 0 || (!bNextRing && Best>=4)) return;
+    const bool bGoing = To.Size2D() > 1350.f || Best >= 4;
+    if (bGoing) Go(Target->GetActorLocation(), Dt);
+    Face(Best >= 4 && bGoing ? Heading.Rotation().Yaw : To.Rotation().Yaw, Dt, 5.f);
+    // stand at its feet and it slams sooner: jump the wave
+    CrowdT = To.Size2D() < 480.f ? CrowdT + Dt : FMath::Max(0.f, CrowdT - Dt);
+    if (CrowdT > 2.2f) { bNextRing = true; CrowdT = -5.f; }
+    if (bHoldFire || Cooldown > 0 || (!bNextRing && Best>=4)) return;
     MarkedSeat = bNextRing ? -1 : Target->PlayerIndex;
     if (!bNextRing) NextSeat = (MarkedSeat+1)%4;
-    AimPoint = Target->GetActorLocation();
+    // it swings at where you are heading, not where you stood
+    AimPoint = Target->GetActorLocation() + Target->GetVelocity().GetClampedToMaxSize2D(700.f) * FVector(1, 1, 0) * (LifeFraction <= .5f ? .75f : .45f);
     BeginAttack(bNextRing);
 }

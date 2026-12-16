@@ -275,8 +275,10 @@ class Body:
         me.from_pydata([tuple(v) for v in self.verts], [], [f[0] for f in self.faces])
         for m in materials:
             me.materials.append(m)
-        uv = me.uv_layers.new(name='UVMap')
-        col = me.color_attributes.new('Mask', 'FLOAT_COLOR', 'CORNER')
+        me.uv_layers.new(name='UVMap')
+        me.color_attributes.new('Mask', 'FLOAT_COLOR', 'CORNER')
+        # fetch both again: adding a layer moves the others, and writes to the old handle are lost
+        uv, col = me.uv_layers['UVMap'], me.color_attributes['Mask']
         for p, (_, mat, smooth, edge, tone, scale) in zip(me.polygons, self.faces):
             p.material_index = mat
             p.use_smooth = smooth

@@ -1,0 +1,94 @@
+{
+  "husk": {
+    "mesh": "SK_FB_Husk",
+    "triangles": 19772,
+    "clips": [
+      "A_Husk_Back",
+      "A_Husk_Brace",
+      "A_Husk_Cracked",
+      "A_Husk_Fall",
+      "A_Husk_Fwd",
+      "A_Husk_Idle",
+      "A_Husk_Left",
+      "A_Husk_Release",
+      "A_Husk_Right",
+      "A_Husk_Throw",
+      "A_Husk_Windup"
+    ],
+    "height": 1.972
+  },
+  "risen": {
+    "mesh": "SK_FB_Risen",
+    "triangles": 15110,
+    "clips": [
+      "A_Risen_Back",
+      "A_Risen_Brace",
+      "A_Risen_Cracked",
+      "A_Risen_Fall",
+      "A_Risen_Fwd",
+      "A_Risen_Idle",
+      "A_Risen_Left",
+      "A_Risen_Release",
+      "A_Risen_Right",
+      "A_Risen_Throw",
+      "A_Risen_Windup"
+    ],
+    "height": 1.803
+  },
+  "hound": {
+    "mesh": "SK_FB_HoundV2",
+    "triangles": 13142,
+    "clips": [
+      "A_Hound_Back",
+      "A_Hound_Brace",
+      "A_Hound_Cracked",
+      "A_Hound_Fall",
+      "A_Hound_Fwd",
+      "A_Hound_Idle",
+      "A_Hound_Left",
+      "A_Hound_Release",
+      "A_Hound_Right",
+      "A_Hound_Throw",
+      "A_Hound_Windup"
+    ],
+    "height": 1.146
+  },
+  "keeper": {
+    "mesh": "SK_FB_Keeper",
+    "triangles": 28184,
+    "clips": [
+      "A_Keeper_Back",
+      "A_Keeper_Brace",
+      "A_Keeper_Cracked",
+      "A_Keeper_Fall",
+      "A_Keeper_Fwd",
+      "A_Keeper_Idle",
+      "A_Keeper_Left",
+      "A_Keeper_Release",
+      "A_Keeper_Right",
+      "A_Keeper_Throw",
+      "A_Keeper_Windup"
+    ],
+    "height": 2.669
+  },
+  "titan": {
+    "mesh": "SK_FB_Titan",
+    "triangles": 24396,
+    "clips": [
+      "A_Titan_Back",
+      "A_Titan_Brace",
+      "A_Titan_Cracked",
+      "A_Titan_Fall",
+      "A_Titan_Fwd",
+      "A_Titan_Idle",
+      "A_Titan_Impact",
+      "A_Titan_Left",
+      "A_Titan_Release",
+      "A_Titan_Right",
+      "A_Titan_Slam",
+      "A_Titan_Throw",
+      "A_Titan_Windup"
+    ],
+    "height": 1.911
+  }
+}
