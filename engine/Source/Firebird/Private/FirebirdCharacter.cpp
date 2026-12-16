@@ -1,4 +1,5 @@
 #include "FirebirdCharacter.h"
+#include "FBBotArmor.h"
 #include "Firebird.h"
 #include "FBArt.h"
 #include "FBPlayerAnimInstance.h"
@@ -274,6 +275,8 @@ void AFirebirdCharacter::BuildBody()
         FBArt::Surface(this, TEXT("M_FB_Bronze"), C * .65f + FLinearColor(.2f, .2f, .2f)));
     const int32 GlowSlot = Visual->GetMaterialIndex(TEXT("M_FB_Amber"));
     if (GlowSlot != INDEX_NONE) Visual->SetMaterial(GlowSlot, FBArt::Surface(this, TEXT("M_FB_Amber"), C));
+    if (GetController() && !GetController()->IsPlayerController())
+        FBEquipBotArmor(Visual, FB::MakeGlow(this, C, 3.f));
     BodyGlow = NewObject<UPointLightComponent>(this, TEXT("BodyGlow"));
     BodyGlow->SetupAttachment(Body);
     BodyGlow->SetRelativeLocation(FVector(-30.f, 0.f, 50.f));

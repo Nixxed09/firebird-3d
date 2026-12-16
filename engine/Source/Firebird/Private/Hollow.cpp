@@ -1,4 +1,5 @@
 #include "Hollow.h"
+#include "FBBotArmor.h"
 #include "FBHall.h"
 #include "FBBellkeeper.h"
 #include "Firebird.h"
@@ -86,6 +87,7 @@ void AHollow::BuildShell()
         const int32 CoreSlot = Visual->GetMaterialIndex(TEXT("M_FB_Crimson"));
         if (ShellSlot != INDEX_NONE) Visual->SetMaterial(ShellSlot, ShellMat);
         if (CoreSlot != INDEX_NONE) Visual->SetMaterial(CoreSlot, SeamMat);
+        FBEquipBotArmor(Visual, SeamMat);
         Visual->PlayAnimation(ArtIdle, true);
         bArtShell = true;
         UE_LOG(LogFirebird, Display, TEXT("FB_ART hollow skeleton=%d clips=%d"), ArtMesh->GetSkeleton() != nullptr, !!ArtIdle + !!ArtWalk + !!ArtWindup + !!ArtCracked + !!ArtRelease);
