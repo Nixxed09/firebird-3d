@@ -8,11 +8,11 @@ eal = u.EditorAssetLibrary
 
 # Stable fissures in the charcoal, with independently pulsing patches of light.
 COALS = """
-float3 p=Pos, n=abs(NormalWS);
-float2 st=n.z>max(n.x,n.y)?p.xy:(n.y>n.x?p.xz:p.yz);
+float3 p=Pos;
+float2 st=float2(LocalPos.x,LocalPos.y+.87*LocalPos.z);
 float grain=dot(Wood.rgb,float3(.3,.55,.15));
-float2 uv=st*float2(.060,.091);
-uv+=.22*sin(uv.yx*1.4)+.047*sin(uv.yx*5.6)+.28*grain;
+float2 uv=st*float2(.072,.36);
+uv+=.13*sin(uv.yx*1.4)+.045*sin(uv.yx*5.6)+grain;
 float2 cell=floor(uv), f=frac(uv);
 float first=9, second=9;
 [unroll] for(int y=-1;y<=1;++y){
@@ -28,12 +28,12 @@ float first=9, second=9;
 }
 float gap=second-first;
 float aa=clamp(fwidth(gap),.012,.28);
-float crack=(1-smoothstep(.018,.048+aa,gap))*(.075/(.075+aa));
-float zone=dot(p,float3(.017,.021,.024));
-float heat=saturate(.54+.37*sin(zone+sin(p.z*.034))+.19*sin(uv.x+uv.y*.64)-grain*.65);
+float crack=(1-smoothstep(.012,.030+aa,gap))*(.075/(.075+aa));
+float zone=dot(p,float3(.012,.009,.021))+1.5*sin(p.y*.028+p.z*.06+sin(p.x*.024))+.72*sin(uv.y*1.8+uv.x*.55);
+float heat=saturate(.43+.41*sin(zone)+.22*sin(uv.x*1.37+uv.y*.64)-grain*.45);
 float pulse=.86+.15*sin(Clock*3.4+zone)+.085*sin(Clock*7.2+uv.y);
-float ember=heat*pulse*(.15+.6*exp2(-10*gap)+crack*3.5);
-return float3(1.8,.073,.006)*ember+float3(7,1.68,.09)*max(0,ember-.64);
+float ember=heat*pulse*(.075+.35*exp2(-10*gap)+crack*3.0);
+return float3(1.4,.058,.003)*ember+float3(5,1.18,.05)*max(0,ember-.59);
 """
 
 
@@ -74,11 +74,16 @@ def material(asset, name):
     normal = sample("_N", -780, 630, "NORMAL")
     pos = node(u.MaterialExpressionWorldPosition, -1200, 60)
     clock = node(u.MaterialExpressionTime, -1200, 270)
-    direction = node(u.MaterialExpressionVertexNormalWS, -1200, 420)
+    space = u.MaterialPositionTransformSource
+    local = node(u.MaterialExpressionTransformPosition, -830, 365,
+                 transform_source_type=space.TRANSFORMPOSSOURCE_WORLD,
+                 transform_type=space.TRANSFORMPOSSOURCE_LOCAL)
+    if not mel.connect_material_expressions(pos, "", local, ""):
+        raise RuntimeError("Missing world position for timber grain")
     ash = shader("""float soot=.5+.5*sin(dot(Pos,float3(.021,.014,.019))+Wood.r*4);
         return Wood.rgb*lerp(float3(.055,.059,.067),float3(.49,.32,.22),soot)
              + float3(.012,.011,.01);""", -220, Wood=wood, Pos=pos)
-    glow = shader(COALS, 160, Pos=pos, Wood=wood, Clock=clock, NormalWS=direction)
+    glow = shader(COALS, 160, Pos=pos, Wood=wood, Clock=clock, LocalPos=local)
     rough = node(u.MaterialExpressionConstant, -380, 490, r=.91)
     for src, prop in [(ash, u.MaterialProperty.MP_BASE_COLOR), (normal, u.MaterialProperty.MP_NORMAL),
                       (glow, u.MaterialProperty.MP_EMISSIVE_COLOR), (rough, u.MaterialProperty.MP_ROUGHNESS)]:
