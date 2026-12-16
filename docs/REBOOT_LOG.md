@@ -25,8 +25,14 @@ before its first fan and its first ring. A fourth rerun was cut off because the 
 ran low on memory. The `04-the-tell` picture is empty: the test clears the stage in the frame
 it takes the photo. The Hollow was in plain view by the game's own sight check.
 
-**Not proven.** No person has played against them. Not packaged, so the installed game does not
-have them. Two physical PCs not tried. The dark hall with four players has not been timed.
+**Packaged** at dbae018, build f54acb9f50d308fc, in `builds/windows`. On that build the controller
+test, `brains`, `kinds` and `arms` pass, as do two-client Siege and Horde. Two-client Siege with
+`-Carry` failed one check: the guest's bot rang its bell three times and hit nobody (the host
+missed once of three). The same run passed in the editor build. The bot often rings at cracked,
+covered or far Hollows, which do not count, but this run's misses were not traced.
+
+**Not proven.** No person has played against them. Not sent to the arcade, so its installed copy
+does not have them. Two physical PCs not tried. The dark hall with four players has not been timed.
 
 **Phoenix said.** Asked for better looking bad guys, real hitboxes and intelligence. Has not
 seen these yet.
