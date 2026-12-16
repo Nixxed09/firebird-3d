@@ -28,6 +28,7 @@
 AFirebirdCharacter::AFirebirdCharacter()
 {
     PrimaryActorTick.bCanEverTick = true;
+    Held[0].Kind = uint8(EFBWeapon::Sixgun);
     GetCapsuleComponent()->InitCapsuleSize(34.f, 92.f);
     // Crouch and network smoothing read the class-default mesh transform.
     // Set the feet-to-capsule offset before those systems cache it.
@@ -99,6 +100,8 @@ void AFirebirdCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME(AFirebirdCharacter, Blessings);
     DOREPLIFETIME(AFirebirdCharacter, BellReadyAt);
     DOREPLIFETIME(AFirebirdCharacter, BellHits);
+    DOREPLIFETIME(AFirebirdCharacter, Held);
+    DOREPLIFETIME_CONDITION(AFirebirdCharacter, Slot, COND_SkipOwner);
 }
 
 FLinearColor AFirebirdCharacter::PlayerColor(int32 Index)
@@ -114,144 +117,6 @@ void AFirebirdCharacter::BeginPlay()
     GetCharacterMovement()->AddTickPrerequisiteActor(this);
     Checkpoint = GetActorLocation();
     CheckpointYaw = GetActorRotation().Yaw;
-}
-
-// the sidearm and the Ember Fist: only the player holding them sees them.
-// The sidearm is a period single-action revolver of the Great Fires (docs/SETTING_BRIEF.md section 5;
-// real period guns allowed since 2026-11-11, R7): blued barrel and cylinder, a dark case-hardened
-// frame, brass trigger guard and backstrap, walnut grip. The front of the cylinder shows the six
-// rounds, and each one goes dark as it fires. Built from parts so the cylinder, the hammer and the
-// kick can move. It is a stand-in until a modelled revolver (Fab or hand-made) replaces the parts.
-static const FVector GripAt(37.f, 15.5f, -22.5f);   // the grip, in camera space; recoil and sway turn here
-static const FVector MuzzleLocal(25.4f, 0.f, 6.2f); // the muzzle, relative to the grip
-
-void AFirebirdCharacter::BuildViewModel()
-{
-    Camera->SetEnableFirstPersonScale(true);
-    Camera->SetFirstPersonScale(.45f);
-    TArray<UStaticMeshComponent*> Parts;
-    UMaterialInterface* Brass = FBArt::Surface(this,TEXT("M_FB_GoldEdge"),FLinearColor(.94f,.61f,.22f));
-    UMaterialInterface* Frame = FBArt::Surface(this,TEXT("M_FB_Bronze"),FLinearColor(.44f,.22f,.085f));
-    UMaterialInterface* Steel = FBArt::Surface(this,TEXT("M_FB_Obsidian"),FLinearColor(.075f,.13f,.19f));
-    auto* Aether = FB::MakeGlow(this,FB::Aether,3.f);
-    UMaterialInterface* Enamel = FBArt::Material(TEXT("M_FB_FeatherEnamel"));
-    UMaterialInterface* Bore = FB::MakeSurface(this, FLinearColor(0.005f, 0.005f, 0.005f), 0.f, 0.9f, 0.f);
-    ChamberLitMat = Aether;
-    ChamberSpentMat = FB::MakeSurface(this, FLinearColor(0.01f, 0.01f, 0.01f), 0.f, 0.9f, 0.f);             // an empty chamber
-    UStaticMesh* Cyl = FB::Cylinder();
-    const FRotator AlongX(-90.f, 0.f, 0.f);   // engine cylinders stand on Z; lay them along the barrel
-    auto Part = [&](USceneComponent* Parent, const TCHAR* Name, const FVector& Size, const FVector& At, UMaterialInterface* Mat, UStaticMesh* PartMesh = nullptr, const FRotator& Rot = FRotator::ZeroRotator)
-    {
-        UStaticMeshComponent* C = FB::AddPart(this, Parent, Name, Size, At, Mat, PartMesh);
-        C->SetRelativeRotation(Rot);
-        Parts.Add(C);
-        return C;
-    };
-
-    GunPivot = NewObject<USceneComponent>(this, TEXT("GunPivot"));
-    GunPivot->SetupAttachment(ViewRig);
-    GunPivot->SetRelativeLocation(GripAt);
-    GunPivot->RegisterComponent();
-
-    // frame and barrel (x forward from the grip, z up)
-    GunBody = Part(GunPivot, TEXT("RevolverFrame"), FVector(10.5f, 2.4f, 4.f), FVector(5.3f, 0.f, 3.1f), Frame);
-    Part(GunPivot, TEXT("RevolverTopStrap"), FVector(8.6f, 1.9f, 0.8f), FVector(5.2f, 0.f, 5.6f), Frame);
-    Part(GunPivot, TEXT("RevolverBarrel"), FVector(2.f, 2.f, 14.4f), FVector(17.6f, 0.f, 6.2f), Steel, Cyl, AlongX);
-    Part(GunPivot, TEXT("RevolverRodHousing"), FVector(1.2f, 1.2f, 8.5f), FVector(15.f, 0.f, 4.7f), Steel, Cyl, AlongX);
-    Part(GunPivot, TEXT("RevolverRodHead"), FVector(1.5f, 1.5f, 0.7f), FVector(19.3f, 0.f, 4.7f), Steel, Cyl, AlongX);
-    Part(GunPivot, TEXT("RevolverBore"), FVector(1.f, 1.f, 0.2f), FVector(24.85f, 0.f, 6.2f), Bore, Cyl, AlongX);
-    Part(GunPivot, TEXT("RevolverSight"), FVector(1.2f, 0.35f, 1.1f), FVector(23.f, 0.f, 8.1f), Steel);
-    Part(GunPivot, TEXT("RevolverRearSight"), FVector(0.8f, 1.6f, 0.6f), FVector(1.6f, 0.f, 6.2f), Frame);
-    Part(GunPivot, TEXT("RevolverBasePin"), FVector(0.6f, 0.6f, 1.2f), FVector(11.2f, 0.f, 4.4f), Steel, Cyl, AlongX);
-
-    // the cylinder: six rounds around the axis, turning one place per shot
-    DrumPivot = NewObject<USceneComponent>(this, TEXT("DrumPivot"));
-    DrumPivot->SetupAttachment(GunPivot);
-    DrumPivot->SetRelativeLocation(FVector(6.f, 0.f, 4.4f));
-    DrumPivot->RegisterComponent();
-    // Gilded cuffs and luminous enamel echo the waystone, visible even in the darker aisles.
-    Part(GunPivot,TEXT("SunCuff"),FVector(2.38,2.38,1.1),FVector(21,0,6.2),Brass,Cyl,AlongX);
-    Part(GunPivot,TEXT("SunInlay"),FVector(2.4,2.4,.35),FVector(21,0,6.2),Aether,Cyl,AlongX);
-    Part(DrumPivot,TEXT("Crown"),FVector(5.25,5.25,.68),FVector(-2.1,0,0),Brass,Cyl,AlongX);
-    Part(DrumPivot,TEXT("CrownLight"),FVector(5.29,5.29,.22),FVector(-2.1,0,0),Aether,Cyl,AlongX);
-    Part(GunPivot,TEXT("Crest"),FVector(.5,1.4,1.4),FVector(-.05,0,3.4),Aether,nullptr,FRotator(0,0,45));
-    // Paired obsidian feathers with gold tips frame the aether crest.
-    for (int Side : {-1,1})
-    {
-        for (int Row=0; Row<3; ++Row)
-        {
-            const FVector Edge(-.18,Side*(1.05+.22*Row),3.7-.63*Row);
-            const FRotator Tilt(0,0,-Side*32.f);
-            Part(GunPivot,*FString::Printf(TEXT("Feather%d_%d"),Side,Row),FVector(.46,1.4,.42),Edge,Steel,nullptr,Tilt);
-            Part(GunPivot,*FString::Printf(TEXT("Filigree%d_%d"),Side,Row),FVector(.48,.48,.44),Edge+FVector(0,Side*.62,.4),Brass,nullptr,Tilt);
-        }
-    }
-    for (int Row=0; Row<3; ++Row)
-        CrestLights.Add(Part(GunPivot,*FString::Printf(TEXT("Rune%d"),Row),FVector(.22,.48,.48),
-            FVector(-.4,0,2.05-.85*Row),Aether,nullptr,FRotator(0,0,45)));
-    if (auto* BellMesh = FBArt::Mesh(TEXT("SM_FB_Bell")))
-    {
-        const float Height = FMath::Max(1.f,2.f*float(BellMesh->GetBounds().BoxExtent.Z));
-        HandBell = Part(ViewRig,TEXT("DawnBell"),FVector(1400.f/Height),FVector(34,-18,-18),Enamel,BellMesh);
-        HandBell->SetVisibility(false);
-    }
-    Part(DrumPivot, TEXT("RevolverCylinder"), FVector(5.f, 5.f, 5.4f), FVector::ZeroVector, Enamel, Cyl, AlongX);
-    Chambers.Reset();
-    for (int32 i = 0; i < 6; ++i)
-    {
-        const float Ang = FMath::DegreesToRadians(60.f * i + 30.f);
-        const FVector Ring(0.f, FMath::Cos(Ang), FMath::Sin(Ang));
-        // the flute between chambers, and the round's nose showing at the cylinder's front face
-        Part(DrumPivot, *FString::Printf(TEXT("RevolverFlute%d"), i), FVector(0.9f, 0.9f, 4.f), FVector(0.f, 0.f, 0.f) + FRotator(0.f, 0.f, 30.f).RotateVector(Ring) * 2.45f, Bore, Cyl, AlongX);
-        Chambers.Add(Part(DrumPivot, *FString::Printf(TEXT("RevolverRound%d"), i), FVector(1.05f, 1.05f, 0.5f), FVector(2.62f, 0.f, 0.f) + Ring * 1.55f, ChamberLitMat, Cyl, AlongX));
-    }
-
-    // hammer (cocks back on its pin), trigger and guard
-    HammerPivot = NewObject<USceneComponent>(this, TEXT("HammerPivot"));
-    HammerPivot->SetupAttachment(GunPivot);
-    HammerPivot->SetRelativeLocation(FVector(0.2f, 0.f, 4.6f));
-    HammerPivot->RegisterComponent();
-    Part(HammerPivot, TEXT("RevolverHammer"), FVector(1.2f, 1.1f, 2.0f), FVector(-0.3f, 0.f, 0.9f), Steel);
-    Part(HammerPivot, TEXT("RevolverHammerSpur"), FVector(2.f, 1.3f, 0.7f), FVector(-1.3f, 0.f, 1.6f), Steel);
-    Part(GunPivot, TEXT("RevolverTrigger"), FVector(0.6f, 0.5f, 2.4f), FVector(4.2f, 0.f, -0.2f), Steel, nullptr, FRotator(-20.f, 0.f, 0.f));
-    Part(GunPivot, TEXT("RevolverGuardFront"), FVector(0.6f, 0.8f, 3.2f), FVector(7.4f, 0.f, -0.2f), Brass, nullptr, FRotator(-15.f, 0.f, 0.f));
-    Part(GunPivot, TEXT("RevolverGuardBottom"), FVector(5.4f, 0.8f, 0.6f), FVector(4.8f, 0.f, -1.7f), Brass);
-
-    // the walnut grip, swept back like a plough handle, with brass backstrap and butt
-    Part(GunPivot, TEXT("RevolverGrip"), FVector(3.2f, 2.8f, 9.f), FVector(-1.6f, 0.f, -2.4f), Enamel, nullptr, FRotator(-22.f, 0.f, 0.f));
-    Part(GunPivot, TEXT("RevolverGripCap"), FVector(3.6f, 3.f, 0.9f), FVector(-3.4f, 0.f, -6.6f), Brass, nullptr, FRotator(-22.f, 0.f, 0.f));
-    Part(GunPivot, TEXT("RevolverBackstrap"), FVector(0.7f, 1.6f, 7.f), FVector(-3.1f, 0.f, -1.8f), Brass, nullptr, FRotator(-22.f, 0.f, 0.f));
-
-    MuzzlePoint = NewObject<USceneComponent>(this, TEXT("MuzzlePoint"));
-    MuzzlePoint->SetupAttachment(GunPivot);
-    MuzzlePoint->SetRelativeLocation(MuzzleLocal);
-    MuzzlePoint->RegisterComponent();
-    MuzzleLight->AttachToComponent(MuzzlePoint, FAttachmentTransformRules::KeepRelativeTransform);
-    MuzzleLight->SetRelativeLocation(FVector(3.f, 0.f, 0.f));
-
-    // A closed gauntlet wraps the grip and moves with the gun.
-    Parts.Add(FBArt::Attach(this, GunPivot, TEXT("SM_FB_EmberGauntlet"), FVector(-1.5f, 0.6f, -4.5f), FRotator(-70, -90, 0), FVector(.6f)));
-    Fist = FBArt::Attach(this, ViewRig, TEXT("SM_FB_EmberGauntlet"), FVector(22, -18, -22), FRotator(0, -90, 0), FVector(1.2f)); Parts.Add(Fist);
-    Fist->SetVisibility(false);
-    Drum = FMath::Min(DrumSize, Sparks);
-    for (int32 i = 0; i < Chambers.Num(); ++i) SetChamberLit(i, i < Drum);
-    DrawT = 0.f;
-    for (UStaticMeshComponent* C : Parts)
-    {
-        C->SetCastShadow(false);
-        C->SetOnlyOwnerSee(true);
-        C->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
-    }
-    // a soft warm fill on the weapon, so it never reads as a black block in shadow
-    UPointLightComponent* Fill = NewObject<UPointLightComponent>(this, TEXT("ViewFill"));
-    Fill->SetupAttachment(ViewRig);
-    Fill->SetRelativeLocation(FVector(25.f, 0.f, 5.f));
-    Fill->SetIntensityUnits(ELightUnits::Candelas);
-    Fill->SetIntensity(0.28f);
-    Fill->SetAttenuationRadius(90.f);
-    Fill->SetLightColor(FLinearColor(1.f, 0.75f, 0.5f));
-    Fill->SetCastShadows(false);
-    Fill->RegisterComponent();
 }
 
 // the Firebird as teammates see it: a figure in the player's colour, with ember wings
@@ -288,56 +153,6 @@ void AFirebirdCharacter::BuildBody()
     BodyGlow->SetVolumetricScatteringIntensity(0.2f);
     BodyGlow->RegisterComponent();
     BuildBodyGun();
-}
-
-// The same period revolver the player sees in first person, simplified for a figure across the room:
-// it sits in the right hand (the Fire clip raises that arm) and points along the forearm (UpdateBody).
-void AFirebirdCharacter::BuildBodyGun()
-{
-    USkeletalMeshComponent* Visual = GetMesh();
-    if (!Visual || !Visual->GetSkeletalMeshAsset() || Visual->GetBoneIndex(TEXT("hand_R")) == INDEX_NONE)
-    {
-        UE_LOG(LogFirebird, Error, TEXT("FB_BODY_GUN_MISSING no hand_R bone on the figure"));
-        return;
-    }
-    UMaterialInterface* Brass = FBArt::Surface(this,TEXT("M_FB_GoldEdge"),FLinearColor(.94f,.61f,.22f));
-    UMaterialInterface* Frame = FBArt::Surface(this,TEXT("M_FB_Bronze"),FLinearColor(.44f,.22f,.085f));
-    // a lighter gunmetal than the first-person one: at arena distance near-black steel vanishes against the armour
-    UMaterialInterface* Steel = FB::MakeSurface(this, FLinearColor(0.16f, 0.17f, 0.19f), 0.f, 0.3f, 1.f);
-    UMaterialInterface* Enamel = FBArt::Material(TEXT("M_FB_FeatherEnamel"));
-    UStaticMesh* Cyl = FB::Cylinder();
-    const FRotator AlongX(-90.f, 0.f, 0.f);
-
-    BodyGun = NewObject<USceneComponent>(this, TEXT("BodyGun"));
-    BodyGun->SetupAttachment(Visual, TEXT("hand_R"));
-    BodyGun->SetUsingAbsoluteLocation(true);   // UpdateBody places the grip in the fist
-    BodyGun->SetUsingAbsoluteRotation(true);   // and aims it along the forearm
-    BodyGun->SetUsingAbsoluteScale(true);      // the imported rig's bones carry a scale; without this the revolver fills the room
-    BodyGun->SetRelativeScale3D(FVector(1.6f));    // sized to the chunky gauntlet so it reads across the arena
-    BodyGun->RegisterComponent();
-    // x forward from the grip, z up: the grip sits in the palm, the barrel runs past the fingers
-    auto Part = [&](const TCHAR* Name, const FVector& Size, const FVector& At, UMaterialInterface* Mat, UStaticMesh* PartMesh = nullptr, const FRotator& Rot = FRotator::ZeroRotator)
-    {
-        UStaticMeshComponent* C = FB::AddPart(this, BodyGun, Name, Size, At, Mat, PartMesh);
-        C->SetRelativeRotation(Rot);
-        C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        C->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::WorldSpaceRepresentation);
-        return C;
-    };
-    const FVector G(0.f, 0.f, 3.f);   // lift the frame above the hand so the grip, not the frame, is in the fist
-    Part(TEXT("BodyRevolverFrame"), FVector(10.5f, 2.4f, 4.f), G + FVector(5.3f, 0.f, 3.1f), Frame);
-    Part(TEXT("BodyRevolverBarrel"), FVector(2.f, 2.f, 14.4f), G + FVector(17.6f, 0.f, 6.2f), Steel, Cyl, AlongX);
-    Part(TEXT("BodyRevolverRod"), FVector(1.2f, 1.2f, 8.5f), G + FVector(15.f, 0.f, 4.7f), Steel, Cyl, AlongX);
-    Part(TEXT("BodyRevolverSight"), FVector(1.2f, 0.4f, 1.1f), G + FVector(23.f, 0.f, 8.1f), Steel);
-    Part(TEXT("BodyRevolverCylinder"), FVector(5.f, 5.f, 5.4f), G + FVector(6.f, 0.f, 4.4f), Enamel, Cyl, AlongX);
-    Part(TEXT("BodyRevolverHammer"), FVector(2.f, 1.2f, 1.6f), G + FVector(-0.6f, 0.f, 6.f), Steel);
-    Part(TEXT("BodyRevolverGuard"), FVector(5.4f, 0.8f, 0.6f), G + FVector(4.8f, 0.f, -1.7f), Brass);
-    Part(TEXT("BodyRevolverGrip"), FVector(3.2f, 2.8f, 9.f), G + FVector(-1.6f, 0.f, -2.4f), Enamel, nullptr, FRotator(-22.f, 0.f, 0.f));
-    Part(TEXT("BodyRevolverGripCap"), FVector(3.6f, 3.f, 0.9f), G + FVector(-3.4f, 0.f, -6.6f), Brass, nullptr, FRotator(-22.f, 0.f, 0.f));
-    BodyMuzzle = NewObject<USceneComponent>(this, TEXT("BodyMuzzle"));
-    BodyMuzzle->SetupAttachment(BodyGun);
-    BodyMuzzle->SetRelativeLocation(G + MuzzleLocal + FVector(1.f, 0.f, 0.f));
-    BodyMuzzle->RegisterComponent();
 }
 
 float AFirebirdCharacter::HorizontalSpeed() const
@@ -383,7 +198,7 @@ void AFirebirdCharacter::ReadInput()
         const int32 N = Hud ? Hud->MenuItems.Num() : 0;
         if (S->Mode == EFirebirdSessionMode::Joining) return;
         auto Pressed = [PC](std::initializer_list<FKey> Keys) { for (const FKey& K : Keys) if (PC->WasInputKeyJustPressed(K)) return true; return false; };
-        auto Held = [PC](std::initializer_list<FKey> Keys) { for (const FKey& K : Keys) if (PC->IsInputKeyDown(K)) return true; return false; };
+        auto Holding = [PC](std::initializer_list<FKey> Keys) { for (const FKey& K : Keys) if (PC->IsInputKeyDown(K)) return true; return false; };
         // START closes the pause menu from any of its screens; Esc and B go up one screen
         if (S->bPaused && Pressed({ EKeys::Gamepad_Special_Right })) { S->ClosePause(); FB::Sound2D(this, TEXT("ui_tick")); return; }
         if (Pressed({ EKeys::Escape, EKeys::Gamepad_FaceButton_Right }) || (!S->IsRoomForm() && Pressed({ EKeys::BackSpace }))) { S->Back(); FB::Sound2D(this, TEXT("ui_tick")); return; }
@@ -418,7 +233,7 @@ void AFirebirdCharacter::ReadInput()
             return int32(Key({ EKeys::Right, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_LeftStick_Right }) || (!Form && Key({ EKeys::D })))
                  - int32(Key({ EKeys::Left, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_LeftStick_Left }) || (!Form && Key({ EKeys::A })));
         };
-        const int32 Side = Horizontal(Held), Tapped = Horizontal(Pressed);
+        const int32 Side = Horizontal(Holding), Tapped = Horizontal(Pressed);
         if (Tapped != 0) { Dir = Tapped; MenuRepeatT = 0.f; }   // a tap always counts, however short
         else if (Side == 0) MenuRepeatT = 0.f;
         else
@@ -489,10 +304,11 @@ void AFirebirdCharacter::ReadInput()
         I.Look += FVector2D(Curved.X * PadYawSpeed * (1.f + 0.8f * PadTurnBoost), -Curved.Y * PadPitchSpeed) * K * Dt;
     }
     else PadTurnBoost = 0.f;
+    if (S && S->bUsingPad) I.Look = AimAssist(RStick, I.Look, Dt);
     auto Down = [PC](std::initializer_list<FKey> Keys) { for (const FKey& K : Keys) if (PC->IsInputKeyDown(K)) return true; return false; };
     auto Pressed = [PC](std::initializer_list<FKey> Keys) { for (const FKey& K : Keys) if (PC->WasInputKeyJustPressed(K)) return true; return false; };
     // Keyboard: RIGHT MOUSE aims, F / E / V / a side mouse button punch, R reloads.
-    // Pad: LT aims, RB dashes, A jumps, B/R3 crouch, RT shoots, LB/X punch, Y reloads, START opens the menu.
+    // Pad: LT aims, RB dashes, A jumps, B/R3 crouch, RT shoots, LB punches, X takes or reloads, Y switches weapon, START opens the menu.
     const bool bRtHeld = PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis) > 0.35f;
     I.bAimHeld = Down({ EKeys::RightMouseButton, EKeys::Gamepad_LeftTrigger }) || PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis) > 0.35f;
     I.bJump = Pressed({ EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom });
@@ -504,9 +320,22 @@ void AFirebirdCharacter::ReadInput()
     I.bFireHeld = (!bWaitForMenuRelease && PC->IsInputKeyDown(EKeys::LeftMouseButton)) || Down({ EKeys::Gamepad_RightTrigger }) || bRtHeld;
     I.bFirePressed = (!bModeChanged && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton)) || Pressed({ EKeys::Gamepad_RightTrigger }) || (bRtHeld && !bFireWasHeld);
     bFireWasHeld = I.bFireHeld;
-    I.bReload = Pressed({ EKeys::R, EKeys::Gamepad_FaceButton_Top });
+    I.bReload = Pressed({ EKeys::R });
     I.bBell = Hall && !Hall->Competitive() && Pressed({ EKeys::Q, EKeys::Gamepad_DPad_Up });
-    I.bFist = Pressed({ EKeys::F, EKeys::E, EKeys::V, EKeys::ThumbMouseButton, EKeys::ThumbMouseButton2, EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_FaceButton_Left });
+    I.bFist = Pressed({ EKeys::F, EKeys::V, EKeys::ThumbMouseButton, EKeys::ThumbMouseButton2, EKeys::Gamepad_LeftShoulder });
+    // E and X take the weapon in front of you. With none there, E still punches and X reloads.
+    // A cracked Hollow within reach always comes first: a rescue is never lost to a pickup.
+    const bool bUseKey = Pressed({ EKeys::E }), bUsePad = Pressed({ EKeys::Gamepad_FaceButton_Left });
+    if (bUseKey || bUsePad)
+    {
+        if (NearPickup() && !ReleaseTarget()) I.bUse = true;
+        else if (bUseKey) I.bFist = true;
+        else I.bReload = true;
+    }
+    // 1 to 3, the wheel and Y change weapons (1 to 3 answer a blessing first, while one is offered)
+    if (!Hall || !Hall->OffersBlessing() || Choice(Hall->Wave))
+        I.Slot = Pressed({ EKeys::One }) ? 1 : Pressed({ EKeys::Two }) ? 2 : Pressed({ EKeys::Three }) ? 3 : 0;
+    I.Cycle = (Pressed({ EKeys::MouseScrollDown, EKeys::Gamepad_FaceButton_Top }) ? 1 : 0) - (Pressed({ EKeys::MouseScrollUp }) ? 1 : 0);
     // down the sights the view is narrower, so the look slows by the same amount and aim stays steady
     I.Look *= FMath::Lerp(1.f, AimZoom, AimBlend);
     if (S && S->bInvertLook) I.Look.Y = -I.Look.Y;
@@ -526,7 +355,7 @@ void AFirebirdCharacter::ReadInput()
 bool AFirebirdCharacter::IsAiming() const
 {
     const UFirebirdSession* Session = UFirebirdSession::Get(this);
-    return !bDead && Input.bAimHeld && !(Session && Session->MenuOpen()) && !IsReloading() && DashT <= 0.f;
+    return !bDead && Input.bAimHeld && !(Session && Session->MenuOpen()) && !IsReloading() && DashT <= 0.f && EquipT <= .12f;
 }
 
 // a stick's two axes with one radial dead zone, rescaled so just past the dead zone is a small value.
@@ -597,7 +426,8 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
     if (!bAutoDriven) ReadInput();
     FFirebirdInput I = Input;
     // one-shot presses are consumed this frame
-    Input.bJump = Input.bDash = Input.bFist = Input.bCrouchPressed = Input.bFirePressed = Input.bReload = Input.bBell = false;
+    Input.bJump = Input.bDash = Input.bFist = Input.bCrouchPressed = Input.bFirePressed = Input.bReload = Input.bBell = Input.bUse = false;
+    Input.Slot = Input.Cycle = 0;
     Input.Look = FVector2D::ZeroVector;
 
     if (bDead)
@@ -611,10 +441,9 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
             bRespawnSent = true;
             TeleportOwned(Checkpoint, CheckpointYaw);
             CamZ = 68.f;
-            ReloadT = 0.f;
-            Drum = FMath::Min(DrumSize, FMath::Max(Sparks, 50));
-            for (int32 c = 0; c < Chambers.Num(); ++c) SetChamberLit(c, true);
-            DrawT = 0.f;
+            for (int32 k = 0; k < FBWeapons::Slots; ++k) LoadedFor[k] = FFBHeld();   // every gun comes back loaded
+            InHandSlot = -1;
+            RecoilOwed = RecoilPending = FVector2D::ZeroVector;
             FB::Sound2D(this, TEXT("respawn"));
             Server_Respawned();
         }
@@ -706,38 +535,7 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
         else if (!I.bCrouchHeld && bIsCrouched) UnCrouch();
     }
 
-    // weapons: a click fires as soon as the hammer is back (ClickInterval); holding fans it slower.
-    // A press during the cooldown is remembered for a moment, so a quick double-click never eats a shot.
-    SparkCooldown -= DeltaSeconds;
-    FistCooldown -= DeltaSeconds;
-    AimBlend = FMath::FInterpTo(AimBlend, IsAiming() ? 1.f : 0.f, DeltaSeconds, 14.f);
-    Bloom = FMath::Max(0.f, Bloom - DeltaSeconds * 3.f);
-    const float MoveSpread = FMath::Clamp(HorizontalSpeed() / RunSpeed, 0.f, 1.f) * HipSpread + (M->IsMovingOnGround() ? 0.f : 0.6f);
-    SpreadDeg = (MoveSpread + Bloom) * FMath::Lerp(1.f, 0.15f, AimBlend);
-    if (I.bFirePressed) FireQueued = 0.12f;
-    FireQueued = FMath::Max(0.f, FireQueued - DeltaSeconds);
-    if (ReloadT > 0.f)
-    {
-        ReloadT -= DeltaSeconds;
-        // the crystals click into the drum one by one while it spins
-        const int32 Clicks = FMath::Clamp(FMath::FloorToInt((1.f - ReloadT / LoadLength - 0.3f) / 0.07f), 0, 6);
-        while (ReloadClicks < Clicks) { ++ReloadClicks; FB::Sound(this, TEXT("caster_chamber"), GetActorLocation(), 0.45f, 1.f + 0.04f * ReloadClicks); if (ReloadClicks <= Chambers.Num()) SetChamberLit((NextChamber + ReloadClicks - 1) % 6, true); }
-        if (ReloadT <= 0.f) FinishReload();
-    }
-    if ((I.bReload || (Drum==0 && BellAnim>0.f)) && Drum < DrumSize && Sparks > Drum && ReloadT <= 0.f) StartReload();
-    if (I.bBell && BellRemaining() <= 0.f && FistAnim <= 0.f) Server_RingBell();
-    else if (I.bFist && FistCooldown <= 0.f && BellAnim < .4f) Punch();
-    else if ((FireQueued > 0.f || I.bFireHeld) && ReloadT <= 0.f && FistAnim <= 0.3f && BellAnim < .4f)
-    {
-        const float Since = SparkInterval - SparkCooldown;   // seconds since the last shot
-        const bool bReady = FireQueued > 0.f ? Since >= ClickInterval : SparkCooldown <= 0.f;
-        if (bReady)
-        {
-            FireQueued = 0.f;
-            if (Drum <= 0) { if (Sparks > 0) StartReload(); else { FB::Sound(this, TEXT("caster_dry"), GetActorLocation(), 0.6f); SparkCooldown = SparkInterval; } }
-            else FireSpark();
-        }
-    }
+    TickWeapon(DeltaSeconds, I);
 
     // Keep this frame's turn for the view springs after consuming the input.
     LookForView = I.Look;
@@ -861,172 +659,6 @@ void AFirebirdCharacter::Hitstop(float RealSeconds)
     if (GetNetMode() != NM_Standalone || !IsPlayerControlled()) return;
     HitstopReal = FMath::Max(HitstopReal, RealSeconds);
     UGameplayStatics::SetGlobalTimeDilation(this, 0.05f);
-}
-
-void AFirebirdCharacter::ShotFx(const FVector& Muzzle, const FVector& Impact, const FVector& Normal, bool bHitHollow)
-{
-    const FVector Span = Impact - Muzzle;
-    const FRotator Dir = Span.Rotation();
-    // your own shot is heard dry and close (2D); a teammate's from where they stand
-    if (IsLocallyControlled() && IsPlayerControlled()) FB::Sound2D(this, TEXT("spark_fire"), 0.75f);
-    else FB::Sound(this, TEXT("spark_fire"), Muzzle, 0.9f);
-    if (!Normal.IsNearlyZero()) FB::Sound(this, bHitHollow ? TEXT("spark_hit_hollow") : TEXT("spark_hit_wall"), Impact, 0.75f);
-    // the round: a faint warm streak for a frame, enough to read where it went
-    AFBFx::Spawn(GetWorld(), Muzzle + Span * 0.5f, Dir, FVector(Span.Size(), 0.6f, 0.6f), FLinearColor(1.f, 0.78f, 0.45f), 18.f, 0.035f);
-    // the powder flash: a short orange-white star and a puff of grey smoke that drifts up.
-    // On your own screen it sits at the pulled-in muzzle a hand's length from the eye, so it is drawn smaller.
-    const float Fk = (IsLocallyControlled() && GunBody) ? 0.3f : 1.f;
-    const FLinearColor Flash(1.f, 0.72f, 0.35f);
-    AFBFx::Spawn(GetWorld(), Muzzle, Dir + FRotator(0, 0, 45), FVector(2.5f, 11.f, 1.4f) * Fk, Flash, 45.f, 0.04f);
-    AFBFx::Spawn(GetWorld(), Muzzle, Dir + FRotator(0, 0, -45), FVector(2.5f, 11.f, 1.4f) * Fk, Flash, 45.f, 0.04f);
-    AFBFx::Spawn(GetWorld(), Muzzle + Dir.Vector() * 4.f * Fk, Dir, FVector(9.f, 4.f, 4.f) * Fk, FLinearColor(1.f, 0.9f, 0.7f), 60.f, 0.03f, 0.f, 0.f, FVector::ZeroVector, 0.f, true);
-    // Flecks of aether replace the opaque smoke balls that obscured the next target.
-    for (int32 k = 0; k < 2; ++k)
-        AFBFx::Spawn(GetWorld(), Muzzle + Dir.Vector() * 6.f * Fk, Dir, FVector(3.f,.65f,.65f) * Fk,
-            FB::Aether, 6.f, .15f, 0.f, 0.f, (Dir.Vector()*135.f + FMath::VRand()*65.f)*Fk, -55.f, true);
-    if (Normal.IsNearlyZero()) return;
-    // hits show light and sparks, never blood (SETTING_BRIEF section 5)
-    if (bHitHollow) AFBFx::Burst(GetWorld(), Impact, 7, FLinearColor(1.f, 0.85f, 0.55f), 320.f, 0.25f, 4.f, 600.f, 12.f);
-    else
-    {
-        AFBFx::Burst(GetWorld(), Impact + Normal * 4.f, 5, FLinearColor(1.f, 0.6f, 0.2f), 380.f, 0.2f, 2.f, 900.f, 14.f);   // ricochet sparks
-        AFBFx::Burst(GetWorld(), Impact + Normal * 4.f, 4, FB::Limestone, 220.f, 0.45f, 3.f, 980.f, 0.f);                  // stone chips
-        AFBFx::Spawn(GetWorld(), Impact + Normal * 6.f, FRotator::ZeroRotator, FVector(10.f), FLinearColor(0.42f, 0.38f, 0.33f), 0.05f, 0.6f, 0.f, 0.f, Normal * 40.f + FVector(0, 0, 15.f), -20.f, true);   // dust
-    }
-}
-
-static bool SparkTrace(UWorld* W, const AActor* Self, const FVector& Eye, const FRotator& Aim, FHitResult& Hit)
-{
-    FCollisionQueryParams Q(SCENE_QUERY_STAT(Spark), false, Self);
-    FCollisionObjectQueryParams Objects;
-    Objects.AddObjectTypesToQuery(ECC_WorldStatic);
-    Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
-    Objects.AddObjectTypesToQuery(ECC_Pawn);
-    const auto* Hall = AFBHall::Get(W);
-    const bool Duel = Hall && Hall->DuelLive();
-    for (TActorIterator<AFirebirdCharacter> It(W); It; ++It) if (!Duel || It->bDead) Q.AddIgnoredActor(*It);
-    const FVector End = Eye + Aim.Vector() * 8000.f;
-    FCollisionObjectQueryParams World;
-    World.AddObjectTypesToQuery(ECC_WorldStatic);
-    World.AddObjectTypesToQuery(ECC_WorldDynamic);
-    const bool bWorld = W->LineTraceSingleByObjectType(Hit, Eye, End, World, Q);
-    // A spark is a fat bolt of light, not a needle: a 10 cm sphere finds a Hollow whose edge the
-    // crosshair is on, up to the wall the line hit. A thin line against the Hollow's narrow capsule
-    // missed shots that were plainly on the body.
-    FHitResult Body;
-    const FVector Stop = bWorld ? FVector(Hit.ImpactPoint) : End;
-    if (W->SweepSingleByObjectType(Body, Eye, Stop, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeSphere(10.f), Q)
-        && (Cast<AHollow>(Body.GetActor()) || (Duel && Cast<AFirebirdCharacter>(Body.GetActor()))))
-    {
-        Hit = Body;
-        return true;
-    }
-    if (bWorld) return true;
-    return W->LineTraceSingleByObjectType(Hit, Eye, End, Objects, Q);
-}
-
-// where the bell mouth is drawn on this player's screen. First-person parts are drawn pulled toward
-// the eye by the first-person scale, so a world-space flash or bolt must start at that pulled-in point.
-static FVector DrawnMuzzle(const UCameraComponent* Camera, const USceneComponent* MuzzlePoint)
-{
-    const FVector Eye = Camera->GetComponentLocation();
-    const FVector At = MuzzlePoint ? MuzzlePoint->GetComponentLocation() : Camera->GetComponentTransform().TransformPosition(FVector(60.f, 13.f, -12.f));
-    return Eye + (At - Eye) * Camera->FirstPersonScale;
-}
-
-void AFirebirdCharacter::FireSpark()
-{
-    if (Sparks <= 0 || Drum <= 0) { SparkCooldown = 0.3f; return; }
-    if (!HasAuthority()) Sparks--;   // shown at once here; the host keeps the real count
-    Drum--;
-    SparkCooldown = SparkInterval;
-    // the drum turns a place, the hammer falls and the chamber that fired goes dark
-    if (Chambers.Num()) SetChamberLit(NextChamber, false);
-    NextChamber = (NextChamber + 1) % 6;
-    DrumTarget -= 60.f;
-    HammerT = 0.f;
-    // the kick: the barrel flips up and the gun shoves back, on springs (less down the sights)
-    const float AimK = FMath::Lerp(1.f, 0.45f, AimBlend);
-    KickPitchV += 900.f * AimK;
-    KickBackV += 260.f * AimK;
-    Recoil = 1.f;
-    Shake += 0.18f * AimK;
-    FovKick += 1.2f;
-    if (GunBody) MuzzleLight->SetIntensity(1400.f);
-    const FVector Eye = Camera->GetComponentLocation();
-    // the cone: dead on down the sights or standing still; wider running, in the air and when fanned fast
-    const float Cone = SpreadDeg;
-    const FVector2D Off = FMath::RandPointInCircle(1.f) * Cone;
-    const FRotator Aim = GetControlRotation() + FRotator(Off.Y, Off.X, 0.f);
-    Bloom = FMath::Min(Bloom + BloomPerShot, 2.5f);
-    FHitResult Hit;
-    const bool bHit = SparkTrace(GetWorld(), this, Eye, Aim, Hit);
-    const FVector Muzzle = GunBody ? DrawnMuzzle(Camera, MuzzlePoint) : GetActorLocation() + GetActorRotation().RotateVector(FVector(55.f, 22.f, 20.f));
-    ShotFx(Muzzle, bHit ? FVector(Hit.ImpactPoint) : Eye + Aim.Vector() * 8000.f, bHit ? FVector(Hit.ImpactNormal) : FVector::ZeroVector, bHit && (Cast<AHollow>(Hit.GetActor()) || Cast<AFirebirdCharacter>(Hit.GetActor())));
-    Server_Fire(Eye, Aim, GetActorLocation() + GetActorRotation().RotateVector(FVector(55.f, 22.f, 20.f)));
-    // the last crystal: start loading at once so the rhythm keeps going
-    if (Drum <= 0 && Sparks > 0) StartReload();
-}
-
-void AFirebirdCharacter::StartReload()
-{
-    if (ReloadT > 0.f || bDead) return;
-    ReloadT = LoadLength = LoadDuration();
-    ReloadClicks = 0;
-    FireQueued = 0.f;
-    FB::Sound(this, TEXT("caster_open"), GetActorLocation(), 0.7f);
-    UE_LOG(LogFirebird, Display, TEXT("FB_EVENT reload drum=%d sparks=%d"), Drum, Sparks);
-}
-
-void AFirebirdCharacter::FinishReload()
-{
-    ReloadT = 0.f;
-    Drum = FMath::Min(DrumSize, Sparks);
-    for (int32 c = 0; c < Chambers.Num(); ++c) SetChamberLit(c, c < Drum || Drum >= DrumSize);
-    FB::Sound(this, TEXT("caster_close"), GetActorLocation(), 0.8f);
-    SparkCooldown = FMath::Min(SparkCooldown, 0.f);
-}
-
-void AFirebirdCharacter::SetChamberLit(int32 Index, bool bLit)
-{
-    if (!Chambers.IsValidIndex(Index) || !Chambers[Index]) return;
-    Chambers[Index]->SetMaterial(0, bLit ? (UMaterialInterface*)ChamberLitMat : (UMaterialInterface*)ChamberSpentMat);
-}
-
-bool AFirebirdCharacter::DuelHit(AActor* Other, float Amount)
-{
-    auto* Target = Cast<AFirebirdCharacter>(Other);
-    if (!Target || Target == this || Target->bDead || !HasAuthority()) return false;
-    auto* Hall = AFBHall::Get(GetWorld());
-    if (!Hall || !Hall->DuelLive() || GetWorld()->GetTimeSeconds() < Target->ProtectedUntil) return false;
-    ProtectedUntil = 0.f;
-    Target->Hurt(Amount, GetActorLocation());
-    if (Target->bDead) Hall->Credit(this);
-    Client_HitConfirm(Target->bDead);
-    return true;
-}
-
-void AFirebirdCharacter::Server_Fire_Implementation(FVector_NetQuantize Eye, FRotator Aim, FVector_NetQuantize Muzzle)
-{
-    if (bDead || Sparks <= 0) return;
-    Sparks--;
-    FHitResult Hit;
-    const bool bHit = SparkTrace(GetWorld(), this, Eye, Aim, Hit);
-    AHollow* H = bHit ? Cast<AHollow>(Hit.GetActor()) : nullptr;
-    Multi_ShotFx(Muzzle, bHit ? FVector(Hit.ImpactPoint) : FVector(Eye) + Aim.Vector() * 8000.f, bHit ? FVector(Hit.ImpactNormal) : FVector::ZeroVector, H != nullptr || (bHit && DuelHit(Hit.GetActor(), 20.f)));
-    if (!H) return;
-    // a sixgun hits harder per shot than the old caster (8-14) and fires a little slower when held
-    const bool bBroke = H->TakeHit(FMath::FRandRange(13.f, 18.f), Aim.Vector(), false, this);
-    if (bBroke) Sparks = FMath::Min(MaxSparks, Sparks + 2);
-    Client_HitConfirm(bBroke);
-}
-
-void AFirebirdCharacter::Multi_ShotFx_Implementation(FVector_NetQuantize Muzzle, FVector_NetQuantize Impact, FVector_NetQuantizeNormal Normal, bool bHitHollow)
-{
-    ++BodyShotSerial;
-    if (IsLocallyControlled()) return;   // the shooter already drew it
-    // teammates see the flash leave the revolver in the figure's hand
-    ShotFx(BodyMuzzle && BodyGun->IsVisible() ? BodyMuzzle->GetComponentLocation() : FVector(Muzzle), Impact, Normal, bHitHollow);
 }
 
 void AFirebirdCharacter::Client_HitConfirm_Implementation(bool bBroke)
@@ -1194,22 +826,9 @@ void AFirebirdCharacter::Server_Respawned_Implementation()
 
 void AFirebirdCharacter::UpdateBody(float DeltaSeconds)
 {
-    if (BodyGlow) BodyGlow->SetIntensity(bDead ? 1.f : 8.f + 2.f * FMath::Sin(GetWorld()->GetTimeSeconds() * 2.f));
-    if (BodyGun)
-    {
-        // put away while down; otherwise held, pointing the way the forearm points (low at rest, level when the Fire clip raises the arm)
-        if (BodyGun->IsVisible() == bDead) BodyGun->SetVisibility(!bDead, true);
-        const USkeletalMeshComponent* Visual = GetMesh();
-        const FVector Hand = Visual->GetBoneLocation(TEXT("hand_R"));
-        FVector Dir = Hand - Visual->GetBoneLocation(TEXT("forearm_R"));
-        if (!Dir.Normalize()) Dir = GetActorForwardVector();
-        // keep the sights up: the gun's top faces the figure's up, or its back when the arm hangs straight down
-        FVector Up = GetActorUpVector();
-        if (FMath::Abs(Dir | Up) > 0.95f) Up = -GetActorForwardVector() * FMath::Sign(Dir | GetActorUpVector());
-        const FRotator Aim = FRotationMatrix::MakeFromXZ(Dir, Up).Rotator();
-        // hand_R starts at the wrist and runs 16 cm into the gauntlet: the grip sits mid-fist, not at the wrist
-        BodyGun->SetWorldLocationAndRotation(Hand + Dir * 8.f - Aim.RotateVector(FVector::UpVector) * 2.f, Aim);
-    }
+    // your own suit light hangs right behind your eyes: at full strength it burns out the gun you aim
+    if (BodyGlow) BodyGlow->SetIntensity(bDead ? 1.f : (8.f + 2.f * FMath::Sin(GetWorld()->GetTimeSeconds() * 2.f)) * (GunBody ? FMath::Lerp(.4f, .08f, FMath::Max(AimBlend, ReloadT > 0.f ? .6f : 0.f)) : 1.f));
+    UpdateBodyGun();
 }
 
 // ---- the view -------------------------------------------------------------------------------
@@ -1241,8 +860,8 @@ void AFirebirdCharacter::UpdateView(float DeltaSeconds)
 
     // Hold right mouse / LT for a closer, steadier view down the sights; letting go eases back.
     FovKick *= FMath::Exp(-DeltaSeconds * 7.f);
-    const float TargetFov = Fov * FMath::Lerp(1.f, AimZoom, AimBlend) + FMath::Min(FovKick, 7.f) + (DashT > 0.f ? 3.f : 0.f);
-    Camera->SetFieldOfView(FMath::Lerp(Camera->FieldOfView, TargetFov, ViewAlpha));
+    const float TargetFov = Fov * FMath::Lerp(1.f, AimZoom, FMath::SmoothStep(0.f, 1.f, AimBlend)) + FMath::Min(FovKick, 7.f) + (DashT > 0.f ? 3.f : 0.f);
+    Camera->SetFieldOfView(FMath::Lerp(Camera->FieldOfView, TargetFov, 1.f - FMath::Exp(-26.f * DeltaSeconds)));
 
     // a lean into slides; only a breath of lean on strafes, so the horizon stays put while aiming
     const float Strafe = FVector::DotProduct(GetVelocity(), FRotationMatrix(GetControlRotation()).GetScaledAxis(EAxis::Y)) / RunSpeed;
@@ -1255,7 +874,6 @@ void AFirebirdCharacter::UpdateView(float DeltaSeconds)
     }
 
     // the weapon: walk bob, recoil kick; the fist punches in and the gun dips out of its way
-    Recoil *= FMath::Exp(-DeltaSeconds * 16.f);
     float Dip = 0.f;
     if (FistAnim > 0.f)
     {
@@ -1277,7 +895,7 @@ void AFirebirdCharacter::UpdateView(float DeltaSeconds)
     }
     if (ShownBlessings != Blessings)
     {
-        if (Blessings) FB::Sound2D(this,TEXT("ui_tick"),.85f,1.3f);
+        if (Blessings && ShownBlessings >= 0) FB::Sound2D(this,TEXT("ui_tick"),.85f,1.3f);
         ShownBlessings = Blessings;
         for (int i=0;i<CrestLights.Num();++i) CrestLights[i]->SetVisibility(Choice(i+1)>0);
     }
@@ -1285,64 +903,4 @@ void AFirebirdCharacter::UpdateView(float DeltaSeconds)
     ViewRig->SetRelativeRotation(FRotator(0.f, 0.f, bSliding ? -8.f : 0.f));
     MuzzleLight->SetIntensity(MuzzleLight->Intensity * FMath::Exp(-DeltaSeconds * 40.f));
     UpdateWeapon(DeltaSeconds);
-}
-
-// The sixgun's motion, all on springs so it settles with a little life instead of sliding back:
-// the kick (barrel flips up, gun shoves back), sway (the gun trails your look and strafe), the drum
-// turning a place per shot, the hammer falling and cocking, the draw, the aim pose, and the reload
-// (tip the gun over, spin the drum while the crystals click in, flick it back).
-static void Spring(float& X, float& V, float Target, float Stiff, float Damp, float Dt)
-{
-    // semi-implicit, sub-stepped so a low frame rate never blows up
-    const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt / (1.f / 240.f)), 1, 8);
-    const float H = Dt / Steps;
-    for (int32 i = 0; i < Steps; ++i) { V += (-(X - Target) * Stiff - V * Damp) * H; X += V * H; }
-}
-
-void AFirebirdCharacter::UpdateWeapon(float DeltaSeconds)
-{
-    if (!GunPivot) return;
-    const float Dt = FMath::Min(DeltaSeconds, 0.05f);
-    Recoil *= FMath::Exp(-Dt * 16.f);
-    Spring(KickPitch, KickPitchV, 0.f, 260.f, 22.f, Dt);   // a touch under-damped: kicks, overshoots a hair, settles
-    Spring(KickBack, KickBackV, 0.f, 320.f, 30.f, Dt);
-    // sway: the gun lags the look a little (clamped), plus a lean into strafes
-    const FVector2D LookNow = LookForView * (.01667 / FMath::Max(.005f, Dt));
-    const FVector2D SwayTarget(FMath::Clamp(-LookNow.X * 0.9f, -5.f, 5.f), FMath::Clamp(-LookNow.Y * 0.9f, -4.f, 4.f));
-    Spring(Sway.X, SwayV.X, SwayTarget.X * (1.f - 0.7f * AimBlend), 140.f, 18.f, Dt);
-    Spring(Sway.Y, SwayV.Y, SwayTarget.Y * (1.f - 0.7f * AimBlend), 140.f, 18.f, Dt);
-    const float Strafe = FVector::DotProduct(GetVelocity(), FRotationMatrix(GetControlRotation()).GetScaledAxis(EAxis::Y)) / RunSpeed;
-
-    DrawT = FMath::Min(1.f, DrawT + Dt / 0.35f);
-    const float Draw = 1.f - FMath::Pow(1.f - DrawT, 3.f);
-    HammerT = FMath::Min(1.f, HammerT + Dt / 0.11f);
-    DrumAngle = FMath::FInterpTo(DrumAngle, DrumTarget, Dt, 30.f);
-    const float T = GetWorld()->GetTimeSeconds();
-    const float Breathe = FMath::Sin(T * 1.6f) * 0.35f * (1.f - AimBlend);
-
-    // reload pose: 0..0.22 tip over, 0.22..0.8 spin, 0.8..1 flick back
-    float Tip = 0.f, Spin = 0.f;
-    if (ReloadT > 0.f)
-    {
-        const float P = 1.f - ReloadT / LoadLength;
-        Tip = P < 0.22f ? FMath::SmoothStep(0.f, 0.22f, P) : P < 0.8f ? 1.f : 1.f - FMath::SmoothStep(0.8f, 1.f, P);
-        if (P > 0.22f && P < 0.8f) Spin = (P - 0.22f) / 0.58f;
-    }
-    const float Dash = DashT > 0.f ? 1.f : 0.f;
-
-    // hip pose -> aim pose. Aimed, the gun comes up close and centred but rides low and a little
-    // right, with the front blade just under the crosshair: true sight-on-eye put the drum and hammer
-    // over the target's chest. The barrel still points at the crosshair, so shots go where you look.
-    const float A = FMath::SmoothStep(0.f, 1.f, AimBlend);
-    const FVector Hip = GripAt + FVector(-4.f, .8f, 4.5f), Aimed(40.f, 4.5f, -12.5f);
-    FVector At = FMath::Lerp(Hip, Aimed, A);
-    At += FVector(-KickBack * 0.25f, Sway.X * 0.25f, Sway.Y * 0.2f + Breathe - (1.f - Draw) * 18.f - Dash * 3.f);
-    At += FVector(-2.f * Tip, -6.f * Tip, 3.f * Tip);
-    GunPivot->SetRelativeLocation(At);
-    GunPivot->SetRelativeRotation(FRotator(
-        1.5f * A + KickPitch * 0.35f + Sway.Y * 0.8f + 18.f * Tip - (1.f - Draw) * 35.f - Dash * 8.f,
-        Sway.X * 0.9f - 6.f * Tip,
-        -Strafe * 3.f * (1.f - AimBlend) - 55.f * Tip));
-    if (DrumPivot) DrumPivot->SetRelativeRotation(FRotator(0.f, 0.f, DrumAngle + Spin * 900.f));
-    if (HammerPivot) HammerPivot->SetRelativeRotation(FRotator(-30.f * FMath::SmoothStep(0.2f, 1.f, HammerT), 0.f, 0.f));
 }

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "FBWeapons.h"
 #include "FirebirdCharacter.generated.h"
 
 class UCameraComponent;
@@ -28,6 +29,9 @@ struct FFirebirdInput
     bool bReload = false;      // pressed this frame
     bool bBell = false;
     bool bFist = false;        // pressed this frame
+    bool bUse = false;         // pressed this frame: take the weapon in front of you
+    int32 Slot = 0;            // 1..3: switch to that weapon slot
+    int32 Cycle = 0;           // +1 / -1: the next or previous weapon
 };
 
 // The Firebird: the player. Doom-fast movement with modern tech (FUN_AUDIT
@@ -73,15 +77,9 @@ public:
     UPROPERTY(EditAnywhere, Category = "Feel") float SlideMaxTime = 1.1f;
     UPROPERTY(EditAnywhere, Category = "Feel") float Fov = 100.f;
 
-    // The Spark Caster is an old-world sixgun: a turning drum of six aether crystals.
-    // Click as fast as you like (ClickInterval); hold to fan it at SparkInterval.
-    UPROPERTY(EditAnywhere, Category = "Combat") float SparkInterval = 0.30f;
-    UPROPERTY(EditAnywhere, Category = "Combat") float ClickInterval = 0.14f;
-    UPROPERTY(EditAnywhere, Category = "Combat") int32 DrumSize = 6;
-    UPROPERTY(EditAnywhere, Category = "Combat") float ReloadTime = 1.05f;
-    UPROPERTY(EditAnywhere, Category = "Combat") float HipSpread = 0.9f;      // degrees, running from the hip
-    UPROPERTY(EditAnywhere, Category = "Combat") float BloomPerShot = 0.55f;  // degrees added by each quick shot
-    UPROPERTY(EditAnywhere, Category = "Combat") float AimZoom = 0.72f;       // FOV multiplier down the sights
+    // Weapon numbers live in the table in FBWeapons.cpp. These two follow the weapon in hand.
+    int32 DrumSize = 6;
+    float AimZoom = 0.72f;
     UPROPERTY(EditAnywhere, Category = "Combat") float FistInterval = 0.42f;
     UPROPERTY(EditAnywhere, Category = "Combat") float FistRange = 190.f;
     UPROPERTY(EditAnywhere, Category = "Combat") float ReleaseHeal = 20.f;
@@ -98,7 +96,7 @@ public:
     UPROPERTY(Replicated) int32 BellHits = 0;
     int32 Choice(int32 Wave) const { return Wave >= 1 && Wave <= 3 ? (Blessings >> (2*(Wave-1))) & 3 : 0; }
     int32 Rank(int32 Kind) const { return (Choice(1)==Kind)+(Choice(2)==Kind)+(Choice(3)==Kind); }
-    float LoadDuration() const { return FMath::Max(.35f, ReloadTime - .2f*Rank(1)); }
+    float LoadDuration() const { return FMath::Max(.35f, Weapon().Reload * FBWeapons::RarityReload(Held[Slot].Rarity) - .2f*Rank(1)); }
     float BellDuration() const { return 7.5f - 1.5f*Rank(2); }
     float RescueHealth() const { return ReleaseHeal + 10.f*Rank(3); }
     float BellRemaining() const;
@@ -111,6 +109,26 @@ public:
     UPROPERTY(Replicated) int32 PlayerIndex = 0;   // 0..3: colour and name (P1..P4)
     float MaxHealth = 100.f;
     int32 MaxSparks = 200;
+
+    // ---- weapons: three slots, the sixgun always in the first ---------------------
+    UPROPERTY(Replicated) FFBHeld Held[FBWeapons::Slots];
+    UPROPERTY(Replicated) uint8 Slot = 0;        // the owner decides and shows it at once
+    const FFBWeaponDef& Weapon() const { return FBWeapons::Get(Held[Slot].Kind); }
+    uint8 WeaponKind() const { return Held[Slot].Kind; }
+    // host: put a weapon in a slot. Returns the slot, and what had to be dropped for it.
+    int32 GiveWeapon(uint8 Kind, uint8 Rarity, bool bEquip, FFBHeld& OutDropped);
+    void ResetWeapons();                         // host: back to just the sixgun
+    void Equip(int32 To);                        // owner
+    class AFBWeaponPickup* NearPickup() const;   // the weapon you would take by pressing use
+    int32 Loaded[FBWeapons::Slots] = { 6, 0, 0 };   // rounds in each gun (the one in hand is Drum)
+    float EquipT = 0.f;                          // >0 while the new weapon comes up
+    float DrawnFor = 10.f;                       // seconds since this weapon came to hand
+    float CritMarker = 0.f;                      // >0: that one hit a weak spot
+    int32 WeakHits = 0;
+    float DamageDealt = 0.f;
+    float ViewClimb() const { return RecoilOwed.X; }
+    struct FDamageNumber { FVector At; float Amount; float T; bool bWeak; bool bBroke; TWeakObjectPtr<AActor> Target; };
+    TArray<FDamageNumber> DamageNumbers;         // the HUD draws them
 
     // ---- local state the HUD and automation read ------------------------------
     int32 Drum = 6;                   // crystals loaded in the drum (drawn from Sparks)
@@ -170,7 +188,12 @@ public:
     UPROPERTY(VisibleAnywhere) UCameraComponent* Camera;
 
     // ---- network --------------------------------------------------------------
-    UFUNCTION(Server, Reliable) void Server_Fire(FVector_NetQuantize Eye, FRotator Aim, FVector_NetQuantize Muzzle);
+    UFUNCTION(Server, Reliable) void Server_Fire(FVector_NetQuantize Eye, FRotator Aim, uint8 FromSlot, uint8 Seed);
+    UFUNCTION(Server, Reliable) void Server_Equip(uint8 To);
+    UFUNCTION(Server, Reliable) void Server_Take(class AFBWeaponPickup* Pickup);
+    UFUNCTION(Client, Reliable) void Client_Equip(uint8 To);
+    UFUNCTION(Client, Reliable) void Client_ShotHit(AActor* Target, FVector_NetQuantize At, float Amount, bool bWeak, bool bBroke);
+    UFUNCTION(Client, Reliable) void Client_Push(FVector Velocity);   // a blast lifts you: movement is owned there
     UFUNCTION(Server, Reliable) void Server_Punch(FVector_NetQuantize Eye, FVector_NetQuantizeNormal Look);
     UFUNCTION(Server, Reliable) void Server_Fell();
     UFUNCTION(Server, Reliable) void Server_Respawned();
@@ -178,11 +201,13 @@ public:
     UFUNCTION(Client, Reliable) void Client_Released(float Heal);
     UFUNCTION(Client, Reliable) void Client_SharedLight(float Heal);
     UFUNCTION(Client, Reliable) void Client_Hurt(float Amount, FVector_NetQuantize From);
-    UFUNCTION(NetMulticast, Unreliable) void Multi_ShotFx(FVector_NetQuantize Muzzle, FVector_NetQuantize Impact, FVector_NetQuantizeNormal Normal, bool bHitHollow);
+    UFUNCTION(NetMulticast, Unreliable) void Multi_ShotFx(FVector_NetQuantize Eye, FRotator Aim, uint8 Kind, uint8 Seed);
     UFUNCTION(NetMulticast, Unreliable) void Multi_Punch();
 
 private:
-    bool DuelHit(AActor* Other, float Amount);
+    friend class AFBSunBolt;
+    bool DuelHit(AActor* Other, float Amount, const FVector& At = FVector::ZeroVector, bool bWeak = false);
+    void BlastAt(const FVector& At, const FFBWeaponDef& D, uint8 Rarity);   // host
     void ReadInput();
     bool IsAiming() const;
     void DoJump();
@@ -190,7 +215,12 @@ private:
     void EndDash();
     void StartSlide();
     void EndSlide();
+    void TickWeapon(float DeltaSeconds, const FFirebirdInput& I);   // FirebirdWeapons.cpp
     void FireSpark();
+    void ApplyHeld();               // the slot in hand changed: load its numbers and show it
+    void TickRecoil(float DeltaSeconds, const FFirebirdInput& I);
+    FVector2D AimAssist(const FVector2D& Stick, FVector2D Look, float DeltaSeconds);
+    void CountDamage(AActor* Target, const FVector& At, float Amount, bool bWeak, bool bBroke);
     void StartReload();
     void FinishReload();
     void UpdateWeapon(float DeltaSeconds);
@@ -199,7 +229,11 @@ private:
     void UpdateView(float DeltaSeconds);
     void UpdateBody(float DeltaSeconds);
     void Hitstop(float RealSeconds);
-    void ShotFx(const FVector& Muzzle, const FVector& Impact, const FVector& Normal, bool bHitHollow);
+    void ShotFx(const FVector& Muzzle, const FVector& Eye, const FRotator& Aim, const FFBWeaponDef& D, uint8 Seed);
+    void ImpactFx(const FVector& Impact, const FVector& Normal, bool bHitHollow, float Scale);
+    FVector DrawnMuzzle() const;
+    USceneComponent* ViewWeapon(uint8 Kind);   // builds it the first time it is needed
+    void PoseWeapon(float DeltaSeconds);
     void BuildViewModel();
     void BuildBody();
 
@@ -225,6 +259,29 @@ private:
     UPROPERTY() USceneComponent* BodyGun;
     UPROPERTY() USceneComponent* BodyMuzzle;
     void BuildBodyGun();
+    void UpdateBodyGun();
+    USceneComponent* BodyWeapon(uint8 Kind);
+
+    // the models, one per kind, built when first held
+    UPROPERTY() TMap<uint8, USceneComponent*> ViewRoots;
+    UPROPERTY() TMap<uint8, class USkeletalMeshComponent*> ViewRigs;
+    UPROPERTY() TMap<uint8, USceneComponent*> BodyRoots;
+    uint8 ShownView = 254, ShownBody = 254;
+    bool bScopeHidden = false;
+    UPROPERTY() class UPointLightComponent* ViewFill = nullptr;
+    float ViewFillFull = 0.f;
+    FFBHeld InHand;                  // what ApplyHeld last loaded
+    int32 InHandSlot = -1;
+    int32 PendingSlot = 0;
+    FFBHeld LoadedFor[FBWeapons::Slots];
+    float CycleT = -1.f;             // seconds into the lever or bolt cycle; below 0 = at rest
+    FVector2D RecoilOwed = FVector2D::ZeroVector;     // climb still to come back (pitch, yaw)
+    FVector2D RecoilPending = FVector2D::ZeroVector;  // kick not yet shown
+    float SinceShot = 10.f;
+    uint8 ShotSeed = 0;
+    float ServerShotAt = -10.f;
+    TWeakObjectPtr<AActor> AssistTarget;
+    FVector2D AssistLast = FVector2D::ZeroVector;
 
     float JumpBuffer = 0.f;
     bool bJumpConsumed = false;
@@ -235,7 +292,6 @@ private:
     float SparkCooldown = 0.f;
     float FistCooldown = 0.f;
     float FistAnim = 0.f;         // 1 -> 0 over a punch
-    float Recoil = 0.f;
     // weapon animation springs (degrees / cm and their velocities)
     float KickPitch = 0.f, KickPitchV = 0.f;
     float KickBack = 0.f, KickBackV = 0.f;

@@ -1,4 +1,5 @@
 #include "FirebirdHUD.h"
+#include "FBHudStyle.h"
 #include "Firebird.h"
 #include "FirebirdCharacter.h"
 #include "Hollow.h"
@@ -20,23 +21,6 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
 #include "Misc/ScopeExit.h"
-
-// the palette: soot plates, brass labels, ember rim, gold numbers (STYLE_GUIDE, the cover)
-namespace FBUI
-{
-    // picked as sRGB (what the eye sees), stored linear (what the canvas wants)
-    const FLinearColor Soot = FLinearColor::FromSRGBColor(FColor(20, 11, 7));
-    const FLinearColor Ember = FLinearColor::FromSRGBColor(FColor(255, 122, 23));
-    const FLinearColor Gold = FLinearColor::FromSRGBColor(FColor(255, 201, 74));
-    const FLinearColor Aether = FLinearColor::FromSRGBColor(FColor(112, 232, 243));
-    const FLinearColor Brass = FLinearColor::FromSRGBColor(FColor(201, 162, 106));
-    const FLinearColor Cream = FLinearColor::FromSRGBColor(FColor(245, 234, 213));
-    const FLinearColor Blood = FLinearColor::FromSRGBColor(FColor(240, 64, 44));
-    const FLinearColor HealthBar = FLinearColor::FromSRGBColor(FColor(214, 50, 36));
-    const FLinearColor Plate2 = FLinearColor::FromSRGBColor(FColor(38, 20, 11));     // a menu button
-    const FLinearColor PlateSel = FLinearColor::FromSRGBColor(FColor(92, 40, 12));   // the chosen one
-    FLinearColor A(FLinearColor C, float Alpha) { C.A *= Alpha; return C; }
-}
 
 static FSlateFontInfo FBFont(float Size, bool bBold)
 {
@@ -91,10 +75,10 @@ void AFirebirdHUD::DrawControls(float X, float Y, float Alpha, bool bMouseRow)
         static const FRow Pad[] = {
             { TEXT("L STICK"), TEXT("Move") },          { TEXT("R STICK"), TEXT("Look and aim") },
             { TEXT("A"), TEXT("Jump") },                { TEXT("RT"), TEXT("Shoot sparks") },
-            { TEXT("RB"), TEXT("Dash (2 charges)") },    { TEXT("LB  or  X"), TEXT("Fist: free a cracked Hollow") },
+            { TEXT("RB"), TEXT("Dash (2 charges)") },    { TEXT("LB"), TEXT("Fist: free a cracked Hollow") },
             { TEXT("B / R3"), TEXT("Crouch / slide") },          { TEXT("START"), TEXT("Pause menu") },
-            { TEXT("LT"), TEXT("Aim down the sights") },         { TEXT("Y"), TEXT("Reload the drum") },
-            { TEXT("D-PAD UP"), TEXT("Bell Blaster in Siege") },
+            { TEXT("LT"), TEXT("Aim down the sights") },         { TEXT("X"), TEXT("Reload / take a weapon") },
+            { TEXT("Y"), TEXT("Next weapon") },          { TEXT("D-PAD UP"), TEXT("Bell Blaster in Siege") },
             { TEXT("D-PAD < >"), TEXT("Look slower / faster") },
         };
         const int32 PadCount = UE_ARRAY_COUNT(Pad) - (bMouseRow ? 0 : 1);
@@ -110,8 +94,9 @@ void AFirebirdHUD::DrawControls(float X, float Y, float Alpha, bool bMouseRow)
         { TEXT("W A S D"), TEXT("Move") },          { TEXT("MOUSE"), TEXT("Look and aim") },
         { TEXT("SPACE"), TEXT("Jump") },            { TEXT("LEFT CLICK"), TEXT("Shoot sparks") },
         { TEXT("SHIFT"), TEXT("Dash (2 charges)") },{ TEXT("RIGHT CLICK"), TEXT("Aim down the sights") },
-        { TEXT("F"), TEXT("Fist: free a cracked Hollow") }, { TEXT("R"), TEXT("Reload the drum") },
+        { TEXT("F"), TEXT("Fist: free a cracked Hollow") }, { TEXT("R"), TEXT("Reload") },
         { TEXT("CTRL"), TEXT("Slide (while running)") }, { TEXT("ESC"), TEXT("Pause menu") },
+        { TEXT("1 2 3 WHEEL"), TEXT("Switch weapon") },  { TEXT("E"), TEXT("Take a weapon") },
         { TEXT("Q"), TEXT("Bell Blaster in Siege") },
         { TEXT("[   ]"), TEXT("Mouse slower / faster") },
     };
@@ -204,46 +189,9 @@ void AFirebirdHUD::DrawHUD()
         return;
     }
 
-    // crosshair: cream with a dark outline; gold when a release is ready; ticks on a hit
+    // scope, crosshair, hit marks and damage numbers: FBWeaponHud.cpp
     const AHollow* Rel = P->ReleaseTarget();
-    const FLinearColor Ch = Rel ? FBUI::Gold : FLinearColor(0.98f, 0.95f, 0.88f, 0.95f);
-    const FLinearColor Ol(0.f, 0.f, 0.f, 0.6f);
-    auto Bar = [&](float X, float Y, float Bw, float Bh) { DrawRect(Ol, X - S, Y - S, Bw + 2 * S, Bh + 2 * S); DrawRect(Ch, X, Y, Bw, Bh); };
-    // the four ticks open with the shot cone (running, jumping, fanning fast) and close down the
-    // sights, so the crosshair always says honestly where the next spark can land. Down the sights
-    // the iron sights do the aiming and only a small dot stays.
-    {
-        const float ConePx = FMath::Tan(FMath::DegreesToRadians(P->SpreadDeg)) / FMath::Tan(FMath::DegreesToRadians(0.5f * GetOwningPlayerController()->PlayerCameraManager->GetFOVAngle())) * Canvas->ClipX * 0.5f;
-        const float Gap = 4.f * S + ConePx, Fade = 1.f - 0.85f * P->AimBlend;
-        auto CrossTick = [&](float X, float Y, float Bw, float Bh) { DrawRect(FBUI::A(Ol, Ol.A * Fade), X - S, Y - S, Bw + 2 * S, Bh + 2 * S); DrawRect(FBUI::A(Ch, Ch.A * Fade), X, Y, Bw, Bh); };
-        CrossTick(Cx - Gap - 9 * S, Cy - 1 * S, 9 * S, 2 * S);
-        CrossTick(Cx + Gap, Cy - 1 * S, 9 * S, 2 * S);
-        CrossTick(Cx - 1 * S, Cy - Gap - 9 * S, 2 * S, 9 * S);
-        CrossTick(Cx - 1 * S, Cy + Gap, 2 * S, 9 * S);
-        Bar(Cx - 1 * S, Cy - 1 * S, 2 * S, 2 * S);
-    }
-    if (P->IsReloading())
-    {
-        // a ring of six marks around the crosshair filling as the drum loads
-        const float Pr = 1.f - P->ReloadT / P->LoadLength;
-        for (int32 k = 0; k < 6; ++k)
-        {
-            const float Ang = FMath::DegreesToRadians(-90.f + 60.f * k);
-            const bool bIn = Pr > 0.3f + 0.07f * (k + 1);
-            const float R = 26.f * S;
-            DrawRect(bIn ? FBUI::A(FBUI::Gold, 0.95f) : FLinearColor(0.f, 0.f, 0.f, 0.5f), Cx + FMath::Cos(Ang) * R - 3 * S, Cy + FMath::Sin(Ang) * R - 3 * S, 6 * S, 6 * S);
-        }
-    }
-    if (P->HitMarker > 0.f || P->KillMarker > 0.f)
-    {
-        const FLinearColor Mk = P->KillMarker > 0.f ? FBUI::Gold : FLinearColor(1.f, 1.f, 1.f);
-        const float R = (P->KillMarker > 0.f ? 20.f : 15.f) * S;
-        for (int k = 0; k < 4; ++k)
-        {
-            const float Sx = (k & 1) ? 1.f : -1.f, Sy = (k & 2) ? 1.f : -1.f;
-            DrawLine(Cx + Sx * R * 0.5f, Cy + Sy * R * 0.5f, Cx + Sx * R, Cy + Sy * R, Mk, 3.f * S);
-        }
-    }
+    DrawAim(P, Rel != nullptr);
     if (Rel)
     {
         const UFirebirdSession* Ses = UFirebirdSession::Get(this);
@@ -315,27 +263,8 @@ void AFirebirdHUD::DrawHUD()
         if (P->bSliding) Txt(TEXT("SLIDING"), 14.f, FBUI::Gold, M + BarW + 16.f * S, BarY - 6.f * S);
     }
 
-    // sparks, beside the weapon: everything you carry as the number, the drum as six crystals
-    // (lit while loaded), and the reload word when it matters
-    {
-        const float Rx = W - M;
-        const FString Count = FString::FromInt(P->Sparks);
-        Txt(Count, 44.f, P->Sparks <= 10 ? FBUI::Blood : FBUI::Gold, Rx, BarY - 60.f * S, 2);
-        Txt(TEXT("SPARKS"), 11.f, FBUI::Brass, Rx - Measure(Count, 44.f).X - 10.f * S, BarY - 22.f * S, 2);
-        const float Cw = 14.f * S, Chh = 16.f * S, Gap = 5.f * S;
-        const float X0 = Rx - (P->DrumSize * (Cw + Gap) - Gap), Y0c = Base - Chh;
-        for (int32 k = 0; k < P->DrumSize; ++k)
-        {
-            const float Dx = X0 + k * (Cw + Gap);
-            const bool bLit = !P->IsReloading() && k < P->Drum;
-            DrawRect(FBUI::A(Black, 0.6f), Dx - S, Y0c - S, Cw + 2.f * S, Chh + 2.f * S);
-            DrawRect(bLit ? FLinearColor(0.35f, 0.85f, 1.f, 1.f) : FLinearColor(0.08f, 0.12f, 0.15f, 1.f), Dx, Y0c, Cw, Chh);
-            if (bLit) DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.35f), Dx, Y0c, Cw, 3.f * S);
-        }
-        if (P->IsReloading()) Txt(TEXT("LOADING"), 13.f, FBUI::Gold, X0 - 12.f * S, Y0c - S, 2);
-        else if (P->Drum == 0 && P->Sparks > 0)
-            Txt(bPad ? TEXT("Y  RELOAD") : TEXT("R  RELOAD"), 13.f, FBUI::A(FBUI::Gold, 0.7f + 0.3f * FMath::Sin(Now * 8.f)), X0 - 12.f * S, Y0c - S, 2);
-    }
+    // the weapons you carry, what is loaded and what you could pick up: FBWeaponHud.cpp
+    DrawArms(P, bPad, Rel != nullptr);
 
     // teammates: a name tag and a health bar over each other Firebird, in their colour
     int32 Players = 0;

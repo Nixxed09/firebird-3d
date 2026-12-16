@@ -1,0 +1,204 @@
+// -FBScenario=arms: every weapon in the table, one after another: take it from a pickup, hold it,
+// aim it, fire it, let the recoil settle, reload it. A picture of each step for a person to judge.
+// A new weapon is tested here with nothing to add. Bot-played: it shows the rules work, not that
+// the guns feel good.
+#include "FirebirdAutomation.h"
+#include "Firebird.h"
+#include "FBRange.h"
+#include "FBWeaponPickup.h"
+#include "FBWeapons.h"
+#include "FirebirdCharacter.h"
+#include "Hollow.h"
+#include "Camera/CameraComponent.h"
+#include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#if WITH_EDITOR
+#include "ShaderCompiler.h"
+#endif
+
+namespace FBArms
+{
+    int32 Kind = 0;
+    TWeakObjectPtr<AHollow> Target;
+    TWeakObjectPtr<AFBWeaponPickup> Pickup;
+    float PitchBefore = 0.f, PitchTop = 0.f, DealtBefore = 0.f;
+    int32 DrumBefore = 0, SparksBefore = 0, HitsBefore = 0, WeakBefore = 0;
+
+    AHollow* Stand(UWorld* W, const FVector& At)
+    {
+        FActorSpawnParameters Args;
+        Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+        AHollow* H = W->SpawnActor<AHollow>(AHollow::StaticClass(), At, FRotator(0, 180, 0), Args);
+        if (H) { H->bHoldFire = true; H->GetCharacterMovement()->DisableMovement(); }
+        return H;
+    }
+}
+
+void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
+{
+    using namespace FBArms;
+    FFirebirdInput& I = P->Input;
+    I = FFirebirdInput();
+    const bool bFirst = StageT <= Dt * 1.5f;
+    auto At = [&](float T) { return StageT >= T && StageT < T + Dt; };   // true on exactly one frame
+    const FFBWeaponDef& D = FBWeapons::Get(uint8(Kind));
+    auto Name = [&](const TCHAR* Step) { return FString::Printf(TEXT("%d-%s-%s"), Kind + 1, D.Id, Step); };
+    const FVector Here(6450, 0, 100);
+    auto Look = [&] { if (Target.IsValid()) AimAt(P, Target->GetActorLocation() + FVector(0, 0, 22)); };
+
+    if (Stage == 0)
+    {
+        if (bFirst)
+        {
+#if WITH_EDITOR
+            if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
+#endif
+            TArray<AHollow*> Old;
+            for (TActorIterator<AHollow> It(GetWorld()); It; ++It) Old.Add(*It);
+            for (AHollow* H : Old) H->Destroy();
+            for (TActorIterator<AFBRange> It(GetWorld()); It; ++It) It->SetActorTickEnabled(false);   // no waves while we measure
+            P->TeleportOwned(Here, 0);
+        }
+        if (StageT > 2.5f) Next(1);
+        return;
+    }
+    switch (Stage)
+    {
+    case 1:   // a fresh target and a full pocket, then the weapon from a pickup
+        if (bFirst)
+        {
+            for (TActorIterator<AHollow> It(GetWorld()); It; ++It) It->SetActorHiddenInGame(true), It->SetLifeSpan(.01f);
+            P->TeleportOwned(Here, 0);
+            P->Sparks = P->MaxSparks;
+            if (Kind > 0)
+            {
+                Pickup = GetWorld()->SpawnActor<AFBWeaponPickup>(Here + FVector(170, 0, -100), FRotator::ZeroRotator);
+                if (Pickup.IsValid()) Pickup->Fill(uint8(Kind), uint8(Kind % 5));
+            }
+        }
+        if (Kind == 0) { if (StageT > .6f) Next(2); break; }
+        if (StageT < .9f) AimAt(P, Here + FVector(170, 0, -30));
+        if (At(.8f)) Shot(Name(TEXT("a-pickup")));
+        if (At(.9f))
+        {
+            Proof(FString::Printf(TEXT("%s_pickup_in_reach"), D.Id), P->NearPickup() == Pickup.Get() && Pickup.IsValid(), TEXT("the prompt offers it"));
+            I.bUse = true;
+        }
+        if (StageT > 1.1f)
+        {
+            Proof(FString::Printf(TEXT("%s_taken_and_in_hand"), D.Id), P->WeaponKind() == Kind && P->Drum == D.Mag,
+                FString::Printf(TEXT("slot %d holds %s, %d loaded"), P->Slot + 1, P->Weapon().Id, P->Drum));
+            if (Pickup.IsValid()) Pickup->Destroy();
+            Next(2);
+        }
+        break;
+    case 2:   // hip
+        if (bFirst) Target = Stand(GetWorld(), Here + FVector(Kind == int32(EFBWeapon::CoachGun) ? 420 : 900, 0, 0));
+        Look();
+        if (StageT > 1.1f)
+        {
+            Proof(FString::Printf(TEXT("%s_ready"), D.Id), P->EquipT <= 0.f, FString::Printf(TEXT("%.2f s left to draw"), P->EquipT));
+            Shot(Name(TEXT("b-hip")));
+            Next(3);
+        }
+        break;
+    case 3:   // aim
+        I.bAimHeld = true;
+        Look();
+        if (StageT > .7f)
+        {
+            Proof(FString::Printf(TEXT("%s_aims"), D.Id), P->AimBlend > .98f && P->SpreadDeg <= D.Stand * D.AimedSpread + .02f,
+                FString::Printf(TEXT("aim %.2f, cone %.2f deg"), P->AimBlend, P->SpreadDeg));
+            Shot(Name(TEXT("c-aim")));
+            Next(4);
+        }
+        break;
+    case 4:   // one aimed shot at a body, with nobody correcting the climb
+        I.bAimHeld = true;
+        if (bFirst)
+        {
+            PitchBefore = PitchTop = FRotator::NormalizeAxis(P->GetControlRotation().Pitch);
+            DrumBefore = P->Drum; SparksBefore = P->Sparks; DealtBefore = P->DamageDealt; HitsBefore = P->ConfirmedHits;
+        }
+        if (At(.1f)) I.bFirePressed = true;
+        PitchTop = FMath::Max(PitchTop, FRotator::NormalizeAxis(P->GetControlRotation().Pitch));
+        if (At(.1f + 2.f * Dt)) Shot(Name(TEXT("d-fire")));
+        if (D.bCycleShot && At(.1f + D.Interval * .45f)) Shot(Name(TEXT("e-cycle")));
+        if (StageT > 1.4f)
+        {
+            const float Pitch = FRotator::NormalizeAxis(P->GetControlRotation().Pitch);
+            const float Climb = PitchTop - PitchBefore, Left = Pitch - PitchBefore;
+            Proof(FString::Printf(TEXT("%s_one_shot_one_round"), D.Id), DrumBefore - P->Drum == 1 || (D.Mag == 1 && P->IsReloading()) || (D.Mag == 1 && P->Drum <= 1),
+                FString::Printf(TEXT("%d to %d loaded"), DrumBefore, P->Drum));
+            Proof(FString::Printf(TEXT("%s_spends_sparks"), D.Id), SparksBefore - P->Sparks == D.SparkCost, FString::Printf(TEXT("%d sparks"), SparksBefore - P->Sparks));
+            Proof(FString::Printf(TEXT("%s_hurts"), D.Id), P->ConfirmedHits > HitsBefore && P->DamageDealt > DealtBefore,
+                FString::Printf(TEXT("%.0f damage at %.0f m"), P->DamageDealt - DealtBefore, Target.IsValid() ? P->GetDistanceTo(Target.Get()) / 100.f : 0.f));
+            Proof(FString::Printf(TEXT("%s_climbs_and_settles"), D.Id), Climb > D.KickUp * .3f && Left < Climb * .6f,
+                FString::Printf(TEXT("climbed %.2f deg, %.2f left"), Climb, Left));
+            Next(5);
+        }
+        break;
+    case 5:   // the head: a weak spot pays more
+        I.bAimHeld = true;
+        if (bFirst)
+        {
+            if (Target.IsValid()) Target->Destroy();
+            Target = Stand(GetWorld(), Here + FVector(Kind == int32(EFBWeapon::CoachGun) ? 420 : 900, 0, 0));
+            WeakBefore = P->WeakHits;
+            P->Sparks = P->MaxSparks;
+        }
+        if (Target.IsValid())
+        {
+            TArray<FFBHitZone, TInlineAllocator<16>> Zones;
+            Target->HitZones(Zones);
+            for (const FFBHitZone& Z : Zones) if (Z.Part == TEXT("head")) AimAt(P, FMath::Lerp(Z.A, Z.B, .75f));
+        }
+        if (StageT > .6f && StageT < .6f + Dt) { if (P->Drum == 0 && !P->IsReloading()) I.bReload = true; }
+        if (StageT > D.Reload + 1.f && P->WeakHits == WeakBefore && P->Drum > 0 && !P->IsReloading()) I.bFirePressed = At(D.Reload + 1.1f);
+        if (At(D.Reload + 1.1f) && Target.IsValid())
+        {
+            FHitResult Hit;
+            const FVector Eye = P->Camera->GetComponentLocation();
+            AHollow::TraceBodies(GetWorld(), Eye, Eye + P->GetControlRotation().Vector() * 3000.f, 6.f, Hit);
+            TArray<FFBHitZone, TInlineAllocator<16>> Zones;
+            Target->HitZones(Zones);
+            for (const FFBHitZone& Z : Zones) UE_LOG(LogFirebird, Display, TEXT("FB_ARMS zone %s z %.0f to %.0f, radius %.0f"), *Z.Part.ToString(), Z.A.Z, Z.B.Z, Z.Radius);
+            UE_LOG(LogFirebird, Display, TEXT("FB_ARMS head shot meets %s at %s, drum %d"), *Hit.BoneName.ToString(), *Hit.ImpactPoint.ToString(), P->Drum);
+        }
+        if (StageT > D.Reload + 2.f)
+        {
+            if (D.BoltSpeed <= 0.f) Proof(FString::Printf(TEXT("%s_weak_spot"), D.Id), P->WeakHits > WeakBefore, FString::Printf(TEXT("%d weak hits"), P->WeakHits - WeakBefore));
+            Next(6);
+        }
+        break;
+    case 6:   // hold the trigger: the rhythm is the table's, the cone opens, then the reload
+        if (bFirst) { DrumBefore = P->Drum; if (Target.IsValid()) Target->Destroy(); P->Sparks = P->MaxSparks; AimAt(P, Here + FVector(2000, 0, 60)); }
+        I.bFireHeld = P->Drum > 0 && StageT < 1.f;
+        if (At(.7f)) Shot(Name(TEXT("f-burst")));
+        if (At(1.f) && D.bAuto) Proof(FString::Printf(TEXT("%s_fire_rate"), D.Id), FMath::Abs((DrumBefore - P->Drum) - 1.f / D.Interval) <= 2.f,
+            FString::Printf(TEXT("%d shots in a second"), DrumBefore - P->Drum));
+        if (StageT > 1.4f) Next(7);
+        break;
+    case 7:
+        if (bFirst) I.bReload = true;
+        if (At(D.Reload * .5f)) Shot(Name(TEXT("g-reload")));
+        if (StageT > D.Reload * 2.f + .6f)
+        {
+            Proof(FString::Printf(TEXT("%s_reloads"), D.Id), P->Drum == D.Mag && !P->IsReloading(), FString::Printf(TEXT("%d of %d"), P->Drum, D.Mag));
+            if (++Kind < int32(EFBWeapon::Count)) { Next(1); break; }
+            Kind = 0;
+            Next(8);
+        }
+        break;
+    case 8:   // three slots: the sixgun never leaves the first, and the keys and the wheel reach them all
+        if (At(.1f)) I.Slot = 1;
+        if (At(.4f)) Proof(TEXT("slot_1_is_the_sixgun"), P->Slot == 0 && P->WeaponKind() == 0, P->Weapon().Id);
+        if (At(.5f)) I.Cycle = -1;
+        if (At(.8f)) Proof(TEXT("wheel_wraps_to_slot_3"), P->Slot == 2, FString::Printf(TEXT("slot %d"), P->Slot + 1));
+        if (At(.9f)) { P->ResetWeapons(); }
+        if (At(1.2f)) Proof(TEXT("reset_leaves_the_sixgun"), P->Slot == 0 && P->Held[1].IsEmpty() && P->Held[2].IsEmpty(), P->Weapon().Id);
+        if (StageT > 1.4f) { Finish(); Next(200); }
+        break;
+    default: break;
+    }
+}

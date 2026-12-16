@@ -61,6 +61,10 @@ private:
     void FadeDown(const FLinearColor& C, float X, float Y, float W, float H, float A0, float A1);
     float KeyHint(const FString& Cap, const FString& What, float X, float Y, float Alpha);         // a keycap and its word; returns the next X
     void BuildMenuItems(class UFirebirdSession* S);
+    // FBWeaponHud.cpp
+    void DrawAim(class AFirebirdCharacter* P, bool bRescue);
+    void DrawScope(class AFirebirdCharacter* P, float Alpha);
+    void DrawArms(class AFirebirdCharacter* P, bool bPad, bool bRescue);
 
     TArray<float> ItemEase;      // each menu row's slide toward "chosen", 0..1
     float MenuClock = 0.f;       // real seconds the menus have been drawn (they move while the world is stopped)
