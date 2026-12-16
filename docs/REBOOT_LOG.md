@@ -2,6 +2,15 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-15: burning roof timbers
+
+Six beams and two loose planks in the west hall now show charred grain,
+pulsing embers and six small flames. This is visual only.
+Windows f726df1 passed the timber scenario. See the hall and close-ups
+in captures/ue/controls-timber-30-20261215-210910. Verified all 50 files
+in the local playtest archive. Teneo Play queued the update on WhiteNova
+for the next launch because Firebird was open.
+
 ## 2026-12-15: bot armor and masks
 
 Added animated face plates, swept shoulders, chest and back panels to
