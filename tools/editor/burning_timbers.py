@@ -64,9 +64,14 @@ def material(asset, name):
                 raise RuntimeError("Missing material input " + key)
         return out
 
-    wood = node(u.MaterialExpressionTextureSample, -1200, -280, texture=eal.load_asset(prefix+"_D"))
-    normal = node(u.MaterialExpressionTextureSample, -780, 630, texture=eal.load_asset(prefix+"_N"),
-                  sampler_type=u.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+    def sample(suffix, x, y, kind):
+        tex = eal.load_asset(prefix + suffix)
+        virtual = "VIRTUAL_" if tex.get_editor_property("virtual_texture_streaming") else ""
+        sampler = getattr(u.MaterialSamplerType, "SAMPLERTYPE_" + virtual + kind)
+        return node(u.MaterialExpressionTextureSample, x, y, texture=tex, sampler_type=sampler)
+
+    wood = sample("_D", -1200, -280, "COLOR")
+    normal = sample("_N", -780, 630, "NORMAL")
     pos = node(u.MaterialExpressionWorldPosition, -1200, 60)
     clock = node(u.MaterialExpressionTime, -1200, 270)
     direction = node(u.MaterialExpressionVertexNormalWS, -1200, 420)

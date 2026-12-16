@@ -50,6 +50,9 @@ if ($Video) {
   }
 }
 if (!(Test-Path $summary)) { throw "No summary.json; the run failed early. See $log" }
+if ($Scenario -eq 'timber' -and (Select-String -Path $log -Pattern 'Ember(Beam|Plank).*([Ff]ailed to compile|default material)' -Quiet)) {
+  throw "Burning wood fell back to a default material. See $log"
+}
 Get-Content $summary
 Write-Output "FB_CAPTURE $out"
 if (-not (Get-Content -LiteralPath $summary -Raw | ConvertFrom-Json).all_ok) { throw "Capture checks failed; see $summary" }
