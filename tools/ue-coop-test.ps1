@@ -69,5 +69,11 @@ foreach ($dir in Get-ChildItem $root -Directory) {
     }
   }
 }
+foreach ($log in Get-ChildItem -LiteralPath $root -Filter game.log -Recurse) {
+  if (Select-String -LiteralPath $log.FullName -Pattern 'FNetGUIDCache::SupportsObject: .*FBRange_.*NOT Supported|Failed to resolve.*CourseCollider' -Quiet) {
+    Write-Warning "Unresolved course surface in $($log.FullName)"
+    $all = $false
+  }
+}
 Write-Output "FB_COOP $(if ($all) { 'PASS' } else { 'FAIL' }) $root"
 if (-not $all) { throw "Co-op checks failed; see $root" }

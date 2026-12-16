@@ -35,7 +35,11 @@ AFBRange::AFBRange()
 
 UStaticMeshComponent* AFBRange::Block(const FVector& Min, const FVector& Max, UMaterialInterface* Mat, bool bCollide)
 {
-    UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+    // Both peers build the same colliders in BeginPlay. Movement replication needs
+    // a stable name for the surface under a player. Ignore cosmetic block order.
+    const FName Name = bCollide ? FName(TEXT("CourseCollider"), ++ColliderIndex) : NAME_None;
+    UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this, Name);
+    if (bCollide) C->SetNetAddressable();
     C->SetMobility(EComponentMobility::Static);
     C->SetStaticMesh(FB::Cube());
     C->SetupAttachment(RootComponent);

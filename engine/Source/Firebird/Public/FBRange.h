@@ -60,6 +60,7 @@ public:
     static AFBRange* Get(UWorld* World);
 
 private:
+    int32 ColliderIndex = 0;
     class UStaticMeshComponent* Block(const FVector& Min, const FVector& Max, UMaterialInterface* Mat, bool bCollide = true);
     void Torch(const FVector& At);
     class UPointLightComponent* Lamp(const FVector& At, const FLinearColor& Color, float Candela, float Radius);
