@@ -155,8 +155,8 @@ public:
     void NotePadUse(class APlayerController* PC, class UFirebirdSession* S);
     static constexpr float PadYawSpeed = 230.f;
     static constexpr float PadPitchSpeed = 160.f;
-    // degrees per mouse count at sensitivity 1.0 (0.022 x 2: a common shooter default)
-    static constexpr float MouseDegPerCount = 0.044f;
+    // About 21 cm per revolution at 800 DPI. Sensitivity 0.8 retains the original speed.
+    static constexpr float MouseDegPerCount = 0.055f;
     float HorizontalSpeed() const;
     uint32 GetBodyPunchSerial() const { return BodyPunchSerial; }
     uint32 GetBodyShotSerial() const { return BodyShotSerial; }
@@ -229,6 +229,7 @@ private:
     float DashT = 0.f;            // >0 while dashing
     FVector DashDir = FVector::ForwardVector;
     float SlideT = 0.f;
+    float TrailParticles = 0.f;
     float SparkCooldown = 0.f;
     float FistCooldown = 0.f;
     float FistAnim = 0.f;         // 1 -> 0 over a punch
@@ -243,12 +244,18 @@ private:
     float DrawT = 0.f;            // 0 -> 1 as the gun comes up
     float Bloom = 0.f;
     float PadTurnBoost = 0.f;     // grows while the right stick is held at full tilt
+    TWeakObjectPtr<APlayerController> InputOwner;
+    bool bMenuInput = false;
+    bool bWaitForMenuRelease = false;
+    static constexpr float RunAcceleration = 9500.f;
+    static constexpr float RunBraking = 6500.f;
     int32 ReloadClicks = 0;
     int32 NextChamber = 0;
     float FireQueued = 0.f;       // a click that came a moment early fires the instant it can
     bool bFireWasHeld = false;
     float FovKick = 0.f;
     float Shake = 0.f;
+    FVector ShakeOffset = FVector::ZeroVector;
     float CamZ = 70.f;            // camera height over the capsule centre, smoothed
     float CamRoll = 0.f;
     float BobPhase = 0.f;

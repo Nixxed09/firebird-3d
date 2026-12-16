@@ -36,15 +36,17 @@ AFirebirdCharacter::AFirebirdCharacter()
     SetNetUpdateFrequency(60.f);
 
     UCharacterMovementComponent* M = GetCharacterMovement();
+    // Read this frame's controller state before movement consumes the input vector.
+    M->bTickBeforeOwner = false;
     M->GetNavAgentPropertiesRef().bCanCrouch = true;
     M->SetCrouchedHalfHeight(46.f);
     M->bCanWalkOffLedgesWhenCrouching = true;
     M->MaxWalkSpeed = RunSpeed;
     M->MaxWalkSpeedCrouched = 360.f;
-    M->MaxAcceleration = 7000.f;               // Doom-snappy: full speed in ~0.15 s
-    M->BrakingDecelerationWalking = 5000.f;
+    M->MaxAcceleration = RunAcceleration;
+    M->BrakingDecelerationWalking = RunBraking;
     M->GroundFriction = 9.f;
-    M->AirControl = 0.55f;
+    M->AirControl = 0.55f * 7000.f / RunAcceleration; // preserve airborne steering
     M->GravityScale = Gravity;
     M->JumpZVelocity = JumpSpeed;
     M->MaxStepHeight = 45.f;
@@ -108,6 +110,7 @@ FLinearColor AFirebirdCharacter::PlayerColor(int32 Index)
 void AFirebirdCharacter::BeginPlay()
 {
     Super::BeginPlay();
+    GetCharacterMovement()->AddTickPrerequisiteActor(this);
     Checkpoint = GetActorLocation();
     CheckpointYaw = GetActorRotation().Yaw;
 }
@@ -348,7 +351,27 @@ void AFirebirdCharacter::ReadInput()
     // a menu (the title menu, or the pause menu in play) has the keyboard, mouse and controller
     UFirebirdSession* S = UFirebirdSession::Get(this);
     const bool bMenu = S && S->MenuOpen();
-    PC->bShowMouseCursor = bMenu;
+    const bool bModeChanged = InputOwner.Get() != PC || bMenuInput != bMenu;
+    if (bModeChanged)
+    {
+        InputOwner = PC;
+        bMenuInput = bMenu;
+        PC->bShowMouseCursor = bMenu;
+        PadTurnBoost = 0.f;
+        LastMenuMouse = FVector2D(-1, -1);
+        if (bMenu)
+        {
+            PC->SetInputMode(FInputModeGameAndUI()
+                .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock)
+                .SetHideCursorDuringCapture(false));
+        }
+        else
+        {
+            // Reacquire relative mouse input even when Resume was clicked at the window edge.
+            PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
+            bWaitForMenuRelease = PC->IsInputKeyDown(EKeys::LeftMouseButton);
+        }
+    }
     if (bMenu)
     {
         Input = FFirebirdInput();
@@ -423,7 +446,8 @@ void AFirebirdCharacter::ReadInput()
     // Raw mouse counts: the engine's mouse value is scaled by a 0.07 axis setting and by the
     // current field of view, which made the look slow and change speed on every dash and zoom.
     float Mx = 0.f, My = 0.f;
-    if (PC->PlayerInput) { Mx = PC->PlayerInput->GetRawKeyValue(EKeys::MouseX); My = PC->PlayerInput->GetRawKeyValue(EKeys::MouseY); }
+    // The capture transition can contain the desktop cursor's last absolute movement.
+    if (!bModeChanged && PC->PlayerInput) { Mx = PC->PlayerInput->GetRawKeyValue(EKeys::MouseX); My = PC->PlayerInput->GetRawKeyValue(EKeys::MouseY); }
     // [ and ] change the mouse sensitivity during play (saved; also on the start menu)
     const auto* Hall = AFBHall::Get(GetWorld());
     if (Hall && Hall->OffersBlessing())
@@ -472,8 +496,10 @@ void AFirebirdCharacter::ReadInput()
     I.bDash = Pressed({ EKeys::LeftShift, EKeys::Gamepad_RightShoulder });
     I.bCrouchHeld = Down({ EKeys::LeftControl, EKeys::C, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_RightThumbstick });
     I.bCrouchPressed = Pressed({ EKeys::LeftControl, EKeys::C, EKeys::Gamepad_FaceButton_Right, EKeys::Gamepad_RightThumbstick });
-    I.bFireHeld = Down({ EKeys::LeftMouseButton, EKeys::Gamepad_RightTrigger }) || bRtHeld;
-    I.bFirePressed = Pressed({ EKeys::LeftMouseButton, EKeys::Gamepad_RightTrigger }) || (bRtHeld && !bFireWasHeld);
+    if (PC->WasInputKeyJustReleased(EKeys::LeftMouseButton) || !PC->IsInputKeyDown(EKeys::LeftMouseButton))
+        bWaitForMenuRelease = false;
+    I.bFireHeld = (!bWaitForMenuRelease && PC->IsInputKeyDown(EKeys::LeftMouseButton)) || Down({ EKeys::Gamepad_RightTrigger }) || bRtHeld;
+    I.bFirePressed = (!bModeChanged && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton)) || Pressed({ EKeys::Gamepad_RightTrigger }) || (bRtHeld && !bFireWasHeld);
     bFireWasHeld = I.bFireHeld;
     I.bReload = Pressed({ EKeys::R, EKeys::Gamepad_FaceButton_Top });
     I.bBell = Hall && !Hall->bRush && Pressed({ EKeys::Q, EKeys::Gamepad_DPad_Up });
@@ -609,8 +635,8 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
     if (AController* C = GetController())
     {
         FRotator R = C->GetControlRotation();
-        R.Yaw += I.Look.X;
-        R.Pitch = FMath::Clamp(FRotator::NormalizeAxis(R.Pitch + I.Look.Y), -88.f, 88.f);
+        R.Yaw = FRotator::NormalizeAxis(R.Yaw + I.Look.X);
+        R.Pitch = FMath::Clamp(FRotator::NormalizeAxis(R.Pitch) + I.Look.Y, -89.0, 89.0);
         C->SetControlRotation(R);
     }
     const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
@@ -645,8 +671,13 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
     {
         DashT -= DeltaSeconds;
         M->Velocity = DashDir * DashSpeed;   // a straight, flat burst: in the air it hangs, like Doom Eternal
-        if (FMath::FRand() < 0.9f)
+        // Budget trail actors per second. Never spawn a backlog after a slow frame.
+        TrailParticles += DeltaSeconds * 54.f;
+        if (TrailParticles >= 1.f)
+        {
+            TrailParticles = FMath::Frac(TrailParticles);
             AFBFx::Spawn(GetWorld(), GetActorLocation() + FMath::VRand() * 25.f - FVector(0, 0, 30), FRotator::ZeroRotator, FVector(7.f), FB::Orange, 10.f, 0.35f, 0.f, 0.f, FVector(0, 0, 120), -100.f);
+        }
         if (DashT <= 0.f) EndDash();
     }
     else if (bSliding)
@@ -656,8 +687,12 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
         else
         {
             AddMovementInput(Wish, 0.35f);   // a little steering
-            if (FMath::FRand() < 0.5f)
+            TrailParticles += DeltaSeconds * 30.f;
+            if (TrailParticles >= 1.f)
+            {
+                TrailParticles = FMath::Frac(TrailParticles);
                 AFBFx::Spawn(GetWorld(), GetActorLocation() - FVector(0, 0, 40) + FMath::VRand() * 15.f, FRotator::ZeroRotator, FVector(6.f), FB::Amber, 8.f, 0.4f, 0.f, 0.f, -GetVelocity() * 0.2f + FVector(0, 0, 60), 0.f);
+            }
         }
     }
     else
@@ -763,7 +798,7 @@ void AFirebirdCharacter::EndDash()
     DashT = 0.f;
     M->GravityScale = Gravity;
     M->GroundFriction = 9.f;
-    M->BrakingDecelerationWalking = 5000.f;
+    M->BrakingDecelerationWalking = RunBraking;
     M->Velocity = DashDir * DashExitSpeed;
     // crouch held through a dash turns it into a slide the moment you touch down
     if (Input.bCrouchHeld && M->IsMovingOnGround()) StartSlide();
@@ -794,8 +829,8 @@ void AFirebirdCharacter::EndSlide()
     bSliding = false;
     M->MaxWalkSpeedCrouched = 360.f;
     M->GroundFriction = 9.f;
-    M->BrakingDecelerationWalking = 5000.f;
-    M->MaxAcceleration = 7000.f;
+    M->BrakingDecelerationWalking = RunBraking;
+    M->MaxAcceleration = RunAcceleration;
     if (!Input.bCrouchHeld) UnCrouch();   // stays down if you hold crouch or the ceiling is low
 }
 
@@ -803,6 +838,7 @@ void AFirebirdCharacter::OnStartCrouch(float HalfHeightAdjust, float ScaledHalfH
 {
     Super::OnStartCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
     CamZ += ScaledHalfHeightAdjust;   // the capsule dropped; keep the eye where it was, then ease down
+    Camera->SetRelativeLocation(Camera->GetRelativeLocation() + FVector(0, 0, ScaledHalfHeightAdjust));
     if (Body) Body->SetRelativeLocation(FVector(0, 0, ScaledHalfHeightAdjust * 0.5f));
 }
 
@@ -810,6 +846,7 @@ void AFirebirdCharacter::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHei
 {
     Super::OnEndCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
     CamZ -= ScaledHalfHeightAdjust;
+    Camera->SetRelativeLocation(Camera->GetRelativeLocation() - FVector(0, 0, ScaledHalfHeightAdjust));
     if (Body) Body->SetRelativeLocation(FVector::ZeroVector);
 }
 
@@ -1160,7 +1197,8 @@ void AFirebirdCharacter::UpdateView(float DeltaSeconds)
     if (!GunBody) return;
     const UCharacterMovementComponent* M = GetCharacterMovement();
     // eye height eases toward standing (160 cm) or crouched (70 cm) over the floor
-    CamZ = FMath::FInterpTo(CamZ, bIsCrouched ? 24.f : 68.f, DeltaSeconds, 14.f);
+    const float ViewAlpha = 1.f - FMath::Exp(-14.f * DeltaSeconds);
+    CamZ = FMath::Lerp(CamZ, bIsCrouched ? 24.f : 68.f, ViewAlpha);
     const float Speed = HorizontalSpeed();
     if (M->IsMovingOnGround() && !bSliding && Speed > 100.f)
     {
@@ -1175,17 +1213,18 @@ void AFirebirdCharacter::UpdateView(float DeltaSeconds)
     }
     const float BobAmt = M->IsMovingOnGround() && !bSliding ? FMath::Clamp(Speed / RunSpeed, 0.f, 1.f) * FMath::Lerp(1.f, 0.2f, AimBlend) : 0.f;
     Shake *= FMath::Exp(-DeltaSeconds * 9.f);
-    const FVector ShakeV = FMath::VRand() * Shake * 2.f;
-    Camera->SetRelativeLocation(FVector(0.f, 0.f, CamZ + FMath::Sin(BobPhase * 2.f) * 1.6f * BobAmt) + ShakeV);
+    const FVector TargetShake = Shake > 0.005f ? FMath::VRand() * FMath::Min(Shake, 1.5f) * 1.4f : FVector::ZeroVector;
+    ShakeOffset = FMath::Lerp(ShakeOffset, TargetShake, 1.f - FMath::Exp(-42.f * DeltaSeconds));
+    Camera->SetRelativeLocation(FVector(0.f, 0.f, CamZ + FMath::Sin(BobPhase * 2.f) * 0.85f * BobAmt) + ShakeOffset);
 
     // Hold right mouse / LT for a closer, steadier view down the sights; letting go eases back.
     FovKick *= FMath::Exp(-DeltaSeconds * 7.f);
-    const float TargetFov = Fov * FMath::Lerp(1.f, AimZoom, AimBlend) + FovKick + (DashT > 0.f ? 6.f : 0.f);
-    Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, TargetFov, DeltaSeconds, 14.f));
+    const float TargetFov = Fov * FMath::Lerp(1.f, AimZoom, AimBlend) + FMath::Min(FovKick, 7.f) + (DashT > 0.f ? 3.f : 0.f);
+    Camera->SetFieldOfView(FMath::Lerp(Camera->FieldOfView, TargetFov, ViewAlpha));
 
     // a lean into slides; only a breath of lean on strafes, so the horizon stays put while aiming
     const float Strafe = FVector::DotProduct(GetVelocity(), FRotationMatrix(GetControlRotation()).GetScaledAxis(EAxis::Y)) / RunSpeed;
-    CamRoll = FMath::FInterpTo(CamRoll, bSliding ? -4.f : Strafe * 0.6f * (1.f - AimBlend), DeltaSeconds, 8.f);
+    CamRoll = FMath::Lerp(CamRoll, bSliding ? -2.f : Strafe * 0.3f * (1.f - AimBlend), 1.f - FMath::Exp(-8.f * DeltaSeconds));
     if (AController* C = GetController())
     {
         FRotator R = C->GetControlRotation();

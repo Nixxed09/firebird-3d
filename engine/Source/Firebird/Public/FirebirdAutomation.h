@@ -62,6 +62,8 @@ private:
     void TickKinds(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=kinds: Hound and Bellkeeper answered (FirebirdAutomationKinds.cpp)
     float FrontT = 0.f;
     float FrontValue = 0.f;
+    int32 MouseFrames = 0;
+    double MaxTurnError = 0.0;
     FKey FrontKey;
     int32 FrontKeyFrames = 0;
     bool bControllerCaseStarted = false;

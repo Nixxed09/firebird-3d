@@ -228,21 +228,65 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
         if (!Step(0.8f)) break;
         Proof(TEXT("esc_in_play_opens_pause"), S->bPaused && S->Screen == EFirebirdScreen::Pause && S->Mode == EFirebirdSessionMode::Solo, Labels());
         Proof(TEXT("pause_stops_the_world_alone"), Speed < 0.01f, FString::Printf(TEXT("world speed %.4f"), Speed));
+        Proof(TEXT("pause_releases_mouse"), PC->bShowMouseCursor && Client->GetMouseCaptureMode() == EMouseCaptureMode::CaptureDuringMouseDown, TEXT("menu cursor and capture mode"));
         Shot(TEXT("06-pause"));
         break;
     case 17: if (Step(0.3f)) Tap(EKeys::Escape); break;
     case 18:
         if (!Step(0.4f)) break;
         Proof(TEXT("esc_resumes"), !S->bPaused && FMath::IsNearlyEqual(Speed, 1.f, 0.01f), FString::Printf(TEXT("world speed %.4f"), Speed));
+        Proof(TEXT("resume_recaptures_mouse"), !PC->bShowMouseCursor && Client->GetMouseCaptureMode() == EMouseCaptureMode::CapturePermanently_IncludingInitialMouseDown, TEXT("game cursor and capture mode"));
+        ControllerStart = P->GetActorLocation();
+        Tap(EKeys::W);
+        break;
+    case 19:
+        Proof(TEXT("first_frame_movement"), FVector::Dist2D(P->GetActorLocation(), ControllerStart) > 0.001,
+            FString::Printf(TEXT("%.3f cm after first W frame"), FVector::Dist2D(P->GetActorLocation(), ControllerStart)));
+        FrontValue = PC->GetControlRotation().Yaw;
+        ++Stage;
+        break;
+    case 20:
+    {
+        // Relative mouse counts through the same viewport a player uses. Cross the wrap
+        // boundary twice each way, then try a vertical flick large enough to wrap pitch.
+        const float Gain = AFirebirdCharacter::MouseDegPerCount * S->MouseSensitivity;
+        auto Mouse = [&](const FKey& Key, float Degrees)
+        {
+            Client->InputAxis(FInputKeyEventArgs(Viewport, FInputDeviceId::CreateFromInternalId(0), Key,
+                Degrees / Gain, GetWorld()->GetDeltaSeconds(), 1, FPlatformTime::Cycles64()));
+        };
+        if (MouseFrames > 0)
+        {
+            const float Expected = FrontValue + 100.f * FMath::Min(MouseFrames, 16 - MouseFrames);
+            MaxTurnError = FMath::Max(MaxTurnError, FMath::Abs(FRotator::NormalizeAxis(PC->GetControlRotation().Yaw - Expected)));
+        }
+        if (MouseFrames < 16)
+        {
+            Mouse(EKeys::MouseX, MouseFrames < 8 ? 100.f : -100.f);
+            ++MouseFrames;
+            break;
+        }
+        Proof(TEXT("continuous_turns"), MaxTurnError < 0.1, FString::Printf(TEXT("800 degrees each way, max error %.3f"), MaxTurnError));
+        Mouse(EKeys::MouseY, 240.f);
+        ++Stage;
+        break;
+    }
+    case 21:
+    {
+        const double Pitch = FRotator::NormalizeAxis(PC->GetControlRotation().Pitch);
+        Proof(TEXT("fast_pitch_stops_at_limit"), (S->bInvertLook ? -Pitch : Pitch) > 88.0, FString::Printf(TEXT("pitch %.2f"), Pitch));
+        FrontT = 0.f;
+        ++Stage;
         S->OpenPause();
         S->Activate(FName("leave"));
         break;
-    case 19:
+    }
+    case 22:
         if (!Step(0.6f)) break;
         Proof(TEXT("leave_asks_first"), S->Screen == EFirebirdScreen::Leave && S->SelectedItem == 0 && S->Mode == EFirebirdSessionMode::Solo, Labels());
         Shot(TEXT("07-leave"));
         break;
-    case 20:
+    case 23:
         if (!Step(0.3f)) break;
         S->Activate(FName("leave_yes"));
         Proof(TEXT("leaving_returns_to_title"), S->Mode == EFirebirdSessionMode::Menu && S->Screen == EFirebirdScreen::Main && !S->bPaused && FMath::IsNearlyEqual(GetWorld()->GetWorldSettings()->GetEffectiveTimeDilation(), 1.f, 0.01f),
