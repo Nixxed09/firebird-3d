@@ -2,6 +2,26 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-15: co-op floors and missing stone materials
+
+Course collision blocks now have matching network names on both peers.
+The two project copies of the Megascans stone parents support Nanite.
+On another source machine run the Unreal Python commandlet with
+`-script=<absolute path to tools/ue-import-megascans.py> -FBMaterialsOnly`
+before cooking an existing import. The local Fab assets are outside git.
+
+- Bot-played private Rush on the previous build. A wrong code failed and
+  the right code connected. Both players reported P2 won 10 to 6.
+- Bot-played the course fix on WhiteNova in `captures/ue/coop-20261215-184327`.
+  Both peers cleared the arena in 40 seconds with zero unsupported
+  course surface warnings. The earlier host log had 166.
+- Packaged `9dd372e` and played public Siege with two local bots in
+  `captures/ue/siege-20261215-184603`. Both passed through wave three.
+  The host capture shows textured stone and the Nanite fallback warnings
+  for 21 material instances are gone. All 50 archived files match the build.
+- Queued on WhiteNova while the prior build was open. Next check is a
+  normal launch from Teneo Play after that session ends.
+
 ## 2026-12-15: mouse capture, movement timing and camera stability
 
 WhiteNova local playtest `4913e68` (`eaf65c7af7e026bf`, LAN `fb-eaa3f5e8c4cb`).
