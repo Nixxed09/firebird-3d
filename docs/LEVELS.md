@@ -64,12 +64,58 @@ What is left, in order:
 
 1. **A person plays it.** *Done when* Phoenix has played Siege in all three and says where it is boring,
    confusing or too far to run.
-2. **Torch men in place of the stone enemies.** *Done when* every Siege wave is made of them.
+2. **Torch men in place of the stone enemies.** Look approved 2026-12-16: "torch men look dope as hell".
+   *Done when* every Siege wave is made of them.
 3. **Closer to the picture.** Missing today: thick black smoke over the palace, water falling in the fountain,
    statues in the niches, a wetter shine on the stone, finer carving on the palace.
    *Done when* Phoenix grades it Good or Love beside `golden-day.jpg`.
 4. **Inside the old machine,** from `old-power-inside.jpg`, with the Modular Old Power Plant pack.
 5. **More ways to play in the town:** zombies at night, free for all in the ash.
+6. **The bigger town,** below. PROPOSED: Phoenix asked whether the levels are as big as Call of Duty 1's. They are not.
+
+## The bigger town (proposed 2026-12-16, nothing built)
+
+**Why.** The town today is about 68 by 56 m: one square, one back street, no insides. The aim is about three
+times the ground, with buildings you fight through, and a mission with a start and an end.
+
+**New places, joined to the square we have**
+
+| Place | Where | What it is for |
+|---|---|---|
+| Gate road | West, behind the shut gate | The safe start. The burning dome shows over the roofs from the first step. |
+| Market street | South-west, joins the back street | Close fighting between stalls; two shops you can walk through |
+| Canal and bridge | Between market and square | One long view, for the long rifle; a low path under the bridge |
+| Houses | North, behind the high walkway | Stairs, rooms and windows; a way over the roofs |
+| Palace hall | East, through the great gate | The last fight, inside, under the burning dome |
+
+**Level brief**
+
+- LEVEL: The Golden Town / mission 1. ROLE IN ARC: first full mission.
+- TEACHES: the torch man. TESTS: aiming, cover, changing guns.
+- PLAYER GOAL: "Reach the burning palace".
+- THE IDEA: take the town back street by street. FANTASY: "I'm the one running toward the fire."
+- WEENIE: the green dome, seen from the start and reached at the end.
+- BEATS: gate road (safe, pick up a gun) -> one torch man alone -> market -> bridge and riflemen ->
+  houses or canal path, player's choice -> the square, full fight -> palace steps -> palace hall.
+- INTENSITY: 1 2 4 6 3 8 5 9 2.
+- OPEN LOOPS: the shut town gate, seen from both sides; the bell tower door.
+- SHORTCUT: the town gate opens once the square is won, so a player who falls comes back close.
+- THREE MOMENTS: the dome seen over the gate; the square catching fire; the great bell falling in the hall.
+- PAR: 8 to 10 minutes. FIRST CONFUSION: which way at the bridge. Fix: light and smoke on the palace side.
+- DIFFICULTY and secrets: decide after the blocks are played.
+
+**Steps**
+
+1. **Plain blocks for all five places** in a copy of the day map. *Done when* a bot walks from the gate to the
+   palace hall by both routes, and no start, spawn or exit is blocked.
+2. **Phoenix plays the blocks.** *Done when* Phoenix says the size and routes are right. No art before this.
+3. **Build it properly,** one place at a time, in this order: market, bridge, palace hall, houses, gate road.
+   *Done when* each place has a game picture beside `golden-day.jpg`.
+4. **The mission:** goals, fights per place, places to come back to. *Done when* a bot and then a person finish it.
+5. **Night and morning versions** from the same streets. *Done when* both finish the mission.
+6. **Speed.** *Done when* a four-player fight holds 60 fps in the square and the market on this PC.
+
+**Before step 1.** The D: drive had 16 GB free on 2026-12-16. Clear space first, and ask before deleting anything.
 
 ## Briefs
 
