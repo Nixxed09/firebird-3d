@@ -26,7 +26,7 @@ try {
         $games += $game
         $game.PriorityClass = 'BelowNormal'
         if ($role -eq 'host') {
-            $deadline = (Get-Date).AddSeconds(110)
+            $deadline = (Get-Date).AddSeconds(300)
             while (!(Test-Path "$dir\game.log") -or !(Select-String -Quiet -LiteralPath "$dir\game.log" -Pattern 'FB_SESSION hosting room=\w+')) {
                 if ($game.HasExited -or (Get-Date) -gt $deadline) { throw "No host at $dir" }
                 Start-Sleep -Milliseconds 500

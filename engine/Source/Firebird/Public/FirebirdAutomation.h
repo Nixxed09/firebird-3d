@@ -40,6 +40,8 @@ private:
     FString OutDir;
     int32 Stage = 0;
     float StageT = 0.f;
+    bool bEmptying = true;      // the gun test: firing the cylinder empty
+    int32 LoadShots = 0;
     float TotalT = 0.f;
     int32 Frame = 0;
     int32 HurtsAtWindup = 0;

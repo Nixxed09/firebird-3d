@@ -440,9 +440,11 @@ void UFirebirdAutomation::TickGun(AFirebirdCharacter* P, float Dt)
         break;
     case 4:
         if (bFirstFrame) I.bReload = true;
-        if (At(0.25f)) Shot(TEXT("05-reload-tip"));
-        if (At(0.6f)) Shot(TEXT("06-reload-spin"));
-        if (StageT > 1.4f)
+        if (At(0.3f)) Shot(TEXT("05-reload-gate"));
+        if (At(0.52f)) Shot(TEXT("06-reload-cases"));
+        if (At(0.95f)) Shot(TEXT("06-reload-rounds"));
+        if (At(1.25f)) Shot(TEXT("06-reload-shut"));
+        if (StageT > 1.9f)
         {
             Shot(TEXT("07-reloaded"));
             Proof(TEXT("reload_refills"), P->Drum == P->DrumSize && !P->IsReloading(), FString::Printf(TEXT("%d of %d after reloading"), P->Drum, P->DrumSize));
@@ -452,7 +454,21 @@ void UFirebirdAutomation::TickGun(AFirebirdCharacter* P, float Dt)
     case 5:
         if (At(0.1f)) I.bFist = true;
         if (At(0.2f)) Shot(TEXT("08-fist"));
-        if (StageT > 0.6f) { Finish(); Next(200); }
+        if (StageT > 0.6f) Next(6);
+        break;
+    case 6:     // all six, then the whole reload in pictures: every case out, every cartridge in
+        if (P->Drum > 0 && !P->IsReloading() && bEmptying) { if (FMath::Fmod(StageT, .3f) < Dt) I.bFirePressed = true; }
+        else if (bEmptying) { bEmptying = false; StageT = 0.f; if (!P->IsReloading()) I.bReload = true; }
+        else
+        {
+            const int32 N = FMath::FloorToInt(StageT / .15f);
+            if (N > LoadShots && N <= 16) { LoadShots = N; Shot(*FString::Printf(TEXT("09-load-%02d"), N)); }
+            if (StageT > 2.6f)
+            {
+                Proof(TEXT("loads_six"), P->Drum == P->DrumSize && !P->IsReloading(), FString::Printf(TEXT("%d of %d after a full reload"), P->Drum, P->DrumSize));
+                Finish(); Next(200);
+            }
+        }
         break;
     default:
         break;
@@ -662,7 +678,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                 Proof(TEXT("titan_pulse"),bSawPulse,TEXT("ring expanded"));
                 Proof(TEXT("titan_freed"),bSawGold && Hall->ReleasedBy > 0,FString::Printf(TEXT("P%d"),Hall->ReleasedBy));
                 const bool Valid = Guest ? P->Rank(3)==2 && P->Rank(2)==1 && P->RescueHealth()==40.f :
-                    P->Rank(1)==2 && P->Rank(2)==1 && (P->WeaponKind() || P->Held[0].Rarity || FMath::IsNearlyEqual(P->LoadDuration(),.65f));   // .65 is the sixgun's
+                    P->Rank(1)==2 && P->Rank(2)==1 && (P->WeaponKind() || P->Held[0].Rarity || FMath::IsNearlyEqual(P->LoadDuration(),1.7f,.001f));   // 2.1 less two upgrades: the sixgun's
                 Proof(TEXT("blessings"),Valid && P->BellDuration()==6.f,FString::Printf(TEXT("caster=%d bell=%d heart=%d"),P->Rank(1),P->Rank(2),P->Rank(3)));
                 Proof(TEXT("bell"),P->BellHits>0,FString::Printf(TEXT("bell hits=%d"),P->BellHits));
             }

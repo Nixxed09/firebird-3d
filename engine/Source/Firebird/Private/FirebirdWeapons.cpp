@@ -131,8 +131,7 @@ void AFirebirdCharacter::ApplyHeld()
     DrawnFor = 0.f;
     SparkCooldown = FMath::Min(SparkCooldown, 0.f);
     if (!bFirst) FB::Sound(this, TEXT("caster_close"), GetActorLocation(), .45f, 1.15f);
-    for (int32 i = 0; i < Chambers.Num(); ++i) SetChamberLit(i, Slot == 0 && i < Drum);
-    if (Slot == 0) { NextChamber = 0; }
+    if (Slot == 0) SyncChambers(EFBChamber::Spent);
 }
 
 // ---- the frame --------------------------------------------------------------------------------
@@ -187,9 +186,7 @@ void AFirebirdCharacter::TickWeapon(float Dt, const FFirebirdInput& I)
         ReloadT -= Dt;
         if (Slot == 0)
         {
-            // the crystals click into the drum one by one while it spins
-            const int32 Clicks = FMath::Clamp(FMath::FloorToInt((1.f - ReloadT / LoadLength - 0.3f) / 0.07f), 0, 6);
-            while (ReloadClicks < Clicks) { ++ReloadClicks; FB::Sound(this, TEXT("caster_chamber"), GetActorLocation(), 0.45f, 1.f + 0.04f * ReloadClicks); if (ReloadClicks <= Chambers.Num()) SetChamberLit((NextChamber + ReloadClicks - 1) % 6, true); }
+            TickSixgunLoad();
         }
         else
         {
@@ -332,11 +329,7 @@ void AFirebirdCharacter::FireSpark()
     if (D.bCycleShot) CycleT = 0.f;
     if (Slot == 0)
     {
-        // the drum turns a place, the hammer falls and the chamber that fired goes dark
-        if (Chambers.Num()) SetChamberLit(NextChamber, false);
-        NextChamber = (NextChamber + 1) % 6;
-        DrumTarget -= 60.f;
-        HammerT = 0.f;
+        SixgunShot();   // the hammer falls, and the cylinder turns as it is cocked again
     }
     // the kick in your hands, on springs, less down the sights
     const float AimK = FMath::Lerp(1.f, 0.45f, AimBlend);
@@ -366,6 +359,7 @@ void AFirebirdCharacter::Server_Fire_Implementation(FVector_NetQuantize Eye, FRo
     const FFBHeld Gun = Held[FromSlot];
     const FFBWeaponDef& D = FBWeapons::Get(Gun.Kind);
     if (Sparks < D.SparkCost) return;
+    ProtectedUntil = 0.f;   // firing ends the moment of safety after a respawn
     Sparks -= D.SparkCost;
     Multi_ShotFx(Eye, Aim, Gun.Kind, Seed);
     const float Power = D.Damage * FBWeapons::RarityDamage(Gun.Rarity);
@@ -507,7 +501,7 @@ void AFirebirdCharacter::CountDamage(AActor* Target, const FVector& At, float Am
 void AFirebirdCharacter::StartReload()
 {
     if (ReloadT > 0.f || bDead) return;
-    ReloadT = LoadLength = LoadDuration();
+    ReloadT = LoadLength = Slot == 0 ? PlanSixgunLoad() : LoadDuration();
     ReloadClicks = 0;
     FireQueued = 0.f;
     FB::Sound(this, TEXT("caster_open"), GetActorLocation(), 0.7f, Slot == 0 ? 1.f : .85f);
@@ -518,7 +512,7 @@ void AFirebirdCharacter::FinishReload()
 {
     ReloadT = 0.f;
     Drum = FMath::Min(DrumSize, Sparks / Weapon().SparkCost);
-    if (Slot == 0) for (int32 c = 0; c < Chambers.Num(); ++c) SetChamberLit(c, c < Drum || Drum >= DrumSize);
+    if (Slot == 0) SyncChambers(EFBChamber::Empty);
     FB::Sound(this, TEXT("caster_close"), GetActorLocation(), 0.8f, Slot == 0 ? 1.f : .85f);
     SparkCooldown = FMath::Min(SparkCooldown, 0.f);
 }

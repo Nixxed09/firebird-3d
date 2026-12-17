@@ -16,11 +16,9 @@
 
 static constexpr float ViewFov = 72.f;              // degrees across, for the gun only
 static const FVector GripAt(37.f, 15.5f, -22.5f);   // where the pivot starts; PoseWeapon moves it every frame
-static const FVector MuzzleLocal(25.4f, 0.f, 6.2f);
 
-// The sixgun is a period single-action revolver (docs/SETTING_BRIEF.md section 5), built from parts
-// so the cylinder, the hammer and the six rounds can move. It is a stand-in until a modelled one
-// replaces it. Everything else in the table brings a rigged model.
+// The sixgun is our own modelled revolver, part by part, so it can really work: FBSixgun.cpp.
+// Everything else in the table brings a rigged model.
 void AFirebirdCharacter::BuildViewModel()
 {
     Camera->SetEnableFirstPersonScale(true);
@@ -30,22 +28,7 @@ void AFirebirdCharacter::BuildViewModel()
     Camera->SetEnableFirstPersonFieldOfView(true);
     Camera->SetFirstPersonFieldOfView(ViewFov);
     TArray<UStaticMeshComponent*> Parts;
-    UMaterialInterface* Brass = FBArt::Surface(this,TEXT("M_FB_GoldEdge"),FLinearColor(.94f,.61f,.22f));
-    UMaterialInterface* Frame = FBArt::Surface(this,TEXT("M_FB_Bronze"),FLinearColor(.44f,.22f,.085f));
-    UMaterialInterface* Steel = FBArt::Surface(this,TEXT("M_FB_Obsidian"),FLinearColor(.075f,.13f,.19f));
-    UMaterialInterface* Enamel = FBArt::Material(TEXT("M_FB_FeatherEnamel"));
-    UMaterialInterface* Bore = FB::MakeSurface(this, FLinearColor(0.005f, 0.005f, 0.005f), 0.f, 0.9f, 0.f);
-    ChamberLitMat = Brass;        // a loaded chamber shows its brass
-    ChamberSpentMat = FB::MakeSurface(this, FLinearColor(0.01f, 0.01f, 0.01f), 0.f, 0.9f, 0.f);             // an empty chamber
-    UStaticMesh* Cyl = FB::Cylinder();
-    const FRotator AlongX(-90.f, 0.f, 0.f);   // engine cylinders stand on Z; lay them along the barrel
-    auto Part = [&](USceneComponent* Parent, const TCHAR* Name, const FVector& Size, const FVector& At, UMaterialInterface* Mat, UStaticMesh* PartMesh = nullptr, const FRotator& Rot = FRotator::ZeroRotator)
-    {
-        UStaticMeshComponent* C = FB::AddPart(this, Parent, Name, Size, At, Mat, PartMesh);
-        C->SetRelativeRotation(Rot);
-        Parts.Add(C);
-        return C;
-    };
+    UMaterialInterface* Bronze = FBArt::Surface(this, TEXT("M_FB_Bronze"), FLinearColor(.20f, .115f, .05f));   // the bell: dark, weathered
 
     GunPivot = NewObject<USceneComponent>(this, TEXT("GunPivot"));
     GunPivot->SetupAttachment(ViewRig);
@@ -57,84 +40,23 @@ void AFirebirdCharacter::BuildViewModel()
     Sixgun->RegisterComponent();
     ViewRoots.Add(uint8(EFBWeapon::Sixgun), Sixgun);
 
-    // frame and barrel (x forward from the grip, z up)
-    GunBody = Part(Sixgun, TEXT("RevolverFrame"), FVector(10.5f, 2.4f, 4.f), FVector(5.3f, 0.f, 3.1f), Frame);
-    Part(Sixgun, TEXT("RevolverTopStrap"), FVector(8.6f, 1.9f, 0.8f), FVector(5.2f, 0.f, 5.6f), Frame);
-    Part(Sixgun, TEXT("RevolverBarrel"), FVector(2.f, 2.f, 14.4f), FVector(17.6f, 0.f, 6.2f), Steel, Cyl, AlongX);
-    Part(Sixgun, TEXT("RevolverRodHousing"), FVector(1.2f, 1.2f, 8.5f), FVector(15.f, 0.f, 4.7f), Steel, Cyl, AlongX);
-    Part(Sixgun, TEXT("RevolverRodHead"), FVector(1.5f, 1.5f, 0.7f), FVector(19.3f, 0.f, 4.7f), Steel, Cyl, AlongX);
-    Part(Sixgun, TEXT("RevolverBore"), FVector(1.f, 1.f, 0.2f), FVector(24.85f, 0.f, 6.2f), Bore, Cyl, AlongX);
-    Part(Sixgun, TEXT("RevolverSight"), FVector(1.2f, 0.35f, 1.1f), FVector(23.f, 0.f, 8.1f), Steel);
-    Part(Sixgun, TEXT("RevolverRearSight"), FVector(0.8f, 1.6f, 0.6f), FVector(1.6f, 0.f, 6.2f), Frame);
-    Part(Sixgun, TEXT("RevolverBasePin"), FVector(0.6f, 0.6f, 1.2f), FVector(11.2f, 0.f, 4.4f), Steel, Cyl, AlongX);
-
-    // the cylinder: six rounds around the axis, turning one place per shot
-    DrumPivot = NewObject<USceneComponent>(this, TEXT("DrumPivot"));
-    DrumPivot->SetupAttachment(Sixgun);
-    DrumPivot->SetRelativeLocation(FVector(6.f, 0.f, 4.4f));
-    DrumPivot->RegisterComponent();
-    // Gilded cuffs and luminous enamel echo the waystone, visible even in the darker aisles.
-    Part(Sixgun,TEXT("SunCuff"),FVector(2.38,2.38,1.1),FVector(21,0,6.2),Brass,Cyl,AlongX);
-    Part(Sixgun,TEXT("SunInlay"),FVector(2.4,2.4,.35),FVector(21,0,6.2),Brass,Cyl,AlongX);
-    Part(DrumPivot,TEXT("Crown"),FVector(5.25,5.25,.68),FVector(-2.1,0,0),Brass,Cyl,AlongX);
-    Part(DrumPivot,TEXT("CrownLight"),FVector(5.29,5.29,.22),FVector(-2.1,0,0),Brass,Cyl,AlongX);
-    Part(Sixgun,TEXT("Crest"),FVector(.5,1.4,1.4),FVector(-.05,0,3.4),Brass,nullptr,FRotator(0,0,45));
-    // Paired obsidian feathers with gold tips frame the aether crest.
-    for (int Side : {-1,1})
-    {
-        for (int Row=0; Row<3; ++Row)
-        {
-            const FVector Edge(-.18,Side*(1.05+.22*Row),3.7-.63*Row);
-            const FRotator Tilt(0,0,-Side*32.f);
-            Part(Sixgun,*FString::Printf(TEXT("Feather%d_%d"),Side,Row),FVector(.46,1.4,.42),Edge,Steel,nullptr,Tilt);
-            Part(Sixgun,*FString::Printf(TEXT("Filigree%d_%d"),Side,Row),FVector(.48,.48,.44),Edge+FVector(0,Side*.62,.4),Brass,nullptr,Tilt);
-        }
-    }
-    for (int Row=0; Row<3; ++Row)
-        CrestLights.Add(Part(Sixgun,*FString::Printf(TEXT("Rune%d"),Row),FVector(.22,.48,.48),
-            FVector(-.4,0,2.05-.85*Row),Brass,nullptr,FRotator(0,0,45)));
+    BuildSixgunView(Sixgun, Parts);
     if (auto* BellMesh = FBArt::Mesh(TEXT("SM_FB_Bell")))
     {
         const float Height = FMath::Max(1.f,2.f*float(BellMesh->GetBounds().BoxExtent.Z));
-        HandBell = Part(ViewRig,TEXT("DawnBell"),FVector(1400.f/Height),FVector(34,-18,-18),Enamel,BellMesh);
+        HandBell = FB::AddPart(this, ViewRig, TEXT("DawnBell"), FVector(1400.f/Height), FVector(34,-18,-18), Bronze, BellMesh);
         HandBell->SetVisibility(false);
+        Parts.Add(HandBell);
     }
-    Part(DrumPivot, TEXT("RevolverCylinder"), FVector(5.f, 5.f, 5.4f), FVector::ZeroVector, Enamel, Cyl, AlongX);
-    Chambers.Reset();
-    for (int32 i = 0; i < 6; ++i)
-    {
-        const float Ang = FMath::DegreesToRadians(60.f * i + 30.f);
-        const FVector Ring(0.f, FMath::Cos(Ang), FMath::Sin(Ang));
-        // the flute between chambers, and the round's nose showing at the cylinder's front face
-        Part(DrumPivot, *FString::Printf(TEXT("RevolverFlute%d"), i), FVector(0.9f, 0.9f, 4.f), FVector(0.f, 0.f, 0.f) + FRotator(0.f, 0.f, 30.f).RotateVector(Ring) * 2.45f, Bore, Cyl, AlongX);
-        Chambers.Add(Part(DrumPivot, *FString::Printf(TEXT("RevolverRound%d"), i), FVector(1.05f, 1.05f, 0.5f), FVector(2.62f, 0.f, 0.f) + Ring * 1.55f, ChamberLitMat, Cyl, AlongX));
-    }
-
-    // hammer (cocks back on its pin), trigger and guard
-    HammerPivot = NewObject<USceneComponent>(this, TEXT("HammerPivot"));
-    HammerPivot->SetupAttachment(Sixgun);
-    HammerPivot->SetRelativeLocation(FVector(0.2f, 0.f, 4.6f));
-    HammerPivot->RegisterComponent();
-    Part(HammerPivot, TEXT("RevolverHammer"), FVector(1.2f, 1.1f, 2.0f), FVector(-0.3f, 0.f, 0.9f), Steel);
-    Part(HammerPivot, TEXT("RevolverHammerSpur"), FVector(2.f, 1.3f, 0.7f), FVector(-1.3f, 0.f, 1.6f), Steel);
-    Part(Sixgun, TEXT("RevolverTrigger"), FVector(0.6f, 0.5f, 2.4f), FVector(4.2f, 0.f, -0.2f), Steel, nullptr, FRotator(-20.f, 0.f, 0.f));
-    Part(Sixgun, TEXT("RevolverGuardFront"), FVector(0.6f, 0.8f, 3.2f), FVector(7.4f, 0.f, -0.2f), Brass, nullptr, FRotator(-15.f, 0.f, 0.f));
-    Part(Sixgun, TEXT("RevolverGuardBottom"), FVector(5.4f, 0.8f, 0.6f), FVector(4.8f, 0.f, -1.7f), Brass);
-
-    // the walnut grip, swept back like a plough handle, with brass backstrap and butt
-    Part(Sixgun, TEXT("RevolverGrip"), FVector(3.2f, 2.8f, 9.f), FVector(-1.6f, 0.f, -2.4f), Enamel, nullptr, FRotator(-22.f, 0.f, 0.f));
-    Part(Sixgun, TEXT("RevolverGripCap"), FVector(3.6f, 3.f, 0.9f), FVector(-3.4f, 0.f, -6.6f), Brass, nullptr, FRotator(-22.f, 0.f, 0.f));
-    Part(Sixgun, TEXT("RevolverBackstrap"), FVector(0.7f, 1.6f, 7.f), FVector(-3.1f, 0.f, -1.8f), Brass, nullptr, FRotator(-22.f, 0.f, 0.f));
-
     MuzzlePoint = NewObject<USceneComponent>(this, TEXT("MuzzlePoint"));
     MuzzlePoint->SetupAttachment(GunPivot);
-    MuzzlePoint->SetRelativeLocation(MuzzleLocal);
+    MuzzlePoint->SetRelativeLocation(FBWeapons::Get(0).Muzzle);
     MuzzlePoint->RegisterComponent();
     MuzzleLight->AttachToComponent(MuzzlePoint, FAttachmentTransformRules::KeepRelativeTransform);
     MuzzleLight->SetRelativeLocation(FVector(3.f, 0.f, 0.f));
 
     // A closed gauntlet wraps the grip and moves with the gun.
-    Parts.Add(FBArt::Attach(this, Sixgun, TEXT("SM_FB_EmberGauntlet"), FVector(-1.5f, 0.6f, -4.5f), FRotator(-70, -90, 0), FVector(.6f)));
+    Parts.Add(FBArt::Attach(this, Sixgun, TEXT("SM_FB_EmberGauntlet"), FVector(-3.4f, .3f, -5.2f), FRotator(-70, -90, 0), FVector(.40f)));
     Fist = FBArt::Attach(this, ViewRig, TEXT("SM_FB_EmberGauntlet"), FVector(22, -18, -22), FRotator(0, -90, 0), FVector(1.2f)); Parts.Add(Fist);
     Fist->SetVisibility(false);
     InHandSlot = -1;   // TickWeapon loads it and brings it up
@@ -286,7 +208,7 @@ void AFirebirdCharacter::UpdateWeapon(float DeltaSeconds)
         for (auto& Root : ViewRoots) Root.Value->SetVisibility(Root.Key == Kind, true);
         ShownView = Kind;
         MuzzlePoint->SetRelativeLocation(Weapon().Muzzle);
-        ShownBlessings = Kind == 0 ? -1 : ShownBlessings;   // the crest lights come back as earned
+        for (int32 i = 0; i < Chambers.Num(); ++i) SetChamber(i, ChamberHas[i]);   // an empty chamber stays empty
         bScopeHidden = false;
     }
     // through a scope you see the scope, not the gun around it
@@ -313,8 +235,7 @@ void AFirebirdCharacter::PoseWeapon(float Dt)
 
     DrawT = FMath::Min(1.f, DrawT + Dt / FMath::Max(.2f, D.Equip));
     const float Draw = 1.f - FMath::Pow(1.f - DrawT, 3.f);
-    HammerT = FMath::Min(1.f, HammerT + Dt / 0.11f);
-    DrumAngle = FMath::FInterpTo(DrumAngle, DrumTarget, Dt, 30.f);
+    HammerT = FMath::Min(1.f, HammerT + Dt / .2f);
     const float Breathe = FMath::Sin(GetWorld()->GetTimeSeconds() * 1.6f) * 0.35f * (1.f - AimBlend);
     const float Dash = DashT > 0.f ? 1.f : 0.f;
     const float A = FMath::SmoothStep(0.f, 1.f, AimBlend);
@@ -332,6 +253,8 @@ void AFirebirdCharacter::PoseWeapon(float Dt)
     const float Working = FMath::Sin(Cycle * PI) * (1.f - .55f * A);
 
     const bool bSixgun = WeaponKind() == 0;
+    const FVector2D Loading = PoseSixgun(Dt);   // tipped over, and muzzle up
+    if (bSixgun) Tip = Loading.X;
     // aimed: either posed by hand, or with the sight's own point brought onto the crosshair
     const bool bIrons = !D.SightRear.IsZero();
     const FVector Line = D.Sight - D.SightRear;
@@ -353,8 +276,9 @@ void AFirebirdCharacter::PoseWeapon(float Dt)
         Sway.X * 0.9f, -Strafe * 3.f * (1.f - AimBlend));
     if (bSixgun)
     {
-        At += FVector(-2.f, -6.f, 3.f) * Tip;
-        Rot += FRotator(18.f * Tip, -6.f * Tip, -55.f * Tip);
+        // rolled so the loading gate faces you; muzzle up while the cases drop out, level to load
+        At += FVector(-5.f, -9.f, 8.5f) * Tip + FVector(0.f, 0.f, -4.5f) * Loading.Y;
+        Rot += FRotator(6.f * Tip + 30.f * Loading.Y, -16.f * Tip, -48.f * Tip);
     }
     else
     {
@@ -365,11 +289,7 @@ void AFirebirdCharacter::PoseWeapon(float Dt)
     // the fill light hangs where the gun rests; raised to the eye, brass would burn out white
     if (ViewFill) ViewFill->SetIntensity(ViewFillFull * FMath::Lerp(1.f, bSixgun ? .45f : .1f, FMath::Max(A, bSixgun ? 0.f : Tip)));
 
-    if (bSixgun)
-    {
-        if (DrumPivot) DrumPivot->SetRelativeRotation(FRotator(0.f, 0.f, DrumAngle + Work * 900.f));
-        if (HammerPivot) HammerPivot->SetRelativeRotation(FRotator(-30.f * FMath::SmoothStep(0.2f, 1.f, HammerT), 0.f, 0.f));
-    }
+    if (bSixgun) {}   // posed by PoseSixgun above
     else if (USkeletalMeshComponent** Rig = ViewRigs.Find(WeaponKind()))
         // a lever or bolt gun with nothing of its own to open works its action to finish the reload
         FBWeaponModel::Pose(*Rig, D.bCycleShot ? (ReloadT > 0.f ? FMath::Clamp((Work - .55f) / .45f, 0.f, 1.f) : Cycle) : D.bCycleReload && ReloadT > 0.f ? Work : 0.f);
@@ -437,10 +357,4 @@ void AFirebirdCharacter::UpdateBodyGun()
     const FRotator Aim = FRotationMatrix::MakeFromXZ(Dir, Up).Rotator();
     // hand_R starts at the wrist and runs 16 cm into the gauntlet: the grip sits mid-fist, not at the wrist
     BodyGun->SetWorldLocationAndRotation(Hand + Dir * 8.f - Aim.RotateVector(FVector::UpVector) * 2.f, Aim);
-}
-
-void AFirebirdCharacter::SetChamberLit(int32 Index, bool bLit)
-{
-    if (!Chambers.IsValidIndex(Index) || !Chambers[Index]) return;
-    Chambers[Index]->SetMaterial(0, bLit ? (UMaterialInterface*)ChamberLitMat : (UMaterialInterface*)ChamberSpentMat);
 }

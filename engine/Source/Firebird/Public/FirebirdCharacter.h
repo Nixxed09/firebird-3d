@@ -46,6 +46,15 @@ struct FFirebirdInput
 // players: Hollows, damage, health, sparks and heals. Shots and punches show
 // at once on the shooter's screen and are checked by the host. Other players
 // see a Firebird figure in the player's colour.
+enum class EFBChamber : uint8 { Empty, Live, Spent };
+// a fired case falling past your view, in the view's own space
+struct FFBLooseCase
+{
+    FVector At = FVector::ZeroVector, Speed = FVector::ZeroVector, Spin = FVector::ZeroVector;
+    FQuat Turn = FQuat::Identity;
+    float T = -1.f;
+};
+
 UCLASS()
 class FIREBIRD_API AFirebirdCharacter : public ACharacter
 {
@@ -230,7 +239,16 @@ private:
     void StartReload();
     void FinishReload();
     void UpdateWeapon(float DeltaSeconds);
-    void SetChamberLit(int32 Index, bool bLit);
+    // the sixgun's works (FBSixgun.cpp)
+    void BuildSixgunView(USceneComponent* Root, TArray<UStaticMeshComponent*>& Parts);
+    int32 ChamberAt(float Degrees) const;
+    void SetChamber(int32 Index, EFBChamber What);
+    void SyncChambers(EFBChamber Rest);
+    void SixgunShot();
+    float PlanSixgunLoad();          // how long it will take: fewer rounds, less time
+    void TickSixgunLoad();
+    void DropCase();
+    FVector2D PoseSixgun(float DeltaSeconds);
     void Punch();
     void UpdateView(float DeltaSeconds);
     void UpdateBody(float DeltaSeconds);
@@ -246,15 +264,21 @@ private:
 
     UPROPERTY() UStaticMeshComponent* GunBody;     // the frame (non-null once the viewmodel is built)
     UPROPERTY() USceneComponent* GunPivot;          // the grip: recoil and sway turn around it
-    UPROPERTY() USceneComponent* DrumPivot;         // turns one chamber per shot
-    UPROPERTY() USceneComponent* HammerPivot;
+    UPROPERTY() UStaticMeshComponent* GunCylinder;  // turns one chamber per shot
+    UPROPERTY() UStaticMeshComponent* GunHammer;
+    UPROPERTY() UStaticMeshComponent* GunTrigger;
+    UPROPERTY() UStaticMeshComponent* GunGate;
+    UPROPERTY() UStaticMeshComponent* GunRod;
+    UPROPERTY() UStaticMesh* RoundMesh;
+    UPROPERTY() UStaticMesh* CaseMesh;
+    UPROPERTY() TArray<UStaticMeshComponent*> LooseCases;
+    TArray<FFBLooseCase> Loose;
+    EFBChamber ChamberHas[6] = {};
+    int32 NextCase = 0, LoadOut = 6, LoadIn = 6, LoadDone = 0, LoadEjected = 0;
     UPROPERTY() USceneComponent* MuzzlePoint;
     UPROPERTY() TArray<UStaticMeshComponent*> Chambers;
     UPROPERTY() UStaticMeshComponent* HandBell;
-    UPROPERTY() TArray<UStaticMeshComponent*> CrestLights;
     int32 ShownBlessings = -1;
-    UPROPERTY() class UMaterialInterface* ChamberLitMat;
-    UPROPERTY() class UMaterialInstanceDynamic* ChamberSpentMat;
     UPROPERTY() UStaticMeshComponent* Fist;
     UPROPERTY() UPointLightComponent* MuzzleLight;
     UPROPERTY() UPointLightComponent* FistLight;
@@ -305,7 +329,7 @@ private:
     float KickBack = 0.f, KickBackV = 0.f;
     FVector2f Sway = FVector2f::ZeroVector, SwayV = FVector2f::ZeroVector;
     FVector2D LookForView = FVector2D::ZeroVector;
-    float DrumAngle = 0.f, DrumTarget = 0.f;
+    float DrumFrom = 0.f, DrumTarget = 0.f;   // the cylinder, degrees
     float HammerT = 1.f;          // 0 just fell .. 1 cocked
     float DrawT = 0.f;            // 0 -> 1 as the gun comes up
     float Bloom = 0.f;
@@ -316,7 +340,6 @@ private:
     static constexpr float RunAcceleration = 9500.f;
     static constexpr float RunBraking = 6500.f;
     int32 ReloadClicks = 0;
-    int32 NextChamber = 0;
     float FireQueued = 0.f;       // a click that came a moment early fires the instant it can
     bool bFireWasHeld = false;
     float FovKick = 0.f;

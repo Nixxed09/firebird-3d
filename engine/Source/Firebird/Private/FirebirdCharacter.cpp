@@ -768,6 +768,7 @@ void AFirebirdCharacter::Client_SharedLight_Implementation(float Heal)
 void AFirebirdCharacter::Hurt(float Amount, const FVector& From)
 {
     if (!HasAuthority() || bDead) return;
+    if (GetWorld()->GetTimeSeconds() < ProtectedUntil) return;   // just back on your feet
     Health -= Amount;
     const FVector At = GetActorLocation();
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT hurt P%d amount=%.0f health=%.0f at (%.0f, %.0f) from (%.0f, %.0f)"),
@@ -813,8 +814,7 @@ void AFirebirdCharacter::Server_Respawned_Implementation()
     bDead = false;
     ResetWeapons();     // dying costs you everything you picked up: back to the plain sixgun
     Health = MaxHealth;
-    if (auto* Hall = AFBHall::Get(GetWorld()); Hall && Hall->bDuel)
-        ProtectedUntil = GetWorld()->GetTimeSeconds() + 2.f;
+    ProtectedUntil = GetWorld()->GetTimeSeconds() + 2.f;   // until you fire
     Sparks = FMath::Max(Sparks, 50);   // never retry below a fresh start (lesson 2026-09-24f)
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT respawn P%d"), PlayerIndex + 1);
 }
@@ -892,7 +892,6 @@ void AFirebirdCharacter::UpdateView(float DeltaSeconds)
     {
         if (Blessings && ShownBlessings >= 0) FB::Sound2D(this,TEXT("ui_tick"),.85f,1.3f);
         ShownBlessings = Blessings;
-        for (int i=0;i<CrestLights.Num();++i) CrestLights[i]->SetVisibility(Choice(i+1)>0);
     }
     ViewRig->SetRelativeLocation(FVector(0.f, FMath::Sin(BobPhase) * 1.4f * BobAmt, -FMath::Abs(FMath::Cos(BobPhase)) * 1.2f * BobAmt - (bSliding ? 3.f : 0.f) - Dip));
     ViewRig->SetRelativeRotation(FRotator(0.f, 0.f, bSliding ? -8.f : 0.f));
