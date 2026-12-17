@@ -18,23 +18,23 @@
 namespace
 {
     // where each part's hinge is, in cm (engine/Saved/PackForge/period_arms/sixgun/parts/parts.json)
-    const FVector CylinderAt(5.0456f, 0.f, 3.3349f), HammerAt(1.0536f, 0.f, .9498f), TriggerAt(2.7009f, 0.f, -.4452f),
-        GateAt(2.226f, 1.28f, 2.4349f), RodAt(8.7853f, 1.2459f, 3.7397f);
-    constexpr float Ring = 1.31f;            // from the cylinder's axis to a chamber's
+    const FVector SixgunCylinderAt(5.0456f, 0.f, 3.3349f), SixgunHammerAt(1.0536f, 0.f, .9498f), SixgunTriggerAt(2.7009f, 0.f, -.4452f),
+        SixgunGateAt(2.226f, 1.28f, 2.4349f), SixgunRodAt(8.7853f, 1.2459f, 3.7397f);
+    constexpr float ChamberRing = 1.31f;            // from the cylinder's axis to a chamber's
     constexpr float ChamberBack = -1.8698f;  // the cylinder's back face, from its middle
     constexpr float GateAngle = 72.f;
     constexpr float FullCock = 42.f, HalfCock = 17.f;
-    constexpr float Fall = .18f;             // the share of HammerT the hammer lies fallen before the thumb takes it
+    constexpr float HammerFall = .18f;             // the share of HammerT the hammer lies fallen before the thumb takes it
 
-    UStaticMesh* PartMesh(const TCHAR* Part)
+    UStaticMesh* SixgunPart(const TCHAR* Part)
     {
         return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Firebird/Packs/PeriodArms/Sixgun/SM_sixgun_%s.SM_sixgun_%s"), Part, Part));
     }
 
-    FVector OnRing(float Degrees, float X)
+    FVector OnChamberRing(float Degrees, float X)
     {
         const float A = FMath::DegreesToRadians(Degrees);
-        return FVector(X, FMath::Sin(A) * Ring, FMath::Cos(A) * Ring);
+        return FVector(X, FMath::Sin(A) * ChamberRing, FMath::Cos(A) * ChamberRing);
     }
 
     // The work of a reload laid out over its length: Out cases to push out, In cartridges to push in.
@@ -55,40 +55,40 @@ namespace
         int32 Loaded = 0;        // cartridges home
     };
 
-    float Ease(float A, float B, float X) { return FMath::SmoothStep(A, B, X); }
+    float LoadEase(float A, float B, float X) { return FMath::SmoothStep(A, B, X); }
 
     FLoadPose PoseAt(const FLoadPlan& Plan, float Share)
     {
         FLoadPose P;
         float T = FMath::Clamp(Share, 0.f, 1.f) * Plan.Length();
         const float Total = Plan.Length(), S = Plan.First();
-        P.Tip = Ease(0.f, .22f, T) * (1.f - Ease(Total - .24f, Total, T));
+        P.Tip = LoadEase(0.f, .22f, T) * (1.f - LoadEase(Total - .24f, Total, T));
         const float EjectFrom = Plan.Open + Plan.Spin, EjectTo = EjectFrom + Plan.Out * Plan.Eject;
         const float LoadFrom = EjectTo + Plan.Spin, LoadTo = LoadFrom + Plan.In * Plan.Load;
-        P.Up = Ease(.08f, Plan.Open, T) * (1.f - Ease(EjectTo - .02f, LoadFrom + .06f, T));
-        P.Gate = Ease(.14f, Plan.Open, T) * (1.f - Ease(LoadTo, LoadTo + .10f, T));
+        P.Up = LoadEase(.08f, Plan.Open, T) * (1.f - LoadEase(EjectTo - .02f, LoadFrom + .06f, T));
+        P.Gate = LoadEase(.14f, Plan.Open, T) * (1.f - LoadEase(LoadTo, LoadTo + .10f, T));
         const float Half = GateAngle - 60.f;
-        P.Roll = Half * Ease(.06f, .2f, T) + S * Ease(Plan.Open - .04f, EjectFrom, T);
+        P.Roll = Half * LoadEase(.06f, .2f, T) + S * LoadEase(Plan.Open - .04f, EjectFrom, T);
         if (T >= EjectFrom)
         {
             const float K = FMath::Min((T - EjectFrom) / Plan.Eject, float(Plan.Out));
             const int32 N = FMath::Min(int32(K), Plan.Out - 1);
             const float U = K - N;
-            P.Roll += 60.f * (N - (N ? 1.f - Ease(0.f, .36f, U) : 0.f));
+            P.Roll += 60.f * (N - (N ? 1.f - LoadEase(0.f, .36f, U) : 0.f));
             P.Rod = T < EjectTo ? FMath::Sin(PI * FMath::Clamp((U - .3f) / .7f, 0.f, 1.f)) : 0.f;
             P.Ejected = N + (U >= .62f ? 1 : 0);
         }
         if (T >= EjectTo)
         {
-            P.Roll += S * Ease(EjectTo, LoadFrom, T);
+            P.Roll += S * LoadEase(EjectTo, LoadFrom, T);
             if (T >= LoadFrom && Plan.In > 0)
             {
                 const float K = FMath::Min((T - LoadFrom) / Plan.Load, float(Plan.In));
                 const int32 N = FMath::Min(int32(K), Plan.In - 1);
                 const float U = K - N;
-                P.Roll += 60.f * (N - (N ? 1.f - Ease(0.f, .32f, U) : 0.f));
+                P.Roll += 60.f * (N - (N ? 1.f - LoadEase(0.f, .32f, U) : 0.f));
                 P.Started = N + (U >= .2f ? 1 : 0);
-                P.Slide = Ease(.2f, .86f, U);
+                P.Slide = LoadEase(.2f, .86f, U);
                 P.Loaded = N + (U >= .86f ? 1 : 0);
             }
         }
@@ -97,9 +97,9 @@ namespace
             // shut the gate and spin it home, slowing down, to land exactly a chamber in line with the barrel
             const float U = FMath::Clamp((T - LoadTo) / Plan.Close, 0.f, 1.f), From = P.Roll;
             P.Roll = FMath::Lerp(From, 1080.f, 1.f - FMath::Pow(1.f - U, 2.6f));
-            P.Hammer = FMath::Lerp(HalfCock, FullCock, Ease(.72f, 1.f, U));
+            P.Hammer = FMath::Lerp(HalfCock, FullCock, LoadEase(.72f, 1.f, U));
         }
-        P.Hammer = FMath::Lerp(FullCock, P.Hammer, Ease(0.f, .12f, T));
+        P.Hammer = FMath::Lerp(FullCock, P.Hammer, LoadEase(0.f, .12f, T));
         return P;
     }
 }
@@ -111,7 +111,7 @@ void FBWeaponModel::BuildSixgun(AActor* Owner, USceneComponent* Root, FSixgun& O
     auto Part = [&](USceneComponent* To, const TCHAR* Name, const FVector& At)
     {
         UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Owner);
-        C->SetStaticMesh(PartMesh(Name));
+        C->SetStaticMesh(SixgunPart(Name));
         C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         C->SetCanEverAffectNavigation(false);
         C->SetupAttachment(To);
@@ -122,11 +122,11 @@ void FBWeaponModel::BuildSixgun(AActor* Owner, USceneComponent* Root, FSixgun& O
     };
     Out.Body = Part(Root, TEXT("body"), FVector::ZeroVector);
     if (!Out.Body->GetStaticMesh()) UE_LOG(LogFirebird, Error, TEXT("FB_SIXGUN_MISSING run tools/editor/import_sixgun.py"));
-    Out.Cylinder = Part(Root, TEXT("cylinder"), CylinderAt);
-    Out.Hammer = Part(Root, TEXT("hammer"), HammerAt);
-    Out.Trigger = Part(Root, TEXT("trigger"), TriggerAt);
-    Out.Gate = Part(Root, TEXT("gate"), GateAt);
-    Out.Rod = Part(Root, TEXT("rod"), RodAt);
+    Out.Cylinder = Part(Root, TEXT("cylinder"), SixgunCylinderAt);
+    Out.Hammer = Part(Root, TEXT("hammer"), SixgunHammerAt);
+    Out.Trigger = Part(Root, TEXT("trigger"), SixgunTriggerAt);
+    Out.Gate = Part(Root, TEXT("gate"), SixgunGateAt);
+    Out.Rod = Part(Root, TEXT("rod"), SixgunRodAt);
     Out.Hammer->SetRelativeRotation(FRotator(FullCock, 0, 0));
 }
 
@@ -136,8 +136,8 @@ void AFirebirdCharacter::BuildSixgunView(USceneComponent* Root, TArray<UStaticMe
     FBWeaponModel::BuildSixgun(this, Root, Gun);
     GunBody = Gun.Body; GunCylinder = Gun.Cylinder; GunHammer = Gun.Hammer; GunTrigger = Gun.Trigger; GunGate = Gun.Gate; GunRod = Gun.Rod;
     Parts.Append(Gun.All);
-    RoundMesh = PartMesh(TEXT("round"));
-    CaseMesh = PartMesh(TEXT("case"));
+    RoundMesh = SixgunPart(TEXT("round"));
+    CaseMesh = SixgunPart(TEXT("case"));
     auto Brass = [&](USceneComponent* To, UStaticMesh* Shape)
     {
         UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
@@ -152,7 +152,7 @@ void AFirebirdCharacter::BuildSixgunView(USceneComponent* Root, TArray<UStaticMe
     for (int32 i = 0; i < 6; ++i)
     {
         Chambers.Add(Brass(GunCylinder, RoundMesh));
-        Chambers[i]->SetRelativeLocation(OnRing(60.f * i, ChamberBack));
+        Chambers[i]->SetRelativeLocation(OnChamberRing(60.f * i, ChamberBack));
     }
     // fired cases that have left the gun; they fall through your view and are used again
     LooseCases.Reset();
@@ -188,7 +188,7 @@ void AFirebirdCharacter::SyncChambers(EFBChamber Rest)
 {
     const int32 Live = FMath::Clamp(Drum, 0, 6);
     for (int32 k = 0; k < 6; ++k) SetChamber(ChamberAt(-60.f * k), k < Live ? EFBChamber::Live : Rest);
-    for (int32 i = 0; i < Chambers.Num(); ++i) Chambers[i]->SetRelativeLocation(OnRing(60.f * i, ChamberBack));
+    for (int32 i = 0; i < Chambers.Num(); ++i) Chambers[i]->SetRelativeLocation(OnChamberRing(60.f * i, ChamberBack));
     DrumFrom = DrumTarget;
 }
 
@@ -232,7 +232,7 @@ void AFirebirdCharacter::TickSixgunLoad()
         if (!Chambers.IsValidIndex(C)) continue;
         if (ChamberHas[C] != EFBChamber::Live) SetChamber(C, EFBChamber::Live);
         const float In = k < P.Started - 1 ? 1.f : P.Slide;
-        Chambers[C]->SetRelativeLocation(OnRing(60.f * C, ChamberBack - 4.2f * (1.f - In)));
+        Chambers[C]->SetRelativeLocation(OnChamberRing(60.f * C, ChamberBack - 4.2f * (1.f - In)));
     }
 }
 
@@ -242,7 +242,7 @@ void AFirebirdCharacter::DropCase()
     const int32 I = NextCase++ % LooseCases.Num();
     const FTransform Gun = GunBody->GetComponentTransform(), View = ViewRig->GetComponentTransform();
     auto ToView = [&](const FVector& V) { return View.InverseTransformVectorNoScale(Gun.TransformVectorNoScale(V)); };
-    const FVector From = CylinderAt + OnRing(GateAngle, ChamberBack - 2.6f);
+    const FVector From = SixgunCylinderAt + OnChamberRing(GateAngle, ChamberBack - 2.6f);
     Loose[I].At = View.InverseTransformPosition(Gun.TransformPosition(From));
     Loose[I].Speed = ToView(FVector(-85.f, 34.f + 8.f * (I % 3), 12.f + 7.f * (I % 2)));
     Loose[I].Turn = (View.GetRotation().Inverse() * Gun.GetRotation());
@@ -276,14 +276,14 @@ FVector2D AFirebirdCharacter::PoseSixgun(float Dt)
     if (!GunCylinder || WeaponKind() != 0) return FVector2D::ZeroVector;
 
     FLoadPose P;
-    P.Hammer = FullCock * Ease(Fall, 1.f, HammerT);
+    P.Hammer = FullCock * LoadEase(HammerFall, 1.f, HammerT);
     // the hand and the cylinder are one piece of work: as the hammer comes back the cylinder comes round
-    P.Roll = DrumFrom + (DrumTarget - DrumFrom) * Ease(Fall, .92f, HammerT) - DrumTarget;
+    P.Roll = DrumFrom + (DrumTarget - DrumFrom) * LoadEase(HammerFall, .92f, HammerT) - DrumTarget;
     if (ReloadT > 0.f) P = PoseAt(FLoadPlan{ LoadOut, LoadIn }, 1.f - ReloadT / LoadLength);
     GunCylinder->SetRelativeRotation(FRotator(0, 0, FRotator::NormalizeAxis(DrumTarget + P.Roll)));
     GunHammer->SetRelativeRotation(FRotator(P.Hammer, 0, 0));
-    GunTrigger->SetRelativeRotation(FRotator(-14.f * (1.f - Ease(Fall, .5f, HammerT)), 0, 0));
+    GunTrigger->SetRelativeRotation(FRotator(-14.f * (1.f - LoadEase(HammerFall, .5f, HammerT)), 0, 0));
     GunGate->SetRelativeRotation(FRotator(0, 0, 80.f * P.Gate));
-    GunRod->SetRelativeLocation(RodAt - FVector(5.4f * P.Rod, 0, 0));
+    GunRod->SetRelativeLocation(SixgunRodAt - FVector(5.4f * P.Rod, 0, 0));
     return FVector2D(P.Tip, P.Up);
 }
