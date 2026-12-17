@@ -36,7 +36,8 @@ checks (coyote jump, dash over the gap, slide under the gate, read and dodge) is
    `DashMult` stay `1.0` for every hero in `FBHeroes.cpp`. *Why:* a 10% faster hero is a different game in a
    duel, and on the LAN everyone should move the same way.
 2. **Levels fit the movement, not the other way round.** Gaps are sized for a jump plus a dash, slide gates are
-   110 cm, and lanes have room to dash sideways. If a level feels slow, change the level.
+   110 cm, and lanes have room to dash sideways. If a level feels slow, change the level. Sizes:
+   [MOVEMENT_REACH.md](MOVEMENT_REACH.md).
 3. **Weapons do not slow you down** (no weight or aim slowdown) unless Phoenix plays it and asks for it.
 4. **To change a number:** make the change behind a console variable or on a test branch, Phoenix plays both
    side by side, and his words go in `docs/REBOOT_LOG.md`. Then update this file, `tools/movement-lock.json`,
