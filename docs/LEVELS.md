@@ -29,6 +29,8 @@ node archive/browser/tests/levels.contract.test.js
 
 ## One town, five hours (2026-12-16)
 
+Where this is going (more districts, gates set by the game type, hours that change the routes): [WORLD_PLAN.md](WORLD_PLAN.md).
+
 Phoenix's words: "C is dope, thats tartaria, thats what i think we should model this game after largely" and
 "all the maps could connect to the same town in different parts of the day, different parts walled off at
 different times for different maps". Picture C is `evidence/look-target/golden-day.jpg`.
