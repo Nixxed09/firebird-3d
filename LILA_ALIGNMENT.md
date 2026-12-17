@@ -15,6 +15,14 @@ in, fighting and watching the city answer.
 | Hand of laws | Poles, Resonance, Mirrors, Remembering |
 | Teaching dial | Wordless in combat. Named lightly in Riley's radio lines and the level blurbs, and never lectured |
 
+## In the golden town (2026-12-16)
+
+Where this differs from the older text below, this part wins. The enemies in Ashgate's streets are the
+Rebuilders, who are people, so beating one is not a light being set free. Poles still holds for the old world's
+etheric enemies (`docs/SETTING_BRIEF.md` section 7). Resonance is now something you can see in the street: win a
+place and its lanterns light again, the dome last. Remembering is the town itself, the same streets from dawn to
+the morning after. Levels and story beats: `docs/LEVELS.md`.
+
 ## Why These Laws
 
 **Poles (convert, don't kill).** A Hollow is a person's light trapped in an

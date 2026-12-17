@@ -6,6 +6,20 @@ sets the game inside the shared Old Earth world
 (`GamesOS\theme-packs\OLD_EARTH_CANON.md`), like every NIX GAMES title. Read
 `LILA_ALIGNMENT.md` for the laws the game runs on.
 
+## Changed 2026-12-16: the golden town, and no neon (this part wins)
+
+Phoenix: "we need ot get them in the game and get the game to match that vibe, no more neon lights."
+The look of the whole game is `docs/evidence/look-target/golden-day.jpg`.
+
+- **Light comes from the sun, the sky, fire and lanterns.** Nothing else gives off light: no glowing seams,
+  rings, beams, bodies, armour or gun parts.
+- **Restored power is a lit lantern, in warm gold.** This replaces cyan in the world. Muted blue-grey stays
+  for Riley's radio on the screen.
+- **Danger is real fire** and what a person does with it: a raised torch, a rifle at the shoulder.
+- **Enemies are people,** the Rebuilder crews, in leather, cloth and goggles. Not shells, demons or stone.
+- **Players are told apart by dyed cloth:** ochre, slate blue, moss, plum.
+- **Gold is sunlit stone, polished brass and wet paving.** Copper domes have gone green.
+
 ## Identity Sentence
 
 A fast, bright retro-modern shooter: the Firebird tears through Ashgate, a
