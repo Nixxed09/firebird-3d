@@ -65,6 +65,10 @@
 			]
 		},
 		{
+			"Name": "NNEDenoiser",
+			"Enabled": false
+		},
+		{
 			"Name": "ApexDestruction",
 			"Enabled": true
 		}
