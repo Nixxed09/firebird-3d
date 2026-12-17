@@ -12,9 +12,9 @@
 #include "Misc/Parse.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
+#endif
 
 void FBMenPose(class AFirebirdCharacter* P, const FVector& Eye, const FRotator& Look, int32 Pose);   // FirebirdAutomationBrains.cpp
-#endif
 
 void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
 {
@@ -74,29 +74,31 @@ void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
     Proof(TEXT("player_starts_clear"), Starts == 4 && Bad.IsEmpty(), FString::Printf(TEXT("%d starts%s"), Starts, *Bad));
     const bool bRoad = FString(Place.Map) == TEXT("L_TownRoad");
     // Walk every floor a person could reach from the mission's start, one long step at a time.
-    const auto Explore = [&](bool bNoBridge, FString& Out) -> TMap<FIntPoint, float>
+    // Keyed by 3D (X, Y, height-layer) so two-story galleries (e.g. L_TownVault) explore both floors.
+    const auto Explore = [&](bool bNoBridge, FString& Out) -> TMap<FIntVector, float>
     {
         constexpr float Cell = 80.f;
-        TMap<FIntPoint, float> Seen;
-        TArray<FIntPoint> Open;
+        auto Layer = [](float Z) { return FMath::RoundToInt(Z / 240.f); };
+        TMap<FIntVector, float> Seen;
+        TArray<FIntVector> Open;
         FVector From = AFBHall::Stops()[0].Back;
         if (!bRoad) for (TActorIterator<APlayerStart> It(W); It; ++It) From = It->GetActorLocation();
         FCollisionQueryParams Q(SCENE_QUERY_STAT(TownWalk), false, P);
         const FCollisionObjectQueryParams Solid(ECC_WorldStatic);
-        const FIntPoint First(FMath::RoundToInt(From.X / Cell), FMath::RoundToInt(From.Y / Cell));
+        const FIntVector First(FMath::RoundToInt(From.X / Cell), FMath::RoundToInt(From.Y / Cell), Layer(0.f));
         Seen.Add(First, 0.f);
         Open.Add(First);
-        for (int32 i = 0; i < Open.Num() && Seen.Num() < 60000; ++i)
+        for (int32 i = 0; i < Open.Num() && Seen.Num() < 75000; ++i)
         {
             const float Z = Seen[Open[i]];
             for (const FIntPoint& D : { FIntPoint(1,0), FIntPoint(-1,0), FIntPoint(0,1), FIntPoint(0,-1) })
             {
-                const FIntPoint N = Open[i] + D;
-                if (Seen.Contains(N)) continue;
-                const FVector To(N.X * Cell, N.Y * Cell, Z);
+                const FVector To((Open[i].X + D.X) * Cell, (Open[i].Y + D.Y) * Cell, Z);
                 FHitResult Floor;
                 if (!W->LineTraceSingleByObjectType(Floor, To + FVector(0, 0, 60), To - FVector(0, 0, 450), Solid, Q) || Floor.ImpactNormal.Z < .7f || Floor.bStartPenetrating) continue;
                 const float NewZ = Floor.ImpactPoint.Z;
+                const FIntVector N(Open[i].X + D.X, Open[i].Y + D.Y, Layer(NewZ));
+                if (Seen.Contains(N)) continue;
                 if (bNoBridge && NewZ > -200.f && To.X > -7350.f && To.X < -4450.f && FMath::Abs(To.Y) < 700.f) continue;
                 const FVector A(Open[i].X * Cell, Open[i].Y * Cell, FMath::Max(Z, NewZ) + 105.f), B(To.X, To.Y, A.Z);
                 FHitResult Wall;
@@ -113,20 +115,21 @@ void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
         }
         return Seen;
     };
-    const auto Reached = [](const TMap<FIntPoint, float>& Seen, const FVector& At)
+    const auto Reached = [](const TMap<FIntVector, float>& Seen, const FVector& At)
     {
-        for (int32 x = -2; x <= 2; ++x) for (int32 y = -2; y <= 2; ++y)
-            if (const float* Z = Seen.Find(FIntPoint(FMath::RoundToInt(At.X / 80.f) + x, FMath::RoundToInt(At.Y / 80.f) + y))) if (FMath::Abs(*Z - At.Z) < 260.f) return true;
+        for (int32 x = -2; x <= 2; ++x) for (int32 y = -2; y <= 2; ++y) for (int32 l = -2; l <= 4; ++l)
+            if (const float* Z = Seen.Find(FIntVector(FMath::RoundToInt(At.X / 80.f) + x, FMath::RoundToInt(At.Y / 80.f) + y, l)))
+                if (FMath::Abs(*Z - At.Z) < 260.f) return true;
         return false;
     };
     FString Out, Missed, Blocked;
-    const TMap<FIntPoint, float> All = Explore(false, Out);
+    const TMap<FIntVector, float> All = Explore(false, Out);
     for (const FVector& At : Place.Sites) if (!Reached(All, At)) Missed += FString::Printf(TEXT(" (%.0f, %.0f)"), At.X, At.Y);
     Proof(TEXT("every_place_reached"), Missed.IsEmpty(), Missed.IsEmpty() ? FString::Printf(TEXT("%.0f square metres to walk"), All.Num() * .64f) : Missed);
     Proof(TEXT("no_way_out"), Out.IsEmpty(), Out.IsEmpty() ? FString(TEXT("every walk stays inside")) : Out);
     if (!bRoad) { Finish(); Next(200); return; }
     Missed.Reset();
-    const TMap<FIntPoint, float> Low = Explore(true, Out);
+    const TMap<FIntVector, float> Low = Explore(true, Out);
     for (const FFBStop& Stop : AFBHall::Stops())
     {
         if (!Reached(All, Stop.At) || !Reached(All, Stop.Back)) Missed += FString::Printf(TEXT(" %s;"), Stop.Goal);
