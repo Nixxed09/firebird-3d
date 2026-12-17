@@ -85,7 +85,7 @@ def planks(x0, x1, y0, y1, z, skip=()):
             a, b = max(x, x0), min(x + 300, x1)
             mid = (a + b) / 2
             if b - a > 20 and not any(s[0] < mid < s[1] and s[2] < y < s[3] for s in skip):
-                T.many(p, mid, y, z, 0, scale=((b - a) / 300, w / 22.5 * .97, 1.2))
+                T.many(p, mid, y, z, 0, scale=((b - a) / 300 * 1.01, w / 22.5 * 1.04, 1.25))
             x += 300
 
 
@@ -108,6 +108,19 @@ def floor_with_holes(x0, x1, y0, y1, z, holes):
 def hull():
     holes = [(x0 + 250, x0 + 700, 170, 430) for x0 in HATCHES]
     floor_with_holes(-HALF_X, HALF_X, -HALF_Y, HALF_Y, 0, holes)
+    # Dark bronze/timber sub-deck sandwiched between top planks (-3) and hold ceiling (-34) so zero sky slits leak into the hold
+    cuts = sorted(holes)
+    sx = -HALF_X
+    for h in cuts:
+        if h[0] > sx:
+            T.box(sx, h[0], -HALF_Y, HALF_Y, -24, -14, "bronze", "Ship", solid=False)
+        if h[2] > -HALF_Y:
+            T.box(h[0], h[1], -HALF_Y, h[2], -24, -14, "bronze", "Ship", solid=False)
+        if HALF_Y > h[3]:
+            T.box(h[0], h[1], h[3], HALF_Y, -24, -14, "bronze", "Ship", solid=False)
+        sx = h[1]
+    if HALF_X > sx:
+        T.box(sx, HALF_X, -HALF_Y, HALF_Y, -24, -14, "bronze", "Ship", solid=False)
     planks(-HALF_X, HALF_X, -HALF_Y, HALF_Y, -3, holes)
     planks(-HALF_X + 300, HALF_X - 300, -HALF_Y, HALF_Y, -34, holes)          # the hold's ceiling: boards seen from below
     for h in holes:                                         # brass coamings round each hatch
@@ -115,6 +128,7 @@ def hull():
             shape(cube, (h[0] + h[1]) / 2, y, 4, ((h[1] - h[0]) / 100, .12, .1), "brass")
     # the hold: floor, side walls, and the stern and bow bulkheads
     T.solid(0, 0, HOLD - 30, 2 * HALF_X - 600, 2 * HALF_Y, 30)
+    T.box(-HALF_X + 300, HALF_X - 300, -HALF_Y + 30, HALF_Y - 30, HOLD - 18, HOLD - 8, "bronze", "Ship", solid=False)
     planks(-HALF_X + 300, HALF_X - 300, -HALF_Y + 30, HALF_Y - 30, HOLD - 3)
     p = T.plank()
     for side in (-1, 1):
@@ -168,9 +182,23 @@ def bridge():
     wall_x(x1, z1, z2, [(-500, 500, z1 + 90, z1 + 300)])
     for side in (-1, 1):
         y = side * (HALF_Y - 85)
-        T.box(x0, x1, y - 15, y + 15, 0, z2, "wall", "Bridge")
-        for k in range(2):                                   # port and starboard windows
-            T.box(x0 + 150 + k * 380, x0 + 400 + k * 380, y - 18, y + 18, 150 + k * 0, 300, "dark", "Bridge", solid=False)
+        # Open port and starboard bridge windows (lower + upper) instead of opaque black slabs!
+        def wall_y(y_pos, z0, z1, gaps):
+            xs = [x0, x1]
+            cuts = sorted(gaps)
+            cx = xs[0]
+            for g in cuts:
+                if g[0] > cx:
+                    T.box(cx, g[0], y_pos - 15, y_pos + 15, z0, z1, "wall", "Bridge")
+                if g[2] > z0:
+                    T.box(g[0], g[1], y_pos - 15, y_pos + 15, z0, g[2], "wall", "Bridge")
+                if g[3] < z1:
+                    T.box(g[0], g[1], y_pos - 15, y_pos + 15, g[3], z1, "wall", "Bridge")
+                cx = g[1]
+            if xs[1] > cx:
+                T.box(cx, xs[1], y_pos - 15, y_pos + 15, z0, z1, "wall", "Bridge")
+        wall_y(y, 0, z1, [(x0 + 160, x0 + 420, 120, 290), (x0 + 520, x0 + 760, 120, 290)])
+        wall_y(y, z1, z2, [(x0 + 160, x0 + 420, z1 + 100, z1 + 290), (x0 + 520, x0 + 760, z1 + 100, z1 + 290)])
     # the upper floor, with the stairwell open over the port stair
     floor_with_holes(x0, x1, -HALF_Y + 100, HALF_Y - 100, z1, [(2250, 2600, -560, -340)])
     planks(x0 + 15, x1 - 15, -HALF_Y + 100, HALF_Y - 100, z1 - 3, [(2250, 2600, -560, -340)])
@@ -181,7 +209,10 @@ def bridge():
     T.prop("His_Wil_Cart_Wheel_Wood_Old_01", 2640, 0, z1 + 150, 0, (1.1, 1.1, 1.1), folder="Bridge", roll=90, solid=False)
     for x, y, z in ((2050, 300, 260), (2600, -300, 260), (2050, 0, z1 + 300), (2600, 300, z1 + 300)):
         T.put(lantern, x, y, z, 0, "Lanterns", (1.2, 1.2, 1.2), solid=False)
-        T.lamp(x, y, z - 30, WARM, 35, 800)
+        T.lamp(x, y, z - 30, WARM, 42, 950)
+    # Billowing Ashgate crimson pennant atop the bridge roof
+    shape(cyl, x0 + 450, 0, z2 + 230, (.12, .12, 4.2), "brass", folder="Bridge")
+    shape(cube, x0 + 230, 0, z2 + 370, (4.2, .08, 1.3), "red", folder="Bridge")
 
 
 # ------------------------------------------------------------------ the stern
@@ -209,8 +240,9 @@ def stern():
     propeller(-HALF_X - 120, 0, -250, 420)
     shape(cyl, -HALF_X - 40, 0, -250, (.5, .5, 1.6), "bronze", pitch=90, folder="Engines")
     for x in (-2200, -2700):
-        T.put(lantern, x, 600, h + 120, 0, "Lanterns", (1.2, 1.2, 1.2), solid=False)
-        T.lamp(x, 600, h + 90, WARM, 8, 600)
+        shape(cyl, x, 600, h + 45, (.08, .08, .9), "brass", folder="Lanterns")
+        T.put(lantern, x, 600, h + 95, 0, "Lanterns", (1.2, 1.2, 1.2), solid=False)
+        T.lamp(x, 600, h + 110, WARM, 14, 650)
 
 
 def propeller(x, y, z, r):
@@ -233,9 +265,20 @@ def cargo():
         T.barrels(x, y, 3, x)
     for x, y, size, long in ((-1300, -300, 200, 1.5), (300, -250, 160, 2.0), (1500, -350, 180, 1.0), (-700, 380, 150, 1.0)):
         T.crate(x, y, HOLD, size, 0, long)
-    for x in (-1500, -500, 700, 1700):
-        T.put(lantern, x, -600, HOLD + 260, 0, "Lanterns", (1.1, 1.1, 1.1), solid=False)
-        T.lamp(x, -560, HOLD + 230, WARM, 20, 900)
+    for x in (-1600, -600, 500, 1500):
+        for side in (-1, 1):
+            T.put(lantern, x, side * 590, HOLD + 260, 0, "Lanterns", (1.15, 1.15, 1.15), solid=False)
+            T.lamp(x, side * 540, HOLD + 230, WARM, 52, 1350)
+    # Warm glowing deck lanterns mounted on brass stanchions along port & starboard rails
+    for x in (-1500, 0, 1400):
+        for side in (-1, 1):
+            shape(cyl, x, side * (HALF_Y - 24), 92, (.08, .08, 1.84), "brass", folder="Lanterns")
+            T.put(lantern, x, side * (HALF_Y - 24), 186, 0, "Lanterns", (1.15, 1.15, 1.15), solid=False)
+            T.lamp(x, side * (HALF_Y - 50), 175, WARM, 18, 750)
+    # Stern Ashgate battle pennant mounted cleanly on the port stern rail (clear of the stern cannon)
+    shape(cyl, -HALF_X + 40, -340, 420, (.10, .10, 4.4), "brass", folder="Stern")
+    shape(cube, -HALF_X - 150, -340, 560, (3.8, .08, 1.1), "red", folder="Stern")
+    shape(cube, -HALF_X - 150, -340, 618, (3.8, .10, .12), "brass", folder="Stern")
 
 
 def envelope():
@@ -300,11 +343,16 @@ def town():
             for k in range(2):
                 far_house(bx + (k - .5) * 760, by, 90 if (gx + gy) % 3 == 0 else 0, r.choice((700, 1050, 1400)), 650,
                           r.choice((2, 3, 3, 4)), r)
-    # the great dome and the bell tower at the heart of town
+    # the great dome, arched canal bridge, and twin bell towers at the heart of town
     shape(cyl, cx, cy, z0 + 500, (24, 24, 10), "cut", folder="Below")
     shape(ball, cx, cy, z0 + 1000, (22, 22, 18), "copper", folder="Below")
     shape(cube, cx + 1600, cy + 1400, z0 + 1800, (6, 6, 36), "wall", folder="Below")
     shape(cone, cx + 1600, cy + 1400, z0 + 3800, (8, 8, 6), "roof", folder="Below")
+    shape(cube, cx - 1700, cy + 1300, z0 + 1500, (5.5, 5.5, 30), "wall", folder="Below")
+    shape(cone, cx - 1700, cy + 1300, z0 + 3200, (7.5, 7.5, 5.5), "copper", folder="Below")
+    # Arched stone bridge crossing the canal south of the Great Dome
+    shape(cube, cx, cy - 2600, z0 + 140, (8.5, 9.5, 2.2), "cut", folder="Below")
+    shape(cube, cx + 3800, cy - 2600, z0 + 140, (7.0, 9.5, 2.2), "cut", folder="Below")
     for i in range(24):
         a = r.uniform(0, 2 * math.pi)
         d = r.uniform(2300, 9000)

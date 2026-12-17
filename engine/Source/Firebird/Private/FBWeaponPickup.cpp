@@ -113,10 +113,13 @@ void UFBArmory::Place()
     // the golden town: by the fountain, under each arcade, at the foot of the steps
     static const FVector2D InTown[] = { {-480,330}, {1000,-1720}, {-1000,1700}, {1800,700}, {-1250,-1700}, {1200,1700}, {700,-600},
     };
+    // The Skylark: mid-deck crate lanes, port/starboard rails, and the bow bridge house
+    static const FVector2D OnSkylark[] = { {-1350,480}, {-50,-520}, {1150,480}, {2250,0}, {-700,520}, {500,520} };
     UWorld* W = GetWorld();
+    const bool bSkylark = W && W->GetMapName().Contains(TEXT("L_Skylark"));
     FCollisionQueryParams Q(SCENE_QUERY_STAT(Armory), false);
     for (TActorIterator<AFirebirdCharacter> It(W); It; ++It) Q.AddIgnoredActor(*It);
-    for (const FVector2D& At : AFBHall::IsTown(W) ? (AFBHall::TownPlace(W).Guns.Num() ? MakeArrayView(AFBHall::TownPlace(W).Guns) : MakeArrayView(InTown)) : MakeArrayView(Wanted))
+    for (const FVector2D& At : bSkylark ? MakeArrayView(OnSkylark) : AFBHall::IsTown(W) ? (AFBHall::TownPlace(W).Guns.Num() ? MakeArrayView(AFBHall::TownPlace(W).Guns) : MakeArrayView(InTown)) : MakeArrayView(Wanted))
     {
         if (Spots.Num() >= (AFBHall::TownPlace(W).Guns.Num() > 8 ? 9 : 4)) break;
         FHitResult Floor;
