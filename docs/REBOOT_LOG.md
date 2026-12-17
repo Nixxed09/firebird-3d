@@ -2,6 +2,13 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-16 night: world textures cooked at 2K, so the new bodies fit
+
+The shipped ZIP was 2,121,625,271 bytes, 26 MB under GitHub's 2 GB limit; the four new bodies cook to 69.0 MB (Firebird 17.7, Titan 17.8, Officer 17.2, Risen 16.3).
+- `engine/Config/DefaultDeviceProfiles.ini` caps the World, WorldNormalMap and WorldSpecular texture groups at 2048. The Megascans 4K maps were 1,924 MB of the 2.9 GB cooked content; a 4K normal map cooks to 5.3 MB instead of 21.3 MB (measured with a single-package cook). Expected saving: about 1.4 GB.
+- Look: `docs/evidence/look-target/textures-4k-vs-2k.jpg`, the back street at 1280x720, 4K left and 2K right. Mean pixel difference 0.4 to 1.7 out of 255, mostly the flickering fire. Proof kind: pictures and numbers; a person has not compared them in play.
+- This also caps the torch men's and the clockwork hound's 4K atlases at 2K.
+
 ## 2026-12-16 late: the Firebird, Titan, bell officer and the buried in golden-town clothes
 
 User: "turn it all on probvely yessssssss" (yes to the four drawings in `docs/evidence/look-target/four-people-drawn.jpg`).
