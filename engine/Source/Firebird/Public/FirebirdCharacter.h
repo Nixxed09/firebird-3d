@@ -202,6 +202,7 @@ public:
     UFUNCTION(Server, Reliable) void Server_Punch(FVector_NetQuantize Eye, FVector_NetQuantizeNormal Look);
     UFUNCTION(Server, Reliable) void Server_Fell();
     UFUNCTION(Server, Reliable) void Server_Respawned();
+    UFUNCTION(Client, Reliable) void Client_SendTo(FVector_NetQuantize To, float Yaw);   // the host moves you: a mission starts over
     UFUNCTION(Client, Reliable) void Client_HitConfirm(bool bBroke);
     UFUNCTION(Client, Reliable) void Client_Released(float Heal);
     UFUNCTION(Client, Reliable) void Client_SharedLight(float Heal);
@@ -260,7 +261,6 @@ private:
     UPROPERTY() USceneComponent* ViewRig;
     // the figure other players see
     UPROPERTY() USceneComponent* Body;
-    UPROPERTY() UPointLightComponent* BodyGlow;
     // the revolver in the figure's right hand (teammates see it; hidden while down)
     UPROPERTY() USceneComponent* BodyGun;
     UPROPERTY() USceneComponent* BodyMuzzle;

@@ -13,7 +13,9 @@ param(
   [switch]$Visible,
   [switch]$Packaged,
   [switch]$Portraits,   # with -Scenario brains: only clean close-ups of each enemy, for the Game Studio
-  [ValidateSet('', 'day', 'fire', 'ash')][string]$Town = '',   # town: pictures of that moment; solo: the round played there
+  [ValidateSet('', 'day', 'fire', 'ash', 'march')][string]$Town = '',   # town: pictures of that moment; solo: the round played there
+  [string]$Views = '',    # with -Scenario town: your own camera places, x,y,z,yaw,pitch;...
+  [string]$Map = '',      # with -Scenario town: any other map, /Game/...
   [int]$ResX = 1280,
   [int]$ResY = 720
 )
@@ -29,8 +31,9 @@ $argList = @(
   "-ExecCmds=`"DisableAllScreenMessages`"", "-FBAuto", "-FBScenario=$Scenario", "-FBOut=`"$out`""
 )
 if ($Scenario -eq 'town') {
-  $map = @{ day = 'L_Town'; fire = 'L_TownFire'; ash = 'L_TownAsh' }[$(if ($Town) { $Town } else { 'day' })]
-  $argList = @($argList[0], "/Game/Firebird/Maps/$map") + $argList[1..($argList.Count-1)]
+  if ($Views) { $argList += "-FBViews=$Views" }
+  $level = @{ day = 'L_Town'; fire = 'L_TownFire'; ash = 'L_TownAsh' }[$(if ($Town) { $Town } else { 'day' })]
+  $argList = @($argList[0], $(if ($Map) { $Map } else { "/Game/Firebird/Maps/$level" })) + $argList[1..($argList.Count-1)]
 }
 elseif ($Town) { $argList += "-FBTown=$Town" }
 if ($Scenario -notin @('frontend','solo','rival','timber','town')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }

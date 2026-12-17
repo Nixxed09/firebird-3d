@@ -30,7 +30,9 @@ MOMENT = "day"
 def ground():
     box(-W - 900, 3000, -D - 1500, D + 1300, -60, 0, "floor", "Ground")
     box(-W - 900, 2300, -D - 1200, -D - 520, 0, 3, "street", "Ground")
-    box(-60000, 80000, -70000, 70000, -90, -62, "hill", "Ground")
+    box(-60000, 80000, -70000, 70000, -700, -672, "hill", "Ground")
+    for x0, x1, y0, y1 in ((-17000, -7400, -7000, 7000), (-4400, -W - 900, -7000, 7000), (-W - 900, 12000, -7000, -D - 1500), (-W - 900, 12000, D + 1300, 7000), (3000, 12000, -D - 1500, D + 1300)):
+        box(x0, x1, y0, y1, -60, -1, "street", "Ground")
 
 
 def south_side(burn):
@@ -62,7 +64,6 @@ def south_side(burn):
     for n, floors in ((4, 2), (3, 3), (4, 2), (3, 3)):          # the far side of the back street
         house(x + n * BAY, -D - 1190, 180, n, floors, burning=burn * .6)
         x += n * BAY + 40
-    box(-W - 900, -W - 840, -D - 1200, -D - 500, 0, 500)
 
 
 def north_side(burn):
@@ -84,15 +85,20 @@ def north_side(burn):
 
 
 def west_side(burn):
-    """The town gate, shut, between two houses."""
+    """The old inner gate, between two houses."""
     house(-W - 640, -1730, 90, 4, 3, burning=burn)
     house(-W - 640, 330, 90, 4, 2, burning=burn)
     f = Face(-W - 640, -330, 90)
     f.stone("arch_stone_modular_03", 0, 0, 380, scale=(1.886, 1.6, 1.9), folder="Gate")
     for a in (0, 660):
         f.stone("column_stone_02", a, 0, 0, scale=(1.7, 1.7, 1.9), folder="Gate")
-    f.box(0, 660, -90, -50, 0, 762, "dark")
-    f.box(-40, 700, -140, 30, 762, 1200)
+    f.box(-40, 700, -700, 30, 762, 1200, "cut")                 # open: the road to the canal runs through
+    for y0, n, floors in ((-330, 4, 3), (1730, 4, 2)):          # the same two houses, seen from the canal
+        back = Face(-W - 1375, y0, -90)
+        for k in range(floors):
+            for b in range(n):
+                window_bay(back, b * BAY, k * TIER, random.random() < burn)
+            course(back, 0, n * BAY, (k + 1) * TIER - 12, out=34)
     course(f, -40, 700, 1190, out=44)
 
 
@@ -111,12 +117,11 @@ def palace(burn):
     f.stone("arch_stone_modular_03", g0, 0, TERRACE + 480, scale=(k, 2.6, k), folder="Palace")
     for a in (g0, g1):
         f.stone("column_stone_02", a, 30, TERRACE, scale=(2.5, 2.5, 2.4), folder="Palace")
-        f.box(a - 40, a + 40, -900, -40, TERRACE, TERRACE + 1000)
-    f.box(g0 - 50, g1 + 50, -100, 40, TERRACE + 1000, TERRACE + 1330)
-    f.box(g0, g1, -900, -60, TERRACE + 1000, TERRACE + 1040)
+        f.box(a - 40, a + 40, -200, -40, TERRACE, TERRACE + 1000, "cut")
+    f.box(g0 - 50, g1 + 50, -100, 40, TERRACE + 1000, TERRACE + 1330, "cut")
+    f.box(g0, g1, -200, -60, TERRACE + 1000, TERRACE + 1120, "cut")
     course(f, g0 - 60, g1 + 60, TERRACE + 1320, out=50)
-    box(X + 60, X + 2600, -455, 455, -10, TERRACE, "floor", "Palace")
-    solid(X + 960, 0, TERRACE, 20, 920, 900)                    # you can see through the gate but not leave
+    great_hall(X)
     for a0, a1 in ((0, g0 - 60), (g1 + 60, 2 * half)):
         n = int((a1 - a0) // 420)
         w = (a1 - a0) / n
@@ -128,31 +133,33 @@ def palace(burn):
                 a = a0 + i * w
                 f.stone("arch_stone_modular_03", a, 0, z + 290, scale=(w / 350, 1.2, 1.15), folder="Palace")
                 hot = tier and random.random() < (.5 if MOMENT == "day" else burn)
-                f.box(a + 30, a + w - 30, -150, -110, z, z + 500, "glow" if hot else "wall")
+                f.box(a + 30, a + w - 30, -150, -110, z, z + 500, "glow" if hot else "cut")
                 if not tier:
                     f.stone("wall_stone_niche_01", a + w / 2, -106, z + 60, scale=(2.2, 1.6, 2.6), folder="Palace", solid=False)
                 elif hot:
                     fire("Big_Simple", *f.at(a + w / 2, -20), z + 30, 3.0)
             f.box(a0 - 20, a1 + 20, -160, 30, z + 520, z + 560, "smooth")
             course(f, a0 - 20, a1 + 20, z + 530, out=44)
-    f.box(0, g0 - 40, -1500, -160, TERRACE, TERRACE + 1120)
-    f.box(g1 + 40, 2 * half, -1500, -160, TERRACE, TERRACE + 1120)
-    f.box(0, 2 * half, -1500, -900, TERRACE + 1040, TERRACE + 1120)
-    f.box(0, 2 * half, -900, 20, TERRACE + 1120, TERRACE + 1200, "smooth")
+    f.box(0, half - 1450, -1500, -160, TERRACE, TERRACE + 1120, "cut")
+    f.box(half + 1450, 2 * half, -1500, -160, TERRACE, TERRACE + 1120, "cut")
+    f.box(0, 2 * half, -330, 20, TERRACE + 1120, TERRACE + 1200, "smooth")
     for a in range(60, 2 * half, 300):
         if not g0 - 120 < a < g1 + 120:
             f.stone("pillar_stone_modular_01", a, -20, TERRACE + 1195, scale=(1.2, 1.2, 1.7), folder="Palace")
     for a in (120, 2 * half - 120):                             # corner turrets
         x, y = f.at(a, -120)
-        disc(x, y, TERRACE, 210, 1500, "wall", "Palace")
+        disc(x, y, TERRACE, 210, 1500, "cut", "Palace")
         ring("window_stone_modular_08", x, y, TERRACE + 1250, 208, 6, 90, folder="Palace")
         disc(x, y, TERRACE + 1500, 240, 40, "smooth", "Palace")
         dome(x, y, TERRACE + 1540, 205, 1.15, 8, 6)
         put(shape["Cone"], x, y, TERRACE + 1840, 0, "Palace", (.4, .4, 1.6), mat=M["copper"])
 
     cx, z, n = X + 1500, TERRACE + 1120, 20                     # the drum and the great dome
-    disc(cx, 0, z, 1330, 160, "smooth", "Palace")
-    disc(cx, 0, z + 160, 1190, 620, "wall", "Palace")
+    for i in range(40):                                         # rings, not discs: from the hall you look up into the dome
+        t = math.pi * 2 * i / 40
+        c, s = math.cos(t), math.sin(t)
+        put(shape["Cube"], cx + 1240 * c, 1240 * s, z + 80, math.degrees(t), "Palace", (1.8, 2.15, 1.6), mat=M["smooth"])
+        put(shape["Cube"], cx + 1165 * c, 1165 * s, z + 470, math.degrees(t), "Palace", (.5, 1.95, 6.2), mat=M["cut"])
     for i in range(n):
         t = 2 * math.pi * i / n
         c, s, q = math.cos(t), math.sin(t), t + math.pi / n
@@ -162,9 +169,11 @@ def palace(burn):
         stone("column_stone_01", cx + 1235 * math.cos(q), 1235 * math.sin(q), z + 160, math.degrees(q), "Palace", (1.3, 1.3, 2.75))
         if hot and c < .2:
             fire("Big_Smoke" if MOMENT == "fire" else "Big_Simple", cx + 1235 * c, 1235 * s, z + 330, 3.6)
-    disc(cx, 0, z + 720, 1290, 70, "smooth", "Palace")
-    disc(cx, 0, z + 790, 1200, 50, "smooth", "Palace")
-    dome(cx, 0, z + 830, 1170, .92, 24, 12)
+    for i in range(40):
+        t = math.pi * 2 * i / 40
+        put(shape["Cube"], cx + 1215 * math.cos(t), 1215 * math.sin(t), z + 780, math.degrees(t), "Palace", (1.5, 2.15, 1.2), mat=M["smooth"])
+    dome(cx, 0, z + 830, 1170, .92, 24, 12, hollow=True,
+         hole=lambda t, e: abs(t - 142 + 6 * math.sin(e)) < (34 if MOMENT == "ash" else 24) and 22 < e < 76)      # burned through: the sun falls in
     top = z + 830 + 1170 * .92
     disc(cx, 0, top - 25, 260, 60, "smooth", "Palace")
     ring("column_stone_01", cx, 0, top + 30, 190, 8, scale=(1, 1, 1.5), folder="Palace")
@@ -174,13 +183,153 @@ def palace(burn):
     if MOMENT != "ash":                                         # the smoke you see from everywhere
         for x, y, zz, size in ((X + 700, -1500, TERRACE + 1150, 7), (X + 900, -2100, TERRACE + 1150, 8), (cx - 900, 900, z + 700, 6)):
             fire("Big_Smoke", x, y, zz, size, 900 if MOMENT == "fire" else 0, 6000)
+            smoke(x + 150, y, zz + 100, size * .62, size > 7)
+
+
+def smoke(x, y, z, scale, thick=True):
+    """A column of black smoke with fire at its foot."""
+    n = "1_6_Nsmoke2_vg2_pt"
+    m = u.load_asset("/Game/M5VFXVOL2/Materials/Master/Smoke1_Mat")
+    if "TownSoot" not in [str(p) for p in L.get_scalar_parameter_names(m)]:     # the pack's smoke turns white in full sun
+        was = L.get_material_property_input_node(m, u.MaterialProperty.MP_BASE_COLOR)
+        pin = L.get_material_property_input_node_output_name(m, u.MaterialProperty.MP_BASE_COLOR)
+        soot = L.create_material_expression(m, u.MaterialExpressionScalarParameter, 200, -300)
+        soot.set_editor_property("parameter_name", "TownSoot")
+        soot.set_editor_property("default_value", .16)
+        mul = L.create_material_expression(m, u.MaterialExpressionMultiply, 400, -300)
+        L.connect_material_expressions(was, pin, mul, "A")
+        L.connect_material_expressions(soot, "", mul, "B")
+        L.connect_material_property(mul, "", u.MaterialProperty.MP_BASE_COLOR)
+        L.recompile_material(m)
+        E.save_loaded_asset(m, only_if_is_dirty=False)
+    a = actors.spawn_actor_from_object(u.load_asset("/Game/M5VFXVOL2/Niagara/Reference/Smoke/" + n), u.Vector(x, y, z), u.Rotator())
+    done(a, "Fire", (scale, scale, scale))
+
+
+def great_hall(X):
+    """Inside the palace: one round room open to the burning dome, ringed with columns. The last fight."""
+    cx, r, top = X + 1500, 1450, TERRACE + 1120
+    box(X + 60, cx + r + 200, -1700, 1700, -10, TERRACE, "floor", "Hall")
+    box(X + 60, X + 120, -r, -455, TERRACE, top, "cut", "Hall")
+    box(X + 60, X + 120, 455, r, TERRACE, top, "cut", "Hall")
+    for s in (1, -1):
+        box(X + 60, cx + r, s * r, s * (r + 60), TERRACE, top, "cut", "Hall")
+    box(cx + r, cx + r + 60, -r - 60, r + 60, TERRACE, top, "cut", "Hall")
+    n = 16
+    for i in range(n):                                          # the ring that carries the dome
+        t = 2 * math.pi * (i + .5) / n
+        c, s = math.cos(t), math.sin(t)
+        stone("column_stone_02", cx + 1130 * c, 1130 * s, TERRACE, math.degrees(t), "Hall", (2.2, 2.2, 3.35))
+        q = 2 * math.pi * i / n
+        put(shape["Cube"], cx + 1150 * math.cos(q), 1150 * math.sin(q), top - 170, math.degrees(q), "Hall", (1.7, 4.75, 3.3), mat=M["cut"])
+        stone("trim_stone_rough_01", cx + 1060 * math.cos(q) - 225 * math.sin(q), 1060 * math.sin(q) + 225 * math.cos(q), top - 330, math.degrees(q) - 90, "Hall", (1.5, 1.4, 1.5), solid=False)
+    for x in range(int(X + 60), int(cx + r), 145):              # the ceiling between the ring and the walls
+        for y in range(-r, r, 145):
+            if math.hypot(x + 72 - cx, y + 72) > 1150:
+                box(x, x + 145, y, y + 145, top - 30, top, "cut", "Hall")
+    for a in (-1, 1):                                           # tall windows, and what hides behind each side
+        for k in range(5):
+            f = Face(X + 420 + k * 480, a * (r - 4), 0 if a > 0 else 180)
+            f.stone("window_stone_modular_05", -100 if a > 0 else -100, 0, TERRACE + 260, scale=(1.4, 1, 2.2), folder="Hall", solid=False)
+            f.box(-100, 180, -6, 2, TERRACE + 260, TERRACE + 690, "glow" if MOMENT != "ash" and k % 2 else "dark", solid=False)
+    for x, y, yaw in ((cx - 650, -480, 25), (cx - 620, 520, -20), (cx + 500, -560, 70), (cx + 520, 470, 100)):
+        crate(x, y, TERRACE, 120, yaw, 1.5)
+    stone("roof_stone_rough_01", cx + 850, -850, TERRACE - 10, 60, "Hall")
+    put(u.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_Bell"), cx + 780, 700, TERRACE + 40, 30, "Hall", (3.4, 3.4, 3.4), roll=62)
+    lamp(cx, 0, TERRACE + 2300, (1.0, .70, .42) if MOMENT != "ash" else (.85, .88, 1.0), 500, 2600)
+    for i in range(4):                                          # light: fires on the floor, or daylight through the dome
+        t = math.pi / 4 + i * math.pi / 2
+        x, y = cx + 980 * math.cos(t), 980 * math.sin(t)
+        if MOMENT != "ash":
+            fire("Medium", x, y, TERRACE + 6, 1.8, 150, 2200)
+    lamp(cx, 0, TERRACE + 1500, (1.0, .74, .48) if MOMENT != "ash" else (.85, .88, 1.0), 900 if MOMENT == "day" else 520, 4200)
+
+
+# ------------------------------------------------------------------ the way in: road, market, canal
+LOW, WEST, EAST = -400, -7400, -4400                            # the canal path, and the canal's two banks
+MARKET = -11500                                                 # the town wall and its gate
+
+
+def canal(burn):
+    """Two low stone paths beside the water, a bridge over the top and a barge to cross by."""
+    box(WEST - 60, EAST + 60, -9000, 9000, -480, -440, "street", "Canal")
+    box(WEST + 750, EAST - 750, -9000, 9000, -440, -412, "water", "Canal", solid=False)
+    for x0, x1 in ((WEST, WEST + 750), (EAST - 750, EAST)):
+        box(x0, x1, -4200, 4200, -440, LOW, "street", "Canal")
+    for x0, x1 in ((WEST - 60, WEST), (EAST, EAST + 60)):
+        box(x0, x1, -9000, 9000, -460, 0, "brick", "Canal")
+    bridge = u.load_asset("/Game/Gothic_props_1/Static_meshes/SM_Bridge1")
+    put(bridge, (WEST + EAST) / 2, 0, -700, 90, "Canal", mat=M["cut"])
+    for x, yaw, o in ((WEST, 90, -14), (EAST, -90, -14)):      # rails, with gaps at the bridge and the stairs
+        f = Face(x, 0, yaw)
+        for a0, a1 in ((-3200, -540), (540, 1180), (1620, 3200)):
+            rail(f, *((a0, a1) if yaw == 90 else (-a1, -a0)), o, 0)
+    for x in (WEST + 210, EAST - 210):                          # stairs down to the water, both sides
+        steps(x, 2000, -90, 400, -LOW, 820, LOW)                # they climb towards the bridge
+    for x, yaw in ((-6350, 3), (-5450, -2)):                    # two moored barges make the low crossing
+        for i in range(12):
+            many(plank(), *Face(x, 2650, yaw).at(0, -165 + i * 30), LOW + 2, yaw, scale=(3.15, 1.3, 2.5))
+        box(x - 470, x + 470, 2465, 2835, -440, LOW - 6, "canvas", "Canal")
+        crate(x + 180, 2560, LOW + 6, 95, yaw + 10, 1.3)
+    for x, y, size, yaw, long in ((WEST + 350, -900, 115, 8, 1.4), (EAST - 330, 900, 115, 95, 1.5), (EAST - 420, -1500, 110, 20, 1.3), (WEST + 420, 900, 110, 60, 1.2)):
+        crate(x, y, LOW, size, yaw, long)
+    for x, y, size, yaw, long in ((-7650, -700, 115, 5, 1.5), (-7650, 900, 110, 90, 1.4), (-4100, -900, 120, 85, 1.6), (-4150, 800, 115, 95, 1.5), (-4050, -2300, 115, 20, 1.4)):
+        crate(x, y, 0, size, yaw, long)
+    wagon(-3800 - 250, -2850, 12, True)
+    house(-7900, -3200, 90, 4, 3, burning=burn)
+    house(-7900, 1880, 90, 4, 2, burning=burn)
+    box(-8000, -7900, -1800, -1400, 0, 700)
+    house(-2470, -D - 1190, 180, 5, 3, burning=burn)
+    house(-4400, D + 560, 0, 4, 3, burning=burn)
+
+
+def market(burn):
+    """A narrow street of stalls between the town gate and the canal. Two shops let you go round the fight."""
+    x0, x1 = MARKET, -7900
+    house(x0 + 20, 550, 0, 2, 3, burning=burn)                  # north side: house, shop, house, shop
+    shop(x0 + 720 + 20, 550, 0, 2, 850, "red")
+    house(x0 + 1790 + 20, 550, 0, 1, 3, deep=850, burning=burn, door=False)
+    shop(x0 + 2140 + 20, 550, 0, 3, 850, "blue")
+    house(x0 + 3210 + 20, 550, 0, 1, 2, deep=850, burning=burn, door=False)
+    for n, at, floors in ((4, 0, 3), (3, 1400, 2), (3, 2450, 3)):   # the far side of the lane behind them
+        house(x0 + at, 1850, 0, n, floors, burning=burn)
+    house(x0 + 1400, -550, 180, 4, 2, burning=burn)             # south side
+    shop(x0 + 2450, -550, 180, 2, 850, "blue")
+    house(x0 + 3500, -550, 180, 3, 3, burning=burn)
+    for x, y, yaw, cloth in ((-10900, 250, 4, "blue"), (-10250, -300, 176, "red"), (-9500, 290, -3, "canvas"), (-8900, -280, 183, "blue"), (-8350, 260, 2, "red")):
+        stall(x, y, yaw, cloth)
+    wagon(-9950, 60, 78, False)
+    for x, y, size, yaw, long in ((-10600, 60, 110, 20, 1.2), (-9150, 20, 115, 70, 1.4), (-8200, -150, 110, 12, 1.5), (-9600, 1620, 110, 10, 1.3), (-8500, 1580, 115, 80, 1.3)):
+        crate(x, y, 0, size, yaw, long)
+    for i, (x, y, n) in enumerate(((-11200, -380, 3), (-9700, -420, 4), (-8050, 420, 3), (-10400, 1650, 3))):
+        barrels(x, y, n, 20 + i)
+
+
+def gate_road():
+    """Where you start: a cypress road, safe, with the burning dome framed in the town gate."""
+    x0 = -14900
+    for s in (1, -1):
+        box(x0, MARKET - 160, s * 700, s * 760, 0, 260, "brick", "Gate")
+        for x in range(x0 + 250, MARKET - 300, 620):
+            cypress(x, s * 900, 980 + (x * 7 % 160))
+        box(MARKET - 160, MARKET, s * 420, s * 4200, 0, 820, "brick", "Gate")
+        stone("column_stone_02", MARKET - 90, s * 400, 0, 0, "Gate", (2.2, 2.2, 1.9))
+        for k in range(8):
+            box(MARKET - 170, MARKET + 10, s * (470 + k * 260), s * (600 + k * 260), 820, 930, "cut", "Gate")
+    f = Face(MARKET - 90, 400, -90)
+    f.stone("arch_stone_modular_03", 0, 0, 380, scale=(2.286, 2.6, 1.9), folder="Gate")
+    f.box(-60, 860, -80, 80, 760, 1060, "cut")
+    course(f, -60, 860, 1050, out=90)
+    wagon(-12600, -430, 14, True)
+    crate(-13300, 420, 0, 115, 25, 1.4)
+    barrels(-12300, 470, 3, 31)
 
 
 def tower(x, y, h=1850):
     """The bell tower."""
     for k in range(4):
         w, z0, z1 = 330 - k * 8, k * h / 4, (k + 1) * h / 4
-        box(x - w, x + w, y - w, y + w, z0, z1, "wall", "Tower")
+        box(x - w, x + w, y - w, y + w, z0, z1, "cut", "Tower")
         for yaw in (0, 90, 180, 270):
             f = Face(x, y, yaw)
             for s in (1, -1):
@@ -203,7 +352,7 @@ def tower(x, y, h=1850):
 
 def cover():
     """Something to hide behind every 8 to 12 metres. Only the wagons are taller than a standing player."""
-    fountain(150, 0, MOMENT != "ash")
+    fountain(150, 0, {"day": "fall_day", "fire": "fall_fire"}.get(MOMENT))
     for x, y, yaw, covered in ((-1150, -820, 22, True), (1250, 900, -158, True), (-900, 1050, 95, False)):
         wagon(x, y, yaw, covered)
     for x, y, size, yaw, long in ((-1500, -300, 115, 12, 1), (-1490, -175, 95, 40, 1), (-620, -1300, 120, 5, 1.5), (-350, 1250, 110, -20, 1.5),
@@ -254,12 +403,12 @@ def ruin(r):
 def skyline(r):
     """Roofs and hills beyond, never reached."""
     for x, y, yaw, n, floors in ((-1800, 3400, 0, 5, 4), (300, 3600, 0, 5, 3), (1900, 3500, 0, 3, 4), (1150, -4300, 180, 5, 4), (2900, -4200, 180, 4, 5),
-                                 (-4300, -1800, 90, 5, 5), (-4300, 60, 90, 5, 4), (4900, -3300, -90, 4, 4), (4900, 5300, -90, 4, 4)):
+                                 (4900, -3300, -90, 4, 4), (4900, 5300, -90, 4, 4)):
         house(x, y, yaw, n, floors, deep=900, burning=.5 if MOMENT == "fire" else 0, door=False)
     n = "Des_Wes_Rock_Sand_Weathered_25"
     rock = u.load_asset("/Game/Scene_OldMine/Assets/Megascans/3D_Assets/%s/SM_%s" % (n, n))
     if rock:
-        for x, y, s, h in ((19000, 9500, 46, 95), (17000, -11000, 50, 70), (23000, 1500, 60, 60), (8000, 16500, 48, 80), (3000, -17500, 52, 70), (-15000, 3000, 60, 60)):
+        for x, y, s, h in ((19000, 9500, 46, 95), (17000, -11000, 50, 70), (23000, 1500, 60, 60), (8000, 16500, 48, 80), (3000, -17500, 52, 70), (-30000, 5000, 60, 60)):
             put(rock, x, y, -300, r.uniform(0, 360), "Hills", (s, s, h), mat=M["hill"], solid=False)
 
 
@@ -322,14 +471,25 @@ def build(moment, name):
     palace(burn)
     tower(3450, 3150, 2650)
     cover()
+    canal(burn)
+    market(burn)
+    gate_road()
     if moment != "ash":
         green()
     ruin(r)
     skyline(r)
     air()
-    for x0, x1, y0, y1 in ((-3130, -3110, -3200, 2600), (-3130, 4600, -3150, -3130), (-3130, 4600, 2500, 2520),
-                           (3690, 3710, -3150, -2440), (3690, 3710, 2440, 2520)):       # unseen walls: nobody leaves the town
-        solid((x0 + x1) / 2, (y0 + y1) / 2, 0, x1 - x0, y1 - y0, 4000)
+    for leg, x, y, z, post in ((0, -11750, 330, 0, 1), (0, -11750, -330, 0, 1), (1, -10620, -480, 0, 1), (1, -10620, 480, 0, 1),
+                               (2, -7560, 640, 0, 1), (2, -7560, -640, 0, 1), (3, -4230, 640, 0, 1), (3, -4230, -640, 0, 1),
+                               (4, -2780, 520, 0, 1), (4, -2780, -520, 0, 1), (5, 2330, 1360, TERRACE + 200, 0), (5, 2330, -1360, TERRACE + 200, 0),
+                               (6, 3250, 640, TERRACE, 1), (6, 3250, -640, TERRACE, 1)):
+        relit(leg, x, y, z, post)
+    lamp(5100, 0, TERRACE + 1300, (.70, .92, 1.0), 900, 3200).set_editor_property("tags", [TAG, "Relit7"])    # and the dome, last
+    for x0, x1, y0, y1 in ((-4400, 4600, -3150, -3130), (-4400, 4600, 2500, 2520), (3690, 3710, -3150, -2440), (3690, 3710, 2440, 2520),
+                           (-14920, -14900, -800, 800), (-14900, -11500, 780, 800), (-14900, -11500, -800, -780),
+                           (-11500, -7900, 1860, 1880), (-11500, -7900, -1420, -1400), (-7920, -7900, 1860, 3220), (-7920, -7900, -3220, -1400),
+                           (-7920, -4380, 3200, 3220), (-7920, -4380, -3220, -3200), (-4400, -4380, 2500, 3220), (-4400, -4380, -3220, -3130)):
+        solid((x0 + x1) / 2, (y0 + y1) / 2, -450, x1 - x0, y1 - y0, 4500)               # unseen walls: nobody leaves the town
     for x, y, yaw in ((-2150, -250, 0), (-2150, 150, 0), (-2300, -650, 10), (-2300, 560, -10)):
         spawn(u.PlayerStart, x, y, 110, "Starts", yaw)
     if moment != "fire":                                        # daylight bounced off the square into the arcades

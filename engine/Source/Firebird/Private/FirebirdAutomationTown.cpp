@@ -8,21 +8,36 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
 #endif
 
 void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
 {
-    struct FView { const TCHAR* Name; FVector At; FRotator Look; };
-    static const FView Views[] = {
+    struct FView { FString Name; FVector At; FRotator Look; };
+    static TArray<FView> Views = {
         { TEXT("01-start"), {-2150,-250,108}, {5,6,0} }, { TEXT("02-target-view"), {-1900,-1250,108}, {7,26,0} },
         { TEXT("03-palace"), {900,-250,108}, {14,4,0} }, { TEXT("04-from-the-steps"), {2900,-600,345}, {-5,192,0} },
         { TEXT("05-arcade"), {-1700,-2150,108}, {2,2,0} }, { TEXT("06-back-street"), {-2000,-2750,108}, {4,4,0} },
         { TEXT("07-high-walk"), {-1900,2150,530}, {-6,-28,0} }, { TEXT("08-fountain"), {-700,-650,108}, {6,38,0} } };
+    // -FBViews=x,y,z,yaw,pitch;... takes pictures from those places instead, and checks nothing
+    static bool bOwnViews = false;
+    if (FString Own; !bOwnViews && FParse::Value(FCommandLine::Get(), TEXT("FBViews="), Own, false))
+    {
+        bOwnViews = true;
+        Views.Reset();
+        TArray<FString> Each, N;
+        Own.ParseIntoArray(Each, TEXT(";"));
+        for (const FString& One : Each)
+            if (One.ParseIntoArray(N, TEXT(",")) == 5)
+                Views.Add({ FString::Printf(TEXT("v%02d"), Views.Num()), FVector(FCString::Atof(*N[0]), FCString::Atof(*N[1]), FCString::Atof(*N[2])), FRotator(FCString::Atof(*N[4]), FCString::Atof(*N[3]), 0) });
+    }
     UWorld* W = GetWorld();
+    P->GetCharacterMovement()->GravityScale = bOwnViews ? 0.f : 1.f;
     P->Input = FFirebirdInput();
-    if (Stage < UE_ARRAY_COUNT(Views))
+    if (Stage < Views.Num())
     {
         if (StageT <= Dt * 1.5f)
         {
@@ -35,6 +50,7 @@ void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
         if (StageT > (Stage ? 2.5f : 9.f)) { Shot(Views[Stage].Name); Next(Stage + 1); }
         return;
     }
+    if (bOwnViews && Stage != 200) { Finish(); Next(200); }
     if (Stage == 200 || StageT < .5f) return;
     const auto Clear = [&](const FVector& At, FString& Bad)
     {
@@ -52,17 +68,63 @@ void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
     int32 Starts = 0;
     for (TActorIterator<APlayerStart> It(W); It; ++It, ++Starts) Clear(It->GetActorLocation(), Bad);
     Proof(TEXT("player_starts_clear"), Starts == 4 && Bad.IsEmpty(), FString::Printf(TEXT("%d starts%s"), Starts, *Bad));
-    // nobody walks out of the town: from the middle of each side, something stops a person
-    Bad.Reset();
-    for (const FVector& Way : { FVector(1,0,0), FVector(-1,0,0), FVector(0,1,0), FVector(0,-1,0) })
-        for (float Side = -2900.f; Side <= 2300.f; Side += 260.f)
+    // Walk every floor a person could reach from the mission's start, one long step at a time.
+    const auto Explore = [&](bool bNoBridge, FString& Out) -> TMap<FIntPoint, float>
+    {
+        constexpr float Cell = 80.f;
+        TMap<FIntPoint, float> Seen;
+        TArray<FIntPoint> Open;
+        const FVector From = AFBHall::Stops()[0].Back;
+        FCollisionQueryParams Q(SCENE_QUERY_STAT(TownWalk), false, P);
+        const FCollisionObjectQueryParams Solid(ECC_WorldStatic);
+        const FIntPoint First(FMath::RoundToInt(From.X / Cell), 0);
+        Seen.Add(First, 0.f);
+        Open.Add(First);
+        for (int32 i = 0; i < Open.Num() && Seen.Num() < 60000; ++i)
         {
-            const FVector From(Way.X ? (Way.X > 0 ? 3300.f : -2500.f) : Side, Way.X ? Side : (Way.Y > 0 ? 1980.f : -2500.f), 700.f);
-            FHitResult Hit;
-            if (!W->LineTraceSingleByObjectType(Hit, From, From + Way * 1500.f, FCollisionObjectQueryParams(ECC_WorldStatic)))
-                Bad += FString::Printf(TEXT(" (%.0f, %.0f)"), From.X, From.Y);
+            const float Z = Seen[Open[i]];
+            for (const FIntPoint& D : { FIntPoint(1,0), FIntPoint(-1,0), FIntPoint(0,1), FIntPoint(0,-1) })
+            {
+                const FIntPoint N = Open[i] + D;
+                if (Seen.Contains(N)) continue;
+                const FVector To(N.X * Cell, N.Y * Cell, Z);
+                FHitResult Floor;
+                if (!W->LineTraceSingleByObjectType(Floor, To + FVector(0, 0, 60), To - FVector(0, 0, 450), Solid, Q) || Floor.ImpactNormal.Z < .7f || Floor.bStartPenetrating) continue;
+                const float NewZ = Floor.ImpactPoint.Z;
+                if (bNoBridge && NewZ > -200.f && To.X > -7350.f && To.X < -4450.f && FMath::Abs(To.Y) < 700.f) continue;
+                const FVector A(Open[i].X * Cell, Open[i].Y * Cell, FMath::Max(Z, NewZ) + 105.f), B(To.X, To.Y, A.Z);
+                FHitResult Wall;
+                if (W->SweepSingleByObjectType(Wall, A, B, FQuat::Identity, Solid, FCollisionShape::MakeCapsule(34.f, 60.f), Q)) continue;
+                Seen.Add(N, NewZ);
+                Open.Add(N);
+                if (Out.Len() < 90 && (To.X < -14950 || To.X > 6750 || FMath::Abs(To.Y) > 3250)) Out += FString::Printf(TEXT(" (%.0f, %.0f, %.0f)"), To.X, To.Y, NewZ);
+            }
         }
-    Proof(TEXT("no_way_out"), Bad.IsEmpty(), Bad.IsEmpty() ? FString(TEXT("every side is closed")) : Bad);
+        return Seen;
+    };
+    const auto Reached = [](const TMap<FIntPoint, float>& Seen, const FVector& At)
+    {
+        for (int32 x = -2; x <= 2; ++x) for (int32 y = -2; y <= 2; ++y)
+            if (const float* Z = Seen.Find(FIntPoint(FMath::RoundToInt(At.X / 80.f) + x, FMath::RoundToInt(At.Y / 80.f) + y))) if (FMath::Abs(*Z - At.Z) < 260.f) return true;
+        return false;
+    };
+    FString Out, Missed, Blocked;
+    const TMap<FIntPoint, float> All = Explore(false, Out), Low = Explore(true, Out);
+    for (const FFBStop& Stop : AFBHall::Stops())
+    {
+        if (!Reached(All, Stop.At) || !Reached(All, Stop.Back)) Missed += FString::Printf(TEXT(" %s;"), Stop.Goal);
+        for (const FVector& At : Stop.Sites) { if (!Reached(All, At)) Missed += FString::Printf(TEXT(" (%.0f, %.0f)"), At.X, At.Y); Clear(At, Blocked); }
+        Clear(Stop.Back, Blocked);
+    }
+    Proof(TEXT("mission_reaches_everywhere"), Missed.IsEmpty(), Missed.IsEmpty() ? FString::Printf(TEXT("%.0f square metres to walk"), All.Num() * .64f) : Missed);
+    FBox Reach(ForceInit);
+    for (const auto& At : Low) if (At.Value < -200.f) Reach += FVector(At.Key.X * 80.f, At.Key.Y * 80.f, At.Value);
+    FBox Bank(ForceInit);
+    for (const auto& At : Low) if (At.Value > -200.f && At.Key.X * 80 > -4900) Bank += FVector(At.Key.X * 80.f, At.Key.Y * 80.f, At.Value);
+    UE_LOG(LogFirebird, Display, TEXT("FB_EVENT low_road %s up: %s"), *Reach.ToString(), *Bank.ToString());
+    Proof(TEXT("low_road_works"), Reached(Low, FVector(-2700, 0, 20)), FString::Printf(TEXT("under the bridge and over the barges: %d steps"), Low.Num()));
+    Proof(TEXT("mission_places_clear"), Blocked.IsEmpty(), Blocked.IsEmpty() ? FString(TEXT("all clear")) : Blocked);
+    Proof(TEXT("no_way_out"), Out.IsEmpty(), Out.IsEmpty() ? FString(TEXT("every walk stays in the town")) : Out);
     Finish();
     Next(200);
 }

@@ -5,6 +5,7 @@
 #include "Hollow.h"
 #include "FBRange.h"
 #include "FBHall.h"
+#include "FBAudio.h"
 #include "ForgeTitan.h"
 #include "FirebirdSession.h"
 #include "FirebirdArcadeLan.h"
@@ -300,7 +301,7 @@ void AFirebirdHUD::DrawHUD()
         const FLinearColor Accent = Rush ? FBUI::Gold : FBUI::Aether;
         const float Y = 22*S;
         DrawRect(FBUI::A(FBUI::Soot,.82f), M,Y,144*S,34*S);
-        Spaced(Hall->bArena ? TEXT("FREE FOR ALL") : Hall->bMission ? TEXT("FURNACE") : Hall->bHorde ? TEXT("ZOMBIES") : Hall->bDuel ? TEXT("DUEL") : Rush ? TEXT("SPARK RUSH") : TEXT("SIEGE"), 14, Accent,M+10*S,Y+8*S,2*S);
+        Spaced(Hall->bMarch ? TEXT("MISSION") : Hall->bArena ? TEXT("FREE FOR ALL") : Hall->bMission ? TEXT("FURNACE") : Hall->bHorde ? TEXT("ZOMBIES") : Hall->bDuel ? TEXT("DUEL") : Rush ? TEXT("SPARK RUSH") : TEXT("SIEGE"), 14, Accent,M+10*S,Y+8*S,2*S);
         if (!Rush && Hall->Winner < 0 && !Hall->bWaiting)
         {
             const float Wait = P->BellRemaining();
@@ -359,6 +360,12 @@ void AFirebirdHUD::DrawHUD()
         else if (Hall->Winner >= 0) Goal = FString::Printf(TEXT("Next round in %d     /     %s for menu"), Hall->Countdown, bPad ? TEXT("START") : TEXT("ESC"));
         else if (Hall->bFinale)
         {
+            if (Hall->bMarch && SaidLeg < 100)
+            {
+                SaidLeg = 100;
+                Say(TEXT("RECKONER: ASHGATE: 97% COUNTED. REMAINDER: ONE FLAME."), 4.5f, FB::Crimson);
+                FB::Sound2D(this, TEXT("riley_radio"), .6f);
+            }
             const auto* Boss = Hall->Titan;
             Goal = FString::Printf(TEXT("THE FORGE TITAN RISES    /    %d"),Hall->Countdown);
             if (IsValid(Boss))
@@ -382,6 +389,34 @@ void AFirebirdHUD::DrawHUD()
                     DrawRect(FBUI::A(FBUI::Soot,.86f),Cx-Box/2,Y+50*S,Box,32*S);
                     Txt(Cue,16,FBUI::Cream,Cx,Y+56*S,1);
                 }
+            }
+        }
+        else if (Hall->bMarch)
+        {
+            const FVector Site = Hall->Beacon();
+            const FVector Delta = Site - P->GetActorLocation();
+            Goal = Hall->Stop().Goal;
+            if (SaidLeg < Hall->Step && PlayT > 1.f)        // each line once, as its leg begins; a second try stays quiet
+            {
+                SaidLeg = Hall->Step;
+                const FString Line = Hall->Stop().Radio;
+                Say(Line, 5.f, Line.StartsWith(TEXT("ODO")) ? FBUI::Gold : FBUI::Aether);
+                FB::Sound2D(this, TEXT("riley_radio"), .6f);
+                UE_LOG(LogFirebird, Display, TEXT("FB_RADIO %s"), *Line);
+            }
+            if (Hall->Left) Goal += FString::Printf(TEXT("      |      %d LEFT"), Hall->Left);
+            if (Hall->Countdown) Goal += FString::Printf(TEXT("      |      BLESSING  %d"), Hall->Countdown);
+            if (Delta.X > 300.f)        // which way, until you are there
+            {
+                const FVector Marker = Project(Site+FVector(0,0,230));
+                const bool RightSide = FVector::DotProduct(Delta, FRotationMatrix(P->GetControlRotation()).GetScaledAxis(EAxis::Y))>0;
+                const float X = Marker.Z>0 ? FMath::Clamp(float(Marker.X),70*S,W-70*S) : RightSide ? W-70*S : 70*S;
+                const float My = Marker.Z>0 ? FMath::Clamp(float(Marker.Y),105*S,Cy-60*S) : Cy-60*S;      // above the middle, clear of your aim
+                const FString Far = FString::Printf(TEXT("%s%dm"),Marker.Z>0 ? TEXT("") : RightSide ? TEXT(">> ") : TEXT("<< "),FMath::CeilToInt(Delta.Size2D()/100));
+                const float Box = Measure(Far,14).X + 18*S;
+                DrawRect(FBUI::A(FBUI::Soot,.7f),X-Box/2,My,Box,24*S);
+                DrawRect(FBUI::Gold,X-Box/2,My+24*S,Box,2*S);
+                Txt(Far,14,FBUI::Gold,X,My+3*S,1);
             }
         }
         else if (Hall->bMission && !Hall->Countdown)
@@ -572,6 +607,8 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         Add(TEXT("BACK"),TEXT("back"),FString());
         break;
     case EFirebirdScreen::Town:
+        Add(TEXT("MISSION: TAKE BACK THE TOWN"),TEXT("town_march"),TEXT("Fight from the town gate through the market, over the canal and into the burning palace.")).Value = TEXT("ALONE");
+        Add(TEXT("HOST THE MISSION"),TEXT("host_town_march"),TEXT("Play the mission with friends on your home network.")).Value = TEXT("CO-OP");
         Add(TEXT("GOLDEN DAY"),TEXT("town_day"),TEXT("The palace has just caught fire. Hold the square for three waves.")).Value = TEXT("ALONE");
         Add(TEXT("NIGHT OF THE FIRE"),TEXT("town_fire"),TEXT("The same town after dark, with the whole street burning.")).Value = TEXT("ALONE");
         Add(TEXT("THE MORNING AFTER"),TEXT("town_ash"),TEXT("The fire is out. Fight through smoke, ash and fallen stone.")).Value = TEXT("ALONE");
@@ -609,7 +646,7 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
             FMenuItem& It = Add(TEXT(""), TEXT("join"), FString());
             It.Label = TEXT("JOIN   ") + R.Host;
             It.Room = R.Room;
-            const TCHAR* Activity = R.Activity == TEXT("furnace") ? TEXT("MISSION") : R.Activity == TEXT("horde") ? TEXT("ZOMBIES") :
+            const TCHAR* Activity = R.Activity == TEXT("march") ? TEXT("TOWN MISSION") : R.Activity == TEXT("furnace") ? TEXT("MISSION") : R.Activity == TEXT("horde") ? TEXT("ZOMBIES") :
                 R.Activity == TEXT("arena") ? TEXT("FFA") : R.Activity == TEXT("duel") ? TEXT("DUEL") : R.Activity == TEXT("rush") ? TEXT("RUSH") : R.Activity == TEXT("siege") ? TEXT("SIEGE") : TEXT("COURSE");
             It.Value = FString::Printf(TEXT("%s    %d / %d"), Activity, R.Players, R.MaxPlayers);
             It.bEnabled = R.bSameBuild && R.Players < R.MaxPlayers;
@@ -701,7 +738,7 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         FMenuItem& Multi = Add(TEXT("PLAY LAN"), TEXT("multiplayer"), TEXT("Play co-op or race friends on the same home network."));
         Multi.Value = TEXT("HOST OR JOIN");
         if (Open > 0) Multi.Value = Open == 1 ? FString(TEXT("1 GAME OPEN")) : FString::Printf(TEXT("%d GAMES OPEN"), Open);
-        Add(TEXT("THE GOLDEN TOWN"),TEXT("town"),TEXT("One town at three moments: the golden day, the night of the fire and the morning after.")).Value = TEXT("3 NEW LEVELS");
+        Add(TEXT("THE GOLDEN TOWN"),TEXT("town"),TEXT("One town at three moments: the golden day, the night of the fire and the morning after.")).Value = TEXT("MISSION + 3 LEVELS");
         Add(TEXT("NEW MISSIONS"),TEXT("foundry"),TEXT("Play solo or host for friends. Capture relays, survive zombies or battle each other.")).Value = TEXT("FURNACE + YARD");
         Add(TEXT("DUEL"), TEXT("duel"), TEXT("Fight an AI or a friend. First to three tags wins.")).Value = TEXT("AI OR FRIEND");
         Add(TEXT("SPARK RUSH VS AI"), TEXT("rival"), TEXT("Race a computer rival to ten Hollows. No connection needed."));
@@ -801,7 +838,7 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         {
         case EFirebirdScreen::Multiplayer: Name = TEXT("PLAY LAN"); Under = TEXT("2-4 players   /   Same Wi-Fi or wired network   /   One PC each"); break;
         case EFirebirdScreen::HostSetup:
-            Name = S->PendingActivity == EFirebirdActivity::Furnace ? TEXT("HOST MISSION") :
+            Name = S->PendingActivity == EFirebirdActivity::March ? TEXT("HOST THE TOWN MISSION") : S->PendingActivity == EFirebirdActivity::Furnace ? TEXT("HOST MISSION") :
                 S->PendingActivity == EFirebirdActivity::Horde ? TEXT("HOST ZOMBIES") :
                 S->PendingActivity == EFirebirdActivity::Arena ? TEXT("FREE FOR ALL") :
                 S->PendingActivity == EFirebirdActivity::Course ? TEXT("HOST COURSE") :

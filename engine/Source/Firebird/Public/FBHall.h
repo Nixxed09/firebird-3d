@@ -7,6 +7,18 @@ class AFirebirdCharacter;
 class AHollow;
 class AForgeTitan;
 
+// One leg of the town mission: who holds it, how far to push, and where you come back if you fall.
+struct FFBStop
+{
+    const TCHAR* Goal;          // what the player is told to do
+    FVector At;                 // the marker; the leg is done once the way is clear and someone is this far east
+    int32 Foes;
+    int32 Level;                // 1 to 3: which enemies, and how sharp they are
+    FVector Back;               // where the fallen return during this leg
+    TArray<FVector> Sites;
+    const TCHAR* Radio;         // one short line as the leg begins, never in the middle of a fight
+};
+
 // Only the host advances the round. Late arrivals get the same objective and results.
 UCLASS()
 class FIREBIRD_API AFBHall : public AActor
@@ -28,7 +40,13 @@ public:
     UPROPERTY(Replicated) int32 Charge = 0;
     static constexpr int32 HordeWaves = 5;
     int32 TagGoal() const { return bArena ? 8 : DuelGoal; }
-    FVector Beacon() const { return FVector(Wave == 1 ? 1000 : Wave == 2 ? -1000 : 0,0,8); }
+    static const TArray<FFBStop>& Stops();          // the town mission, from the gate road to the burning palace
+    UPROPERTY(Replicated) bool bMarch = false;
+    UPROPERTY(ReplicatedUsing = ShowStep) int32 Step = 0;
+    UFUNCTION() void ShowStep();        // every place you take back lights up again (LILA_ALIGNMENT.md, Resonance)
+    const FFBStop& Stop() const { return Stops()[FMath::Clamp(Step, 0, Stops().Num() - 1)]; }
+    FVector BackFor(int32 Seat) const { return Stop().Back + FVector(0, (Seat - 1.5f) * 110.f, 0); }
+    FVector Beacon() const { if (bMarch) return Stop().At; return FVector(Wave == 1 ? 1000 : Wave == 2 ? -1000 : 0,0,8); }
     bool Competitive() const { return bRush || bDuel; }
     bool DuelLive() const { return bDuel && !bWaiting && !Countdown && Winner < 0 && Wave > 0; }
     UPROPERTY(Replicated) bool bDuel = false;
@@ -56,6 +74,9 @@ private:
     float React = 0.f;
     float Sidestep = 0.f;
     void ResetField();
+    void TickMarch(float Dt, const TArray<AFirebirdCharacter*>& Players);
+    bool SpawnOnMarch(const TArray<AFirebirdCharacter*>& Players);
+    float LostFor = 0.f;
     void EndRound(int32 Result);
     bool SpawnHollow(const TArray<AFirebirdCharacter*>& Players);
     TArray<TWeakObjectPtr<AHollow>> Enemies;

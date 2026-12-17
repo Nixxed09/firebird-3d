@@ -69,8 +69,9 @@ def finish(m):
     return m
 
 
-def world_stone(name, piece, size, tint, rough=1.0):
-    """A scanned surface laid over any shape by its place in the world, so joints run on from piece to piece."""
+def world_stone(name, piece, size, tint, rough=1.0, grime=.45, wet=0.0):
+    """A scanned surface laid over any shape by its place in the world, so joints run on from piece to piece.
+    `grime` darkens and browns it in broad stains; `wet` leaves that share of it in shallow, shining puddles."""
     m, tex = new_material(name), textures(piece)
     m.set_editor_property("tangent_space_normal", False)
     fn = "/Engine/Functions/Engine_MaterialFunctions01/Texturing/"
@@ -109,12 +110,55 @@ def world_stone(name, piece, size, tint, rough=1.0):
     b = ex(u.MaterialExpressionMultiply, 300, 0)
     link(a, "", b, "A")
     link(col, "", b, "B")
-    L.connect_material_property(b, "", u.MaterialProperty.MP_BASE_COLOR)
-    L.connect_material_property(world(tex["NormalTexture"], size, 600, normal=True), out, u.MaterialProperty.MP_NORMAL)
+
+    def patches(scale, lo, hi, y, squash=1.0):
+        """0 to 1 in soft patches across the world, `scale` centimetres wide."""
+        where = ex(u.MaterialExpressionWorldPosition, -900, y)
+        flat = ex(u.MaterialExpressionMultiply, -750, y)
+        link(where, "", flat, "A")
+        link(ex(u.MaterialExpressionConstant3Vector, -900, y + 120, constant=u.LinearColor(1, 1, squash, 0)), "", flat, "B")
+        n = ex(u.MaterialExpressionNoise, -600, y, scale=1.0 / scale, levels=3, output_min=0.0, output_max=1.0)
+        link(flat, "", n, "Position")
+        step = ex(u.MaterialExpressionSmoothStep, -400, y, const_min=lo, const_max=hi)
+        link(n, "", step, "Value")
+        return step
+
+    stain = patches(190, .42, .78, 1200, .35)                       # long streaks, as rain leaves them
+    brown = ex(u.MaterialExpressionLinearInterpolate, 150, 1200)
+    link(ex(u.MaterialExpressionConstant3Vector, 0, 1200, constant=u.LinearColor(1, 1, 1, 0)), "", brown, "A")
+    link(ex(u.MaterialExpressionConstant3Vector, 0, 1300, constant=u.LinearColor(1 - grime, 1 - grime * 1.15, 1 - grime * 1.4, 0)), "", brown, "B")
+    link(stain, "", brown, "Alpha")
+    base = ex(u.MaterialExpressionMultiply, 450, 0)
+    link(b, "", base, "A")
+    link(brown, "", base, "B")
+    normal = world(tex["NormalTexture"], size, 600, normal=True)
+    if wet:
+        pool = patches(420, .62 - .3 * wet, .72 - .3 * wet, 1500, 0.0)
+        dark = ex(u.MaterialExpressionLinearInterpolate, 450, 200, const_a=1.0, const_b=.42)
+        link(pool, "", dark, "Alpha")
+        soaked = ex(u.MaterialExpressionMultiply, 600, 0)
+        link(base, "", soaked, "A")
+        link(dark, "", soaked, "B")
+        base = soaked
+        still = ex(u.MaterialExpressionLinearInterpolate, 450, 600)
+        link(normal, out, still, "A")
+        link(ex(u.MaterialExpressionConstant3Vector, 300, 700, constant=u.LinearColor(0, 0, 1, 0)), "", still, "B")
+        most = ex(u.MaterialExpressionMultiply, 300, 800, const_b=.85)
+        link(pool, "", most, "A")
+        link(most, "", still, "Alpha")
+        L.connect_material_property(still, "", u.MaterialProperty.MP_NORMAL)
+    else:
+        L.connect_material_property(normal, out, u.MaterialProperty.MP_NORMAL)
+    L.connect_material_property(base, "", u.MaterialProperty.MP_BASE_COLOR)
     g = ex(u.MaterialExpressionComponentMask, -300, 900, r=False, g=True, b=False, a=False)
     link(world(tex["MetallicRoughnessTexture"], size, 900, linear=True), out, g, "")
     r = ex(u.MaterialExpressionMultiply, 0, 900, const_b=rough)
     link(g, "", r, "A")
+    if wet:
+        shine = ex(u.MaterialExpressionLinearInterpolate, 450, 900, const_b=.07)
+        link(r, "", shine, "A")
+        link(pool, "", shine, "Alpha")
+        r = shine
     L.connect_material_property(r, "", u.MaterialProperty.MP_ROUGHNESS)
     return finish(m)
 
@@ -168,19 +212,60 @@ def burning(name):
     return finish(m)
 
 
+def falling(name, light):
+    """Thin streaks of falling water, for the sheets that hang between the fountain's bowls."""
+    m = new_material(name)
+    m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("two_sided", True)
+
+    def ex(c, x, y, **kw):
+        e = L.create_material_expression(m, c, x, y)
+        for k, v in kw.items():
+            e.set_editor_property(k, v)
+        return e
+
+    link = L.connect_material_expressions
+    flat = ex(u.MaterialExpressionMultiply, -800, 0)
+    link(ex(u.MaterialExpressionWorldPosition, -1000, 0), "", flat, "A")
+    link(ex(u.MaterialExpressionConstant3Vector, -1000, 100, constant=u.LinearColor(1, 1, .022, 0)), "", flat, "B")
+    move = ex(u.MaterialExpressionMultiply, -800, 250)
+    link(ex(u.MaterialExpressionTime, -1000, 250), "", move, "A")
+    link(ex(u.MaterialExpressionConstant3Vector, -1000, 350, constant=u.LinearColor(0, 0, 9, 0)), "", move, "B")
+    at = ex(u.MaterialExpressionAdd, -650, 0)
+    link(flat, "", at, "A")
+    link(move, "", at, "B")
+    n = ex(u.MaterialExpressionNoise, -500, 0, scale=.075, levels=2, output_min=0.0, output_max=1.0)
+    if not link(at, "", n, ""):
+        raise RuntimeError("the falling water lost its noise")
+    streak = ex(u.MaterialExpressionSmoothStep, -300, 0, const_min=.5, const_max=.8)
+    link(n, "", streak, "Value")
+    thin = ex(u.MaterialExpressionMultiply, -150, 0, const_b=.62)
+    link(streak, "", thin, "A")
+    L.connect_material_property(thin, "", u.MaterialProperty.MP_OPACITY)
+    L.connect_material_property(ex(u.MaterialExpressionConstant3Vector, -150, 200, constant=u.LinearColor(*[c * light for c in (.82, .95, 1.0)], 0)), "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+    return finish(m)
+
+
 def make_materials():
-    M["wall"] = world_stone("M_TW_Wall", "wall_stone_rough_01", 260, (2.9, 2.15, 1.5))
+    M["wall"] = world_stone("M_TW_Wall", "wall_stone_rough_02", 330, (1.95, 1.5, 1.05))
     M["smooth"] = world_stone("M_TW_Smooth", "texture_stone_smooth_01", 300, (2.7, 2.05, 1.5))
+    M["cut"] = world_stone("M_TW_Cut", "wall_stone_rough_04", 420, (2.15, 1.6, 1.12), grime=.35)      # big cut blocks, for the palace
+    M["brick"] = world_stone("M_TW_Brick", "wall_stone_rough_05", 300, (1.7, 1.25, .85))
+    M["red"] = world_stone("M_TW_RedCloth", "texture_stone_smooth_01", 70, (1.5, .16, .10), grime=.3)
+    M["blue"] = world_stone("M_TW_BlueCloth", "texture_stone_smooth_01", 70, (.28, .55, .75), grime=.3)
+    M["inside"] = plain("M_TW_DomeInside", (.30, .20, .12), .8, two_sided=True)
+    M["fall_day"], M["fall_fire"] = falling("M_TW_Fall", .9), falling("M_TW_FallNight", .16)
     M["step"] = world_stone("M_TW_Step", "texture_stone_smooth_01", 160, (3.9, 3.1, 2.35))
-    M["floor"] = world_stone("M_TW_Floor", "floor_stone_03", 420, (2.1, 1.62, 1.22), .5)
-    M["street"] = world_stone("M_TW_Street", "floor_stone_03", 260, (1.7, 1.4, 1.08), .8)
+    M["floor"] = world_stone("M_TW_Floor", "floor_stone_03", 420, (2.1, 1.62, 1.22), .55, grime=.3, wet=.42)
+    M["street"] = world_stone("M_TW_Street", "floor_stone_03", 260, (1.9, 1.5, 1.14), .7, grime=.4, wet=.45)
     M["roof"] = world_stone("M_TW_Roof", "roof_tile_rough_01", 320, (2.3, 1.05, .66))
     M["copper"] = world_stone("M_TW_Copper", "texture_stone_smooth_01", 420, (1.0, 2.0, 1.5), .7)
     M["hill"] = world_stone("M_TW_Hill", "wall_stone_rough_03", 2600, (.42, .56, .25))
     M["canvas"] = world_stone("M_TW_Canvas", "texture_stone_smooth_01", 90, (2.6, 2.2, 1.6))
     M["dark"] = plain("M_TW_Dark", (.012, .009, .007), .95)
     M["glow"] = burning("M_TW_Burning")
-    M["water"] = plain("M_TW_Water", (.008, .032, .038), .03)
+    M["water"] = plain("M_TW_Water", (.010, .020, .018), .04)
     M["leaf"] = plain("M_TW_Leaf", (.05, .13, .025), .75, two_sided=True)
     M["flower"] = plain("M_TW_Flower", (.62, .02, .13), .75, two_sided=True)
     M["cypress"] = plain("M_TW_Cypress", (.018, .055, .016), .8, two_sided=True)
@@ -315,13 +400,24 @@ def flush():
 
 
 def lamp(x, y, z, colour, strength, radius, shadows=False):
-    c = spawn(u.PointLight, x, y, z, "Lights").light_component
+    a = spawn(u.PointLight, x, y, z, "Lights")
+    c = a.light_component
     c.set_mobility(u.ComponentMobility.MOVABLE)
     setp(c, "intensity_units", u.LightUnits.CANDELAS)
     c.set_intensity(strength)
     c.set_light_color(u.LinearColor(*colour))
     c.set_attenuation_radius(radius)
     c.set_cast_shadows(shadows)
+    return a
+
+
+def relit(leg, x, y, z, post=True, strength=60, radius=1100):
+    """A street lantern that is dark until you win this leg of the mission (FBHall.cpp, ShowStep)."""
+    if post:
+        stone("column_stone_01", x, y, z, 0, "Lanterns", (.8, .8, 1.25))
+        z += 235
+    put(u.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_Lantern"), x, y, z, 0, "Lanterns", (1.6, 1.6, 1.6), solid=False)
+    lamp(x, y, z + 70, (.62, .90, 1.0), strength, radius).set_editor_property("tags", [TAG, "Relit%d" % leg])
 
 
 def fire(name, x, y, z, scale=1.0, light=0, radius=1500):
@@ -351,14 +447,15 @@ class Face:
                    (abs(a1 - a0) / 100, abs(o1 - o0) / 100, abs(z1 - z0) / 100), mat=M[mat], **kw)
 
 
-def window_bay(f, a, z, burning=False, tall=TIER):
+def window_bay(f, a, z, burning=False, tall=TIER, see=False):
     """One bay of upper wall with a real stone window in it."""
     f.stone("window_stone_modular_05", a + 75, 0, z + 95, folder="Windows")
     f.box(a, a + 75, -30, 30, z, z + tall)
     f.box(a + 275, a + BAY, -30, 30, z, z + tall)
     f.box(a + 75, a + 275, -30, 30, z, z + 95)
     f.box(a + 75, a + 275, -30, 30, z + 295, z + tall)
-    f.box(a + 60, a + 290, -60, -48, z + 80, z + 310, "glow" if burning else "dark", solid=False)
+    if not see:
+        f.box(a + 60, a + 290, -60, -48, z + 80, z + 310, "glow" if burning else "dark", solid=False)
     if burning:
         x, y = f.at(a + 175, 25)
         fire("Medium" if random.random() < .5 else "Big_Simple", x, y, z + 110, 1.5)
@@ -402,6 +499,57 @@ def house(x, y, yaw, bays, floors, deep=700, burning=0.0, door=True):
         for k in range(floors):
             f.stone("pillar_stone_fence_01", a, 26, k * TIER, scale=(1.1, 1.1, 1.77), folder="Trim")
     roof(f, -30, w + 30, 70, -deep - 30, TIER * floors + 10)
+
+
+def rail(f, a0, a1, o, z):
+    """A stone balustrade."""
+    m = u.load_asset("/Game/Gothic_props_1/Static_meshes/SM_Handrails1")
+    n = max(1, round((a1 - a0) / 182))
+    k = (a1 - a0) / n / 182
+    for i in range(n):
+        x, y = f.at(a0 + (i + .5) * 182 * k, o)
+        put(m, x, y, z, f.yaw, "Rails", (k, 1.3, .85), mat=M["step"])
+
+
+def shop(x, y, yaw, floors=2, deep=850, awning="red"):
+    """A three-bay house you can walk through: an arch in front, a doorway behind, shelves and a lamp inside."""
+    f, w = Face(x, y, yaw), 3 * BAY
+    window_bay(f, 0, 0, see=True)
+    window_bay(f, 2 * BAY, 0, see=True)
+    for a in (BAY, 2 * BAY):
+        f.stone("column_stone_02", a, 0, 0, folder="Shops")
+    f.stone("arch_stone_modular_03", BAY, 0, 200, folder="Shops")
+    f.box(0, 40, -deep, -30, 0, TIER, "brick")
+    f.box(w - 40, w, -deep, -30, 0, TIER, "brick")
+    f.box(0, w * .55, -deep, -deep + 40, 0, TIER, "brick")      # the back wall, with a doorway
+    f.box(w * .55 + 230, w, -deep, -deep + 40, 0, TIER, "brick")
+    f.box(w * .55, w * .55 + 230, -deep, -deep + 40, 270, TIER, "brick")
+    f.box(0, w, -deep, -30, TIER - 20, TIER, "canvas")
+    f.box(0, w, -deep, -62, TIER, TIER * floors)
+    for k in range(1, floors):
+        for b in range(3):
+            window_bay(f, b * BAY, k * TIER)
+    for k in range(1, floors + 1):
+        course(f, 0, w, k * TIER - 12, out=34 if k < floors else 46)
+    roof(f, -30, w + 30, 70, -deep - 30, TIER * floors + 10)
+    crate(*f.at(w * .28, -deep * .5), 0, 105, yaw, 2.2)         # the counter
+    for a, o in ((90, -250), (90, -420), (w - 100, -300)):
+        crate(*f.at(a, o), 0, 80, yaw + 90)
+    barrels(*f.at(w - 160, -deep + 180), 2, int(abs(x) + abs(y)))
+    lamp(*f.at(w / 2, -deep / 2), 300, (1.0, .66, .36), 95, 1300)
+    stall(*f.at(w * .14, 150), yaw, awning, table=False)
+
+
+def stall(x, y, yaw, cloth="red", table=True):
+    """A market stall: posts, a striped cloth and a table to crouch behind."""
+    f, p = Face(x, y, yaw), plank()
+    for a in (-135, 135):
+        for o, h in ((-75, 255), (75, 215)):
+            many(p, *f.at(a, o), h / 2, yaw, pitch=90, scale=(h / 300, .35, 2.2))
+    for i in range(6):
+        put(shape["Cube"], *f.at(-137 + i * 55, 5), 238, yaw, "Stalls", (.55, 2.1, .03), roll=-15, mat=M[cloth if i % 2 else "canvas"], solid=False)
+    if table:
+        crate(*f.at(0, 10), 0, 92, yaw, 2.5)
 
 
 def arcade(f, bays):
@@ -483,7 +631,16 @@ def ring(piece, x, y, z, radius, n, turn=0, scale=None, nth=0, folder="Stone"):
         stone(piece, x + radius * math.cos(t), y + radius * math.sin(t), z, math.degrees(t) + turn, folder, scale, nth)
 
 
-def fountain(x, y, wet=True):
+def curtain(x, y, radius, z0, z1, mat):
+    """Water falling all the way round."""
+    n = 18
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        many(u.load_asset("/Engine/BasicShapes/Plane"), x + radius * math.cos(t), y + radius * math.sin(t), (z0 + z1) / 2, math.degrees(t) + 90,
+             roll=90, scale=(2 * math.pi * radius / n / 100, (z1 - z0) / 100, 1), mat=M[mat])
+
+
+def fountain(x, y, wet=None):
     disc(x, y, 0, 470, 22, "smooth", "Fountain")
     n, rad = 16, 400
     w = 2 * math.pi * rad / n
@@ -501,14 +658,34 @@ def fountain(x, y, wet=True):
         if wet:
             disc(x, y, z + 47, r * .93, 4, "water", "Fountain")
     if wet:
+        curtain(x, y, 216, 78, 372, wet)
+        curtain(x, y, 121, 376, 602, wet)
         disc(x, y, 30, 385, 46, "water", "Fountain")
     stone("pillar_stone_modular_01", x, y, 378, 0, "Fountain", (1.5, 1.5, 1.8), 1)
     put(shape["Sphere"], x, y, 640, 0, "Fountain", (.5, .5, .8), mat=M["smooth"])
 
 
-def dome(x, y, z, r, tall=1.0, ribs=16, n=10, folder="Palace"):
+def shell(x, y, z, r, tall, mat, around=40, up=12, folder="Palace", hole=None):
+    """Half a hollow ball of plates, so you can stand under it and look up."""
+    for k in range(up):
+        e0, e1 = math.pi / 2 * k / up, math.pi / 2 * (k + 1) / up
+        em, dr, dz = (e0 + e1) / 2, r * (math.cos(e0) - math.cos(e1)), r * tall * (math.sin(e1) - math.sin(e0))
+        for i in range(around):
+            t = 2 * math.pi * i / around
+            if hole and hole(math.degrees(t), math.degrees(em)):
+                continue
+            many(shape["Cube"], x + r * math.cos(em) * math.cos(t), y + r * math.cos(em) * math.sin(t), z + r * tall * math.sin(em),
+                 math.degrees(t), pitch=math.degrees(math.atan2(dz, -dr)),
+                 scale=(math.hypot(dr, dz) / 97, 2 * math.pi * r * math.cos(e0) / around / 98, .12), mat=M[mat])
+
+
+def dome(x, y, z, r, tall=1.0, ribs=16, n=10, folder="Palace", hollow=False, hole=None):
     """Weathered copper, with ribs running to the top."""
-    put(shape["Sphere"], x, y, z, 0, folder, (r / 50, r / 50, r / 50 * tall), mat=M["copper"])
+    if hollow:
+        shell(x, y, z, r, tall, "copper", folder=folder, hole=hole)
+        shell(x, y, z, r - 25, tall, "cut", folder=folder, hole=hole)
+    else:
+        put(shape["Sphere"], x, y, z, 0, folder, (r / 50, r / 50, r / 50 * tall), mat=M["copper"])
     for i in range(ribs):
         t = 2 * math.pi * i / ribs
         for k in range(n):

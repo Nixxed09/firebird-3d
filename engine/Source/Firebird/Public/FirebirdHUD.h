@@ -21,6 +21,7 @@ public:
     // a line at the top (Riley's radio, objectives), set by the game
     FString Banner;
     FLinearColor BannerColor = FLinearColor(0.44f, 0.88f, 0.93f);
+    int32 SaidLeg = -1;         // the last mission line shown on this screen
     float BannerT = 0.f;
     void Say(const FString& Text, float Seconds = 4.f, FLinearColor Color = FLinearColor(0.44f, 0.88f, 0.93f));
     // a big centred moment (ARENA CLEAR): pride gets a proper moment (contract K4)

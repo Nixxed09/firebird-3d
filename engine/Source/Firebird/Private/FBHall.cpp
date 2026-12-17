@@ -43,16 +43,18 @@ TArrayView<const FVector> AFBHall::TownSites()
 void AFBHall::BeginPlay()
 {
     Super::BeginPlay();
-    if (!HasAuthority()) { SetActorTickEnabled(false); return; }
+    if (!HasAuthority()) { SetActorTickEnabled(false); ShowStep(); return; }
     if (const auto* S = UFirebirdSession::Get(this))
     {
         bRush = S->Activity == EFirebirdActivity::Rush;
         bMission = S->Activity == EFirebirdActivity::Furnace;
         bHorde = S->Activity == EFirebirdActivity::Horde;
+        bMarch = S->Activity == EFirebirdActivity::March;
         bArena = S->Activity == EFirebirdActivity::Arena;
         bDuel = bArena || S->Activity == EFirebirdActivity::Duel;
         if (Competitive() && GetNetMode() == NM_Standalone) RivalSkill = S->RivalSkill;
     }
+    ShowStep();
 }
 
 // Offline Spark Rush uses a regular Firebird pawn. It has to see a Hollow,
@@ -150,6 +152,8 @@ void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(AFBHall, bDuel);
     DOREPLIFETIME(AFBHall, bMission);
     DOREPLIFETIME(AFBHall, bHorde);
+    DOREPLIFETIME(AFBHall, bMarch);
+    DOREPLIFETIME(AFBHall, Step);
     DOREPLIFETIME(AFBHall, bArena);
     DOREPLIFETIME(AFBHall, Charge);
     DOREPLIFETIME(AFBHall, bWaiting);
@@ -164,6 +168,11 @@ void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
 
 void AFBHall::Multi_Flare_Implementation(FVector_NetQuantize At, bool bVictory)
 {
+    if (IsTown(GetWorld()))     // real people in a real town: no coloured rings. A win is heard, and its lamps come on.
+    {
+        if (bVictory) FB::Sound2D(this, TEXT("release"));
+        return;
+    }
     const FLinearColor Tint = bVictory ? FLinearColor(.15f,.85f,1.f) : FB::Crimson;
     AFBFx::Resonance(GetWorld(), At, Tint, bVictory ? 550.f : 155.f, .8f);
     AFBFx::Burst(GetWorld(), At, bVictory ? 26 : 6, Tint, 260.f, .85f, 6.f, -180.f);
@@ -238,7 +247,8 @@ void AFBHall::EndRound(int32 Result)
     Delay = 10.f;
     Countdown = 10;
     ResetField();
-    Multi_Flare(IsTown(GetWorld()) ? FVector(1200,0,260) : FVector(600,0,210), true);
+    Multi_Flare(bMarch ? FVector(5100,0,500) : IsTown(GetWorld()) ? FVector(1200,0,260) : FVector(600,0,210), true);
+    if (bMarch) { Step = Stops().Num(); ShowStep(); }        // the dome lights up last
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT hall_finished winner=%d wave=%d"), Winner, Wave);
     ForceNetUpdate();
 }
@@ -268,20 +278,23 @@ void AFBHall::Tick(float Dt)
             P->BellReadyAt = 0.f;
             P->BellHits = 0;
             P->ForceNetUpdate();
+            if (bMarch && Winner >= 0) P->Client_SendTo(Stops()[0].Back + FVector(0, (P->PlayerIndex - 1.5f) * 110.f, 0), 0.f);
         }
         Winner = -1;
         bFinale = false;
         ReleasedBy = 0;
         bWaiting = true;
-        Wave = Countdown = Charge = 0;
+        Wave = Countdown = Charge = Step = 0;
+        ShowStep();
         HoldTime = FlareIn = 0;
     }
     if (bWaiting)
     {
         if (!bPair || !N) return;
         bWaiting = false;
-        Delay = 4.f;
+        Delay = bMarch ? 0.f : 4.f;
     }
+    if (bMarch && !bFinale) { TickMarch(Dt, Players); return; }
     if (Delay > 0.f)
     {
         if (OffersBlessing() && !Players.IsEmpty() &&
@@ -336,11 +349,11 @@ void AFBHall::Tick(float Dt)
         {
             static const FVector Sites[] = {{-930,0,208},{820,0,208},{-520,230,208},{120,-240,208}};
             static const FVector Town[] = {{1500,400,208},{-650,0,208},{1450,-500,208},{200,1150,208}};
-            const FVector Site = (IsTown(GetWorld()) ? Town : Sites)[SpawnIndex++ % UE_ARRAY_COUNT(Sites)];
+            const FVector Site = bMarch ? FVector(5550,0,442) : (IsTown(GetWorld()) ? Town : Sites)[SpawnIndex++ % UE_ARRAY_COUNT(Sites)];
             FActorSpawnParameters Args;
             Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
             Titan = GetWorld()->SpawnActor<AForgeTitan>(AForgeTitan::StaticClass(),
-                FTransform((-Site).GetSafeNormal2D().Rotation(),Site,FVector(2.f)),Args);
+                FTransform((bMarch ? FVector(-1,0,0) : (-Site).GetSafeNormal2D()).Rotation(),Site,FVector(2.f)),Args);
             if (!Titan) return;
             Titan->Hp = Titan->MaxHp = 720.f + 420.f*(N-1);
             Enemies.Add(Titan);

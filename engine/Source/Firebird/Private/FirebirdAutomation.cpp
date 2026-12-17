@@ -500,7 +500,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             else if (StageT > .7f) { Shot(TEXT("01-rival")); S->Activate("veteran"); }
             return;
         }
-        if (TotalT > (Town.IsEmpty() ? 140.f : 280.f))
+        if (TotalT > (Town.IsEmpty() ? 140.f : Town == TEXT("march") ? 600.f : 280.f))
         {
             Proof(TEXT("round_finished"), false, TEXT("timeout"));
             Finish();
@@ -653,6 +653,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                 Proof(TEXT("ai_scores"), Hall->Rival && Hall->Rival->HallScore == AFBHall::Goal && Hall->Winner == 2,
                     FString::Printf(TEXT("AI score %d"),Hall->Rival ? Hall->Rival->HallScore : -1));
             }
+            if (Town == TEXT("march")) Proof(TEXT("mission"), Hall->bMarch && Hall->Step == AFBHall::Stops().Num(), FString::Printf(TEXT("%d legs, %.0f s"), Hall->Step, TotalT));
             if (!Rush)
             {
                 Proof(TEXT("titan_fan"),bSawFan,TEXT("fan emitted"));
@@ -746,6 +747,9 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             if (It->IsAlive() && Dist < Near && P->GetController()->LineOfSightTo(*It))
                 { Near = Dist; Best = *It; }
         }
+        if (Hall->bMarch && FMath::Fmod(TotalT, 3.f) < DeltaSeconds)
+            UE_LOG(LogFirebird, Display, TEXT("FB_EVENT bot t=%.0f leg=%d left=%d at=%s foe=%s near=%.0f sparks=%d dead=%d yaw=%.0f"), TotalT, Hall->Step, Hall->Left,
+                *P->GetActorLocation().ToCompactString(), Best ? *Best->GetActorLocation().ToCompactString() : TEXT("none"), Near, P->Sparks, P->bDead, P->GetControlRotation().Yaw);
         if (Best)
         {
             AimAt(P,Best->GetActorLocation()+FVector(0,0,22));
@@ -765,16 +769,24 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             else P->Input.bFireHeld = true;
             if ((Stage == 0 || Stage == 10) && P->ConfirmedHits >= 2) { Shot(TEXT("02-fight")); Next(1); }
         }
-        else if (Hall->Wave && !Hall->Countdown)
+        else if ((Hall->Wave || Hall->bMarch) && !Hall->Countdown)
         {
             FVector To(0,0,120);
+            double Best2At = 1.e9;
             if (!Town.IsEmpty())        // a big place: go to the nearest one, round whatever is in the way
             {
-                double Best2 = 1.e9;
+                double& Best2 = Best2At;
                 for (TActorIterator<AHollow> It(GetWorld()); It; ++It)
                     if (It->IsAlive() && P->GetDistanceTo(*It) < Best2) { Best2 = P->GetDistanceTo(*It); To = It->GetActorLocation(); }
             }
+            if (Hall->bMarch && (!Hall->Left || Best2At > 2300.f))      // nobody near: walk the road east, round the fountain
+            {
+                To = Hall->Beacon() + FVector(300, 0, 100);
+                const FVector L = P->GetActorLocation();
+                if (To.X > 0 && L.X > -2900 && L.X < 900) To = FVector(L.X < -700 ? -650 : 1000, -700, 100);
+            }
             AimAt(P,To);
+            if (Hall->bMarch) P->Input.bJump = FMath::Fmod(TotalT, 1.3f) < DeltaSeconds;
             P->Input.Move.Y = .7f;
             P->Input.Move.X = Town.IsEmpty() ? .45f : FMath::Sin(TotalT * .8f) * .8f;
         }

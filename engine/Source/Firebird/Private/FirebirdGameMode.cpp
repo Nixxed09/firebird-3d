@@ -87,6 +87,14 @@ void AFirebirdGameMode::RestartPlayer(AController* NewPlayer)
         // Face the broken roof and west window on the title screen.
         APlayerStart* East = nullptr;
         const auto* Session = UFirebirdSession::Get(this);
+        if (Session && Session->Activity == EFirebirdActivity::March && AFBHall::IsTown(GetWorld()))
+        {
+            const auto* Hall = AFBHall::Get(GetWorld());         // a late friend joins the team where it is
+            const FVector At = Hall ? Hall->BackFor(Seat) : AFBHall::Stops()[0].Back + FVector(0, (Seat - 1.5f) * 110.f, 0);
+            RestartPlayerAtTransform(NewPlayer, FTransform(FRotator::ZeroRotator, At));
+            if (auto* P = Cast<AFirebirdCharacter>(NewPlayer->GetPawn())) P->PlayerIndex = Seat;
+            return;
+        }
         if (Session && Session->Activity == EFirebirdActivity::Duel && Seat == 1)
         {
             RestartPlayerAtTransform(NewPlayer, FTransform(FRotator(0, -10, 0), FVector(-760,-220,110)));

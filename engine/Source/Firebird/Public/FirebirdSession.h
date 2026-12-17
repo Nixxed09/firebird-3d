@@ -10,7 +10,7 @@ struct FFirebirdLanRoom;
 UENUM()
 enum class EFirebirdSessionMode : uint8 { Menu, Solo, Hosting, Joining, Joined };
 
-enum class EFirebirdActivity : uint8 { Siege, Rush, Course, Duel, Furnace, Horde, Arena };
+enum class EFirebirdActivity : uint8 { Siege, Rush, Course, Duel, Furnace, Horde, Arena, March };
 
 // Which menu screen is up. Main, Multiplayer and Quit belong to the title menu; Pause and
 // Leave to the pause menu (Esc or START in play); Settings and Controls are reached from both.

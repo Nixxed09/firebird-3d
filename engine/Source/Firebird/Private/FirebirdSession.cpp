@@ -178,6 +178,7 @@ FString UFirebirdSession::HostDetails() const
 static const TCHAR* FBTownMap(const FString& Action, const TCHAR* Prefix)
 {
     if (!Action.StartsWith(Prefix)) return nullptr;
+    if (Action.EndsWith(TEXT("_march"))) return TEXT("/Game/Firebird/Maps/L_Town");
     return Action.EndsWith(TEXT("_day")) ? TEXT("/Game/Firebird/Maps/L_Town") : Action.EndsWith(TEXT("_fire")) ? TEXT("/Game/Firebird/Maps/L_TownFire")
         : Action.EndsWith(TEXT("_ash")) ? TEXT("/Game/Firebird/Maps/L_TownAsh") : nullptr;
 }
@@ -232,7 +233,7 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     else if (Action == "town") Go(EFirebirdScreen::Town);
     else if (const TCHAR* Map = FBTownMap(Action.ToString(), TEXT("town_")))
     {
-        Activity = EFirebirdActivity::Siege;
+        Activity = Action == "town_march" ? EFirebirdActivity::March : EFirebirdActivity::Siege;
         Mode = EFirebirdSessionMode::Solo;
         bSoloHall = true;
         RivalSkill = 0;
@@ -265,7 +266,7 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     {
         const TCHAR* Hosted = FBTownMap(Action.ToString(), TEXT("host_town_"));
         Place = Hosted ? Hosted : TEXT("");
-        PendingActivity = Action == "furnace" ? EFirebirdActivity::Furnace :
+        PendingActivity = Action == "host_town_march" ? EFirebirdActivity::March : Action == "furnace" ? EFirebirdActivity::Furnace :
             Action == "horde" ? EFirebirdActivity::Horde : Action == "arena" ? EFirebirdActivity::Arena :
             Action == "host_duel" ? EFirebirdActivity::Duel : Action == HostIt || !Place.IsEmpty() ? EFirebirdActivity::Siege : Action == "rush" ? EFirebirdActivity::Rush : EFirebirdActivity::Course;
         RoomParent = Screen;
@@ -524,7 +525,7 @@ bool UFirebirdSession::Tick(float DeltaTime)
         const int32 Players = W->GetGameState() ? W->GetGameState()->PlayerArray.Num() : 1;
         if (HostedRoom.IsEmpty())
         {
-            const TCHAR* Label = Activity == EFirebirdActivity::Furnace ? TEXT("furnace") :
+            const TCHAR* Label = Activity == EFirebirdActivity::March ? TEXT("march") : Activity == EFirebirdActivity::Furnace ? TEXT("furnace") :
                 Activity == EFirebirdActivity::Horde ? TEXT("horde") : Activity == EFirebirdActivity::Arena ? TEXT("arena") :
                 Activity == EFirebirdActivity::Duel ? TEXT("duel") : Activity == EFirebirdActivity::Rush ? TEXT("rush") : Activity == EFirebirdActivity::Course ? TEXT("course") : TEXT("siege");
             HostedRoom = L->AnnounceRoom(GamePort, FMath::Max(1, Players), Activity == EFirebirdActivity::Duel ? 2 : MaxPlayers, Label, RoomName,

@@ -142,16 +142,6 @@ void AFirebirdCharacter::BuildBody()
     if (GlowSlot != INDEX_NONE) Visual->SetMaterial(GlowSlot, FBArt::Surface(this, TEXT("M_FB_Amber"), C));
     if (GetController() && !GetController()->IsPlayerController())
         FBEquipBotArmor(Visual, FB::MakeGlow(this, C, 3.f));
-    BodyGlow = NewObject<UPointLightComponent>(this, TEXT("BodyGlow"));
-    BodyGlow->SetupAttachment(Body);
-    BodyGlow->SetRelativeLocation(FVector(-30.f, 0.f, 50.f));
-    BodyGlow->SetIntensityUnits(ELightUnits::Candelas);
-    BodyGlow->SetIntensity(10.f);
-    BodyGlow->SetAttenuationRadius(300.f);
-    BodyGlow->SetLightColor(C);
-    BodyGlow->SetCastShadows(false);
-    BodyGlow->SetVolumetricScatteringIntensity(0.2f);
-    BodyGlow->RegisterComponent();
     BuildBodyGun();
 }
 
@@ -439,6 +429,7 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
         {
             // retry close and fast (contract F1): this computer moves us, the host restores us
             bRespawnSent = true;
+            if (const auto* Hall = AFBHall::Get(GetWorld()); Hall && Hall->bMarch) { Checkpoint = Hall->BackFor(PlayerIndex); CheckpointYaw = 0.f; }
             TeleportOwned(Checkpoint, CheckpointYaw);
             CamZ = 68.f;
             for (int32 k = 0; k < FBWeapons::Slots; ++k) LoadedFor[k] = FFBHeld();   // every gun comes back loaded
@@ -812,6 +803,11 @@ void AFirebirdCharacter::Server_Fell_Implementation()
     Hurt(15.f, GetActorLocation() + FVector(0, 0, 100));
 }
 
+void AFirebirdCharacter::Client_SendTo_Implementation(FVector_NetQuantize To, float Yaw)
+{
+    TeleportOwned(To, Yaw);
+}
+
 void AFirebirdCharacter::Server_Respawned_Implementation()
 {
     bDead = false;
@@ -826,8 +822,6 @@ void AFirebirdCharacter::Server_Respawned_Implementation()
 
 void AFirebirdCharacter::UpdateBody(float DeltaSeconds)
 {
-    // your own suit light hangs right behind your eyes: at full strength it burns out the gun you aim
-    if (BodyGlow) BodyGlow->SetIntensity(bDead ? 1.f : (8.f + 2.f * FMath::Sin(GetWorld()->GetTimeSeconds() * 2.f)) * (GunBody ? FMath::Lerp(.4f, .08f, FMath::Max(AimBlend, ReloadT > 0.f ? .6f : 0.f)) : 1.f));
     UpdateBodyGun();
 }
 

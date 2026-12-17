@@ -137,7 +137,8 @@ void UFBArmory::Place()
     static const FVector2D Wanted[] = { {1000,560}, {-1000,-560}, {1000,-560}, {-1000,560}, {700,620}, {-700,-620}, {700,-620}, {-700,620},
         {420,380}, {-420,-380}, {420,-380}, {-420,380} };
     // the golden town: by the fountain, under each arcade, at the foot of the steps
-    static const FVector2D InTown[] = { {-480,330}, {1000,-1720}, {-1000,1700}, {1800,700}, {-1250,-1700}, {1200,1700}, {700,-600} };
+    static const FVector2D InTown[] = { {-480,330}, {1000,-1720}, {-1000,1700}, {1800,700}, {-1250,-1700}, {1200,1700}, {700,-600},
+        {-12600,250}, {-9300,1500}, {-8300,-60}, {-7600,-250}, {-4000,250}, {-3900,-1500} };       // and along the mission road
     UWorld* W = GetWorld();
     FCollisionQueryParams Q(SCENE_QUERY_STAT(Armory), false);
     for (TActorIterator<AFirebirdCharacter> It(W); It; ++It) Q.AddIgnoredActor(*It);
@@ -172,7 +173,8 @@ void UFBArmory::Tick(float Dt)
     const AFBHall* Hall = AFBHall::Get(W);
     if (!Hall) return;
     // the round is over, or has not begun: everyone back to the sixgun, nothing on the floor
-    if (Hall->Wave == 0)
+    const int32 Wave = Hall->bMarch && Hall->Step < AFBHall::Stops().Num() ? Hall->Step + 1 : Hall->Wave;      // in the mission every leg brings new guns
+    if (Wave == 0)
     {
         if (SeenWave != 0)
         {
@@ -183,9 +185,9 @@ void UFBArmory::Tick(float Dt)
         return;
     }
     if (!bPlaced) Place();
-    const float Luck = Hall->Competitive() ? .35f : FMath::Clamp((Hall->Wave - 1) / 3.f + (Hall->bFinale ? .35f : 0.f), 0.f, 1.f);
-    const bool bNewWave = Hall->Wave != SeenWave;
-    SeenWave = Hall->Wave;
+    const float Luck = Hall->Competitive() ? .35f : FMath::Clamp((Wave - 1) / (Hall->bMarch ? 7.f : 3.f) + (Hall->bFinale ? .35f : 0.f), 0.f, 1.f);
+    const bool bNewWave = Wave != SeenWave;
+    SeenWave = Wave;
     for (AFBWeaponPickup* S : Spots)
     {
         if (!IsValid(S)) continue;
