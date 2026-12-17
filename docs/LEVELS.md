@@ -83,6 +83,15 @@ walls, roofs, domes, tower and fountain bowls are simple shapes covered in scann
 A jungle-garden skate park for the locked movement: the better you jump, the higher you get. Day gates open,
 night gates shut. Brief, tiers and how to play it: [JUMP_GARDEN.md](JUMP_GARDEN.md). Not played by a person yet.
 
+## The Skylark (airship over the town, 2026-12-16)
+
+An airship circling 250 m above Ashgate. Map `L_Skylark`, built by `tools/editor/build_airship.py`; the turning town is `AFBAirshipDrift` (`FBAirship.cpp`).
+
+- **Layout lesson: Call of Duty 4's *Wet Work*.** A long deck (60 m by 14 m) with crates in three lanes (port rail, middle, starboard rail). At the bow, a two-floor bridge whose upper windows watch the whole deck. Under the deck, a hold the full length of the ship as the flank, with three hatches and stairs. At the stern, a raised gun deck. Starts are on the bridge's ground floor and on the gun deck.
+- **Look: the sky ships of BioShock Infinite, in Ashgate's brass and canvas.** Canvas balloon with brass hoops, brass rigging rods to the rails, engine pods and propellers, the town's stone for the bridge.
+- **The ship never moves.** The town below turns round it (one circle in 6 minutes, on the host's clock), so walking, shooting and online play stay steady. Overboard sends you back to your checkpoint (below Z -700).
+- **Not done yet:** a menu entry and cook entry (`FirebirdSession.cpp`, `DefaultGame.ini`); a played match and frame rate check; the town below is plain (simple houses, the dome, a bell tower). Pictures: `docs/evidence/skylark/`.
+
 ## Briefs
 
 ### E1M1: Ash Gates
