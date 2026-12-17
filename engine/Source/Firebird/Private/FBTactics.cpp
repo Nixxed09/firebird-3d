@@ -27,7 +27,12 @@ void UFBTactics::OnWorldBeginPlay(UWorld& InWorld)
     {
         Keep(FString::Printf(TEXT("/Game/Firebird/BadGuys/%s.%s"), K[0], K[0]));
         for (const TCHAR* N : { TEXT("Idle"), TEXT("Fwd"), TEXT("Back"), TEXT("Left"), TEXT("Right"), TEXT("Brace"), TEXT("Windup"), TEXT("Throw"), TEXT("Slam"), TEXT("Impact"), TEXT("Cracked"), TEXT("Release"), TEXT("Fall") })
+        {
+            // only giants slam the ground and take a landing; the others never had those clips
+            const bool bGiantMove = !FCString::Strcmp(N, TEXT("Slam")) || !FCString::Strcmp(N, TEXT("Impact"));
+            if (bGiantMove && FCString::Strcmp(K[1], TEXT("Titan"))) continue;
             Keep(FString::Printf(TEXT("/Game/Firebird/BadGuys/Clips/A_%s_%s.A_%s_%s"), K[1], N, K[1], N));
+        }
     }
     if (AHollow::MenMade())
         for (const TCHAR* Who : { TEXT("Torchman"), TEXT("Warden") })
