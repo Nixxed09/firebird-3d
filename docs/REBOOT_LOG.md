@@ -2,6 +2,15 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-16 late: the Firebird, Titan, bell officer and the buried in golden-town clothes
+
+User: "turn it all on probvely yessssssss" (yes to the four drawings in `docs/evidence/look-target/four-people-drawn.jpg`).
+- Four new bodies from the torch man's wardrobe: the Firebird (oxblood coat, feather mantle, brass hawk mask; players 2 to 4 dye the red), the Titan (riveted boiler iron, coals behind a chest grate, no crown), the bell officer (greatcoat, brass helmet, bell on a staff) and the buried (ash coat, wound linen, empty eyes). Recipe: `art/source/people/README.md`. The bodies live in the git-ignored `/Game/FirebirdMen`.
+- They switch on only when all four are imported (`AHollow::PeopleMade`); without them the old bodies are used.
+- Built and tested in a side copy (C:\fb-people, branch `claude/people`) while the next version was packaged. Proof kind: automated checks only, no person has played it. `brains` 16/16, `kinds` passed, `solo -Town day` passed, `motion` passed after the crouch was made deeper (head 93.7 cm, limit 125). Movement lock: ok.
+- Not measured yet: the cooked size (the package limit leaves about 60 MB) and the frame rate with the new bodies in a wave.
+Pictures: `firebird-in-game.jpg`, `family-in-game.png`.
+
 ## 2026-12-16, late: a real old revolver
 
 **Did.** The block-built sixgun is gone, with its crest, feathers and enamel. In its place is our own model of an 1870s
