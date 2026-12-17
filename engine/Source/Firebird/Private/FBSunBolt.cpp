@@ -26,10 +26,10 @@ AFBSunBolt::AFBSunBolt()
     Light->SetupAttachment(Mesh);
     Light->SetUsingAbsoluteScale(true);
     Light->SetIntensityUnits(ELightUnits::Candelas);
-    Light->SetIntensity(45.f);
+    Light->SetIntensity(14.f);
     Light->SetAttenuationRadius(700.f);
     Light->SetCastShadows(false);
-    Light->SetVolumetricScatteringIntensity(.4f);
+    Light->SetVolumetricScatteringIntensity(0.f);
 }
 
 void AFBSunBolt::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -56,7 +56,7 @@ void AFBSunBolt::BeginPlay()
     Super::BeginPlay();
     const FLinearColor C = FBWeapons::Get(Gun.Kind).Tracer;
     Mesh->SetStaticMesh(FB::Sphere());
-    Mesh->SetMaterial(0, FB::MakeGlow(this, C, 14.f));
+    Mesh->SetMaterial(0, FB::MakeGlow(this, C, 5.f));
     Light->SetLightColor(C);
     SetActorRotation(FVector(Velocity).Rotation());
 }
@@ -67,8 +67,6 @@ void AFBSunBolt::Multi_Burst_Implementation(FVector_NetQuantize At)
     SetActorHiddenInGame(true);
     const FFBWeaponDef& D = FBWeapons::Get(Gun.Kind);
     AFBFx::Spawn(GetWorld(), At, FRotator::ZeroRotator, FVector(D.BlastRadius * .32f), D.Tracer, 16.f, .14f, 240.f, 1400.f, FVector::ZeroVector, 0.f, true);
-    AFBFx::Resonance(GetWorld(), At, D.Tracer, D.BlastRadius * .8f, .38f);
-    AFBFx::Resonance(GetWorld(), At, D.Tracer, D.BlastRadius * .55f, .3f, FRotator(80, 30, 0));
     AFBFx::Burst(GetWorld(), At, 16, D.Tracer, 780.f, .5f, 6.f, 500.f, 12.f);
     AFBFx::Burst(GetWorld(), At, 8, FB::Limestone, 520.f, .7f, 5.f, 980.f, 0.f);
     FB::Sound(this, TEXT("hollow_break"), At, 1.f, .55f);

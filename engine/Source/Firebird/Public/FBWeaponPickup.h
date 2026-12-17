@@ -36,9 +36,6 @@ private:
     float Clock = 0.f;
     UPROPERTY() USceneComponent* Turn;
     UPROPERTY() USceneComponent* Model = nullptr;
-    UPROPERTY() TArray<class UStaticMeshComponent*> Ring;
-    UPROPERTY() class UStaticMeshComponent* Beam;
-    UPROPERTY() class UPointLightComponent* Light;
 };
 
 // Stocks the hall: the host places four pickups when a round begins, refills them every wave with

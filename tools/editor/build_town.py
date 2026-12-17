@@ -24,7 +24,7 @@ W, D = 2450, 1925              # half length and half width of the square: 49 by
 BAYS = int(2 * W / BAY)
 TERRACE = 234                  # height of the palace terrace
 HIGH = 420                     # height of the walkway over the north arcade
-MOMENT = "day"
+MOMENT = LIGHT = "day"          # what has happened to the town, and the hour of the light
 
 
 def ground():
@@ -417,9 +417,11 @@ def air():
     (yaw, pitch), power, colour, tint, fill, haze, hcol, bias, sat = {
         # sun yaw, pitch; strength, colour; sky tint; sky fill; haze, haze colour; exposure; colour strength
         "day":  ((-38, -38), 9.0, (1.0, .83, .62), (1.0, 1.0, 1.0), 4.6, .005, (.28, .25, .20), 1.1, 1.1),
+        "dawn": ((-168, -9), 6.0, (1.0, .64, .42), (1.0, .88, .86), 3.4, .022, (.30, .22, .19), 1.55, 1.05),
+        "dusk": ((24, -8), 6.0, (1.0, .50, .24), (1.0, .72, .72), 2.6, .014, (.26, .14, .09), 1.6, 1.12),
         "fire": ((150, -24), .55, (.45, .60, 1.0), (.02, .03, .06), 1.2, .022, (.085, .032, .012), 1.9, 1.1),
         "ash":  ((62, -11), 6.5, (1.0, .78, .62), (.85, .82, .85), 3.6, .030, (.30, .27, .26), 1.75, .7),
-    }[MOMENT]
+    }[LIGHT]
     s = spawn(u.DirectionalLight, 0, 0, 3000, "Lights", yaw, pitch).light_component
     s.set_mobility(u.ComponentMobility.MOVABLE)
     s.set_intensity(power)
@@ -450,9 +452,33 @@ def air():
     pp.set_editor_property("settings", st)
 
 
+def closed(moment):
+    """Each hour opens a different part of the town. The mission (road) opens all of it."""
+    def wall(x, y0=-3250, y1=3250):
+        solid(x, (y0 + y1) / 2, -450, 20, y1 - y0, 4500)
+    if moment == "dawn":                                        # the market
+        barricade(-11560, -330, 330)
+        wall(-7420)
+        barricade(-7350, -270, 270)
+        barricade(-7420, 1180, 1620)
+    elif moment == "dusk":                                      # the canal
+        wall(-7970)
+        barricade(-7990, -530, 530)
+        barricade(-7990, 1380, 1840)
+        barricade(-3500, -320, 320)
+        wall(-3420)
+    elif moment in ("day", "ash"):                              # the square
+        barricade(-3440, -320, 320)
+        wall(-3500)
+    elif moment == "fire":                                      # the palace
+        wall(1640)
+        barricade(1600, -1900, 1900)
+        barricade(1600, -3100, -2440)
+
+
 def build(moment, name):
-    global MOMENT
-    MOMENT = moment
+    global MOMENT, LIGHT
+    MOMENT, LIGHT = moment if moment in ("fire", "ash") else "day", "day" if moment == "road" else moment
     path = MAPS + name
     if E.does_asset_exist(path):
         levels.load_level(path)
@@ -463,7 +489,7 @@ def build(moment, name):
         raise RuntimeError(path)
     random.seed(11)                                             # the same town every time
     r = random.Random(5)
-    burn = {"day": .12, "fire": .75, "ash": 0}[moment]
+    burn = {"fire": .75, "ash": 0, "dawn": .03, "dusk": .3}.get(moment, .12)
     ground()
     south_side(burn)
     north_side(burn)
@@ -484,13 +510,16 @@ def build(moment, name):
                                (4, -2780, 520, 0, 1), (4, -2780, -520, 0, 1), (5, 2330, 1360, TERRACE + 200, 0), (5, 2330, -1360, TERRACE + 200, 0),
                                (6, 3250, 640, TERRACE, 1), (6, 3250, -640, TERRACE, 1)):
         relit(leg, x, y, z, post)
-    lamp(5100, 0, TERRACE + 1300, (.70, .92, 1.0), 900, 3200).set_editor_property("tags", [TAG, "Relit7"])    # and the dome, last
+    lamp(5100, 0, TERRACE + 1300, (1.0, .80, .52), 900, 3200).set_editor_property("tags", [TAG, "Relit7"])    # and the dome, last
     for x0, x1, y0, y1 in ((-4400, 4600, -3150, -3130), (-4400, 4600, 2500, 2520), (3690, 3710, -3150, -2440), (3690, 3710, 2440, 2520),
                            (-14920, -14900, -800, 800), (-14900, -11500, 780, 800), (-14900, -11500, -800, -780),
                            (-11500, -7900, 1860, 1880), (-11500, -7900, -1420, -1400), (-7920, -7900, 1860, 3220), (-7920, -7900, -3220, -1400),
                            (-7920, -4380, 3200, 3220), (-7920, -4380, -3220, -3200), (-4400, -4380, 2500, 3220), (-4400, -4380, -3220, -3130)):
         solid((x0 + x1) / 2, (y0 + y1) / 2, -450, x1 - x0, y1 - y0, 4500)               # unseen walls: nobody leaves the town
-    for x, y, yaw in ((-2150, -250, 0), (-2150, 150, 0), (-2300, -650, 10), (-2300, 560, -10)):
+    closed(moment)
+    starts = {"dawn": ((-11250, -200, 0), (-11250, 0, 0), (-11250, 200, 0), (-11050, -60, 0)), "dusk": ((-7720, -200, 0), (-7720, 0, 0), (-7720, 200, 0), (-7600, 330, 0)),
+              "fire": ((1950, -420, 0), (1950, -150, 0), (1950, 150, 0), (2050, 620, 0))}
+    for x, y, yaw in starts.get(moment, ((-2150, -250, 0), (-2150, 150, 0), (-2300, -650, 10), (-2300, 560, -10))):
         spawn(u.PlayerStart, x, y, 110, "Starts", yaw)
     if moment != "fire":                                        # daylight bounced off the square into the arcades
         for x in range(-2100, 2400, 600):
@@ -505,8 +534,8 @@ def build(moment, name):
 try:
     make_materials()
     make_plants()
-    want = os.environ.get("FB_TOWN", "day,fire,ash").split(",")
-    for moment, name in (("day", "L_Town"), ("fire", "L_TownFire"), ("ash", "L_TownAsh")):
+    want = os.environ.get("FB_TOWN", "road,dawn,day,dusk,fire,ash").split(",")
+    for moment, name in (("day", "L_Town"), ("road", "L_TownRoad"), ("dawn", "L_TownDawn"), ("dusk", "L_TownDusk"), ("fire", "L_TownFire"), ("ash", "L_TownAsh")):
         if moment in want:
             build(moment, name)
     log("DONE")

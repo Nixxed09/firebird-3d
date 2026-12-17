@@ -20,14 +20,6 @@ AFBWeaponPickup::AFBWeaponPickup()
     RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
     Turn = CreateDefaultSubobject<USceneComponent>(TEXT("Turn"));
     Turn->SetupAttachment(RootComponent);
-    Light = CreateDefaultSubobject<UPointLightComponent>(TEXT("Light"));
-    Light->SetupAttachment(RootComponent);
-    Light->SetRelativeLocation(FVector(0, 0, 70));
-    Light->SetIntensityUnits(ELightUnits::Candelas);
-    Light->SetAttenuationRadius(260.f);
-    Light->SetCastShadows(false);
-    Light->SetIntensity(0.f);
-    Light->SetVolumetricScatteringIntensity(.3f);
 }
 
 void AFBWeaponPickup::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -39,16 +31,6 @@ void AFBWeaponPickup::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 void AFBWeaponPickup::BeginPlay()
 {
     Super::BeginPlay();
-    for (int32 i = 0; i < 20; ++i)
-    {
-        const float A = i * 18.f;
-        UStaticMeshComponent* Seg = FB::AddPart(this, RootComponent, NAME_None, FVector(2.2f, 10.5f, 1.2f), FRotator(0, A, 0).RotateVector(FVector(40, 0, 1)), nullptr);
-        Seg->SetRelativeRotation(FRotator(0, A, 0));
-        Seg->SetCastShadow(false);
-        Ring.Add(Seg);
-    }
-    Beam = FB::AddPart(this, RootComponent, TEXT("Beam"), FVector(2.2f, 2.2f, 150), FVector(0, 0, 76), nullptr, FB::Cylinder());
-    Beam->SetCastShadow(false);
     Show();
 }
 
@@ -89,19 +71,11 @@ void AFBWeaponPickup::Show()
     if (Model) { Model->DestroyComponent(true); Model = nullptr; }
     const bool bTaken = !Shown.IsEmpty() && Gun.IsEmpty();
     Shown = Gun;
-    for (UStaticMeshComponent* Seg : Ring) Seg->SetVisibility(IsReady());
-    Beam->SetVisibility(IsReady());
-    Light->SetIntensity(IsReady() ? 5.f + 2.f * Gun.Rarity : 0.f);
     if (!IsReady())
     {
         if (bTaken) FB::Sound(this, TEXT("caster_close"), GetActorLocation(), .9f, .8f);
         return;
     }
-    const FLinearColor C = FBWeapons::RarityColor(Gun.Rarity);
-    UMaterialInstanceDynamic* Glow = FB::MakeGlow(this, C, 2.f);
-    for (UStaticMeshComponent* Seg : Ring) Seg->SetMaterial(0, Glow);
-    Beam->SetMaterial(0, FB::MakeGlow(this, C, 2.2f + .5f * Gun.Rarity));
-    Light->SetLightColor(C);
     Model = FBWeaponModel::Build(this, Turn, Gun.Kind, false).Root;
     if (Model)
     {
@@ -138,17 +112,17 @@ void UFBArmory::Place()
         {420,380}, {-420,-380}, {420,-380}, {-420,380} };
     // the golden town: by the fountain, under each arcade, at the foot of the steps
     static const FVector2D InTown[] = { {-480,330}, {1000,-1720}, {-1000,1700}, {1800,700}, {-1250,-1700}, {1200,1700}, {700,-600},
-        {-12600,250}, {-9300,1500}, {-8300,-60}, {-7600,-250}, {-4000,250}, {-3900,-1500} };       // and along the mission road
+    };
     UWorld* W = GetWorld();
     FCollisionQueryParams Q(SCENE_QUERY_STAT(Armory), false);
     for (TActorIterator<AFirebirdCharacter> It(W); It; ++It) Q.AddIgnoredActor(*It);
-    for (const FVector2D& At : AFBHall::IsTown(W) ? MakeArrayView(InTown) : MakeArrayView(Wanted))
+    for (const FVector2D& At : AFBHall::IsTown(W) ? (AFBHall::TownPlace(W).Guns.Num() ? MakeArrayView(AFBHall::TownPlace(W).Guns) : MakeArrayView(InTown)) : MakeArrayView(Wanted))
     {
-        if (Spots.Num() >= 4) break;
+        if (Spots.Num() >= (AFBHall::TownPlace(W).Guns.Num() > 8 ? 9 : 4)) break;
         FHitResult Floor;
-        const FVector Top(At, 210.f);
+        const FVector Top(At, At.X > 2935.f && AFBHall::IsTown(W) ? 444.f : 210.f);      // the palace floor is higher
         if (!W->LineTraceSingleByObjectType(Floor, Top, Top - FVector(0, 0, 330), FCollisionObjectQueryParams(ECC_WorldStatic), Q)) continue;
-        if (Floor.ImpactNormal.Z < .9f || Floor.bStartPenetrating || FMath::Abs(Floor.ImpactPoint.Z) > 60.f) continue;
+        if (Floor.ImpactNormal.Z < .9f || Floor.bStartPenetrating || FMath::Abs(Floor.ImpactPoint.Z - Top.Z + 210.f) > 60.f) continue;
         const FVector Stand = Floor.ImpactPoint + FVector(0, 0, 100);
         if (W->OverlapAnyTestByObjectType(Stand, FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeCapsule(44.f, 92.f), Q)) continue;
         if (Spots.ContainsByPredicate([&](const AFBWeaponPickup* S) { return FVector::Dist2D(S->GetActorLocation(), Stand) < 520.f; })) continue;

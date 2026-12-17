@@ -106,8 +106,8 @@ void AFirebirdCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 
 FLinearColor AFirebirdCharacter::PlayerColor(int32 Index)
 {
-    // P1 the cover's amber, then aether blue, ember green and violet: easy to tell apart
-    static const FLinearColor C[4] = { FLinearColor(1.f, 0.55f, 0.1f), FLinearColor(0.2f, 0.65f, 1.f), FLinearColor(0.35f, 0.9f, 0.3f), FLinearColor(0.75f, 0.4f, 1.f) };
+    // dyed cloth, not lights: ochre, slate blue, moss and plum. Easy to tell apart.
+    static const FLinearColor C[4] = { FLinearColor(.80f, .42f, .10f), FLinearColor(.16f, .34f, .62f), FLinearColor(.24f, .46f, .16f), FLinearColor(.42f, .18f, .42f) };
     return C[FMath::Abs(Index) % 4];
 }
 
@@ -139,9 +139,9 @@ void AFirebirdCharacter::BuildBody()
     if (SuitSlot != INDEX_NONE) Visual->SetMaterial(SuitSlot,
         FBArt::Surface(this, TEXT("M_FB_Bronze"), C * .65f + FLinearColor(.2f, .2f, .2f)));
     const int32 GlowSlot = Visual->GetMaterialIndex(TEXT("M_FB_Amber"));
-    if (GlowSlot != INDEX_NONE) Visual->SetMaterial(GlowSlot, FBArt::Surface(this, TEXT("M_FB_Amber"), C));
+    if (GlowSlot != INDEX_NONE) Visual->SetMaterial(GlowSlot, FB::MakeSurface(this, C, 0.f, .7f, 0.f));
     if (GetController() && !GetController()->IsPlayerController())
-        FBEquipBotArmor(Visual, FB::MakeGlow(this, C, 3.f));
+        FBEquipBotArmor(Visual, FB::MakeSurface(this, C, 0.f, .7f, 0.f));
     BuildBodyGun();
 }
 
@@ -499,7 +499,7 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
         if (TrailParticles >= 1.f)
         {
             TrailParticles = FMath::Frac(TrailParticles);
-            AFBFx::Spawn(GetWorld(), GetActorLocation() + FMath::VRand() * 25.f - FVector(0, 0, 30), FRotator::ZeroRotator, FVector(7.f), FB::Orange, 10.f, 0.35f, 0.f, 0.f, FVector(0, 0, 120), -100.f);
+            AFBFx::Spawn(GetWorld(), GetActorLocation() + FMath::VRand() * 25.f - FVector(0, 0, 30), FRotator::ZeroRotator, FVector(7.f), FB::Limestone, .05f, 0.35f, 0.f, 0.f, FVector(0, 0, 40), 0.f, true);
         }
         if (DashT <= 0.f) EndDash();
     }
@@ -514,7 +514,7 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
             if (TrailParticles >= 1.f)
             {
                 TrailParticles = FMath::Frac(TrailParticles);
-                AFBFx::Spawn(GetWorld(), GetActorLocation() - FVector(0, 0, 40) + FMath::VRand() * 15.f, FRotator::ZeroRotator, FVector(6.f), FB::Amber, 8.f, 0.4f, 0.f, 0.f, -GetVelocity() * 0.2f + FVector(0, 0, 60), 0.f);
+                AFBFx::Spawn(GetWorld(), GetActorLocation() - FVector(0, 0, 40) + FMath::VRand() * 15.f, FRotator::ZeroRotator, FVector(8.f), FB::Limestone, .05f, 0.4f, 0.f, 0.f, -GetVelocity() * 0.2f + FVector(0, 0, 60), 0.f);
             }
         }
     }
@@ -811,6 +811,7 @@ void AFirebirdCharacter::Client_SendTo_Implementation(FVector_NetQuantize To, fl
 void AFirebirdCharacter::Server_Respawned_Implementation()
 {
     bDead = false;
+    ResetWeapons();     // dying costs you everything you picked up: back to the plain sixgun
     Health = MaxHealth;
     if (auto* Hall = AFBHall::Get(GetWorld()); Hall && Hall->bDuel)
         ProtectedUntil = GetWorld()->GetTimeSeconds() + 2.f;

@@ -12,8 +12,8 @@ namespace FB
     // the cover: amber head, orange wings, ember-brown ground
     const FLinearColor Amber(1.0f, 0.62f, 0.16f);
     const FLinearColor Orange(1.0f, 0.32f, 0.05f);
-    const FLinearColor Crimson(0.9f, 0.04f, 0.06f);   // danger: red mercury
-    const FLinearColor Aether(0.15f, 0.75f, 1.0f);    // restored power
+    const FLinearColor Crimson(0.62f, 0.07f, 0.04f);   // danger: red mercury
+    const FLinearColor Aether(0.52f, 0.70f, 0.74f);    // restored power
     const FLinearColor Brass(0.62f, 0.42f, 0.16f);
     const FLinearColor Ash(0.09f, 0.08f, 0.075f);
     const FLinearColor Limestone(0.55f, 0.5f, 0.42f);

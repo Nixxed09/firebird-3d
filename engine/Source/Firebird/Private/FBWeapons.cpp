@@ -74,7 +74,7 @@ namespace
                 D.Hip = FVector(26, 12.5f, -15); D.Sight = FVector(45, 0, 12.4f); D.SightRear = FVector(1, 0, 14.6f);
                 D.Relief = 25; D.SightRing = 1.25f; D.SightPost = 1.2f;
                 D.Muzzle = FVector(50, 0, 7.2f); D.Support = FVector(28, 0, 3.4f);
-                D.ViewKick = .34f; D.FlashSize = .75f; D.Tracer = FLinearColor(.3f, .85f, 1.f);
+                D.ViewKick = .34f; D.FlashSize = .75f; D.Tracer = FLinearColor(1.f, .74f, .38f);
                 D.Report = { { TEXT("spark_fire"), .4f, 1.55f }, { TEXT("spark_hit_hollow"), .3f, 1.5f } };
             }
             {   // far away: one exact shot through a scope, then work the bolt

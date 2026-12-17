@@ -253,7 +253,7 @@ private:
     UPROPERTY() UStaticMeshComponent* HandBell;
     UPROPERTY() TArray<UStaticMeshComponent*> CrestLights;
     int32 ShownBlessings = -1;
-    UPROPERTY() class UMaterialInstanceDynamic* ChamberLitMat;
+    UPROPERTY() class UMaterialInterface* ChamberLitMat;
     UPROPERTY() class UMaterialInstanceDynamic* ChamberSpentMat;
     UPROPERTY() UStaticMeshComponent* Fist;
     UPROPERTY() UPointLightComponent* MuzzleLight;

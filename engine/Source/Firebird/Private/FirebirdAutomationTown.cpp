@@ -62,22 +62,25 @@ void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
             Bad += FString::Printf(TEXT(" (%.0f, %.0f)"), At.X, At.Y);
     };
     FString Bad;
-    for (const FVector& At : AFBHall::TownSites()) Clear(At, Bad);
-    Proof(TEXT("enemy_places_clear"), Bad.IsEmpty(), Bad.IsEmpty() ? FString::Printf(TEXT("%d places"), AFBHall::TownSites().Num()) : Bad);
+    const FFBPlace& Place = AFBHall::TownPlace(W);
+    for (const FVector& At : Place.Sites) Clear(At, Bad);
+    Proof(TEXT("enemy_places_clear"), Bad.IsEmpty(), Bad.IsEmpty() ? FString::Printf(TEXT("%d places"), Place.Sites.Num()) : Bad);
     Bad.Reset();
     int32 Starts = 0;
     for (TActorIterator<APlayerStart> It(W); It; ++It, ++Starts) Clear(It->GetActorLocation(), Bad);
     Proof(TEXT("player_starts_clear"), Starts == 4 && Bad.IsEmpty(), FString::Printf(TEXT("%d starts%s"), Starts, *Bad));
+    const bool bRoad = FString(Place.Map) == TEXT("L_TownRoad");
     // Walk every floor a person could reach from the mission's start, one long step at a time.
     const auto Explore = [&](bool bNoBridge, FString& Out) -> TMap<FIntPoint, float>
     {
         constexpr float Cell = 80.f;
         TMap<FIntPoint, float> Seen;
         TArray<FIntPoint> Open;
-        const FVector From = AFBHall::Stops()[0].Back;
+        FVector From = AFBHall::Stops()[0].Back;
+        if (!bRoad) for (TActorIterator<APlayerStart> It(W); It; ++It) From = It->GetActorLocation();
         FCollisionQueryParams Q(SCENE_QUERY_STAT(TownWalk), false, P);
         const FCollisionObjectQueryParams Solid(ECC_WorldStatic);
-        const FIntPoint First(FMath::RoundToInt(From.X / Cell), 0);
+        const FIntPoint First(FMath::RoundToInt(From.X / Cell), FMath::RoundToInt(From.Y / Cell));
         Seen.Add(First, 0.f);
         Open.Add(First);
         for (int32 i = 0; i < Open.Num() && Seen.Num() < 60000; ++i)
@@ -97,7 +100,7 @@ void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
                 if (W->SweepSingleByObjectType(Wall, A, B, FQuat::Identity, Solid, FCollisionShape::MakeCapsule(34.f, 60.f), Q)) continue;
                 Seen.Add(N, NewZ);
                 Open.Add(N);
-                if (Out.Len() < 90 && (To.X < -14950 || To.X > 6750 || FMath::Abs(To.Y) > 3250)) Out += FString::Printf(TEXT(" (%.0f, %.0f, %.0f)"), To.X, To.Y, NewZ);
+                if (Out.Len() < 90 && !Place.Edge.IsInside(FVector2D(To.X, To.Y))) Out += FString::Printf(TEXT(" (%.0f, %.0f, %.0f)"), To.X, To.Y, NewZ);
             }
         }
         return Seen;
@@ -109,7 +112,13 @@ void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
         return false;
     };
     FString Out, Missed, Blocked;
-    const TMap<FIntPoint, float> All = Explore(false, Out), Low = Explore(true, Out);
+    const TMap<FIntPoint, float> All = Explore(false, Out);
+    for (const FVector& At : Place.Sites) if (!Reached(All, At)) Missed += FString::Printf(TEXT(" (%.0f, %.0f)"), At.X, At.Y);
+    Proof(TEXT("every_place_reached"), Missed.IsEmpty(), Missed.IsEmpty() ? FString::Printf(TEXT("%.0f square metres to walk"), All.Num() * .64f) : Missed);
+    Proof(TEXT("no_way_out"), Out.IsEmpty(), Out.IsEmpty() ? FString(TEXT("every walk stays inside")) : Out);
+    if (!bRoad) { Finish(); Next(200); return; }
+    Missed.Reset();
+    const TMap<FIntPoint, float> Low = Explore(true, Out);
     for (const FFBStop& Stop : AFBHall::Stops())
     {
         if (!Reached(All, Stop.At) || !Reached(All, Stop.Back)) Missed += FString::Printf(TEXT(" %s;"), Stop.Goal);
@@ -124,7 +133,6 @@ void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT low_road %s up: %s"), *Reach.ToString(), *Bank.ToString());
     Proof(TEXT("low_road_works"), Reached(Low, FVector(-2700, 0, 20)), FString::Printf(TEXT("under the bridge and over the barges: %d steps"), Low.Num()));
     Proof(TEXT("mission_places_clear"), Blocked.IsEmpty(), Blocked.IsEmpty() ? FString(TEXT("all clear")) : Blocked);
-    Proof(TEXT("no_way_out"), Out.IsEmpty(), Out.IsEmpty() ? FString(TEXT("every walk stays in the town")) : Out);
     Finish();
     Next(200);
 }

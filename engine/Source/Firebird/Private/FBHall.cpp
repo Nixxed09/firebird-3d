@@ -29,17 +29,6 @@ AFBHall* AFBHall::Get(UWorld* World)
 
 bool AFBHall::IsTown(const UWorld* World) { return World && World->GetMapName().Contains(TEXT("L_Town")); }
 
-TArrayView<const FVector> AFBHall::TownSites()
-{
-    // the square, both arcades and the palace steps; each has cover near it
-    static const FVector At[] = {
-        {1150,-350,118}, {1300,1300,118}, {700,-1700,118}, {1950,350,118}, {-250,1650,118}, {300,-1250,118},
-        {-600,-1700,118}, {900,620,118}, {-700,560,118}, {-1500,1650,118}, {1900,-1050,118}, {-300,-900,118},
-        {3150,-700,352}, {3150,700,352}, {-1600,-1200,118}, {-1500,300,118}
-    };
-    return At;
-}
-
 void AFBHall::BeginPlay()
 {
     Super::BeginPlay();
@@ -168,15 +157,9 @@ void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
 
 void AFBHall::Multi_Flare_Implementation(FVector_NetQuantize At, bool bVictory)
 {
-    if (IsTown(GetWorld()))     // real people in a real town: no coloured rings. A win is heard, and its lamps come on.
-    {
-        if (bVictory) FB::Sound2D(this, TEXT("release"));
-        return;
-    }
-    const FLinearColor Tint = bVictory ? FLinearColor(.15f,.85f,1.f) : FB::Crimson;
-    AFBFx::Resonance(GetWorld(), At, Tint, bVictory ? 550.f : 155.f, .8f);
-    AFBFx::Burst(GetWorld(), At, bVictory ? 26 : 6, Tint, 260.f, .85f, 6.f, -180.f);
+    // no coloured rings: a win is heard (and in the town its lamps come on); someone arriving kicks up dust
     if (bVictory) FB::Sound2D(this, TEXT("release"));
+    else AFBFx::Burst(GetWorld(), At, 4, FB::Limestone, 120.f, .5f, 5.f, 300.f, 0.f);
 }
 
 bool AFBHall::SpawnHollow(const TArray<AFirebirdCharacter*>& Players)
@@ -187,7 +170,7 @@ bool AFBHall::SpawnHollow(const TArray<AFirebirdCharacter*>& Players)
         {-1160,-260,118}, {920,260,118}, {-420,260,118}, {120,-260,118}
     };
     const bool bTown = IsTown(GetWorld());
-    const TArrayView<const FVector> Places = bTown ? TownSites() : MakeArrayView(Sites);
+    const TArrayView<const FVector> Places = bTown ? MakeArrayView(TownPlace(GetWorld()).Sites) : MakeArrayView(Sites);
     for (int32 Pass = 0; Pass < 2; ++Pass)
     for (int32 i = 0; i < Places.Num(); ++i)
     {
@@ -206,6 +189,7 @@ bool AFBHall::SpawnHollow(const TArray<AFirebirdCharacter*>& Players)
         Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
         AHollow* H = GetWorld()->SpawnActor<AHollow>(bHorde ? AHollow::StaticClass() : FBRoster::Pick(Wave, bRush, Pending, Players.Num()), Site, (-Site).Rotation(), Args);
         if (!H) continue;
+        if (!bHorde && H->GetClass() == AHollow::StaticClass() && Wave >= 2 && Pending % 3 == 0) H->Arm(EFBKit::Rifle);     // a Warden
         if (bHorde)
         {
             H->bUndead = true;
@@ -348,8 +332,8 @@ void AFBHall::Tick(float Dt)
         if (!IsValid(Titan) || !Titan->IsAlive())
         {
             static const FVector Sites[] = {{-930,0,208},{820,0,208},{-520,230,208},{120,-240,208}};
-            static const FVector Town[] = {{1500,400,208},{-650,0,208},{1450,-500,208},{200,1150,208}};
-            const FVector Site = bMarch ? FVector(5550,0,442) : (IsTown(GetWorld()) ? Town : Sites)[SpawnIndex++ % UE_ARRAY_COUNT(Sites)];
+            const FVector Site = bMarch ? FVector(5550,0,442) : IsTown(GetWorld()) ? TownPlace(GetWorld()).Boss[SpawnIndex % TownPlace(GetWorld()).Boss.Num()] : Sites[SpawnIndex % UE_ARRAY_COUNT(Sites)];
+            ++SpawnIndex;
             FActorSpawnParameters Args;
             Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
             Titan = GetWorld()->SpawnActor<AForgeTitan>(AForgeTitan::StaticClass(),

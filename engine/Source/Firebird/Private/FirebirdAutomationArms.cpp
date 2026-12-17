@@ -57,7 +57,7 @@ namespace FBArms
 
 // On LAN: the host gives everyone the next gun every few seconds. Each computer then proves that its
 // own gun arrived, hurt something through the host, and that the other player's gun shows too.
-namespace FBCarry { TMap<uint8, float> Dealt; TSet<uint8> Seen; float Last = 0.f; float GiveAt = 0.f; int32 Turn = 0; }
+namespace FBCarry { TMap<uint8, float> Dealt; TSet<uint8> Seen; float Last = 0.f; float GiveAt = 0.f; int32 Turn = 0; bool bKilled = false, bWasDead = false, bProved = false; float BackAt = 0.f; }
 
 void UFirebirdAutomation::TickCarry(AFirebirdCharacter* P, AFBHall* Hall)
 {
@@ -65,6 +65,20 @@ void UFirebirdAutomation::TickCarry(AFirebirdCharacter* P, AFBHall* Hall)
     if (!FParse::Param(FCommandLine::Get(), TEXT("FBCarry")) || Hall->Wave == 0) return;
     const float Now = GetWorld()->GetTimeSeconds();
     constexpr int32 Others = int32(EFBWeapon::Count) - 1;
+    // "When you die you lose all your loot except the base gun": everyone dies once, holding good guns
+    if (P->HasAuthority() && !bKilled && Turn >= 4 && Now > GiveAt - 1.f)
+    {
+        bKilled = true;
+        GiveAt = Now + 8.f;
+        for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It) { It->Held[0].Rarity = 3; It->Hurt(9999.f, It->GetActorLocation() + FVector(0, 0, 100)); }
+    }
+    if (P->bDead) { bWasDead = true; BackAt = Now; }
+    else if (bWasDead && !bProved && Now > BackAt + 1.f)
+    {
+        bProved = true;
+        Proof(TEXT("death_loses_guns"), P->Held[0].Kind == 0 && P->Held[0].Rarity == 0 && P->Held[1].IsEmpty() && P->Held[2].IsEmpty() && P->Slot == 0,
+            FString::Printf(TEXT("sixgun rarity %d, slot 2 %s, slot 3 %s"), P->Held[0].Rarity, P->Held[1].IsEmpty() ? TEXT("empty") : TEXT("FULL"), P->Held[2].IsEmpty() ? TEXT("empty") : TEXT("FULL")));
+    }
     if (P->HasAuthority() && Now > GiveAt)
     {
         GiveAt = Now + 5.f;
@@ -86,6 +100,7 @@ void UFirebirdAutomation::TickCarry(AFirebirdCharacter* P, AFBHall* Hall)
 void UFirebirdAutomation::ProveCarry(AFirebirdCharacter* P)
 {
     if (!FParse::Param(FCommandLine::Get(), TEXT("FBCarry"))) return;
+    Proof(TEXT("death_rule_tested"), FBCarry::bProved, TEXT("died once and came back"));
     FString List;
     int32 Guns = 0;
     for (const auto& D : FBCarry::Dealt) { Guns += D.Key != 0; List += FString::Printf(TEXT("%s %.0f  "), FBWeapons::Get(D.Key).Id, D.Value); }

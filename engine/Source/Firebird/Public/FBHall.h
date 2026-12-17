@@ -19,6 +19,16 @@ struct FFBStop
     const TCHAR* Radio;         // one short line as the leg begins, never in the middle of a fight
 };
 
+// One part of the town, walled off as its own level (tools/editor/build_town.py, "closed").
+struct FFBPlace
+{
+    const TCHAR* Map;
+    FBox2D Edge;                // nobody can leave this
+    TArray<FVector> Sites;      // enemies
+    TArray<FVector> Boss;       // the Titan
+    TArray<FVector2D> Guns;     // empty: the square's own
+};
+
 // Only the host advances the round. Late arrivals get the same objective and results.
 UCLASS()
 class FIREBIRD_API AFBHall : public AActor
@@ -32,7 +42,7 @@ public:
     static AFBHall* Get(UWorld* World);
     // The golden town (L_Town, L_TownFire, L_TownAsh) is far bigger than the hall, so it has its own places.
     static bool IsTown(const UWorld* World);
-    static TArrayView<const FVector> TownSites();
+    static const FFBPlace& TownPlace(const UWorld* World);
     static constexpr int32 DuelGoal = 3;
     UPROPERTY(Replicated) bool bMission = false;
     UPROPERTY(Replicated) bool bHorde = false;

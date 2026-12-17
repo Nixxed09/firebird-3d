@@ -46,6 +46,7 @@ public:
     int32 RivalSkill = 0;
     EFirebirdActivity Activity = EFirebirdActivity::Siege;
     bool bSoloHall = false;
+    bool bTownFriends = false;     // the town menu: start alone, or host for friends
     FString Place;                    // the golden-town map to play in; empty for each mode's usual map
     void Join(const FString& Room, bool bByCode = false);
     EFirebirdActivity PendingActivity = EFirebirdActivity::Siege;

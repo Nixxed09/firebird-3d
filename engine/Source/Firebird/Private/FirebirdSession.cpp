@@ -174,13 +174,15 @@ FString UFirebirdSession::HostDetails() const
     return RoomName + (bPrivate ? TEXT("    /    PRIVATE    /    CODE  ") + InviteCode : FString(TEXT("    /    PUBLIC")));
 }
 
-// The golden town is one town at three moments: which map an action such as "town_day" means.
+// The golden town is one town at different hours: which map an action such as "town_day" means.
 static const TCHAR* FBTownMap(const FString& Action, const TCHAR* Prefix)
 {
-    if (!Action.StartsWith(Prefix)) return nullptr;
-    if (Action.EndsWith(TEXT("_march"))) return TEXT("/Game/Firebird/Maps/L_Town");
-    return Action.EndsWith(TEXT("_day")) ? TEXT("/Game/Firebird/Maps/L_Town") : Action.EndsWith(TEXT("_fire")) ? TEXT("/Game/Firebird/Maps/L_TownFire")
-        : Action.EndsWith(TEXT("_ash")) ? TEXT("/Game/Firebird/Maps/L_TownAsh") : nullptr;
+    static const TCHAR* Maps[][2] = {
+        { TEXT("march"), TEXT("/Game/Firebird/Maps/L_TownRoad") }, { TEXT("dawn"), TEXT("/Game/Firebird/Maps/L_TownDawn") },
+        { TEXT("day"), TEXT("/Game/Firebird/Maps/L_Town") },       { TEXT("dusk"), TEXT("/Game/Firebird/Maps/L_TownDusk") },
+        { TEXT("fire"), TEXT("/Game/Firebird/Maps/L_TownFire") },  { TEXT("ash"), TEXT("/Game/Firebird/Maps/L_TownAsh") } };
+    for (const auto& M : Maps) if (Action == FString(Prefix) + M[0]) return M[1];
+    return nullptr;
 }
 
 void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
@@ -231,6 +233,8 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         UGameplayStatics::OpenLevel(GetGameInstance(), TEXT("/Game/Firebird/Maps/L_Furnace"));
     }
     else if (Action == "town") Go(EFirebirdScreen::Town);
+    else if (Action == "town_who") bTownFriends = !bTownFriends;
+    else if (Action == "town_lan") { bTownFriends = true; Go(EFirebirdScreen::Town); }
     else if (const TCHAR* Map = FBTownMap(Action.ToString(), TEXT("town_")))
     {
         Activity = Action == "town_march" ? EFirebirdActivity::March : EFirebirdActivity::Siege;

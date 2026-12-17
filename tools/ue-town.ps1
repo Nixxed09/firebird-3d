@@ -1,8 +1,8 @@
 # Builds the golden town maps from tools/editor/build_town.py and takes pictures of them.
-#   .\tools\ue-town.ps1 [-Moments day,fire,ash] [-ShotsOnly] [-Shots "x,y,z,yaw,pitch;..."]
+#   .\tools\ue-town.ps1 [-Moments road,dawn,day,dusk,fire,ash] [-ShotsOnly] [-Shots "x,y,z,yaw,pitch;..."]
 # Pictures land in captures\ue\town-<time>. Close the Unreal editor first.
 param(
-  [string[]]$Moments = @('day', 'fire', 'ash'),
+  [string[]]$Moments = @('road', 'dawn', 'day', 'dusk', 'fire', 'ash'),
   [switch]$ShotsOnly,
   [switch]$NoShots,
   [string]$Shots = '-2150,-250,170,6,5;-1750,1250,620,-32,-10;1500,-1700,170,150,6;2900,-600,420,195,-6;-900,-2650,170,20,4'
@@ -17,7 +17,7 @@ function Invoke-FBEditor([string]$Name, [string]$Log, [string[]]$More) {
   $py = (Join-Path $PSScriptRoot "editor\$Name") -replace '\\', '/'
   $p = Start-Process $FBEditorCmd -PassThru -WindowStyle Hidden -ArgumentList (@("`"$FBProject`"", "-ExecCmds=`"py $py`"", '-unattended', '-nosplash', '-RenderOffscreen', '-ResX=1600', '-ResY=900', "-abslog=`"$Log`"") + $More)
   $null = $p.Handle
-  if (-not $p.WaitForExit(1500000)) { $p.Kill(); Write-Output "$Name ran out of time." }
+  if (-not $p.WaitForExit(3000000)) { $p.Kill(); Write-Output "$Name ran out of time." }
 }
 if (-not $ShotsOnly) {
   $env:FB_TOWN = $Moments -join ','
@@ -26,7 +26,7 @@ if (-not $ShotsOnly) {
   if (-not (Select-String -Quiet -Path "$out\build.log" -Pattern 'FB_TOWN DONE')) { throw "The town did not finish; see $out\build.log" }
 }
 if (-not $NoShots) {
-  $names = @{ day = 'L_Town'; fire = 'L_TownFire'; ash = 'L_TownAsh' }
+  $names = @{ day = 'L_Town'; fire = 'L_TownFire'; ash = 'L_TownAsh'; road = 'L_TownRoad'; dawn = 'L_TownDawn'; dusk = 'L_TownDusk' }
   $env:FB_MAPS = ($Moments | ForEach-Object { $names[$_] }) -join ','
   $env:FB_SHOTS = $Shots
   $env:FB_OUT = $out -replace '\\', '/'

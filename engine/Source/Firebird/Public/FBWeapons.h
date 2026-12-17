@@ -74,7 +74,7 @@ struct FFBWeaponDef
     float ViewKick = 1.f;           // how hard it jumps in your hands
     float FlashSize = 1.f;
     FLinearColor Tracer = FLinearColor(1.f, .78f, .45f);
-    FLinearColor Glow = FLinearColor(.15f, .75f, 1.f);   // its aether parts
+    FLinearColor Glow = FLinearColor(.80f, .56f, .26f);  // its bright parts: polished brass, never a light
     TArray<FFBSoundLayer, TInlineAllocator<3>> Report;
 };
 

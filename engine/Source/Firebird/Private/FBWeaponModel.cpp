@@ -79,7 +79,7 @@ FBWeaponModel::FParts FBWeaponModel::Build(AActor* Owner, USceneComponent* Paren
     C->SetCastShadow(!bClose);
     C->RegisterComponent();
     const int32 GlowSlot = C->GetMaterialIndex(TEXT("M_AetherGlow"));
-    if (GlowSlot != INDEX_NONE) C->SetMaterial(GlowSlot, FB::MakeGlow(Owner, D.Glow, 5.f));
+    if (GlowSlot != INDEX_NONE) C->SetMaterial(GlowSlot, FB::MakeSurface(Owner, D.Glow, 0.f, .3f, .9f));
     if (Anim)
     {
         C->SetAnimationMode(EAnimationMode::AnimationSingleNode);

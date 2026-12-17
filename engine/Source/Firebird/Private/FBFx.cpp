@@ -36,7 +36,6 @@ AFBFx* AFBFx::Spawn(UWorld* World, const FVector& At, const FRotator& Rot, const
     F->Light0 = InLight;
     if (InLight > 0.f)
     {
-        // Only the leading mote illuminates a burst. Other particles need no light component.
         F->Light = NewObject<UPointLightComponent>(F);
         F->Light->SetupAttachment(F->Mesh);
         F->Light->SetCastShadows(false);
@@ -63,7 +62,7 @@ void AFBFx::Burst(UWorld* World, const FVector& At, int32 N, const FLinearColor&
         const bool bMote = Emissive > .6f;
         const FVector Shape = bMote ? FVector(S * .65f, S * .65f, S * 1.4f) : FVector(S, S, S);
         AFBFx* Particle = Spawn(World, At + Dir * 10.f, FRotator(FMath::FRandRange(0.f, 360.f), FMath::FRandRange(0.f, 360.f), 0.f), Shape, Color, FMath::Min(Emissive, 4.f),
-              InLife * FMath::FRandRange(0.7f, 1.3f), i == 0 && bMote ? 16.f : 0.f, 420.f, Dir * Speed * FMath::FRandRange(0.5f, 1.f), InGravity, bMote);
+              InLife * FMath::FRandRange(0.7f, 1.3f), 0.f, 0.f, Dir * Speed * FMath::FRandRange(0.5f, 1.f), InGravity, bMote);
         if (Particle)
         {
             Particle->Mesh->SetStaticMesh(FBArt::Mesh(bMote ? TEXT("SM_FB_LightMote") : TEXT("SM_FB_AshShard")));

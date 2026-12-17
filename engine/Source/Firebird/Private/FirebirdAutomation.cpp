@@ -154,7 +154,7 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
     {
     case 0:   // the title screen
         if (S->Mode != EFirebirdSessionMode::Menu || Hud->MenuItems.Num() == 0 || !Step(3.f)) break;
-        Proof(TEXT("title_items"), Labels() == TEXT("SOLO SIEGE, PLAY LAN, THE GOLDEN TOWN, NEW MISSIONS, DUEL, SPARK RUSH VS AI, TRAINING COURSE, SETTINGS, CONTROLS, QUIT"), Labels());
+        Proof(TEXT("title_items"), Labels() == TEXT("THE GOLDEN TOWN, PLAY LAN, THE OLD HALL, NEW MISSIONS, DUEL, SPARK RUSH VS AI, TRAINING COURSE, SETTINGS, CONTROLS, QUIT"), Labels());
         Shot(TEXT("01-title"));
         break;
     case 1: if (Step(0.3f)) Tap(EKeys::Down); break;
@@ -508,7 +508,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         }
         if (S && S->Mode == EFirebirdSessionMode::Menu && TotalT > 1.f)
         {
-            if (Stage == 0) { S->Activate(!Town.IsEmpty() && !Guest ? "town" : (Mission || Horde || Arena) && !Guest ? "foundry" : Duel && !Guest ? "duel" : "multiplayer"); Next(1); return; }
+            if (Stage == 0) { S->Activate(!Town.IsEmpty() && !Guest ? "town_lan" : (Mission || Horde || Arena) && !Guest ? "foundry" : Duel && !Guest ? "duel" : "multiplayer"); Next(1); return; }
             auto* PC = Cast<APlayerController>(P->GetController());
             auto* HUD = PC ? Cast<AFirebirdHUD>(PC->GetHUD()) : nullptr;
             if (!HUD || StageT < .5f) return;

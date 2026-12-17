@@ -77,7 +77,7 @@ void AFirebirdCharacter::Server_RingBell_Implementation(FVector_NetQuantize Orig
 {
     const auto* Hall = AFBHall::Get(GetWorld());
     if (!Hall || Hall->Competitive() || Hall->Winner >= 0 || Hall->bWaiting || Hall->Countdown ||
-        !Hall->Wave || bDead || BellRemaining() > 0.f) return;
+        !(Hall->Wave || Hall->bMarch) || bDead || BellRemaining() > 0.f) return;
     BellReadyAt = HallClock(GetWorld()) + BellDuration();
     // Where it was rung and where it pointed come with the call, like a shot: the host can be up to a
     // second behind on where a guest stands. What the guest saw it reach counts too, unless the host
@@ -118,8 +118,6 @@ void AFirebirdCharacter::Multi_Bell_Implementation(FVector_NetQuantize Origin, F
     {
         const FVector D = ToneDirection(Aim,Tone);
         AFBFx::Spawn(GetWorld(),Start+D*50,D.Rotation(),FVector(48,3,3),
-            Tone%2 ? FB::Aether : FB::Amber,4.f,.24f,0.f,0.f,D*3300.f,0.f);
+            FLinearColor(1.f,.72f,.38f),1.5f,.24f,0.f,0.f,D*3300.f,0.f);
     }
-    AFBFx::Resonance(GetWorld(),Start+Aim.Vector()*135.f,FB::Aether,230.f,.34f,
-        FRotator(90.f+Aim.Pitch,Aim.Yaw,0));
 }

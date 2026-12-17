@@ -33,10 +33,9 @@ void AFirebirdCharacter::BuildViewModel()
     UMaterialInterface* Brass = FBArt::Surface(this,TEXT("M_FB_GoldEdge"),FLinearColor(.94f,.61f,.22f));
     UMaterialInterface* Frame = FBArt::Surface(this,TEXT("M_FB_Bronze"),FLinearColor(.44f,.22f,.085f));
     UMaterialInterface* Steel = FBArt::Surface(this,TEXT("M_FB_Obsidian"),FLinearColor(.075f,.13f,.19f));
-    auto* Aether = FB::MakeGlow(this,FB::Aether,3.f);
     UMaterialInterface* Enamel = FBArt::Material(TEXT("M_FB_FeatherEnamel"));
     UMaterialInterface* Bore = FB::MakeSurface(this, FLinearColor(0.005f, 0.005f, 0.005f), 0.f, 0.9f, 0.f);
-    ChamberLitMat = Aether;
+    ChamberLitMat = Brass;        // a loaded chamber shows its brass
     ChamberSpentMat = FB::MakeSurface(this, FLinearColor(0.01f, 0.01f, 0.01f), 0.f, 0.9f, 0.f);             // an empty chamber
     UStaticMesh* Cyl = FB::Cylinder();
     const FRotator AlongX(-90.f, 0.f, 0.f);   // engine cylinders stand on Z; lay them along the barrel
@@ -76,10 +75,10 @@ void AFirebirdCharacter::BuildViewModel()
     DrumPivot->RegisterComponent();
     // Gilded cuffs and luminous enamel echo the waystone, visible even in the darker aisles.
     Part(Sixgun,TEXT("SunCuff"),FVector(2.38,2.38,1.1),FVector(21,0,6.2),Brass,Cyl,AlongX);
-    Part(Sixgun,TEXT("SunInlay"),FVector(2.4,2.4,.35),FVector(21,0,6.2),Aether,Cyl,AlongX);
+    Part(Sixgun,TEXT("SunInlay"),FVector(2.4,2.4,.35),FVector(21,0,6.2),Brass,Cyl,AlongX);
     Part(DrumPivot,TEXT("Crown"),FVector(5.25,5.25,.68),FVector(-2.1,0,0),Brass,Cyl,AlongX);
-    Part(DrumPivot,TEXT("CrownLight"),FVector(5.29,5.29,.22),FVector(-2.1,0,0),Aether,Cyl,AlongX);
-    Part(Sixgun,TEXT("Crest"),FVector(.5,1.4,1.4),FVector(-.05,0,3.4),Aether,nullptr,FRotator(0,0,45));
+    Part(DrumPivot,TEXT("CrownLight"),FVector(5.29,5.29,.22),FVector(-2.1,0,0),Brass,Cyl,AlongX);
+    Part(Sixgun,TEXT("Crest"),FVector(.5,1.4,1.4),FVector(-.05,0,3.4),Brass,nullptr,FRotator(0,0,45));
     // Paired obsidian feathers with gold tips frame the aether crest.
     for (int Side : {-1,1})
     {
@@ -93,7 +92,7 @@ void AFirebirdCharacter::BuildViewModel()
     }
     for (int Row=0; Row<3; ++Row)
         CrestLights.Add(Part(Sixgun,*FString::Printf(TEXT("Rune%d"),Row),FVector(.22,.48,.48),
-            FVector(-.4,0,2.05-.85*Row),Aether,nullptr,FRotator(0,0,45)));
+            FVector(-.4,0,2.05-.85*Row),Brass,nullptr,FRotator(0,0,45)));
     if (auto* BellMesh = FBArt::Mesh(TEXT("SM_FB_Bell")))
     {
         const float Height = FMath::Max(1.f,2.f*float(BellMesh->GetBounds().BoxExtent.Z));
@@ -181,7 +180,7 @@ void AFirebirdCharacter::BuildSights(uint8 Kind, USceneComponent* Root, TArray<U
         Front->RegisterComponent();
         SightFronts.Add(Kind, Front);
         Bit(Front, FVector(.6f, .2f, D.SightPost), D.Sight - FVector(0, 0, D.SightPost * .5f + .2f), 0, Dark);
-        Bit(Front, FVector(.42f), D.Sight, 0, FB::MakeGlow(this, D.Glow, 2.2f), FB::Sphere());
+        Bit(Front, FVector(.42f), D.Sight, 0, FB::MakeSurface(this, D.Glow, .25f, .3f, .6f), FB::Sphere());
     }
     if (D.SightRing == 0.f) return;
     const float Stem = 4.6f, R = FMath::Abs(D.SightRing);

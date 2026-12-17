@@ -607,14 +607,18 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         Add(TEXT("BACK"),TEXT("back"),FString());
         break;
     case EFirebirdScreen::Town:
-        Add(TEXT("MISSION: TAKE BACK THE TOWN"),TEXT("town_march"),TEXT("Fight from the town gate through the market, over the canal and into the burning palace.")).Value = TEXT("ALONE");
-        Add(TEXT("HOST THE MISSION"),TEXT("host_town_march"),TEXT("Play the mission with friends on your home network.")).Value = TEXT("CO-OP");
-        Add(TEXT("GOLDEN DAY"),TEXT("town_day"),TEXT("The palace has just caught fire. Hold the square for three waves.")).Value = TEXT("ALONE");
-        Add(TEXT("NIGHT OF THE FIRE"),TEXT("town_fire"),TEXT("The same town after dark, with the whole street burning.")).Value = TEXT("ALONE");
-        Add(TEXT("THE MORNING AFTER"),TEXT("town_ash"),TEXT("The fire is out. Fight through smoke, ash and fallen stone.")).Value = TEXT("ALONE");
-        Add(TEXT("HOST GOLDEN DAY"),TEXT("host_town_day"),TEXT("Friends on your home network can join.")).Value = TEXT("CO-OP");
-        Add(TEXT("HOST NIGHT OF THE FIRE"),TEXT("host_town_fire"),TEXT("Friends on your home network can join.")).Value = TEXT("CO-OP");
-        Add(TEXT("HOST THE MORNING AFTER"),TEXT("host_town_ash"),TEXT("Friends on your home network can join.")).Value = TEXT("CO-OP");
+        Add(TEXT("PLAY WITH"),TEXT("town_who"),TEXT("Switch between playing alone and hosting a game your friends can join.")).Value = S->bTownFriends ? TEXT("FRIENDS") : TEXT("ALONE");
+    {
+        static const TCHAR* Rows[][4] = {
+            { TEXT("MISSION: TAKE BACK THE TOWN"), TEXT("march"), TEXT("WHOLE TOWN"), TEXT("From the town gate, through the market and over the canal, into the burning palace.") },
+            { TEXT("DAWN: FIRST TORCHES"), TEXT("dawn"), TEXT("THE MARKET"), TEXT("The crews slip in with the morning mist. Hold the narrow market street.") },
+            { TEXT("DAY: HOLD THE SQUARE"), TEXT("day"), TEXT("THE SQUARE"), TEXT("The palace has just caught fire. Keep them out of the square.") },
+            { TEXT("DUSK: THE LAST BRIDGE"), TEXT("dusk"), TEXT("THE CANAL"), TEXT("The crews are cut off on the far bank. Win the bridge before dark.") },
+            { TEXT("NIGHT: UNDER THE DOME"), TEXT("fire"), TEXT("THE PALACE"), TEXT("Everything is burning. Fight up the steps and under the dome.") },
+            { TEXT("THE MORNING AFTER"), TEXT("ash"), TEXT("THE RUINS"), TEXT("The fire is out. Drive the last crews from the ash and fallen stone.") } };
+        for (const auto& Row : Rows)
+            Add(Row[0], *((S->bTownFriends ? FString(TEXT("host_town_")) : FString(TEXT("town_"))) + Row[1]), Row[3]).Value = Row[2];
+    }
         Add(TEXT("JOIN A FRIEND"),TEXT("multiplayer"),TEXT("Find a friend's game or enter a private code."));
         Add(TEXT("BACK"),TEXT("back"),FString());
         break;
@@ -652,6 +656,7 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
             It.bEnabled = R.bSameBuild && R.Players < R.MaxPlayers;
             It.Why = !R.bSameBuild ? R.BuildMessage : (R.Players >= R.MaxPlayers ? FString(UFirebirdArcadeLan::MSG_FULL) : FString::Printf(TEXT("Join %s."), *R.Host));
         }
+        Add(TEXT("HOST THE GOLDEN TOWN"),TEXT("town_lan"),TEXT("The mission and five levels, with up to four players.")).Value = TEXT("CO-OP");
         Add(TEXT("HOST MISSION"),TEXT("furnace"),TEXT("Hold three relays together in the Furnace.")).Value = TEXT("CO-OP");
         Add(TEXT("HOST ZOMBIES"),TEXT("horde"),TEXT("Survive five swarms together. If everyone falls, the run ends.")).Value = TEXT("SURVIVAL");
         Add(TEXT("HOST FREE FOR ALL"),TEXT("arena"),TEXT("Every player for themselves in Cinder Yard. First to eight tags.")).Value = TEXT("2-4 PLAYERS");
@@ -733,12 +738,12 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         break;
     default:
     {
-        Add(TEXT("SOLO SIEGE"), TEXT("play"), TEXT("Defend the hall for three waves, then face the Forge Titan."));
+        Add(TEXT("THE GOLDEN TOWN"),TEXT("town"),TEXT("Ashgate is burning. One mission through the whole town, and five levels from dawn to the morning after.")).Value = TEXT("MISSION + 5 LEVELS");
         const int32 Open = S->Rooms().Num();
         FMenuItem& Multi = Add(TEXT("PLAY LAN"), TEXT("multiplayer"), TEXT("Play co-op or race friends on the same home network."));
         Multi.Value = TEXT("HOST OR JOIN");
         if (Open > 0) Multi.Value = Open == 1 ? FString(TEXT("1 GAME OPEN")) : FString::Printf(TEXT("%d GAMES OPEN"), Open);
-        Add(TEXT("THE GOLDEN TOWN"),TEXT("town"),TEXT("One town at three moments: the golden day, the night of the fire and the morning after.")).Value = TEXT("MISSION + 3 LEVELS");
+        Add(TEXT("THE OLD HALL"), TEXT("play"), TEXT("The first level. Defend the hall for three waves, then face the Forge Titan."));
         Add(TEXT("NEW MISSIONS"),TEXT("foundry"),TEXT("Play solo or host for friends. Capture relays, survive zombies or battle each other.")).Value = TEXT("FURNACE + YARD");
         Add(TEXT("DUEL"), TEXT("duel"), TEXT("Fight an AI or a friend. First to three tags wins.")).Value = TEXT("AI OR FRIEND");
         Add(TEXT("SPARK RUSH VS AI"), TEXT("rival"), TEXT("Race a computer rival to ten Hollows. No connection needed."));
@@ -848,7 +853,7 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
             break;
         case EFirebirdScreen::EnterCode: Name = TEXT("JOIN BY CODE"); Under = TEXT("Ask the host for the eight-character code."); break;
         case EFirebirdScreen::Foundry: Name = TEXT("FOUNDRY"); Under = TEXT("Play solo or host a game for friends in Teneo Play"); break;
-        case EFirebirdScreen::Town: Name = TEXT("THE GOLDEN TOWN"); Under = TEXT("One town, three moments    /    Play alone or with friends"); break;
+        case EFirebirdScreen::Town: Name = TEXT("THE GOLDEN TOWN"); Under = TEXT("Ashgate, from dawn to the morning after    /    Alone or with friends"); break;
         case EFirebirdScreen::Duel: Name = TEXT("DUEL"); Under = TEXT("One on one    /    First to three tags wins"); break;
         case EFirebirdScreen::DuelAI: Name = TEXT("FIGHT AI"); Under = TEXT("Choose your opponent    /    First to three tags wins"); break;
         case EFirebirdScreen::Rival: Name = TEXT("SPARK RUSH"); Under = TEXT("Choose your AI rival    /    First to ten Hollows wins"); break;

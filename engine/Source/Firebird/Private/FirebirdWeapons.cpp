@@ -534,18 +534,15 @@ void AFirebirdCharacter::ShotFx(const FVector& Muzzle, const FVector& Eye, const
         if (bMine) FB::Sound2D(this, L.Name, L.Volume, L.Pitch);
         else FB::Sound(this, L.Name, Muzzle, L.Volume * 1.2f, L.Pitch);
     }
-    // The flash: a short star and flecks of aether. On your own screen it sits at the pulled-in
+    // The flash: a short star of burning powder. On your own screen it sits at the pulled-in
     // muzzle a hand's length from the eye, so it is drawn smaller.
     const float Fk = ((bMine && GunBody) ? 0.3f : 1.f) * D.FlashSize;
     const FVector Dir = Aim.Vector();
-    const FLinearColor Flash = FMath::Lerp(FLinearColor(1.f, 0.72f, 0.35f), D.Tracer, .5f);
+    const FLinearColor Flash = FMath::Lerp(FLinearColor(1.f, 0.72f, 0.35f), D.Tracer, .15f);
     const float Spin = FMath::FRandRange(0.f, 90.f);   // never the same star twice in a row
     AFBFx::Spawn(GetWorld(), Muzzle, Aim + FRotator(0, 0, Spin), FVector(2.5f, 11.f, 1.4f) * Fk, Flash, 45.f, 0.04f, bMine ? 0.f : 60.f, 500.f);
     AFBFx::Spawn(GetWorld(), Muzzle, Aim + FRotator(0, 0, Spin + 90.f), FVector(2.5f, 11.f, 1.4f) * Fk, Flash, 45.f, 0.04f);
     AFBFx::Spawn(GetWorld(), Muzzle + Dir * 4.f * Fk, Aim, FVector(9.f, 4.f, 4.f) * Fk, FLinearColor(1.f, 0.9f, 0.7f), 60.f, 0.03f, 0.f, 0.f, FVector::ZeroVector, 0.f, true);
-    if (!D.bAuto)
-        for (int32 k = 0; k < 2; ++k)
-            AFBFx::Spawn(GetWorld(), Muzzle + Dir * 6.f * Fk, Aim, FVector(3.f,.65f,.65f) * Fk, FB::Aether, 6.f, .15f, 0.f, 0.f, (Dir * 135.f + FMath::VRand() * 65.f) * Fk, -55.f, true);
     if (D.BoltSpeed > 0.f) return;   // the bolt draws itself
 
     bool bBodySound = false, bWallSound = false;
@@ -571,7 +568,7 @@ void AFirebirdCharacter::ImpactFx(const FVector& Impact, const FVector& Normal, 
     // Scale sets how many pieces fly, not only how big: eight pellets cost about what one shot does
     auto N = [Scale](int32 Full) { return FMath::Max(1, FMath::RoundToInt(Full * Scale)); };
     const float Size = FMath::Max(.75f, Scale);
-    if (bBody) { AFBFx::Burst(GetWorld(), Impact, N(7), FLinearColor(1.f, 0.85f, 0.55f), 320.f, 0.25f, 4.f * Size, 600.f, 12.f); return; }
+    if (bBody) { AFBFx::Burst(GetWorld(), Impact, N(7), FB::Ash, 260.f, 0.3f, 3.f * Size, 700.f, 0.f); return; }
     AFBFx::Burst(GetWorld(), Impact + Normal * 4.f, N(5), FLinearColor(1.f, 0.6f, 0.2f), 380.f, 0.2f, 2.f * Size, 900.f, 14.f);   // ricochet sparks
     if (Scale < .45f) return;
     AFBFx::Burst(GetWorld(), Impact + Normal * 4.f, N(4), FB::Limestone, 220.f, 0.45f, 3.f * Size, 980.f, 0.f);                  // stone chips

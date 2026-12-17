@@ -254,7 +254,7 @@ def make_materials():
     M["brick"] = world_stone("M_TW_Brick", "wall_stone_rough_05", 300, (1.7, 1.25, .85))
     M["red"] = world_stone("M_TW_RedCloth", "texture_stone_smooth_01", 70, (1.5, .16, .10), grime=.3)
     M["blue"] = world_stone("M_TW_BlueCloth", "texture_stone_smooth_01", 70, (.28, .55, .75), grime=.3)
-    M["inside"] = plain("M_TW_DomeInside", (.30, .20, .12), .8, two_sided=True)
+    M["inside"] = plain("M_TW_DomeInside", (.62, .41, .22), .8, two_sided=True)
     M["fall_day"], M["fall_fire"] = falling("M_TW_Fall", .9), falling("M_TW_FallNight", .16)
     M["step"] = world_stone("M_TW_Step", "texture_stone_smooth_01", 160, (3.9, 3.1, 2.35))
     M["floor"] = world_stone("M_TW_Floor", "floor_stone_03", 420, (2.1, 1.62, 1.22), .55, grime=.3, wet=.42)
@@ -411,13 +411,31 @@ def lamp(x, y, z, colour, strength, radius, shadows=False):
     return a
 
 
-def relit(leg, x, y, z, post=True, strength=60, radius=1100):
+def relit(leg, x, y, z, post=True, strength=34, radius=1100):
     """A street lantern that is dark until you win this leg of the mission (FBHall.cpp, ShowStep)."""
     if post:
         stone("column_stone_01", x, y, z, 0, "Lanterns", (.8, .8, 1.25))
         z += 235
-    put(u.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_Lantern"), x, y, z, 0, "Lanterns", (1.6, 1.6, 1.6), solid=False)
-    lamp(x, y, z + 70, (.62, .90, 1.0), strength, radius).set_editor_property("tags", [TAG, "Relit%d" % leg])
+    m = u.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_Lantern")
+    out = put(m, x, y, z, 0, "Lanterns", (1.6, 1.6, 1.6), solid=False)
+    for i, slot in enumerate(m.static_materials):               # the cold lantern has dark glass; the lit one sits over it
+        if "Amber" in str(slot.material_slot_name) or "Glow" in str(slot.material_slot_name):
+            out.static_mesh_component.set_material(i, M["dark"])
+    lit = put(m, x, y, z - 1, 0, "Lanterns", (1.62, 1.62, 1.62), solid=False)
+    for a in (lit, lamp(x, y, z + 70, (1.0, .70, .36), strength, radius)):
+        a.set_editor_property("tags", [TAG, "Relit%d" % leg])
+
+
+def barricade(x, y0, y1, z=0):
+    """Carts of crates and barrels shut a street, with an unseen wall over them."""
+    n = max(1, round((y1 - y0) / 170))
+    w = (y1 - y0) / n
+    for i in range(n):
+        y = y0 + (i + .5) * w
+        crate(x + random.uniform(-14, 14), y, z, 125, 90 + random.uniform(-5, 5), w / 135)
+        if i % 3 != 1:
+            crate(x + random.uniform(-12, 12), y + random.uniform(-20, 20), z + 125, 108, 90 + random.uniform(-9, 9), 1.2)
+    solid(x, (y0 + y1) / 2, z, 110, y1 - y0 + 60, 2500)
 
 
 def fire(name, x, y, z, scale=1.0, light=0, radius=1500):
@@ -683,7 +701,7 @@ def dome(x, y, z, r, tall=1.0, ribs=16, n=10, folder="Palace", hollow=False, hol
     """Weathered copper, with ribs running to the top."""
     if hollow:
         shell(x, y, z, r, tall, "copper", folder=folder, hole=hole)
-        shell(x, y, z, r - 25, tall, "cut", folder=folder, hole=hole)
+        shell(x, y, z, r - 25, tall, "inside", folder=folder, hole=hole)
     else:
         put(shape["Sphere"], x, y, z, 0, folder, (r / 50, r / 50, r / 50 * tall), mat=M["copper"])
     for i in range(ribs):
