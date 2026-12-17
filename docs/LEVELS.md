@@ -46,8 +46,10 @@ Every level is the same streets at a different hour, with barricades shutting th
 | Dusk | The Last Bridge | Both canal banks, bridge, low paths | `L_TownDusk` | The crews hold the far bank |
 | Night | Under the Dome | Palace steps, terrace, round hall | `L_TownFire` | Everything burns |
 | Next morning | The Morning After | Square in ash | `L_TownAsh` | The last crews pick over the ruins |
+| Inside | Inside: The Bell Engine | Vaulted copper-coil dynamo hall, two-story galleries, east fire windows | `L_TownVault` | Defend the old city's engine hall from Rebuilders & the Iron Colossus |
+| Co-op / Solo | Giants' Gauntlet | Ashgate Square | `L_Town` | Face towering Giants and all three Giant Bosses (Forge Titan, Iron Colossus, Belfry Giant) back-to-back |
 
-The five levels are Siege: three waves, then the Titan. All can be played alone or hosted.
+The six town levels are Siege: three waves (with Giant Bruisers from wave 2), then a map-specific Giant Boss (Forge Titan, Iron Colossus, or Belfry Giant). All can be played alone or hosted.
 
 **The mission** (`FBHallMarch.cpp`). Eight legs: gate road (safe) -> one enemy alone -> market -> canal ->
 inner gate -> square -> palace steps -> dome and Titan. If you fall you come back at the start of the leg, with
@@ -90,7 +92,7 @@ An airship circling 250 m above Ashgate. Map `L_Skylark`, built by `tools/editor
 - **Layout lesson: Call of Duty 4's *Wet Work*.** A long deck (60 m by 14 m) with crates in three lanes (port rail, middle, starboard rail). At the bow, a two-floor bridge whose upper windows watch the whole deck. Under the deck, a hold the full length of the ship as the flank, with three hatches and stairs. At the stern, a raised gun deck. Starts are on the bridge's ground floor and on the gun deck.
 - **Look: the sky ships of BioShock Infinite, in Ashgate's brass and canvas.** Canvas balloon with brass hoops, brass rigging rods to the rails, engine pods and propellers, the town's stone for the bridge.
 - **The ship never moves.** The town below turns round it (one circle in 6 minutes, on the host's clock), so walking, shooting and online play stay steady. Overboard sends you back to your checkpoint (below Z -700).
-- **Not done yet:** a menu entry and cook entry (`FirebirdSession.cpp`, `DefaultGame.ini`); a played match and frame rate check; the town below is plain (simple houses, the dome, a bell tower). Pictures: `docs/evidence/skylark/`.
+- **In the menu** under the town places as THE SKYLARK: a duel against the rival (or a friend over LAN), packed with the game. Solo duel tried: the rival fights, knock-down and comeback work. **Not done yet:** a frame rate check; the town below is plain (simple houses, the dome, a bell tower). Pictures: `docs/evidence/skylark/`.
 
 ## Briefs
 
