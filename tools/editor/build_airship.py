@@ -382,6 +382,8 @@ def build():
             for c in a.get_components_by_class(u.SceneComponent):
                 c.set_mobility(u.ComponentMobility.MOVABLE)
     T.done(T.spawn(u.FBAirshipDrift, 0, 0, -DROP, "Logic"), "Logic")
+    for x, y, z in ((-1500, 600, 110), (500, -600, 110), (1400, 600, 110), (-1000, 0, HOLD + 110), (800, 0, HOLD + 110), (2300, 300, 520)):
+        tag(T.spawn(u.TargetPoint, x, y, z, "Starts"), "FBBack")      # places to come back after a knock-down (FBRespawn.cpp)
     for x, y, z, yaw in ((-2650, -300, 320, 0), (-2650, 300, 320, 0), (2300, -250, 110, 180), (2300, 250, 110, 180)):
         T.spawn(u.PlayerStart, x, y, z, "Starts", yaw)
     if not levels.save_current_level():

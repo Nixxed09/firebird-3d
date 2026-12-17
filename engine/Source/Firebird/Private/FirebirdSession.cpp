@@ -182,7 +182,8 @@ static const TCHAR* FBTownMap(const FString& Action, const TCHAR* Prefix)
     static const TCHAR* Maps[][2] = {
         { TEXT("march"), TEXT("/Game/Firebird/Maps/L_TownRoad") }, { TEXT("dawn"), TEXT("/Game/Firebird/Maps/L_TownDawn") },
         { TEXT("day"), TEXT("/Game/Firebird/Maps/L_Town") },       { TEXT("dusk"), TEXT("/Game/Firebird/Maps/L_TownDusk") },
-        { TEXT("fire"), TEXT("/Game/Firebird/Maps/L_TownFire") },  { TEXT("ash"), TEXT("/Game/Firebird/Maps/L_TownAsh") } };
+        { TEXT("fire"), TEXT("/Game/Firebird/Maps/L_TownFire") },  { TEXT("ash"), TEXT("/Game/Firebird/Maps/L_TownAsh") },
+        { TEXT("skylark"), TEXT("/Game/Firebird/Maps/L_Skylark") } };
     for (const auto& M : Maps) if (Action == FString(Prefix) + M[0]) return M[1];
     return nullptr;
 }
@@ -239,10 +240,10 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     else if (Action == "town_lan") { bTownFriends = true; Go(EFirebirdScreen::Town); }
     else if (const TCHAR* Map = FBTownMap(Action.ToString(), TEXT("town_")))
     {
-        Activity = Action == "town_march" ? EFirebirdActivity::March : EFirebirdActivity::Siege;
+        Activity = Action == "town_march" ? EFirebirdActivity::March : Action == "town_skylark" ? EFirebirdActivity::Duel : EFirebirdActivity::Siege;
         Mode = EFirebirdSessionMode::Solo;
         bSoloHall = true;
-        RivalSkill = 0;
+        RivalSkill = Action == "town_skylark" ? 2 : 0;
         Status.Reset();
         UGameplayStatics::OpenLevel(GetGameInstance(), Map);
     }
@@ -274,7 +275,7 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         Place = Hosted ? Hosted : TEXT("");
         PendingActivity = Action == "host_town_march" ? EFirebirdActivity::March : Action == "furnace" ? EFirebirdActivity::Furnace :
             Action == "horde" ? EFirebirdActivity::Horde : Action == "arena" ? EFirebirdActivity::Arena :
-            Action == "host_duel" ? EFirebirdActivity::Duel : Action == HostIt || !Place.IsEmpty() ? EFirebirdActivity::Siege : Action == "rush" ? EFirebirdActivity::Rush : EFirebirdActivity::Course;
+            (Action == "host_duel" || Action == "host_town_skylark") ? EFirebirdActivity::Duel : Action == HostIt || !Place.IsEmpty() ? EFirebirdActivity::Siege : Action == "rush" ? EFirebirdActivity::Rush : EFirebirdActivity::Course;
         RoomParent = Screen;
         Go(EFirebirdScreen::HostSetup);
         SelectedItem = 0;
@@ -368,6 +369,7 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         else if (Cmd.Contains(TEXT("?horde"))) Activity = EFirebirdActivity::Horde;
         else if (Cmd.Contains(TEXT("L_Furnace"))) Activity = EFirebirdActivity::Furnace;
         else if (Cmd.Contains(TEXT("L_CinderYard"))) Activity = EFirebirdActivity::Arena;
+        else if (Cmd.Contains(TEXT("L_Skylark"))) Activity = EFirebirdActivity::Duel;
         else if (Cmd.Contains(TEXT("?rush"))) Activity = EFirebirdActivity::Rush;
     }
     else if (!FPlatformMisc::GetEnvironmentVariable(TEXT("ARCADE_JOIN")).IsEmpty()) Mode = EFirebirdSessionMode::Menu;   // joins at once (Tick)

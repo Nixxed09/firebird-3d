@@ -615,7 +615,8 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
             { TEXT("DAY: HOLD THE SQUARE"), TEXT("day"), TEXT("THE SQUARE"), TEXT("The palace has just caught fire. Keep them out of the square.") },
             { TEXT("DUSK: THE LAST BRIDGE"), TEXT("dusk"), TEXT("THE CANAL"), TEXT("The crews are cut off on the far bank. Win the bridge before dark.") },
             { TEXT("NIGHT: UNDER THE DOME"), TEXT("fire"), TEXT("THE PALACE"), TEXT("Everything is burning. Fight up the steps and under the dome.") },
-            { TEXT("THE MORNING AFTER"), TEXT("ash"), TEXT("THE RUINS"), TEXT("The fire is out. Drive the last crews from the ash and fallen stone.") } };
+            { TEXT("THE MORNING AFTER"), TEXT("ash"), TEXT("THE RUINS"), TEXT("The fire is out. Drive the last crews from the ash and fallen stone.") },
+            { TEXT("THE SKYLARK: AIRSHIP DUEL"), TEXT("skylark"), TEXT("THE SKYLARK"), TEXT("An airship circling high over Ashgate: crate lanes on deck, a bridge that watches it all, a hold below.") } };
         for (const auto& Row : Rows)
             Add(Row[0], *((S->bTownFriends ? FString(TEXT("host_town_")) : FString(TEXT("town_"))) + Row[1]), Row[3]).Value = Row[2];
     }
