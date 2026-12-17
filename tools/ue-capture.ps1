@@ -13,7 +13,7 @@ param(
   [switch]$Visible,
   [switch]$Packaged,
   [switch]$Portraits,   # with -Scenario brains: only clean close-ups of each enemy, for the Game Studio
-  [ValidateSet('', 'day', 'fire', 'ash', 'march', 'dawn', 'dusk', 'vault')][string]$Town = '',   # town: pictures of that moment; solo: the round played there
+  [ValidateSet('', 'day', 'fire', 'ash', 'march', 'dawn', 'dusk', 'vault', 'bell', 'bellnight')][string]$Town = '',   # town: pictures of that moment; solo: the round played there
   [string]$Views = '',    # with -Scenario town: your own camera places, x,y,z,yaw,pitch;...
   [switch]$Men,           # with -Views: a Torchman and a Warden stand in front of each camera
   [string]$Map = '',      # with -Scenario town: any other map, /Game/...

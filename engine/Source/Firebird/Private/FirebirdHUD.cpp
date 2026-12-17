@@ -1429,7 +1429,9 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
             { TEXT("CANTON QUARTER: LANTERN NIGHT"), TEXT("canton_night"), TEXT("CANTON NIGHT"), TEXT("Stalls clear into glowing paper-lantern alleys, breachable Moon-Gate barricade & high timber catwalk.") },
             { TEXT("HARBOR QUAY: MOORING DAY"), TEXT("harbor_day"), TEXT("HARBOR DAY"), TEXT("Boat piers, customs warehouses, moored steam barge & Brass Dirigible Spire beneath a tethered airship.") },
             { TEXT("HARBOR QUAY: FIRE NIGHT"), TEXT("harbor_night"), TEXT("HARBOR NIGHT"), TEXT("Barge departs for Ember-Dash boat-slip jumps, crane catwalks swing out & steam-hoist vents fire up.") },
-            { TEXT("THE SKYLARK: AIRSHIP DUEL"), TEXT("skylark"), TEXT("THE SKYLARK"), TEXT("An airship circling high over Ashgate: crate lanes on deck, a bridge that watches it all, a hold below.") } };
+            { TEXT("THE SKYLARK: AIRSHIP DUEL"), TEXT("skylark"), TEXT("THE SKYLARK"), TEXT("An airship circling high over Ashgate: crate lanes on deck, a bridge that watches it all, a hold below.") },
+            { TEXT("THE WORLD BELL: DAY"), TEXT("bell"), TEXT("THE STAR FORT"), TEXT("The bell hangs high and the middle is open. Mind the gap in the High Walk.") },
+            { TEXT("THE WORLD BELL: NIGHT"), TEXT("bellnight"), TEXT("THE STAR FORT"), TEXT("The bell is down, with four doors. Its weights are up and the Low Road is open.") } };
         for (const auto& Row : Rows)
             Add(Row[0], *((S->bTownFriends ? FString(TEXT("host_town_")) : FString(TEXT("town_"))) + Row[1]), Row[3]).Value = Row[2];
     }

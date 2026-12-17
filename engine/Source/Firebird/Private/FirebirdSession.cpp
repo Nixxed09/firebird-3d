@@ -212,7 +212,8 @@ static const TCHAR* FBTownMap(const FString& Action, const TCHAR* Prefix)
         { TEXT("canton_night"), TEXT("/Game/Firebird/Maps/L_TownCantonNight") },
         { TEXT("harbor_day"), TEXT("/Game/Firebird/Maps/L_TownHarborDay") },
         { TEXT("harbor_night"), TEXT("/Game/Firebird/Maps/L_TownHarborNight") },
-        { TEXT("skylark"), TEXT("/Game/Firebird/Maps/L_Skylark") } };
+        { TEXT("skylark"), TEXT("/Game/Firebird/Maps/L_Skylark") },
+        { TEXT("bell"), TEXT("/Game/FirebirdBell/L_TownBell") },    { TEXT("bellnight"), TEXT("/Game/FirebirdBell/L_TownBellNight") } };
     for (const auto& M : Maps) if (Action == FString(Prefix) + M[0]) return M[1];
     return nullptr;
 }

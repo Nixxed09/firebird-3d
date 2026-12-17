@@ -1,0 +1,67 @@
+# The World Bell
+
+The first arena built the mythic way (the user, 2026-12-16: "get much more in the spirit of this and stay out of the realistic
+ness, lets build this as epic as we can"). It is one place played at two hours, the rule from [WORLD_PLAN.md](WORLD_PLAN.md):
+**each hour must change at least one route and one sightline.** Here the change is the bell itself.
+
+## The place
+
+A star fort on the flat top of a stump as wide as a town, under the firmament. A gold net of ribs carries the sky. At the
+edge of the world stands a wall of ice. Out past the walls: the World Tree, turned to stone; a capital at the end of the
+great road; star cities on their own stumps, pouring water into the clouds; four colossal Bell-Wrights up to the chest in
+cloud, all looking at the bell; airships. At night the stars are the real ones of a winter night over Ashgate, taken from
+GamesOS `firmament.json` (125 of its 288 stars are above the horizon).
+
+In the middle, a bronze bell 22 m across hangs from a frame of four stone legs, under a ring of sky-clock hoops.
+
+## Two hours, one ground
+
+| | Day (`L_TownBell`) | Night (`L_TownBellNight`) |
+|---|---|---|
+| The bell | Hangs high. The middle is open: long sightlines across the ring | Down on the anvil. It is a room with four doors that never line up with the starts |
+| Its weights | Down: they plug the Low Road and stand as chest-high cover | Up on their chains: the **Low Road is open**, a fast lane under the south side |
+| High Walk | A gap in its middle (about 6 m: a risky jump) | The north weight rises level with it and **closes the gap** |
+| Light | Sun from the south-west | Moon, braziers, firelight out of the bell's doors |
+
+## How it plays
+
+Mirrored: the **Sun House** (+X, red banners) and the **Moon House** (-X, blue). Each house has a hall below, a room above
+with a balcony looking at the bell, and a bridge to the High Walk. The straight line from yard to bell is always broken
+by a wall. Three strata, kept focused: the street is the main stage, the High Walk is an exposed perch with gaps to drop
+through, and the Low Road is one short fast lane, never a maze.
+
+**You leave a mark.** In Siege, every wave you win lights a ring of lanterns (yards, then the High Walk, then round the
+bell), and they stay lit for the rest of the round (`FBHall.cpp`, `FBHallMarch.cpp` ShowStep, tags `Relit1` to `Relit3`).
+
+Menu: THE GOLDEN TOWN, rows **THE WORLD BELL: DAY** and **THE WORLD BELL: NIGHT**. Enemy, Titan and gun places are in
+`FBTownPlaces.cpp`.
+
+## Making it
+
+```
+"C:/Program Files/Blender Foundation/Blender 4.5/blender.exe" -b --python art/source/world_bell/build_world_bell.py
+.\tools\ue-bell.ps1 -Import            # first time, or after the Blender pieces change
+.\tools\ue-bell.ps1 [-Hours day,night] # pictures from the running game land in captures\ue\bell-<time>
+```
+
+Blender models the great pieces (bell, legs, crown, sky-clock hoops, star fort, stump, World Tree, vault, ice wall, cities,
+causeway, airship). `tools/editor/build_bell.py` lays out the rest with `town_kit.py`. Everything goes in
+**`/Game/FirebirdBell`**, not `/Game/Firebird`, because `/Game/Firebird` is packed into every version of the game and the
+ZIP has about 60 MB left under GitHub's 2 GB limit. The pieces come to about 45 MB uncooked; the World Tree alone is 29 MB.
+
+## Proof (bot-played, editor build, 2026-12-16)
+
+- `ue-capture -Scenario town -Map /Game/FirebirdBell/L_TownBell` and `...Night`: all pass. 16 enemy places clear, 4 starts
+  clear, every place reached (about 7,000 square metres to walk), no way out.
+- `ue-capture -Scenario solo -Town bell` and `-Town bellnight`: the bot finishes Siege, three waves and the Titan, on both.
+- **Not tested:** frame rate (six other Unreal processes were running on this PC), two players on the LAN, the packaged
+  game, and any person playing it.
+
+## Landing it
+
+Not in the packaged game yet. To ship it: shrink the World Tree, then add `/Game/FirebirdBell` to
+`DirectoriesToAlwaysCook` and both maps to `MapsToCook` in `DefaultGame.ini`, and check that the ZIP stays under 2 GB.
+
+**Next:** Nix plays five rounds on each hour and says whether night feels like a different fight.
+
+Pictures from the running game: `evidence/world-bell/day.jpg`, `evidence/world-bell/night.jpg`.

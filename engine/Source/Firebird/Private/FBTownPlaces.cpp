@@ -10,6 +10,12 @@ const FFBPlace& AFBHall::TownPlace(const UWorld* World)
         {-600,-1700,118}, {900,620,118}, {-700,560,118}, {-1500,1650,118}, {1900,-1050,118}, {-300,-900,118},
         {3150,-700,352}, {3150,700,352}, {-1600,-1200,118}, {-1500,300,118} };
     static const TArray<FVector> SquareBoss = { {1500,400,208}, {-650,0,208}, {1450,-500,208}, {200,1150,208} };
+    // The World Bell (docs/WORLD_BELL.md): the same ground by day and by night, the bell up or down
+    static const TArray<FVector> BellFoes = {
+        {2200,900,118}, {2200,-900,118}, {900,-1150,118}, {950,1200,118}, {1950,2200,118}, {3000,-2200,118}, {4050,950,118}, {4000,-1150,118},
+        {4400,2050,118}, {0,1500,118}, {-950,1200,118}, {-900,-1150,118}, {-2200,900,118}, {-2200,-900,118}, {-1950,2200,118}, {-3000,-2200,118} };
+    static const TArray<FVector> BellBoss = { {2080,-80,208}, {0,1480,208}, {-2080,-80,208} };
+    static const TArray<FVector2D> BellGuns = { {-2060,160}, {2060,160}, {0,2200}, {-760,-2500}, {760,-2500}, {0,-1480} };
     static const FFBPlace All[] = {
         { TEXT("L_TownDawn"), FBox2D({-11700,-3250}, {-7400,3250}),            // the market, as the first torches are lit
             { {-9650,-120,118}, {-9300,-60,118}, {-9000,60,118}, {-8600,-60,118}, {-8000,160,118}, {-8800,1600,118}, {-9300,1650,118}, {-7800,-350,118}, {-7800,430,118}, {-7700,1500,118} },
@@ -66,7 +72,11 @@ const FFBPlace& AFBHall::TownPlace(const UWorld* World)
             { {-12600,250}, {-10350,420}, {-9300,1500}, {-7700,-600}, {-3950,250}, {-480,330}, {1000,-1720}, {3250,-1000}, {4700,0} } },
         { TEXT("L_Town"), FBox2D({-3500,-3250}, {6750,2600}), Square, SquareBoss, {} },          // the square, by day and on the morning after
     };
+    static const FFBPlace Bell[] = {
+        { TEXT("L_TownBell"), FBox2D({-5420,-3720}, {5420,3720}), BellFoes, BellBoss, BellGuns },
+        { TEXT("L_TownBellNight"), FBox2D({-5420,-3720}, {5420,3720}), BellFoes, BellBoss, BellGuns } };
     const FString Name = World ? World->GetMapName() : FString();
+    for (const FFBPlace& Place : Bell) if (Name.EndsWith(Place.Map)) return Place;
     for (const FFBPlace& Place : All) if (Name.EndsWith(Place.Map)) return Place;
     return All[4];
 }

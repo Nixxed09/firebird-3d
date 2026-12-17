@@ -34,15 +34,18 @@ const TArray<FFBStop>& AFBHall::Stops()
 void AFBHall::ShowStep()
 {
     // every computer runs this: old return places are behind us, and a fall off the map brings you to this leg
-    ForgetBacks();
+    // (outside the march, Step only moves for the World Bell's lanterns, so return places are kept until a new round)
+    if (bMarch || Step == 0) ForgetBacks();
     if (bMarch)
         for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
             if (It->PlayerIndex >= 0) { It->Checkpoint = LegStart(It->PlayerIndex); It->CheckpointYaw = 0.f; }
+    // round the World Bell each wave you win lights a ring of lanterns, and they stay lit for the rest of the round
+    const bool bDark = bMarch || GetWorld()->GetMapName().Contains(TEXT("L_TownBell"));
     for (TActorIterator<AActor> It(GetWorld()); It; ++It)
         for (const FName& Tag : It->Tags)
         {
             FString Leg = Tag.ToString();
-            if (Leg.RemoveFromStart(TEXT("Relit"))) It->SetActorHiddenInGame(bMarch && Step <= FCString::Atoi(*Leg));
+            if (Leg.RemoveFromStart(TEXT("Relit"))) It->SetActorHiddenInGame(bDark && Step <= FCString::Atoi(*Leg));
         }
 }
 

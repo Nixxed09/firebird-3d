@@ -561,6 +561,7 @@ void AFBHall::Tick(float Dt)
     Left = Pending + Enemies.Num();
     if (Left == 0 && (!bMission || Charge == 100))
     {
+        if (!bMarch && Step != Wave + 1) { Step = Wave + 1; ShowStep(); }
         if ((bMission && Wave == Waves) || (bHorde && Wave == HordeWaves)) { EndRound(0); return; }
         if (!bHorde && Wave == Waves)
         {
