@@ -77,6 +77,13 @@ void FBMenPose(AFirebirdCharacter* P, const FVector& Eye, const FRotator& Look, 
         H->State = Pose % 3 == 1 ? EHollowState::Windup : Pose % 3 == 2 ? EHollowState::Cracked : EHollowState::Idle;
         H->WindupT = Pose % 3 == 1 ? H->WindupTime * .8f : 0.f;
     }
+    if (AHollow* Dog = Spawn(P->GetWorld(), AFBHound::StaticClass(), Eye + Flat.RotateVector(FVector(235.f, 10.f, 0))))   // and their hound, in front
+    {
+        Still(Dog);
+        Dog->SetActorRotation(FRotator(0, Look.Yaw + 140.f, 0));
+        Dog->State = Pose % 3 == 1 ? EHollowState::Windup : Pose % 3 == 2 ? EHollowState::Cracked : EHollowState::Idle;
+        Dog->WindupT = Pose % 3 == 1 ? Dog->WindupTime * .8f : 0.f;
+    }
 }
 
 // -FBPortraits: no checks, just three clean close-ups of each kind for the Game Studio (waiting, about to attack, cracked open)

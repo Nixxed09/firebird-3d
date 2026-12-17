@@ -2,7 +2,7 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
-## 2026-12-16: a round see-through reticle, and a clockwork hound waiting for a yes
+## 2026-12-16: a round see-through reticle, and a clockwork hound
 
 The user: "much more modern retiale, more transparetncy on the thinsga round it. rounde it more so its not so in the
 way", and "get the dogs onto that style, or maybe use robot dogs".
@@ -16,7 +16,7 @@ way", and "get the dogs onto that style, or maybe use robot dogs".
 `brains` and `kinds` pass with the new hound, hit zones included. Pictures: `evidence/reticle/round-20261216.jpg`,
 `evidence/look-target/clockhound-in-game.jpg`. Not tested: the packaged game, or frame rate with many hounds.
 
-**Waiting.** The game still uses the old dog until the user has seen the picture and says yes.
+**Switched on.** The user saw the picture and said "this epic af?", taken as a yes. Not in a published build yet.
 
 ## 2026-12-16: one town from dawn to the morning after, and the first mission
 

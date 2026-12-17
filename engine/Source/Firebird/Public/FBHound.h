@@ -4,7 +4,7 @@
 #include "Hollow.h"
 #include "FBHound.generated.h"
 
-// The Hollow Hound: four legs, a splitting wedge of a jaw, blades down its spine. It runs you down and lunges.
+// The clockwork hound the Rebuilders wind up and set loose: brass and iron, a key in its back. It runs you down and lunges.
 //
 // A pack circles and spreads out, so while you watch one another is behind you. They take
 // turns, they do not lunge into walls, and a badly hurt one breaks away before it comes back.
@@ -31,7 +31,7 @@ public:
 
 protected:
     virtual void Think(float DeltaSeconds) override;
-    virtual FFBBody Body() const override { return { TEXT("SK_FB_HoundV2"), TEXT("Hound"), FLinearColor(1.f, .16f, .03f), 2.39f, .68f }; }
+    virtual FFBBody Body() const override { return { TEXT("SK_FB_ClockHound"), TEXT("ClockHound"), FLinearColor(1.f, .16f, .03f), 2.39f, .68f }; }
     virtual bool HoldsEmber() const override { return false; }
 
 private:

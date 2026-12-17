@@ -22,7 +22,7 @@ void UFBTactics::OnWorldBeginPlay(UWorld& InWorld)
     Super::OnWorldBeginPlay(InWorld);
     const double Began = FPlatformTime::Seconds();
     auto Keep = [this](const FString& Path) { if (UObject* O = LoadObject<UObject>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet)) Warm.Add(O); };
-    const TCHAR* Kinds[][2] = { { TEXT("SK_FB_Husk"), TEXT("Husk") }, { TEXT("SK_FB_Risen"), TEXT("Risen") }, { TEXT("SK_FB_HoundV2"), TEXT("Hound") }, { TEXT("SK_FB_Keeper"), TEXT("Keeper") }, { TEXT("SK_FB_Titan"), TEXT("Titan") } };
+    const TCHAR* Kinds[][2] = { { TEXT("SK_FB_Husk"), TEXT("Husk") }, { TEXT("SK_FB_Risen"), TEXT("Risen") }, { TEXT("SK_FB_ClockHound"), TEXT("ClockHound") }, { TEXT("SK_FB_Keeper"), TEXT("Keeper") }, { TEXT("SK_FB_Titan"), TEXT("Titan") } };
     for (const auto& K : Kinds)
     {
         Keep(FString::Printf(TEXT("/Game/Firebird/BadGuys/%s.%s"), K[0], K[0]));
