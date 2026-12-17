@@ -1,6 +1,7 @@
 """The torch man's and the rifleman's eleven clips, made from captured motion. Pure numpy: a pose is {bone: 4x4 world matrix}."""
 import pickle,numpy as np,math
 D=pickle.load(open('C:/FBExport/w/moves.pkl','rb')); G=pickle.load(open('C:/FBExport/w/grip.pkl','rb')); P=D['parent']; REST=D['rest']; ORDER=list(REST)
+GAIT,DAMP,TURN='Jog',.36,True                        # people.py changes these for the other bodies
 KIDS={b:[k for k in ORDER if P[k]==b] for b in ORDER}
 def sub(b):
     o=[b]
@@ -80,7 +81,7 @@ def torch(M,up,ua,fa,w=1.,most=75):
     for b in FING:
         if b in L and b in FISTF: L[b]=FISTF[b].copy()
     M=world(L); aim(M,'upperarm_r','lowerarm_r',ua,w); aim(M,'lowerarm_r','hand_r',fa,w)
-    ax=M['hand_r'][:3,:3]@nz(G['torch']['axis']); turn(M,'hand_r',between(ax,V(*up),most)); return M
+    ax=M['hand_r'][:3,:3]@nz(G['torch']['axis']); TURN and turn(M,'hand_r',between(ax,V(*up),most)); return M
 def swing(a,b,t): return nz(np.array(a,float)*(1-t)+np.array(b,float)*t)
 CARRY=((-.10,-.12,1),(-.50,-.05,-.86),(-.30,-.72,.62)); HIGH=((.02,.42,.90),(-.62,.22,.75),(-.12,.18,.98)); THROWN=((.05,-.98,-.15),(-.20,-.96,-.15),(.10,-.93,-.36)); LOW=((-.45,-.55,.35),(-.34,-.02,-.94),(-.22,-.42,-.88))
 def at(a,b,t): return tuple(swing(x,y,t) for x,y in zip(a,b))
@@ -98,7 +99,7 @@ def clips(kind):
         m=mix(ads[int(i/n*240)],ready,.8,UPPER); sway(m,0,4); return m
     O['Idle']=[base(i,76) for i in range(76)]
     for d,s in(('Fwd','Fwd'),('Back','Bwd'),('Left','Left'),('Right','Right')):
-        F,dist,n=jog('MF_%s_Jog_%s'%('Unarmed' if T else 'Rifle',s)); N=len(F); info[d]=(dist/n,n)
+        F,dist,n=jog('MF_%s_%s_%s'%('Unarmed' if T else 'Rifle',GAIT,s)); N=len(F); info[d]=(dist/n,n)
         if n>1:                                         # three uneven strides become one that meets its own start
             k=round(N/n); F=[mix(F[(k+i)%N],F[i],sm(i/k,.3,1)) for i in range(k)]; N=k
         z=[m['foot_l'][2,3] for m in F]; z=[z[i-1]+z[i]*2+z[(i+1)%N] for i in range(N)]; r=int(np.argmin(z)); F=F[r:]+F[:r]   # every direction starts on the left foot
@@ -106,7 +107,7 @@ def clips(kind):
         ax=0 if d in('Left','Right') else 1; reach=lambda Q:np.ptp([m['foot_l'][ax,3]-m['foot_r'][ax,3] for m in Q]); r0=reach(F); Lq=[local(m) for m in F]; mean={}
         for b in Lq[0]:
             q=sum((lambda x,y:x if x@y>0 else -x)(m2quat(rot(l[b])),m2quat(rot(Lq[0][b]))) for l in Lq); m=np.eye(4); m[:3,:3]=quat2m(q/np.linalg.norm(q))*np.linalg.norm(Lq[0][b][:3,0]); m[:3,3]=np.mean([l[b][:3,3] for l in Lq],0); mean[b]=m
-        mean=world(mean); legs=SUB['thigh_l']+SUB['thigh_r']; F=[mix(m,mean,.36,legs) for m in F]; info[d]=(info[d][0]*reach(F)/r0,n)
+        mean=world(mean); legs=SUB['thigh_l']+SUB['thigh_r']; F=[mix(m,mean,DAMP,legs) for m in F]; info[d]=(info[d][0]*reach(F)/r0,n)
         lo=min(min(m['foot_'+s_][2,3] for s_ in('l','r')) for m in F)-.075; [move(m,V(0,0,-lo)) for m in F]
         if T:
             for i in range(N):
