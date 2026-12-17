@@ -2,7 +2,10 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
-## 2026-12-16 night: world textures cooked at 2K, so the new bodies fit
+## 2026-12-16 night: world textures at 2K, tried and taken back
+
+Taken back the same night: the user wants the highest quality possible ("i reallyw ant this high quality as possibl etho", relayed by the packaging session), so the world, the torch men and the hound stay at 4K. Room is to come from stronger lossless packing or a bigger download route instead. The measurements below stay as a record.
+
 
 The shipped ZIP was 2,121,625,271 bytes, 26 MB under GitHub's 2 GB limit; the four new bodies cook to 69.0 MB (Firebird 17.7, Titan 17.8, Officer 17.2, Risen 16.3).
 - `engine/Config/DefaultDeviceProfiles.ini` caps the World, WorldNormalMap and WorldSpecular texture groups at 2048. The Megascans 4K maps were 1,924 MB of the 2.9 GB cooked content; a 4K normal map cooks to 5.3 MB instead of 21.3 MB (measured with a single-package cook). Expected saving: about 1.4 GB.
