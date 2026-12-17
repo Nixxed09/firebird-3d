@@ -2,6 +2,40 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-16: one town from dawn to the morning after, and the first mission
+
+The user: "make sure the old wierd glow and eveything is gone, and were syned with the style guide and lila plan",
+"get more maps ip, all the maps could conenct to the saamer town in differen tpoarts of the day, diffgernt parts
+walled off at differnt times", and "eveyrthing here is dpeoloyed so nix can play and sky can playw itrh him".
+
+**Did.**
+- The town is now whole: gate road, market street, canal with a bridge, inner gate, square, palace, dome.
+- A mission, TAKE BACK THE TOWN: eight legs from the gate to the Titan under the dome. Lanterns come on as you win.
+- Five Siege levels in the same town: dawn (market), day (square), dusk (canal), fire (palace), ash (square).
+  Barricades close a different part each time. Details: [LEVELS.md](LEVELS.md).
+- The neon is off the players, guns, pick-ups and screen. Water and burning roofs use pack effects.
+- Dying costs you every gun but the plain sixgun.
+
+**Fixed on the way.**
+- A guest whose map took over six seconds to load was dropped: the host had forgotten it. Both sides now wait 45.
+- A second host on one computer announced the wrong port, so guests knocked on the other game.
+- Unreal's film denoiser was being shipped (100 MB). It is left out; without that the ZIP was over GitHub's 2 GB limit.
+
+**Proof (bot-played on the packaged build b1dc6ef, build id da0443a8d7304178).**
+- Alone: the mission (138 s) and all five levels. Two copies on this PC: the mission, day and dusk.
+- Death rule, host and guest: both lose their guns and come back with the plain sixgun.
+- Menu check passes. The controller test has no packaged mode; it passes 9 of 9 in the editor build of the same code.
+- With a bot fighting, 1920x1080: mission 88 fps (worst 1 percent 52), fire 72 (48), dusk 96 (68).
+- A graphics crash in the first frames (Nanite culling) hit 4 of 284 editor runs. None in 30 plain launches of this
+  package, nor in its other runs. The cause is not known.
+- Not tested: two separate PCs. No person has played it.
+
+**Stand-ins and gaps.** The market stalls, barricades and fountain are simple shapes in scanned stone, wood and cloth.
+The hound, bell ringer, Titan and Risen still have their old bodies. The old hall, Furnace and Cinder Yard keep
+their old look. No person has judged the look or feel of any of this.
+
+**Next.** Nix and Sky play the mission together. Then new bodies for the hound, bell ringer and Titan.
+
 ## 2026-12-16: the torch men are in the game, and the neon is gone from the enemies
 
 The user: "torch men look dope as hell", then "we need ot get them in the game and get the game to match that vibe,
