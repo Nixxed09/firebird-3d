@@ -64,7 +64,10 @@ ZIP has about 60 MB left under GitHub's 2 GB limit. The far pieces (tree, ice wa
 - `ue-capture -Scenario solo -Town bell` and `-Town bellnight`: the bot finishes Siege, three waves and the Titan, on both.
 - Day map with the drop: the bot finishes Siege; the log shows `bell_drop moves=21 chains=8 night=31`, then `bell_down` as
   the Titan comes (`evidence/world-bell/bell-comes-down.jpg`).
-- **Not tested:** frame rate (six other Unreal processes were running on this PC), two players on the LAN, the packaged
+- Two players on the LAN (`ue-hall-test -Town bell` and `-Town bellnight`, host and guest on this PC, 2026-12-17): both
+  pass and win Siege; on the day map the guest's own log shows `bell_down`, and the guest's picture shows the fight from
+  inside the fallen bell (`evidence/world-bell/lan-guest-inside-bell.png`).
+- **Not tested:** frame rate (six other Unreal processes were running on this PC), two separate computers, the packaged
   game, and any person playing it.
 
 ## Landing it
