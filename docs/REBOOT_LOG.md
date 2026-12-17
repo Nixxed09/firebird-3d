@@ -2,6 +2,22 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-16: a round see-through reticle, and a clockwork hound waiting for a yes
+
+The user: "much more modern retiale, more transparetncy on the thinsga round it. rounde it more so its not so in the
+way", and "get the dogs onto that style, or maybe use robot dogs".
+
+**Did.**
+- Reticle: a thin broken circle with a pin point. It still opens with the shot cone. Hit ticks, damage numbers and the
+  reload arc sit outside it, smaller and see-through. It has its own file, `FBReticle.cpp`.
+- Hound: brass, iron and leather with a winding key, built from scratch. Recipe: `art/source/clockhound/README.md`.
+
+**Proof.** Editor builds from a separate copy of the committed code. `arms` and a solo round ran with the reticle.
+`brains` and `kinds` pass with the new hound, hit zones included. Pictures: `evidence/reticle/round-20261216.jpg`,
+`evidence/look-target/clockhound-in-game.jpg`. Not tested: the packaged game, or frame rate with many hounds.
+
+**Waiting.** The game still uses the old dog until the user has seen the picture and says yes.
+
 ## 2026-12-16: one town from dawn to the morning after, and the first mission
 
 The user: "make sure the old wierd glow and eveything is gone, and were syned with the style guide and lila plan",
