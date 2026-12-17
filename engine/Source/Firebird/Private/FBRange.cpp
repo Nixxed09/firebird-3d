@@ -14,6 +14,7 @@
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/VolumetricCloudComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "GameFramework/PlayerController.h"
@@ -23,6 +24,13 @@
 #include "Net/UnrealNetwork.h"
 
 using namespace FBCourse;
+
+// the golden town's own stone (tools/editor/town_kit.py), so the course is one more yard of Ashgate
+static UMaterialInterface* TownStone(const TCHAR* Name)
+{
+    UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Firebird/Materials/Town/M_TW_%s.M_TW_%s"), Name, Name));
+    return M ? M : FBArt::Material(TEXT("M_FB_World_LimestoneBlocks"));
+}
 
 AFBRange::AFBRange()
 {
@@ -76,55 +84,55 @@ void AFBRange::Torch(const FVector& At)
 
 void AFBRange::Atmosphere()
 {
-    // an ember sunset: the sun low and orange through the ash (the cover's sky)
+    // the town's golden afternoon: the same numbers as "day" in tools/editor/build_town.py
     UDirectionalLightComponent* Sun = NewObject<UDirectionalLightComponent>(this);
     Sun->SetMobility(EComponentMobility::Movable);
     Sun->SetupAttachment(RootComponent);
-    Sun->SetWorldRotation(FRotator(-24.f, -35.f, 0.f));
-    Sun->SetIntensity(5.f);
-    Sun->SetLightColor(FLinearColor(1.f, 0.79f, 0.57f));
+    Sun->SetWorldRotation(FRotator(-38.f, -38.f, 0.f));
+    Sun->SetIntensity(9.f);
+    Sun->SetLightColor(FLinearColor(1.f, .83f, .62f));
     Sun->SetAtmosphereSunLight(true);
+    Sun->SetVolumetricScatteringIntensity(1.5f);
     Sun->RegisterComponent();
 
     USkyAtmosphereComponent* Sky = NewObject<USkyAtmosphereComponent>(this);
     Sky->SetupAttachment(RootComponent);
-    Sky->SetMieScatteringScale(0.035f);
-    Sky->SetMieAbsorptionScale(0.4f);
-    Sky->SetRayleighScatteringScale(0.03f);
     Sky->RegisterComponent();
+
+    UVolumetricCloudComponent* Cloud = NewObject<UVolumetricCloudComponent>(this);
+    Cloud->SetupAttachment(RootComponent);
+    Cloud->SetMaterial(LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst.m_SimpleVolumetricCloud_Inst")));
+    Cloud->RegisterComponent();
 
     USkyLightComponent* Ambient = NewObject<USkyLightComponent>(this);
     Ambient->SetMobility(EComponentMobility::Movable);
     Ambient->SetupAttachment(RootComponent);
     Ambient->bRealTimeCapture = true;
-    Ambient->SetIntensity(1.1f);
+    Ambient->SetIntensity(4.6f);
     Ambient->RegisterComponent();
 
     UExponentialHeightFogComponent* Fog = NewObject<UExponentialHeightFogComponent>(this);
     Fog->SetupAttachment(RootComponent);
-    Fog->SetWorldLocation(FVector(0, 0, -200));
-    Fog->SetFogDensity(0.009f);
-    Fog->SetFogHeightFalloff(0.25f);
-    Fog->SetFogInscatteringColor(FLinearColor(0.32f, 0.12f, 0.05f));
+    Fog->SetWorldLocation(FVector(0, 0, 100));
+    Fog->SetFogDensity(.005f);
+    Fog->SetFogHeightFalloff(.08f);
+    Fog->SetFogInscatteringColor(FLinearColor(.28f, .25f, .20f));
     Fog->SetVolumetricFog(true);
-    Fog->SetVolumetricFogScatteringDistribution(0.6f);
     Fog->RegisterComponent();
 
-    // the ember grade (v2's atmosphere.js, in UE terms): warm shadows, bloom, a dark ember vignette
     UPostProcessComponent* PP = NewObject<UPostProcessComponent>(this);
     PP->SetupAttachment(RootComponent);
     PP->bUnbound = true;
     FPostProcessSettings& S = PP->Settings;
-    S.bOverride_BloomIntensity = true; S.BloomIntensity = 0.28f;
-    S.bOverride_VignetteIntensity = true; S.VignetteIntensity = 0.28f;
-    S.bOverride_FilmGrainIntensity = true; S.FilmGrainIntensity = 0.015f;
-    S.bOverride_ColorGainShadows = true; S.ColorGainShadows = FVector4(1.12f, 0.92f, 0.8f, 1.f);
-    S.bOverride_ColorSaturation = true; S.ColorSaturation = FVector4(1.08f, 1.f, 0.95f, 1.f);
-    S.bOverride_AutoExposureMinBrightness = true; S.AutoExposureMinBrightness = 0.6f;
-    S.bOverride_AutoExposureMaxBrightness = true; S.AutoExposureMaxBrightness = 2.6f;
-    S.bOverride_AutoExposureBias = true; S.AutoExposureBias = -0.45f;
-    S.bOverride_AutoExposureSpeedUp = true; S.AutoExposureSpeedUp = 6.f;
-    S.bOverride_AutoExposureSpeedDown = true; S.AutoExposureSpeedDown = 3.f;
+    S.bOverride_AutoExposureMethod = true; S.AutoExposureMethod = AEM_Manual;
+    S.bOverride_AutoExposureApplyPhysicalCameraExposure = true; S.AutoExposureApplyPhysicalCameraExposure = false;
+    S.bOverride_AutoExposureBias = true; S.AutoExposureBias = 1.1f;
+    S.bOverride_BloomIntensity = true; S.BloomIntensity = .5f;
+    S.bOverride_VignetteIntensity = true; S.VignetteIntensity = .35f;
+    S.bOverride_ColorSaturation = true; S.ColorSaturation = FVector4(1.1f, 1.1f, 1.1f, 1.f);
+    S.bOverride_ColorContrast = true; S.ColorContrast = FVector4(1.06f, 1.06f, 1.06f, 1.f);
+    S.bOverride_LocalExposureShadowContrastScale = true; S.LocalExposureShadowContrastScale = .75f;
+    S.bOverride_LocalExposureHighlightContrastScale = true; S.LocalExposureHighlightContrastScale = .85f;
     PP->RegisterComponent();
 }
 
@@ -133,14 +141,13 @@ void AFBRange::BeginPlay()
     Super::BeginPlay();
     Atmosphere();
     FB::StartAmbience(this);   // distant fire and the music bed, on every computer
-    UMaterialInterface* Stone = FBArt::Surface(this, TEXT("M_FB_World_BasaltPavers"), FLinearColor(1.45f, 1.4f, 1.3f));
-    UMaterialInterface* StoneDark = FBArt::Surface(this, TEXT("M_FB_World_LimestoneBlocks"));
-    UMaterialInterface* BasaltM = FBArt::Surface(this, TEXT("M_FB_World_BasaltPavers"));
+    UMaterialInterface* Stone = TownStone(TEXT("Street"));
+    UMaterialInterface* StoneDark = TownStone(TEXT("Wall"));
+    UMaterialInterface* Paving = TownStone(TEXT("Floor"));
     UMaterialInterface* BrassM = FBArt::Surface(this, TEXT("M_FB_World_BronzePanels"));
     GridMaterial = FB::MakeSurface(this, FB::Brass * .5f, 0.f, .5f, 1.f);   // inlaid brass lines, not lit ones
     UMaterialInterface* Mercury = GridMaterial;
     UMaterialInterface* Lava = FBArt::Material(TEXT("M_FB_MercuryFlow"));
-    UMaterialInterface* Aether = FB::MakeSurface(this, FB::Aether * .6f, 0.f, .3f);
 
     // A arrival, B short gap, then the platform before the long gap
     Block(FVector(-500, -500, -100), FVector(GapAStart, 500, 0), Stone);
@@ -157,7 +164,7 @@ void AFBRange::BeginPlay()
     // D the far platform and the low gate: a brass beam you can only pass under by sliding or crouching
     Block(FVector(GapBEnd, -500, -100), FVector(ArenaStart, 500, 0), Stone);
     Block(FVector(GateStart, -500, GateBottom), FVector(GateEnd, 500, 420), BrassM);
-    Block(FVector(GateStart - 10, -500, GateBottom - 12), FVector(GateStart, 500, GateBottom), Aether, false);   // a glowing lip says "low"
+    Block(FVector(GateStart - 10, -500, GateBottom - 12), FVector(GateStart, 500, GateBottom), GridMaterial, false);   // a bright brass lip says "low"
     // side walls along the course
     Block(FVector(-500, -560, -100), FVector(GapAStart, -500, 420), StoneDark);
     Block(FVector(-500, 500, -100), FVector(GapAStart, 560, 420), StoneDark);
@@ -165,13 +172,13 @@ void AFBRange::BeginPlay()
     Block(FVector(GapBEnd, 500, -100), FVector(ArenaStart, 560, 420), StoneDark);
     Block(FVector(-560, -560, -100), FVector(-500, 560, 420), StoneDark);
 
-    // E the arena: Overseer basalt with mercury seams, pillars to circle
-    Block(FVector(ArenaStart, -1400, -100), FVector(ArenaEnd, 1400, 0), BasaltM);
-    Block(FVector(ArenaStart, -1460, -100), FVector(ArenaEnd, -1400, 900), BasaltM);
-    Block(FVector(ArenaStart, 1400, -100), FVector(ArenaEnd, 1460, 900), BasaltM);
-    Block(FVector(ArenaEnd, -1460, -100), FVector(ArenaEnd + 60, 1460, 900), BasaltM);
-    Block(FVector(ArenaStart, -1460, -100), FVector(ArenaStart + 60, -500, 900), BasaltM);
-    Block(FVector(ArenaStart, 500, -100), FVector(ArenaStart + 60, 1460, 900), BasaltM);
+    // E the arena: a walled town yard, open to the sky, with pillars to circle
+    Block(FVector(ArenaStart, -1400, -100), FVector(ArenaEnd, 1400, 0), Paving);
+    Block(FVector(ArenaStart, -1460, -100), FVector(ArenaEnd, -1400, 900), StoneDark);
+    Block(FVector(ArenaStart, 1400, -100), FVector(ArenaEnd, 1460, 900), StoneDark);
+    Block(FVector(ArenaEnd, -1460, -100), FVector(ArenaEnd + 60, 1460, 900), StoneDark);
+    Block(FVector(ArenaStart, -1460, -100), FVector(ArenaStart + 60, -500, 900), StoneDark);
+    Block(FVector(ArenaStart, 500, -100), FVector(ArenaStart + 60, 1460, 900), StoneDark);
     for (float Y : { -1395.f, 1385.f }) for (float Z : { 250.f, 550.f })
         Block(FVector(ArenaStart + 60, Y, Z), FVector(ArenaEnd, Y + 10, Z + 4), Mercury, false);
     for (float X : { 6500.f, 7600.f }) for (float Y : { -650.f, 650.f })
@@ -181,8 +188,6 @@ void AFBRange::BeginPlay()
         Collider->SetCastShadow(false);
         Art(TEXT("SM_FB_Column_4m"), FVector(X, Y, 0), FRotator::ZeroRotator, FVector(2.f, 2.f, 1.55f));
     }
-    Lamp(FVector(6800, -100, 750), FLinearColor(1.f, .87f, .7f), 850.f, 2300.f);
-    Lamp(FVector(8000, 150, 750), FLinearColor(.6f, .76f, 1.f), 650.f, 2200.f);
 
     // torch pairs: the way on (arrival -> gaps, the gate, the arena door)
     Torch(FVector(1700, -420, 0)); Torch(FVector(1700, 420, 0));
@@ -218,7 +223,7 @@ void AFBRange::Art(const TCHAR* Name, const FVector& At, const FRotator& Rotatio
         Batch->SetMobility(EComponentMobility::Static);
         Batch->SetStaticMesh(Mesh);
         const int32 StoneSlot = Batch->GetMaterialIndex(TEXT("M_FB_Limestone"));
-        if (StoneSlot != INDEX_NONE) Batch->SetMaterial(StoneSlot, FBArt::Material(TEXT("M_FB_World_CutStone")));
+        if (StoneSlot != INDEX_NONE) Batch->SetMaterial(StoneSlot, TownStone(TEXT("Cut")));
         Batch->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Batch->SetCanEverAffectNavigation(false);
         Batch->RegisterComponent();
@@ -230,11 +235,11 @@ void AFBRange::Art(const TCHAR* Name, const FVector& At, const FRotator& Rotatio
 void AFBRange::DressArchitecture()
 {
     UMaterialInterface* Bronze = FBArt::Material(TEXT("M_FB_World_BronzePanels"));
-    UMaterialInterface* Brick = FBArt::Material(TEXT("M_FB_World_MudBrick"));
-    UMaterialInterface* Ceiling = FBArt::Material(TEXT("M_FB_World_CeilingStone"));
-    UMaterialInterface* Limestone = FBArt::Material(TEXT("M_FB_World_LimestoneBlocks"));
+    UMaterialInterface* Brick = TownStone(TEXT("Brick"));
+    UMaterialInterface* Ceiling = TownStone(TEXT("Smooth"));
+    UMaterialInterface* Limestone = TownStone(TEXT("Cut"));
     // Colliders stay on the tested course. All dressing is visual-only.
-    // An arcade on each side of the approach, with a ribbed stone canopy.
+    // An arcade on each side of the approach, open to the sky.
     for (float X : { -250.f, 150.f, 550.f, 950.f, 1350.f, 1750.f, 4300.f, 4700.f, 5100.f, 5500.f })
     {
         for (float Sign : { -1.f, 1.f })
@@ -244,8 +249,6 @@ void AFBRange::DressArchitecture()
             Art(TEXT("SM_FB_StarPlaque"), FVector(X, Sign * 489, 247), FRotator(0, Sign < 0 ? 0 : 180, 0), FVector(.7f));
             Art(TEXT("SM_FB_RubbleCluster"), FVector(X + 120, Sign * 470, 0), FRotator(0, X * .17f, 0), FVector(.65f));
         }
-        Art(TEXT("SM_FB_Vault_10m"), FVector(X, 0, 420));
-        Lamp(FVector(X, 0, 430), FLinearColor(.88f, .86f, .78f), X < 1800 ? 130.f : 65.f, 850.f);
     }
     // Dark silt courses at ground level and continuous bronze edge protection.
     for (const FVector2D Span : { FVector2D(-500, GapAStart), FVector2D(GapBEnd, ArenaStart) })
@@ -255,14 +258,14 @@ void AFBRange::DressArchitecture()
             Block(FVector(Span.X, Y - 3, 68), FVector(Span.Y, Y + 5, 74), Bronze, false);
             Block(FVector(Span.X, Y, 386), FVector(Span.Y, Y + 5, 400), Bronze, false);
         }
-    // The slide gate is a bronze resonance shutter, with a clear low cyan lip.
+    // The slide gate is a bronze resonance shutter, with a clear low brass lip.
     for (float Y = -440; Y <= 440; Y += 110)
     {
         Block(FVector(GateStart - 8, Y - 6, 140), FVector(GateStart - 2, Y + 6, 402), Bronze, false);
         Block(FVector(GateEnd + 2, Y - 6, 140), FVector(GateEnd + 8, Y + 6, 402), Bronze, false);
     }
     Art(TEXT("SM_FB_Arch_4m"), FVector(ArenaStart - 25, 0, 0), FRotator(0, 90, 0), FVector(2.05f, 1, 1.8f));
-    // Basalt room shell, limestone arcades and a coffered crown above the fight.
+    // Yard walls, limestone arcades above the fight.
     for (float X = 5800; X <= 8200; X += 400)
     {
         for (float Sign : { -1.f, 1.f })
@@ -273,9 +276,6 @@ void AFBRange::DressArchitecture()
             Art(TEXT("SM_FB_StarPlaque"), FVector(X, Sign * 1370, 375), FRotator(0, Sign < 0 ? 0 : 180, 0));
             Art(TEXT("SM_FB_RubbleCluster"), FVector(X + 80, Sign * 1345, 0), FRotator(0, X * .12f, 0));
         }
-        // Shallow ceiling vaults share the same model and material palette.
-        Art(TEXT("SM_FB_Vault_10m"), FVector(X, 0, 900), FRotator::ZeroRotator, FVector(1, 2.8f, .68f));
-        Block(FVector(X - 15, -1410, 881), FVector(X + 15, 1410, 900), Bronze, false);
     }
     for (float Y = -1200; Y <= 1200; Y += 400)
     {
@@ -290,7 +290,7 @@ void AFBRange::DressArchitecture()
     for (float X : { 6200.f, 7200.f, 8150.f })
         for (float Y : { -1280.f, 1280.f }) Torch(FVector(X, Y, 0));
     Art(TEXT("SM_FB_Waystone"), FVector(ArenaEnd - 100, 0, 0), FRotator(0, 90, 0), FVector(1.3f));
-    WaystoneMaterial = FBArt::Surface(this, TEXT("M_FB_Aether"), FB::Aether);
+    WaystoneMaterial = FBArt::Surface(this, TEXT("M_FB_Amber"), FB::Amber);
     WaystoneMaterial->SetScalarParameterValue(TEXT("Emissive"), .08f);
     if (UInstancedStaticMeshComponent* Waystone = ArtBatches.FindRef(TEXT("SM_FB_Waystone")))
     {
@@ -323,7 +323,6 @@ void AFBRange::DressArchitecture()
     }
     for (float X : { GapAStart, GapAEnd, GapBStart, GapBEnd })
         Block(FVector(X - 4, -499, -10), FVector(X + 4, 499, 0), Bronze, false);
-    Lamp(FVector(3000, 0, 550), FLinearColor(.48f, .58f, .72f), 280.f, 2200.f);
     // Distant buried foundations close the horizon beyond the furnace walls.
     for (float Sign : { -1.f, 1.f })
         Block(FVector(1700, Sign * 1600 - 300, -850), FVector(4550, Sign * 1600 + 300, 40), Brick, false);

@@ -370,8 +370,8 @@ def glow(name, colour, strength):
     return mat
 
 
-orb = place(unreal.load_asset("/Engine/BasicShapes/Sphere"), 600, 0, 186, 0, "Waystone", (0.2, 0.2, 0.2),
-            material=glow("M_LR_WaystoneGlow", (0.25, 0.85, 1.0), 40.0))
+# a brass lantern stands on the relay stone (a blue glowing ball until 2026-12-16)
+orb = place(unreal.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_Lantern"), 600, 0, 158, 0, "Waystone", (1.3, 1.3, 1.3))
 orb.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
 orb.static_mesh_component.set_cast_shadow(False)
 
@@ -431,10 +431,10 @@ BOWLS = [(1400, 600), (1400, -600)]
 for x, y in BOWLS:
     place(kit("pillar_stone_modular_01", 67, 49), x, y, GAL_Z, 0, "Gallery")
     point_light(x, y, GAL_Z + 150, WARM, 45.0, 1100)
-# The one cool light.
-point_light(600, 0, 186, (0.25, 0.85, 1.0), 7.0, 330, shadows=False)
+# The relay stone's lantern.
+point_light(600, 0, 200, (1.0, 0.70, 0.36), 14.0, 600, shadows=False)
 for dx, dy in [(70, 0), (-35, 60), (-35, -60)]:            # so the stone itself catches the glow
-    point_light(600 + dx, dy, 110, (0.25, 0.85, 1.0), 0.6, 140, shadows=False)
+    point_light(600 + dx, dy, 110, (1.0, 0.70, 0.36), 0.6, 140, shadows=False)
 
 ppv = spawn(unreal.PostProcessVolume, 0, 0, 200, "Lights")
 ppv.set_editor_property("unbound", True)
