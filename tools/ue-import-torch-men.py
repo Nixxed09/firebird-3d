@@ -1,4 +1,4 @@
-"""Import the torch men into /Game/FirebirdMen. Run through ue-import-torch-men.ps1."""
+"""Import the torch men and the other dressed people into /Game/FirebirdMen. Run through ue-import-torch-men.ps1."""
 import os
 from pathlib import Path
 import unreal
@@ -19,12 +19,18 @@ def task(file, dest, options=None):
     tools.import_asset_tasks([t])
 
 
-for name, srgb, comp in (('T_TM_Color', True, TC.TC_BC7), ('T_TM_Normal', False, TC.TC_NORMALMAP), ('T_TM_ORM', False, TC.TC_MASKS)):
+# FB_WHO: which to bring in. The torch men share one set of pictures; everyone else has their own.
+MEN = ['Torchman', 'Warden']
+WHO = [w for w in os.environ.get('FB_WHO', ','.join(MEN)).split(',') if w]
+SETS = sorted({'TM' if w in MEN else w.lower() for w in WHO})
+for name, srgb, comp in [('T_%s_%s' % (t, k), q, c) for t in SETS for k, q, c in (('Color', True, TC.TC_BC7), ('Normal', False, TC.TC_NORMALMAP), ('ORM', False, TC.TC_MASKS))]:
     task(SRC / (name + '.png'), DEST)
     tex = eal.load_asset(DEST + '/' + name)
     tex.set_editor_property('srgb', srgb)
     tex.set_editor_property('compression_settings', comp)
-    if name == 'T_TM_Normal':
+    if not name.startswith('T_TM_'):
+        tex.set_editor_property('max_texture_size', 1024 if name.endswith('ORM') else 2048)   # one of a kind in a fight: half the men's size is plenty
+    if name.endswith('_Normal'):
         tex.set_editor_property('flip_green_channel', True)      # baked the OpenGL way up
     eal.save_loaded_asset(tex)
 
@@ -66,19 +72,23 @@ def material(name, build):
     return mat
 
 
-def cloth(mat, number, colour, picture, code):
+def cloth(mat, number, colour, picture, code, tex='TM', dyed=False):
     mat.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED)
     mat.set_editor_property('two_sided', True)
     colour('Tint', 1, 1, 1)
     number('Damage', 0); number('Dissolve', 0); number('Bright', 1.)
-    picture('C', DEST + '/T_TM_Color', 'COLOR')
-    picture('M', DEST + '/T_TM_ORM', 'MASKS')
-    picture('Nm', DEST + '/T_TM_Normal', 'NORMAL')
+    picture('C', DEST + '/T_%s_Color' % tex, 'COLOR')
+    picture('M', DEST + '/T_%s_ORM' % tex, 'MASKS')
+    picture('Nm', DEST + '/T_%s_Normal' % tex, 'NORMAL')
     picture('S', '/Game/Firebird/BadGuys/T_BG_Stone', 'MASKS')
     # hurt: the cloth scorches in patches that grow. dying: it chars away, with a thin ember edge and no light beyond that
-    code("""float burn = saturate((Damage * 1.1 - S.b) * 4) * .8;
+    dye = ''
+    if dyed:      # the red cloth and feathers take the player's colour; brass, leather and linen do not
+        colour('Dye', 1, 1, 1); number('Dyed', 0)
+        dye = 'float red = smoothstep(2.4, 4.2, C.r / (max(C.g, C.b) + .002)) * (1 - M.b) * Dyed; C = lerp(C, Dye.rgb * C.r * 1.9, red);\n'
+    code(dye + """float burn = saturate((Damage * 1.1 - S.b) * 4) * .8;
 float edge = Dissolve > 0 ? saturate(1 - (S.b - Dissolve) * 5) : 0;
-return pow(C, 1.4) * Tint.rgb * Bright * lerp(1, M.r, .8) * lerp(1, .14, burn) * lerp(1, .03, edge);""", 3, MP.MP_BASE_COLOR, 'C', 'M', 'S', 'Tint', 'Bright', 'Damage', 'Dissolve')
+return pow(C, 1.4) * Tint.rgb * Bright * lerp(1, M.r, .8) * lerp(1, .14, burn) * lerp(1, .03, edge);""", 3, MP.MP_BASE_COLOR, 'C', 'M', 'S', 'Tint', 'Bright', 'Damage', 'Dissolve', *(('Dye', 'Dyed') if dyed else ()))
     code("""float edge = Dissolve > 0 ? saturate(1 - (S.b - Dissolve) * 30) : 0;
 return float3(1, .24, .03) * edge * edge * 2.2;""", 3, MP.MP_EMISSIVE_COLOR, 'S', 'Dissolve')
     code('return Dissolve <= 0 ? 1 : (S.b > Dissolve * 1.04 - .02 ? 1 : 0);', 1, MP.MP_OPACITY_MASK, 'S', 'Dissolve')
@@ -98,12 +108,15 @@ def glass(mat, number, colour, picture, code):
 
 
 # FB_MATERIAL_ONLY=1 stops after the materials
-SLOTS = {'M_BG_Man': material('M_FB_Man', cloth), 'M_BG_Glow': material('M_FB_Goggles', glass)}
+GLASS = material('M_FB_Goggles', glass)
+COAT = {t: material('M_FB_Man' if t == 'TM' else 'M_FB_Man_' + t, lambda *a, t=t: cloth(*a, tex=t, dyed=t == 'firebird')) for t in SETS}
 CLIPS = 'Idle Fwd Back Left Right Windup Throw Cracked Brace Release Fall'.split()
+OWN = {'Titan': CLIPS + ['Slam', 'Impact'], 'Firebird': 'Idle Run Back StrafeL StrafeR Crouch Jump Fall Down Punch Fire'.split()}
 
 unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
 errors = []
-for who in () if os.environ.get('FB_MATERIAL_ONLY') else ('Torchman', 'Warden'):
+for who in () if os.environ.get('FB_MATERIAL_ONLY') else WHO:
+    SLOTS = {'M_BG_Man': COAT['TM' if who in MEN else who.lower()], 'M_BG_Glow': GLASS}
     f = SRC / ('SK_FB_%s.fbx' % who)
     o = unreal.FbxImportUI()
     for k, v in dict(automated_import_should_detect_type=False, import_mesh=True, import_as_skeletal=True, mesh_type_to_import=unreal.FBXImportType.FBXIT_SKELETAL_MESH,
@@ -158,7 +171,7 @@ for who in () if os.environ.get('FB_MATERIAL_ONLY') else ('Torchman', 'Warden'):
             got.append((clean, clip.get_play_length()))
     b = mesh.get_bounds()
     unreal.log('FB_MEN %s lods=%d %s clips=%d half=(%.0f %.0f %.0f) | %s' % (who, lods, [sub.get_num_verts(mesh, i) for i in range(lods)], len(got), b.box_extent.x, b.box_extent.y, b.box_extent.z, ', '.join('%s %.2f' % g for g in sorted(got))))
-    if {g[0] for g in got} != {'A_%s_%s' % (who, c) for c in CLIPS}:
+    if {g[0] for g in got} != {'A_%s_%s' % (who, c) for c in OWN.get(who, CLIPS)}:
         errors.append('%s clips are %s' % (who, sorted(g[0] for g in got)))
 if errors:
     unreal.log_error('FB_MEN_FAILED ' + '; '.join(errors))
