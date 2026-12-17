@@ -48,7 +48,7 @@ void AFirebirdGameMode::StartPlay()
     // player is placed on it.
     if (!FBMapIsHandBuilt(GetWorld()))
         GetWorld()->SpawnActor<AFBRange>(AFBRange::StaticClass(), FTransform::Identity);
-    else if (GetWorld()->GetMapName().EndsWith(TEXT("L_LookRoom")) || GetWorld()->GetMapName().EndsWith(TEXT("L_Furnace")) || GetWorld()->GetMapName().EndsWith(TEXT("L_CinderYard")) || AFBHall::IsTown(GetWorld()))
+    else if (GetWorld()->GetMapName().EndsWith(TEXT("L_LookRoom")) || GetWorld()->GetMapName().EndsWith(TEXT("L_Furnace")) || GetWorld()->GetMapName().EndsWith(TEXT("L_CinderYard")) || GetWorld()->GetMapName().EndsWith(TEXT("L_Solstice")) || AFBHall::IsTown(GetWorld()))
     {
         const auto* Session = UFirebirdSession::Get(this);
         // F5 restarts an active solo run without going through the menu.
@@ -90,7 +90,7 @@ void AFirebirdGameMode::RestartPlayer(AController* NewPlayer)
         if (Session && Session->Activity == EFirebirdActivity::March && AFBHall::IsTown(GetWorld()))
         {
             const auto* Hall = AFBHall::Get(GetWorld());         // a late friend joins the team where it is
-            const FVector At = Hall ? Hall->BackFor(Seat) : AFBHall::Stops()[0].Back + FVector(0, (Seat - 1.5f) * 110.f, 0);
+            const FVector At = Hall ? Hall->LegStart(Seat) : AFBHall::Stops()[0].Back + FVector(0, (Seat - 1.5f) * 110.f, 0);
             RestartPlayerAtTransform(NewPlayer, FTransform(FRotator::ZeroRotator, At));
             if (auto* P = Cast<AFirebirdCharacter>(NewPlayer->GetPawn())) P->PlayerIndex = Seat;
             return;

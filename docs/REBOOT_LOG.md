@@ -2,6 +2,45 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-16, night: fresh places to come back, friends lift you, Zombies has comebacks
+
+**Phoenix said.** "on mulitpleyer the respawn was the same place. cehck on the co=op mode, we cant p;layf or a few
+days so lets make this as good as posisble and self test it". Later: "keep buildingh thjis out th ebe st ytou can".
+
+**Did.**
+- **Where you come back** (FBRespawn.cpp). Before, every hosted mode put you back at your first spawn, every
+  time; the mission used one place per leg. Now the host picks a fresh place half a second after you fall and
+  tells every computer. Against each other: far from every rival, out of their sight, never where you came back
+  last time. Together: near a friend who is up, out of the enemies' sight. In the mission, never ahead of the team.
+  A fall off the map in the mission now returns you to this leg, not the first gate.
+- **Down, not out** (co-op only). With a friend still up you stay down where you fell, up to 10 s. A friend who
+  stands beside you for 2.5 s lifts you: half health, and you keep your guns (you did not fully die). Nobody comes,
+  or nobody is up: you come back at a fresh place with only the sixgun, as before. Phoenix approved the gun rule.
+- **Zombies** no longer ends the moment everyone is down at once (alone, that was your first death). The team has
+  2 + players comebacks for the run; a fall that is not lifted spends one; none left and the next fall is OVERRUN.
+- Test bots go and lift a downed friend; the duel bot looks for a rival it cannot see. `ue-hall-test.ps1 -Extra
+  '-FBDie=6'` knocks a player down every few seconds; new checks `lift_keeps_guns` beside `death_loses_guns`.
+- **Maps from other games.** Commercial maps cannot be copied. LibreQuake (BSD licence, free to use with credit)
+  has 13 multiplayer arenas with full sources; four fit 2 to 4 players: Solstice, Lucifer's Gambit, Javelin, The
+  Wicked Night. `tools/maps/quake_map_to_obj.py` turns one into a plain gray mesh plus its starts;
+  `tools/editor/build_open_arena.py` makes a gray-box level of it. Solstice is converted (art/source/maps/solstice)
+  but the level is not built yet. The game hosts Free for All on it when `Session.Place` is L_Solstice.
+
+**Proof (bot-played, two copies on one PC, guest without graphics in the later runs).** Free for All 12 deaths,
+mission 16 and 24 deaths, Siege 9 and 10: nobody came back in the same place twice running, nobody was hit in the
+2 s after, landing within 36 cm of the chosen place. Siege: 9 downs, all lifted in 2.5 to 7 s. Zombies: lifts and
+comebacks counted down. The mission: all 8 legs with 8 lifts. Duel: finished, 3 comebacks at 3 places. Guns:
+`death_loses_guns` and `lift_keeps_guns` both pass (a lift kept slot 2 at 50 health). The last runs were on exactly
+this commit's code, on top of ef75f82. Several runs failed before the game started (the PC
+out of memory, and a graphics crash in the first frames); those say nothing about this work.
+Not tested: a person playing; two PCs; four players; Solstice in the game.
+
+**Not done.** The HUD still says "Rising in a moment" while you wait for a lift, and Zombies still says "KEEP ONE
+PLAYER UP"; neither shows the comebacks left. The HUD is another tool's (Antigravity) right now.
+
+**Next.** Play a Siege and a Zombies round with two people: is 2.5 s to lift right, is 10 s down too long?
+Build Solstice and try Free for All there.
+
 ## 2026-12-16, late: a real old revolver
 
 **Did.** The block-built sixgun is gone, with its crest, feathers and enamel. In its place is our own model of an 1870s

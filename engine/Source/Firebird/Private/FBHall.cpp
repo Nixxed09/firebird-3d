@@ -153,6 +153,9 @@ void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(AFBHall, Titan);
     DOREPLIFETIME(AFBHall, bFinale);
     DOREPLIFETIME(AFBHall, ReleasedBy);
+    DOREPLIFETIME(AFBHall, HeldSeats);
+    DOREPLIFETIME(AFBHall, LiftedSeats);
+    DOREPLIFETIME(AFBHall, Lights);
 }
 
 void AFBHall::Multi_Flare_Implementation(FVector_NetQuantize At, bool bVictory)
@@ -244,6 +247,7 @@ void AFBHall::Tick(float Dt)
     TArray<AFirebirdCharacter*> Players;
     for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
         if (It->GetController()) Players.Add(*It);
+    TickFallen(Dt, Players);
     const int32 N = Players.Num();
     const bool bPair = N >= 2 || (!bDuel && GetNetMode() == NM_Standalone);
     if (Winner >= 0)
@@ -268,7 +272,8 @@ void AFBHall::Tick(float Dt)
         bFinale = false;
         ReleasedBy = 0;
         bWaiting = true;
-        Wave = Countdown = Charge = Step = 0;
+        Wave = Countdown = Charge = Step = Lights = 0;
+        HeldSeats = LiftedSeats = 0;
         ShowStep();
         HoldTime = FlareIn = 0;
     }
@@ -293,6 +298,7 @@ void AFBHall::Tick(float Dt)
         Charge = 0;
         HoldTime = FlareIn = 0;
         Pending = bHorde ? 4 + Wave*2 + (N-1)*3 : bFinale ? 0 : 1 + Wave * 2 + (N - 1) * 2;
+        if (bHorde && Wave == 1) Lights = 2 + N;     // shared comebacks for the whole run
         for (auto* P : Players)
         {
             if (!P->bDead) P->Health = Wave == 1 ? P->MaxHealth : FMath::Min(P->MaxHealth, P->Health + 25.f);
@@ -302,11 +308,7 @@ void AFBHall::Tick(float Dt)
         UE_LOG(LogFirebird, Display, TEXT("FB_EVENT hall_wave=%d players=%d rush=%d finale=%d"), Wave, N, bRush, bFinale);
     }
     if (bDuel) return;
-    if (bHorde && N && !Players.ContainsByPredicate([](auto* P){ return !P->bDead; }))
-    {
-        EndRound(5); // team wiped
-        return;
-    }
+    // Zombies ends when the team has no comebacks left (FBRespawn.cpp), not on one unlucky moment
     if (bMission && Charge < 100)
     {
         const FVector Site = Beacon();

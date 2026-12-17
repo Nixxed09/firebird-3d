@@ -425,11 +425,12 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
         DeadT += DeltaSeconds;
         CamZ = FMath::FInterpTo(CamZ, -60.f, DeltaSeconds, 3.f);
         Camera->SetRelativeLocation(FVector(0, 0, CamZ));
-        if (DeadT > 1.6f && !bRespawnSent)
+        const auto* Hall = AFBHall::Get(GetWorld());
+        if (DeadT > 1.6f && !bRespawnSent && !(Hall && Hall->Holding(PlayerIndex)))     // held: a friend can still lift us (FBRespawn.cpp)
         {
             // retry close and fast (contract F1): this computer moves us, the host restores us
             bRespawnSent = true;
-            if (const auto* Hall = AFBHall::Get(GetWorld()); Hall && Hall->bMarch) { Checkpoint = Hall->BackFor(PlayerIndex); CheckpointYaw = 0.f; }
+            if (Hall && Hall->bMarch) { Checkpoint = Hall->BackFor(PlayerIndex); CheckpointYaw = 0.f; }
             TeleportOwned(Checkpoint, CheckpointYaw);
             CamZ = 68.f;
             for (int32 k = 0; k < FBWeapons::Slots; ++k) LoadedFor[k] = FFBHeld();   // every gun comes back loaded
@@ -812,8 +813,10 @@ void AFirebirdCharacter::Client_SendTo_Implementation(FVector_NetQuantize To, fl
 void AFirebirdCharacter::Server_Respawned_Implementation()
 {
     bDead = false;
-    ResetWeapons();     // dying costs you everything you picked up: back to the plain sixgun
-    Health = MaxHealth;
+    const auto* Hall = AFBHall::Get(GetWorld());
+    const bool bLifted = Hall && Hall->Lifted(PlayerIndex);     // a friend picked you up: keep what you carry
+    if (!bLifted) ResetWeapons();     // dying costs you everything you picked up: back to the plain sixgun
+    Health = bLifted ? MaxHealth * .5f : MaxHealth;
     ProtectedUntil = GetWorld()->GetTimeSeconds() + 2.f;   // until you fire
     Sparks = FMath::Max(Sparks, 50);   // never retry below a fresh start (lesson 2026-09-24f)
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT respawn P%d"), PlayerIndex + 1);

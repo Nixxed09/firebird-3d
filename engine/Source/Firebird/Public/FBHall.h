@@ -55,9 +55,22 @@ public:
     UPROPERTY(ReplicatedUsing = ShowStep) int32 Step = 0;
     UFUNCTION() void ShowStep();        // every place you take back lights up again (LILA_ALIGNMENT.md, Resonance)
     const FFBStop& Stop() const { return Stops()[FMath::Clamp(Step, 0, Stops().Num() - 1)]; }
-    FVector BackFor(int32 Seat) const { return Stop().Back + FVector(0, (Seat - 1.5f) * 110.f, 0); }
+    FVector LegStart(int32 Seat) const { return Stop().Back + FVector(0, (Seat - 1.5f) * 110.f, 0); }
+    FVector BackFor(int32 Seat) const { return Seat >= 0 && Seat < 4 && !Backs[Seat].IsZero() ? Backs[Seat] : LegStart(Seat); }
+    // where a fallen player returns: FBRespawn.cpp
+    UFUNCTION(NetMulticast, Reliable) void Multi_Back(AFirebirdCharacter* Who, FVector_NetQuantize At, float Yaw);
     FVector Beacon() const { if (bMarch) return Stop().At; return FVector(Wave == 1 ? 1000 : Wave == 2 ? -1000 : 0,0,8); }
     bool Competitive() const { return bRush || bDuel; }
+    // Together, a fallen player stays down until a friend lifts them or the wait runs out (FBRespawn.cpp)
+    static constexpr float BleedOut = 10.f;
+    static constexpr float LiftTime = 2.5f;
+    static constexpr float LiftReach = 220.f;
+    UPROPERTY(Replicated) int32 HeldSeats = 0;      // one bit per seat: stay down, a friend can still lift you
+    UPROPERTY(Replicated) int32 LiftedSeats = 0;    // one bit per seat: you get up where you fell, keeping what you carry
+    UPROPERTY(Replicated) int32 Lights = 0;         // Zombies: comebacks the team has left; none left and one more fall is the end
+    bool Liftable() const { return !Competitive() && !bWaiting && Winner < 0; }
+    bool Holding(int32 Seat) const { return Seat >= 0 && Seat < 31 && (HeldSeats >> Seat & 1); }
+    bool Lifted(int32 Seat) const { return Seat >= 0 && Seat < 31 && (LiftedSeats >> Seat & 1); }
     bool DuelLive() const { return bDuel && !bWaiting && !Countdown && Winner < 0 && Wave > 0; }
     UPROPERTY(Replicated) bool bDuel = false;
     static constexpr int32 Goal = 10;
@@ -79,6 +92,16 @@ public:
     UFUNCTION(NetMulticast, Unreliable) void Multi_Flare(FVector_NetQuantize At, bool bVictory);
 
 private:
+    struct FFallen { float For = 0.f, Lift = 0.f, ClearIn = 0.f; bool bSent = false, bHeld = false; FVector DiedAt = FVector::ZeroVector, To = FVector::ZeroVector; };
+    struct FUsed { TWeakObjectPtr<AFirebirdCharacter> Who; FVector At; double When; };
+    TMap<TWeakObjectPtr<AFirebirdCharacter>, FFallen> Fallen;
+    TArray<FUsed> Used;
+    FVector Backs[4] = { FVector::ZeroVector, FVector::ZeroVector, FVector::ZeroVector, FVector::ZeroVector };
+    float DieIn = 8.f;
+    int32 DieTurn = 0;
+    void TickFallen(float Dt, const TArray<AFirebirdCharacter*>& Players);
+    bool PickBack(AFirebirdCharacter* Who, const TArray<AFirebirdCharacter*>& Players, FVector& OutAt, float& OutYaw);
+    void ForgetBacks();
     void DriveRival(float Dt);
     TWeakObjectPtr<AHollow> Focus;
     float React = 0.f;

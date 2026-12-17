@@ -33,6 +33,11 @@ const TArray<FFBStop>& AFBHall::Stops()
 
 void AFBHall::ShowStep()
 {
+    // every computer runs this: old return places are behind us, and a fall off the map brings you to this leg
+    ForgetBacks();
+    if (bMarch)
+        for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
+            if (It->PlayerIndex >= 0) { It->Checkpoint = LegStart(It->PlayerIndex); It->CheckpointYaw = 0.f; }
     for (TActorIterator<AActor> It(GetWorld()); It; ++It)
         for (const FName& Tag : It->Tags)
         {

@@ -11,6 +11,7 @@ as decoration, no demons, no real-world guns) and check its price.
 |---|---|---|---|---|---|---|
 | Quixel Megascans "Historic Medieval Church Ruin" kit, 66 zips (55 meshes, 11 tiling surfaces), High tier, 4.8 GB imported (arches, doors, windows, walls, columns, buttresses, floors and slabs, stairs, trims, gables, roof, debris piles, decoration packs, one smooth stone texture) | fab.com search: `Historic Medieval Church Ruin`, seller Quixel Megascans | Free (price 0 on 2026-11-11) | Fab Standard | 2026-11-11 | The stone world kit for the look room and the first levels | `Fab/Megascans/3D/churchruin_*`, `Fab/Megascans/Surfaces/churchruin_*` |
 | Megascans parent materials (copied from the Fab plugin by the import script) | comes with the engine's Fab plugin | Free | Fab plugin content | 2026-11-11 | Parent of every Megascans material instance | `Fab/Materials` |
+| LibreQuake level sources (`lqdm1` Solstice), converted to a plain gray mesh by `tools/maps/quake_map_to_obj.py` | github.com/lavenderdotpet/LibreQuake | Free | BSD 3-clause: keep the notice (`art/source/maps/solstice/LICENSE-LibreQuake.txt`) and credit "LibreQuake contributors" in the game credits | 2026-12-16 | Gray-box layout for open arenas (Free for All) | `Firebird/Maps/Open/` |
 
 The exact zips are listed in `engine/Saved/FabDownloads/import-result.json` after an import.
 A Megascans "Castle Wall" is also in the Fab library but is a different stone; it is not imported.

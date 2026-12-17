@@ -551,6 +551,8 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                     return;
                 }
                 if (Stage == 3) { Shot(TEXT("02-setup")); Next(4); return; }
+                FString Place;     // -FBPlace=/Game/Firebird/Maps/L_Solstice: the same mode on another map
+                if (FParse::Value(FCommandLine::Get(), TEXT("FBPlace="), Place)) S->Place = Place;
                 S->Activate("start_room");
                 if (Private) FFileHelper::SaveStringToFile(S->InviteCode, *(OutDir / TEXT("invite.txt")));
                 return;
@@ -612,7 +614,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             if (Hall->Winner > 0)
             {
                 if (Guest && Hall->Countdown >= 10 && P->HallScore < Hall->TagGoal()) return;
-                Proof(TEXT("mode"), Hall->bDuel && !Hall->bRush && !Hall->Titan && Hall->bArena == Arena && (!Arena || GetWorld()->GetMapName().EndsWith(TEXT("L_CinderYard"))), Arena ? TEXT("arena") : TEXT("duel"));
+                Proof(TEXT("mode"), Hall->bDuel && !Hall->bRush && !Hall->Titan && Hall->bArena == Arena && (!Arena || GetWorld()->GetMapName().EndsWith(TEXT("L_CinderYard")) || GetWorld()->GetMapName().EndsWith(TEXT("L_Solstice"))), Arena ? TEXT("arena") : TEXT("duel"));
                 Proof(TEXT("round_finished"), Hall->Winner == 2,
                     FString::Printf(TEXT("winner=%d"),Hall->Winner));
                 Proof(TEXT("player_joined"), GetWorld()->GetNetMode() == (Solo ? NM_Standalone : Guest ? NM_Client : NM_ListenServer),
@@ -628,11 +630,17 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                 for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
                     if (*It != P && !It->bDead)
                     {
-                        if (Arena && !P->GetController()->LineOfSightTo(*It))
+                        if (!P->GetController()->LineOfSightTo(*It))      // comebacks are out of sight now (FBRespawn.cpp): go and look
                         {
-                            AimAt(P,FVector(0,0,100));
+                            FVector To = It->GetActorLocation();
+                            bool bPath = false;
+                            if (UNavigationPath* Way = UNavigationSystemV1::FindPathToLocationSynchronously(GetWorld(), P->GetActorLocation(), To - FVector(0, 0, 90), P))
+                                for (int32 k = 1; k < Way->PathPoints.Num() && !bPath; ++k)
+                                    if (FVector::Dist2D(Way->PathPoints[k], P->GetActorLocation()) > 70.f) { To = Way->PathPoints[k] + FVector(0, 0, 130); bPath = true; }
+                            AimAt(P, To);
                             P->Input.Move.Y = .9f;
-                            P->Input.Move.X = .35f;
+                            P->Input.Move.X = bPath ? 0.f : FMath::Sin(TotalT * .8f) * .8f;      // no map of the floor: sway round what is in the way
+                            P->Input.bJump = !bPath && FMath::Fmod(TotalT, 2.f) < DeltaSeconds;
                             continue;
                         }
                         AimAt(P,It->GetActorLocation()+FVector(0,0,20));
@@ -716,6 +724,14 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             }
             return;
         }
+        if (Hall->Liftable() && !P->bDead)       // a friend is down: go and stand by them until they are up (FBRespawn.cpp)
+            for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
+                if (*It != P && It->bDead && Hall->Holding(It->PlayerIndex) && P->GetDistanceTo(*It) < 3000.f)
+                {
+                    AimAt(P, It->GetActorLocation() + FVector(0, 0, 40));
+                    if (FVector::Dist2D(P->GetActorLocation(), It->GetActorLocation()) > 110.f) P->Input.Move.Y = .9f;
+                    return;
+                }
         AHollow* Best = nullptr;
         double Near = 1.e9;
         if (auto* Boss = Hall->Titan; IsValid(Boss) && Boss->IsAlive())

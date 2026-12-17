@@ -57,7 +57,7 @@ namespace FBArms
 
 // On LAN: the host gives everyone the next gun every few seconds. Each computer then proves that its
 // own gun arrived, hurt something through the host, and that the other player's gun shows too.
-namespace FBCarry { TMap<uint8, float> Dealt; TSet<uint8> Seen; float Last = 0.f; float GiveAt = 0.f; int32 Turn = 0; bool bKilled = false, bWasDead = false, bProved = false; float BackAt = 0.f; }
+namespace FBCarry { TMap<uint8, float> Dealt; TSet<uint8> Seen; float Last = 0.f; float GiveAt = 0.f; int32 Turn = 0; bool bKilled = false, bWasDead = false, bProved = false, bLiftKill = false, bLiftProved = false, bSawLift = false, bDownArmed = false; float BackAt = 0.f; }
 
 void UFirebirdAutomation::TickCarry(AFirebirdCharacter* P, AFBHall* Hall)
 {
@@ -78,6 +78,27 @@ void UFirebirdAutomation::TickCarry(AFirebirdCharacter* P, AFBHall* Hall)
         bProved = true;
         Proof(TEXT("death_loses_guns"), P->Held[0].Kind == 0 && P->Held[0].Rarity == 0 && P->Held[1].IsEmpty() && P->Held[2].IsEmpty() && P->Slot == 0,
             FString::Printf(TEXT("sixgun rarity %d, slot 2 %s, slot 3 %s"), P->Held[0].Rarity, P->Held[1].IsEmpty() ? TEXT("empty") : TEXT("FULL"), P->Held[2].IsEmpty() ? TEXT("empty") : TEXT("FULL")));
+    }
+    // and a friend who lifts you keeps your guns: later only P2 falls, P1 comes for them (FBRespawn.cpp)
+    if (P->HasAuthority() && bProved && !bLiftKill && Turn >= 7)
+        for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
+            if (It->PlayerIndex == 1 && !It->bDead && !It->Held[1].IsEmpty())
+            {
+                bLiftKill = true;
+                GiveAt = Now + 30.f;
+                It->ProtectedUntil = 0.f;
+                It->Hurt(9999.f, It->GetActorLocation() + FVector(0, 0, 100));
+            }
+    if (P->PlayerIndex == 1 && bProved && !bLiftProved)
+    {
+        if (P->bDead && Hall->Lifted(1)) bSawLift = true;
+        if (P->bDead && !P->Held[1].IsEmpty()) bDownArmed = true;
+        if (!P->bDead && bDownArmed && (bSawLift || Now > BackAt + 15.f))
+        {
+            bLiftProved = true;
+            Proof(TEXT("lift_keeps_guns"), bSawLift && !P->Held[1].IsEmpty() && P->Health < P->MaxHealth,
+                FString::Printf(TEXT("lifted=%d slot 2 %s health %.0f"), bSawLift, P->Held[1].IsEmpty() ? TEXT("empty") : TEXT("kept"), P->Health));
+        }
     }
     if (P->HasAuthority() && Now > GiveAt)
     {
