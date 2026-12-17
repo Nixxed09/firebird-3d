@@ -94,7 +94,8 @@ def cut(o, tool):
     bpy.data.objects.remove(tool, do_unlink=True)
 
 
-def save(name, parts):
+def save(name, parts, keep=1.0):
+    """`keep` below 1 thins the far pieces: nobody comes close enough to see the difference."""
     bpy.ops.object.select_all(action="DESELECT")
     for o in parts:
         o.select_set(True)
@@ -103,6 +104,10 @@ def save(name, parts):
         bpy.ops.object.join()
     o = bpy.context.view_layer.objects.active
     o.name = o.data.name = "SM_WB_" + name
+    if keep < 1:
+        d = o.modifiers.new("thin", "DECIMATE")
+        d.ratio = keep
+        bpy.ops.object.modifier_apply(modifier=d.name)
     o.data.shade_auto_smooth(angle=math.radians(38)) if hasattr(o.data, "shade_auto_smooth") else None
     if not o.data.uv_layers:
         o.data.uv_layers.new(name="UVMap")
@@ -334,7 +339,7 @@ def stump():
         prof.append((101 + 9 * t + 95 * max(0, t - .55) ** 2.0 * 4.2, -24 - 520 * t))
     o = lathe("stump", prof, 696, "bark", push=lambda a, z, r: r + flutes(a, z, 3.3, 3.2) * min(1, (-z - 22) / 14))
     top = lathe("top", [(.02, -24), (101, -24)], 64, "bark")
-    save("Stump", [o, top])
+    save("Stump", [o, top], .5)
 
 
 def tree():
@@ -362,7 +367,7 @@ def tree():
         a = TAU * i / 17 + r.uniform(-.1, .1)
         z = r.uniform(560, 930)
         branch(Vector((34 * math.cos(a), 34 * math.sin(a), z)), Vector((math.cos(a), math.sin(a), r.uniform(.2, .75))), r.uniform(15, 25), r.uniform(330, 560), 0)
-    save("Tree", parts)
+    save("Tree", parts, .12)
 
 
 # ------------------------------------------------------------------ the sky and its wall
@@ -404,7 +409,7 @@ def ice():
         if v.co.z > 110:
             t = math.atan2(v.co.y, v.co.x)
             v.co.z += 46 * noise.noise(Vector((math.cos(t) * 9, math.sin(t) * 9, 2))) + 20 * noise.noise(Vector((math.cos(t) * 50, math.sin(t) * 50, 2)))
-    save("Ice", [o])
+    save("Ice", [o], .45)
 
 
 # ------------------------------------------------------------------ the far cities

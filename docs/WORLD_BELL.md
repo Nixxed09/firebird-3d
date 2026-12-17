@@ -23,6 +23,14 @@ In the middle, a bronze bell 22 m across hangs from a frame of four stone legs, 
 | High Walk | A gap in its middle (about 6 m: a risky jump) | The north weight rises level with it and **closes the gap** |
 | Light | Sun from the south-west | Moon, braziers, firelight out of the bell's doors |
 
+## The bell comes down (day map, live)
+
+In `L_TownBell` the round starts at noon. When the Titan arrives the sun sets over nine seconds, the bell drops onto the
+anvil and becomes the four-door room, the weights rise out of the Low Road (opening it) and the north weight closes the High
+Walk gap. The fight changes shape under you. `FBBellDrop.cpp` does it from the hall's replicated `bFinale`, so every
+machine sees the same drop with no extra network traffic. A new round puts it back at noon. The night map stays as the
+"already down" version for a whole round at night.
+
 ## How it plays
 
 Mirrored: the **Sun House** (+X, red banners) and the **Moon House** (-X, blue). Each house has a hall below, a room above
@@ -47,19 +55,21 @@ Menu: THE GOLDEN TOWN, rows **THE WORLD BELL: DAY** and **THE WORLD BELL: NIGHT*
 Blender models the great pieces (bell, legs, crown, sky-clock hoops, star fort, stump, World Tree, vault, ice wall, cities,
 causeway, airship). `tools/editor/build_bell.py` lays out the rest with `town_kit.py`. Everything goes in
 **`/Game/FirebirdBell`**, not `/Game/Firebird`, because `/Game/Firebird` is packed into every version of the game and the
-ZIP has about 60 MB left under GitHub's 2 GB limit. The pieces come to about 45 MB uncooked; the World Tree alone is 29 MB.
+ZIP has about 60 MB left under GitHub's 2 GB limit. The far pieces (tree, ice wall, stump) are thinned in Blender; all of `/Game/FirebirdBell` is 23 MB uncooked.
 
 ## Proof (bot-played, editor build, 2026-12-16)
 
 - `ue-capture -Scenario town -Map /Game/FirebirdBell/L_TownBell` and `...Night`: all pass. 16 enemy places clear, 4 starts
   clear, every place reached (about 7,000 square metres to walk), no way out.
 - `ue-capture -Scenario solo -Town bell` and `-Town bellnight`: the bot finishes Siege, three waves and the Titan, on both.
+- Day map with the drop: the bot finishes Siege; the log shows `bell_drop moves=21 chains=8 night=31`, then `bell_down` as
+  the Titan comes (`evidence/world-bell/bell-comes-down.jpg`).
 - **Not tested:** frame rate (six other Unreal processes were running on this PC), two players on the LAN, the packaged
   game, and any person playing it.
 
 ## Landing it
 
-Not in the packaged game yet. To ship it: shrink the World Tree, then add `/Game/FirebirdBell` to
+Not in the packaged game yet. To ship it: add `/Game/FirebirdBell` to
 `DirectoriesToAlwaysCook` and both maps to `MapsToCook` in `DefaultGame.ini`, and check that the ZIP stays under 2 GB.
 
 **Next:** Nix plays five rounds on each hour and says whether night feels like a different fight.

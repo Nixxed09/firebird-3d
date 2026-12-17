@@ -1,5 +1,5 @@
 # Two independent clients use the actual LAN menu entries and compare round results.
-param([switch]$Packaged, [switch]$Rush, [switch]$Duel, [ValidateSet("Furnace","Horde","Arena")][string]$Foundry, [switch]$Private, [switch]$Carry, [ValidateSet('','day','fire','ash','march','dawn','dusk')][string]$Town='', [int]$BeaconPort=27542, [string]$Extra='',   # more switches for both games, e.g. '-FBDie=6'
+param([switch]$Packaged, [switch]$Rush, [switch]$Duel, [ValidateSet("Furnace","Horde","Arena")][string]$Foundry, [switch]$Private, [switch]$Carry, [ValidateSet('','day','fire','ash','march','dawn','dusk','bell','bellnight')][string]$Town='', [int]$BeaconPort=27542, [string]$Extra='',   # more switches for both games, e.g. '-FBDie=6'
    
     [ValidateSet('host','guest','none')][string]$HeadlessRole='none')
 . "$PSScriptRoot\ue-common.ps1"

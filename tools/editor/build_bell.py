@@ -24,6 +24,7 @@ SRC = os.path.join(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_d
 SKY = "D:/TE-Code/ProductOS/GamesOS/engine/lila-foundation/data/firmament.json"
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 NIGHT = False
+LIVE = False                                                    # the day map: the bell comes down during the round (FBBellDrop.cpp)
 HALF, SOUTH, NORTH = 5400, -3700, 3700                          # the floor: 108 by 74 metres
 HIGH, LOW = 420, -460                                           # the High Walk and the Low Road
 B = {}                                                          # the great pieces
@@ -294,17 +295,70 @@ def brazier(x, y, z=0, size=1.0, light=260, radius=2600):
     fire("Big_Simple" if NIGHT else "Medium", x, y, z + 108 * size, 1.5 * size, light if NIGHT else 0, radius)
 
 
-def chain(a, b, size=1.0):
-    """Great links from one point to another, every second one turned."""
+def mark(a, *tags):
+    """Adds level tags that FBBellDrop.cpp reads; anything that moves must be movable."""
+    a.set_editor_property("tags", list(a.get_editor_property("tags")) + [u.Name(t) for t in tags])
+    if any(t.startswith("Lift:") for t in tags):
+        a.root_component.set_mobility(u.ComponentMobility.MOVABLE)
+    return a
+
+
+def tagged(tags, fn, *args, **kw):
+    """Runs a builder and tags every actor it made."""
+    before = {a.get_name() for a in actors.get_all_level_actors()}
+    fn(*args, **kw)
+    for a in actors.get_all_level_actors():
+        if a.get_name() not in before:
+            mark(a, *tags)
+
+
+def own_batch(mesh, mat, spots, at, tags):
+    """Like town_kit.flush, but one actor of its own, with its origin at `at`, so it can move or swing."""
+    subs, lib = u.get_engine_subsystem(u.SubobjectDataSubsystem), u.SubobjectDataBlueprintFunctionLibrary
+    a = spawn(u.Actor, at[0], at[1], at[2], "Moving")
+    top = subs.k2_gather_subobject_data_for_instance(a)[0]
+    handle, _ = subs.add_new_subobject(u.AddNewSubobjectParams(parent_handle=top, new_class=u.InstancedStaticMeshComponent))
+    c = lib.get_object(subs.k2_find_subobject_data_from_handle(handle))
+    c.set_static_mesh(mesh)
+    for i in range(mesh.get_num_sections(0)):
+        c.set_material(i, mat)
+    c.set_collision_profile_name("NoCollision")
+    c.set_mobility(u.ComponentMobility.MOVABLE)
+    c.add_instances(spots, False, True)
+    return mark(a, *tags)
+
+
+def hang(x, y, top, length, size, tags=()):
+    """A straight chain down from a point, links every 150 cm times `size`, counted from the top so two chains line up."""
+    step, spots = 150 * size, []
+    for i in range(int(length / step)):
+        spots.append(u.Transform(u.Vector(x, y, top - (i + .5) * step), u.Rotator(yaw=90 * (i % 2), pitch=0, roll=0), u.Vector(size, size, size)))
+    if tags:
+        own_batch(B["Link"], M["iron"], spots, (x, y, top), tags)
+    else:
+        for t in spots:
+            v, q = t.translation, t.rotation.rotator()
+            many(B["Link"], v.x, v.y, v.z, q.yaw, scale=(size, size, size), mat=M["iron"])
+
+
+def chain(a, b, size=1.0, tags=()):
+    """Great links from one point to another, every second one turned. With tags it is its own actor, its origin at `b`."""
     a, b = u.Vector(*a), u.Vector(*b)
     d = b - a
     far = d.length()
     n = max(1, int(far / (150 * size)))
     side = u.Vector(0, 1, 0) if abs(d.y) < .9 * far else u.Vector(1, 0, 0)
+    spots = []
     for i in range(n):
         p = a + d * ((i + .5) / n)
         r = u.MathLibrary.make_rot_from_zx(d, side if i % 2 else d.cross(side))
-        many(B["Link"], p.x, p.y, p.z, r.yaw, r.pitch, r.roll, (size, size, size * far / n / (150 * size)), mat=M["iron"])
+        sc = (size, size, size * far / n / (150 * size))
+        if tags:
+            spots.append(u.Transform(p, r, u.Vector(*sc)))
+        else:
+            many(B["Link"], p.x, p.y, p.z, r.yaw, r.pitch, r.roll, sc, mat=M["iron"])
+    if tags:
+        own_batch(B["Link"], M["iron"], spots, (b.x, b.y, b.z), tags)
 
 
 CROWN = 5560
@@ -313,14 +367,17 @@ CROWN = 5560
 def weight(x, y, sx, sy, h, low, high):
     """One of the bell's weights, on a chain from the crown. When the bell is up they are down, and the other way round."""
     z = high if NIGHT else low
-    box(x - sx / 2, x + sx / 2, y - sy / 2, y + sy / 2, z, z + h, "cut", "Weights")
+    lift = ("Lift:%d" % (high - low),) if LIVE else ()
+    mark(box(x - sx / 2, x + sx / 2, y - sy / 2, y + sy / 2, z, z + h, "cut", "Weights"), *lift)
     for k in (.12, .5, .84) if h > 200 else (.35,):
-        box(x - sx / 2 - 7, x + sx / 2 + 7, y - sy / 2 - 7, y + sy / 2 + 7, z + h * k, z + h * k + (26 if h > 200 else 16), "gold", "Weights", solid=False)
+        mark(box(x - sx / 2 - 7, x + sx / 2 + 7, y - sy / 2 - 7, y + sy / 2 + 7, z + h * k, z + h * k + (26 if h > 200 else 16), "gold", "Weights", solid=False), *lift)
     t = math.atan2(y, x)
     ux, uy = -math.sin(t), math.cos(t)
     for k in (-1, 1):                                           # two chains, from its outer ends up to the crown
         far = min(sx, sy) * .4
-        chain((x + k * far * ux, y + k * far * uy, z + h - 10), (900 * math.cos(t) + k * 190 * ux, 900 * math.sin(t) + k * 190 * uy, CROWN + 250), .8)
+        end = (x + k * far * ux, y + k * far * uy, z + h - 10)
+        chain(end, (900 * math.cos(t) + k * 190 * ux, 900 * math.sin(t) + k * 190 * uy, CROWN + 250), .8,
+              ("Chain", "End:%d,%d,%d" % end) + lift if LIVE else ())
 
 
 # ------------------------------------------------------------------ the arena
@@ -371,11 +428,18 @@ def low_road():
             for y in (y0 + 18, y1 - 18):
                 box(x - 30, x + 30, y - 22, y + 22, LOW, -60, "cut", "LowRoad")
             box(x - 30, x + 30, y0, y1, -112, -60, "cut", "LowRoad")
-        if NIGHT:
+        def lamps():
             for x in (900, 1900, 2900):
                 lamp(s * x, -3000, -150, (1.0, .62, .28), 46, 1300)
                 box(s * x - 24, s * x + 24, y0, y0 + 96, LOW + 130, LOW + 150, "cut", "LowRoad")
                 lantern(s * x, y0 + 60, LOW + 150, False)
+        if NIGHT:
+            lamps()
+        elif LIVE:
+            was = globals()["NIGHT"]
+            globals()["NIGHT"] = True                           # built lit, shown only once the bell is down
+            tagged(("NightOnly",), lamps)
+            globals()["NIGHT"] = was
         block(s * 1500, -3130, 150, 110, 105, 8 * s, LOW)
         block(s * 2500, -2880, 150, 110, 105, -8 * s, LOW)
         for y in (-3322, -2678):                                # a kerb to the stair, so nobody falls in sideways
@@ -534,24 +598,33 @@ def middle():
         big("Pylon", 0, 0, 0, 45 + 90 * i, solid=True, folder="Bell")
     big("Crown", 0, 0, CROWN, folder="Bell")
     z = 18 if NIGHT else 2050
-    big("Bell", 0, 0, z, solid=True, folder="Bell")
+    drop = ("Lift:%d" % (18 - z),) if LIVE else ()
+    mark(big("Bell", 0, 0, z, solid=True, folder="Bell"), *drop)
     doors = [math.radians(a) for a in (30, 150, 210, 330)]
-    if NIGHT:                                                   # inside it: a brass room nineteen metres high, lit by one fire
+
+    def inside():                                               # a brass room nineteen metres high, lit by one fire
         fire("Big_Simple", 0, 0, 128, 1.3, 230, 2300)
         lamp(0, 0, 1100, (1.0, .62, .30), 160, 1500)
         for a in doors:                                         # firelight spilling out
             lamp(1230 * math.cos(a), 1230 * math.sin(a), 230, (1.0, .60, .26), 95, 1300)
+    if NIGHT:
+        inside()
+    if NIGHT or LIVE:
         both(lambda s: block(s * 560, 0, 190, 110, 112, 90))
-    else:
-        big("Clapper", 0, 0, z - 190, folder="Bell")
+    if LIVE:
+        tagged(("NightOnly",), inside)
+    if not NIGHT:
+        mark(big("Clapper", 0, 0, z - 190, folder="Bell"), *(drop + ("DayOnly",) if LIVE else ()))
         fire("Medium", 0, 0, 128, 1.1)
     disc(0, 0, 18, 215, 96, "cut", "Bell")                      # the anvil
     disc(0, 0, 104, 232, 14, "smooth", "Bell")
     disc(0, 0, 118, 120, 8, "bronze", "Bell")
-    for a in range(4):
-        t = math.pi / 2 * a + math.pi / 4
-        chain((430 * math.cos(t), 430 * math.sin(t), z + 1800), (330 * math.cos(t), 330 * math.sin(t), CROWN + 150), 1.5)
-    chain((0, 0, z + 2150), (0, 0, CROWN + 150), 2.0)
+    for k, (x, y) in enumerate([(380 * math.cos(math.pi / 2 * a + math.pi / 4), 380 * math.sin(math.pi / 2 * a + math.pi / 4)) for a in range(4)] + [(0, 0)]):
+        size, top = (1.5, CROWN + 150) if k < 4 else (2.0, CROWN + 150)
+        foot = z + (1800 if k < 4 else 2150)
+        hang(x, y, top, top - foot, size, drop)                 # moves down with the bell
+        if LIVE:
+            hang(x, y, top, 2032, size)                           # and the length paid out above it, which the moving one covers by day
     for a, r, c in ((14, 1720, 0), (166, 1720, 0), (200, 1850, 24), (340, 1850, -24), (78, 1780, 8), (102, 1780, -8)):      # cover round the ring
         t = math.radians(a)
         block(r * math.cos(t), r * math.sin(t), 230, 120, 112, a + 90 + c)
@@ -687,7 +760,10 @@ SUN = {False: (38, -30), True: (-145, -34)}                     # which way the 
 
 def air():
     yaw, pitch = SUN[NIGHT]
-    s = spawn(u.DirectionalLight, 0, 0, 3000, "Lights", yaw, pitch).light_component
+    sun = spawn(u.DirectionalLight, 0, 0, 3000, "Lights", yaw, pitch)
+    if LIVE:
+        mark(sun, "Sun")
+    s = sun.light_component
     s.set_mobility(u.ComponentMobility.MOVABLE)
     s.set_intensity(.75 if NIGHT else 9.5)
     s.set_light_color(u.LinearColor(.50, .64, 1.0) if NIGHT else u.LinearColor(1.0, .80, .55))
@@ -726,8 +802,8 @@ def air():
 
 
 def build(night, name):
-    global NIGHT
-    NIGHT = night
+    global NIGHT, LIVE
+    NIGHT, LIVE = night, not night
     path = MAPS + name
     if E.does_asset_exist(path):
         levels.load_level(path)
@@ -741,6 +817,8 @@ def build(night, name):
         part()
     if night:
         heavens()
+    else:
+        spawn(u.FBBellDrop, 0, 0, 0, "Logic")
     for x, y in ((-4700, -260), (-4700, 60), (-4850, 380), (-4850, -560)):
         spawn(u.PlayerStart, x, y, 110, "Starts", 0)
     flush()
