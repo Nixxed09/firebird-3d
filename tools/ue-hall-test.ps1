@@ -36,7 +36,7 @@ try {
     }
     $verdicts = foreach ($role in 'host','guest') {
         $file = Join-Path $root "$role\summary.json"
-        $deadline = (Get-Date).AddSeconds(190)
+        $deadline = (Get-Date).AddSeconds($(if ($Town -eq 'march') { 420 } else { 190 }))
         while (!(Test-Path $file)) {
             if ((Get-Date) -gt $deadline -or ($games | Where-Object { !$_.HasExited }).Count -eq 0) { throw "Missing $file" }
             Start-Sleep -Seconds 1

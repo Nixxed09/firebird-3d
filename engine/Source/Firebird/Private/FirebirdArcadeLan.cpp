@@ -38,7 +38,10 @@ namespace
     constexpr int64 GUEST_PING_MS = 2000;
     constexpr int64 HELLO_RETRY_MS = 500;
     constexpr int64 HELLO_GIVE_UP_MS = 4000;
-    constexpr int64 PEER_TTL_MS = 6000;
+    // A computer that is loading a map says nothing for many seconds. Six was too few for the big town: the host forgot
+    // its guest, and the guest then thought the host had gone. The engine's own connection notices a real loss.
+    constexpr int64 PEER_TTL_MS = 45000;
+    constexpr int64 JOINED_TTL_MS = 45000;
     constexpr int64 WATCH_IDLE_MS = 10000;
     constexpr int64 RELAY_POLL_MS = 1000;
     constexpr int64 ENDED_KEEP_MS = 30000;
@@ -740,7 +743,7 @@ void UFirebirdArcadeLan::PumpGuests(int64 Now)
         }
         else if (G->Status == TEXT("joined"))
         {
-            if (Now - G->LastHeard > ROOM_TTL_MS)
+            if (Now - G->LastHeard > JOINED_TTL_MS)
             {
                 EndGuest(*G, TEXT("closed"), MSG_CLOSED, Now);
                 Events.Add([this, Room]() { OnRoomClosed.Broadcast(Room, MSG_CLOSED); });

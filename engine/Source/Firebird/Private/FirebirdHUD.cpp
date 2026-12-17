@@ -76,7 +76,7 @@ void AFirebirdHUD::DrawControls(float X, float Y, float Alpha, bool bMouseRow)
         static const FRow Pad[] = {
             { TEXT("L STICK"), TEXT("Move") },          { TEXT("R STICK"), TEXT("Look and aim") },
             { TEXT("A"), TEXT("Jump") },                { TEXT("RT"), TEXT("Shoot sparks") },
-            { TEXT("RB"), TEXT("Dash (2 charges)") },    { TEXT("LB"), TEXT("Fist: free a cracked Hollow") },
+            { TEXT("RB"), TEXT("Dash (2 charges)") },    { TEXT("LB"), TEXT("Fist: finish a stunned enemy") },
             { TEXT("B / R3"), TEXT("Crouch / slide") },          { TEXT("START"), TEXT("Pause menu") },
             { TEXT("LT"), TEXT("Aim down the sights") },         { TEXT("X"), TEXT("Reload / take a weapon") },
             { TEXT("Y"), TEXT("Next weapon") },          { TEXT("D-PAD UP"), TEXT("Bell Blaster in Siege") },
@@ -95,7 +95,7 @@ void AFirebirdHUD::DrawControls(float X, float Y, float Alpha, bool bMouseRow)
         { TEXT("W A S D"), TEXT("Move") },          { TEXT("MOUSE"), TEXT("Look and aim") },
         { TEXT("SPACE"), TEXT("Jump") },            { TEXT("LEFT CLICK"), TEXT("Shoot sparks") },
         { TEXT("SHIFT"), TEXT("Dash (2 charges)") },{ TEXT("RIGHT CLICK"), TEXT("Aim down the sights") },
-        { TEXT("F"), TEXT("Fist: free a cracked Hollow") }, { TEXT("R"), TEXT("Reload") },
+        { TEXT("F"), TEXT("Fist: finish a stunned enemy") }, { TEXT("R"), TEXT("Reload") },
         { TEXT("CTRL"), TEXT("Slide (while running)") }, { TEXT("ESC"), TEXT("Pause menu") },
         { TEXT("1 2 3 WHEEL"), TEXT("Switch weapon") },  { TEXT("E"), TEXT("Take a weapon") },
         { TEXT("Q"), TEXT("Bell Blaster in Siege") },
@@ -277,7 +277,7 @@ void AFirebirdHUD::DrawHUD()
         if (Hall)
         {
             const float Y = (62 + 28 * T->PlayerIndex) * S;
-            const FLinearColor Tint = AFirebirdCharacter::PlayerColor(T->PlayerIndex);
+            const FLinearColor Tint = FMath::Lerp(AFirebirdCharacter::PlayerColor(T->PlayerIndex), FBUI::Cream, .4f);
             DrawRect(FBUI::A(FBUI::Soot,.76f), M,Y,144*S,25*S);
             DrawRect(Tint,M,Y,3*S,25*S);
             Txt(FString::Printf(TEXT("P%d%s"), T->PlayerIndex+1, T == P ? TEXT("  YOU") : Hall->Rival == T ? TEXT("  AI") : TEXT("")),14,Tint,M+10*S,Y+3*S);
@@ -286,7 +286,7 @@ void AFirebirdHUD::DrawHUD()
         if (T == P) continue;
         const FVector Sp = Project(T->GetActorLocation() + FVector(0, 0, 140));
         if (Sp.Z <= 0.f) continue;   // behind the camera
-        const FLinearColor C = AFirebirdCharacter::PlayerColor(T->PlayerIndex);
+        const FLinearColor C = FMath::Lerp(AFirebirdCharacter::PlayerColor(T->PlayerIndex), FBUI::Cream, .4f);
         const FString Name = T->bDead ? FString::Printf(TEXT("P%d  DOWN"), T->PlayerIndex + 1) : FString::Printf(TEXT("P%d"), T->PlayerIndex + 1);
         Txt(Name, 16.f, C, Sp.X, Sp.Y - 28 * S, 1);
         DrawRect(FBUI::A(Black, 0.6f), Sp.X - 29 * S, Sp.Y - 3 * S, 58 * S, 8 * S);
@@ -315,7 +315,7 @@ void AFirebirdHUD::DrawHUD()
             DrawRect(FBUI::Soot,Right-135*S,Top+21*S,135*S,3*S);
             DrawRect(FBUI::Aether,Right-135*S,Top+21*S,135*S*FMath::Clamp(1.f-Wait/P->BellDuration(),0.f,1.f),3*S);
             const TCHAR* Titles[] = { TEXT("QUICKSILVER"), TEXT("ECHO"), TEXT("DAWNHEART") };
-            const FLinearColor Colors[] = { FBUI::Gold, FBUI::Aether, FLinearColor(.4f,1.f,.63f) };
+            const FLinearColor Colors[] = { FBUI::Gold, FBUI::Aether, FLinearColor(.50f,.62f,.32f) };
             int32 Row = 0;
             for (int32 i=0;i<3;++i)
             {
@@ -443,11 +443,11 @@ void AFirebirdHUD::DrawHUD()
             Goal = FString::Printf(TEXT("%s    /    %d"), Hall->Wave ? TEXT("REGROUP") : Hall->bMission ? TEXT("HOLD EACH RELAY FOR 4 SECONDS") : TEXT("SURVIVE FIVE SWARMS"),Hall->Countdown);
         else if (Hall->bArena) Goal = Hall->Countdown ? FString::Printf(TEXT("CINDER YARD    /    %d"),Hall->Countdown) : TEXT("FREE FOR ALL    /    FIRST TO 8 TAGS");
         else if (Hall->bDuel) Goal = Hall->Countdown ? FString::Printf(TEXT("DUEL STARTS IN %d"), Hall->Countdown) : TEXT("FIRST TO 3 TAGS");
-        else if (Hall->Countdown > 0) Goal = FString::Printf(TEXT("%s    /    %d"), Rush ? TEXT("First to free 10 Hollows") : Hall->Wave ? TEXT("Wave clear!   Regroup") : TEXT("Defend the hall for 3 waves"), Hall->Countdown);
-        else if (Rush) Goal = FString::Printf(TEXT("FIRST TO %d    /    FREE THE HOLLOWS"), AFBHall::Goal);
+        else if (Hall->Countdown > 0) Goal = FString::Printf(TEXT("%s    /    %d"), Rush ? TEXT("First to beat 10") : Hall->Wave ? TEXT("Wave clear!   Regroup") : TEXT("Defend the hall for 3 waves"), Hall->Countdown);
+        else if (Rush) Goal = FString::Printf(TEXT("FIRST TO %d    /    BEAT THE CREWS"), AFBHall::Goal);
         else Goal = FString::Printf(TEXT("WAVE  %d / %d      |      %d LEFT"), Hall->Wave, AFBHall::Waves, Hall->Left);
         if (!Rush && !Hall->bWaiting && Hall->Wave == 0 && Hall->Countdown)
-            Txt(bPad ? TEXT("LB near a cracked Hollow heals your team") : TEXT("F near a cracked Hollow heals your team"),16,FBUI::Aether,Cx,Y+46*S,1);
+            Txt(bPad ? TEXT("LB on a stunned enemy heals your team") : TEXT("F on a stunned enemy heals your team"),16,FBUI::Aether,Cx,Y+46*S,1);
         const float Pw = Hall->bFinale && Hall->Winner < 0 ? 370*S : Measure(Goal,16).X + 46*S;
         DrawRect(FBUI::A(FBUI::Soot,.84f),Cx-Pw/2,Y,Pw,37*S);
         DrawRect(Accent,Cx-Pw/2,Y,Pw,2*S);
@@ -472,7 +472,7 @@ void AFirebirdHUD::DrawHUD()
             const FString Left = FString::FromInt(R->HollowsLeft);
             Txt(FString::Printf(TEXT("WAVE %d OF %d"), R->Wave, R->WaveCount), 13.f, FBUI::Brass, Rx, Ty, 2);
             Txt(Left, 38.f, FBUI::Cream, Rx, Ty + 16.f * S, 2);
-            Txt(R->HollowsLeft == 1 ? TEXT("HOLLOW LEFT") : TEXT("HOLLOWS LEFT"), 12.f, FBUI::Brass, Rx - Measure(Left, 38.f).X - 10.f * S, Ty + 42.f * S, 2);
+            Txt(R->HollowsLeft == 1 ? TEXT("ENEMY LEFT") : TEXT("ENEMIES LEFT"), 12.f, FBUI::Brass, Rx - Measure(Left, 38.f).X - 10.f * S, Ty + 42.f * S, 2);
             FadeRight(FBUI::Ember, Rx - 150.f * S, Ty + 68.f * S, 150.f * S, 2.f * S, 0.f, 1.f);
             Ty += 78.f * S;
         }
@@ -638,7 +638,7 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
     case EFirebirdScreen::Rival:
         Add(TEXT("ROOKIE"),TEXT("rookie"),TEXT("Slow reactions. Learn the hall and find your rhythm."));
         Add(TEXT("RUNNER"),TEXT("runner"),TEXT("A quicker rival who moves between throws."));
-        Add(TEXT("VETERAN"),TEXT("veteran"),TEXT("Watches for cracked Hollows and takes careful aim."));
+        Add(TEXT("VETERAN"),TEXT("veteran"),TEXT("Watches for stunned enemies and takes careful aim."));
         Add(TEXT("CHAMPION"),TEXT("champion"),TEXT("Reacts fast and dashes clear of incoming embers."));
         Add(TEXT("BACK"),TEXT("back"),FString());
         break;
@@ -661,7 +661,7 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         Add(TEXT("HOST ZOMBIES"),TEXT("horde"),TEXT("Survive five swarms together. If everyone falls, the run ends.")).Value = TEXT("SURVIVAL");
         Add(TEXT("HOST FREE FOR ALL"),TEXT("arena"),TEXT("Every player for themselves in Cinder Yard. First to eight tags.")).Value = TEXT("2-4 PLAYERS");
         Add(TEXT("HOST SIEGE"), TEXT("host"), TEXT("Survive three waves and free the Forge Titan. Starts when a friend joins.")).Value = TEXT("CO-OP   /   BOSS");
-        Add(TEXT("HOST SPARK RUSH"), TEXT("rush"), TEXT("Race your friends to free ten Hollows. Each final hit scores a point.")).Value = TEXT("RACE   /   FIRST TO 10");
+        Add(TEXT("HOST SPARK RUSH"), TEXT("rush"), TEXT("Race your friends to beat ten enemies. Each final hit scores a point.")).Value = TEXT("RACE   /   FIRST TO 10");
         Add(TEXT("HOST COURSE"), TEXT("host_course"), TEXT("Jump the furnace, slide under the gate and clear the arena together.")).Value = TEXT("CO-OP   /   TRAINING");
         Add(TEXT("HOST DUEL"), TEXT("host_duel"), TEXT("Fight one friend on this network. First to three tags wins.")).Value = TEXT("1 VS 1");
         Add(TEXT("JOIN BY CODE"), TEXT("enter_code"), TEXT("Enter the code from a private game on this network.")).Value = TEXT("PRIVATE");
@@ -746,7 +746,7 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         Add(TEXT("THE OLD HALL"), TEXT("play"), TEXT("The first level. Defend the hall for three waves, then face the Forge Titan."));
         Add(TEXT("NEW MISSIONS"),TEXT("foundry"),TEXT("Play solo or host for friends. Capture relays, survive zombies or battle each other.")).Value = TEXT("FURNACE + YARD");
         Add(TEXT("DUEL"), TEXT("duel"), TEXT("Fight an AI or a friend. First to three tags wins.")).Value = TEXT("AI OR FRIEND");
-        Add(TEXT("SPARK RUSH VS AI"), TEXT("rival"), TEXT("Race a computer rival to ten Hollows. No connection needed."));
+        Add(TEXT("SPARK RUSH VS AI"), TEXT("rival"), TEXT("Race a computer rival to ten enemies. No connection needed."));
         Add(TEXT("TRAINING COURSE"), TEXT("course"), TEXT("Learn to jump, dash and slide on the way to the arena."));
         Add(TEXT("SETTINGS"), TEXT("settings"), TEXT("Look speed, sound and display."));
         Add(TEXT("CONTROLS"), TEXT("controls"), TEXT("What every key and button does."));
@@ -856,7 +856,7 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         case EFirebirdScreen::Town: Name = TEXT("THE GOLDEN TOWN"); Under = TEXT("Ashgate, from dawn to the morning after    /    Alone or with friends"); break;
         case EFirebirdScreen::Duel: Name = TEXT("DUEL"); Under = TEXT("One on one    /    First to three tags wins"); break;
         case EFirebirdScreen::DuelAI: Name = TEXT("FIGHT AI"); Under = TEXT("Choose your opponent    /    First to three tags wins"); break;
-        case EFirebirdScreen::Rival: Name = TEXT("SPARK RUSH"); Under = TEXT("Choose your AI rival    /    First to ten Hollows wins"); break;
+        case EFirebirdScreen::Rival: Name = TEXT("SPARK RUSH"); Under = TEXT("Choose your AI rival    /    First to ten enemies wins"); break;
         case EFirebirdScreen::Settings: Name = TEXT("SETTINGS"); Under = TEXT("Saved on this computer for you."); break;
         case EFirebirdScreen::Controls: Name = TEXT("CONTROLS"); break;
         case EFirebirdScreen::Quit: Name = TEXT("QUIT FIREBIRD?"); break;

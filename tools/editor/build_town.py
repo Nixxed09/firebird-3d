@@ -236,13 +236,13 @@ def great_hall(X):
         crate(x, y, TERRACE, 120, yaw, 1.5)
     stone("roof_stone_rough_01", cx + 850, -850, TERRACE - 10, 60, "Hall")
     put(u.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_Bell"), cx + 780, 700, TERRACE + 40, 30, "Hall", (3.4, 3.4, 3.4), roll=62)
-    lamp(cx, 0, TERRACE + 2300, (1.0, .70, .42) if MOMENT != "ash" else (.85, .88, 1.0), 500, 2600)
+    lamp(cx, 0, TERRACE + 2300, (1.0, .70, .42) if MOMENT != "ash" else (.85, .88, 1.0), {"fire": 16, "ash": 60}.get(MOMENT, 45), 2600)
     for i in range(4):                                          # light: fires on the floor, or daylight through the dome
         t = math.pi / 4 + i * math.pi / 2
         x, y = cx + 980 * math.cos(t), 980 * math.sin(t)
         if MOMENT != "ash":
-            fire("Medium", x, y, TERRACE + 6, 1.8, 150, 2200)
-    lamp(cx, 0, TERRACE + 1500, (1.0, .74, .48) if MOMENT != "ash" else (.85, .88, 1.0), 900 if MOMENT == "day" else 520, 4200)
+            fire("Medium", x, y, TERRACE + 6, 1.8, 60 if MOMENT == "fire" else 150, 2200)
+    lamp(cx, 0, TERRACE + 1500, (1.0, .74, .48) if MOMENT != "ash" else (.85, .88, 1.0), {"fire": 90, "ash": 420}.get(MOMENT, 600), 4200)
 
 
 # ------------------------------------------------------------------ the way in: road, market, canal
@@ -266,6 +266,8 @@ def canal(burn):
             rail(f, *((a0, a1) if yaw == 90 else (-a1, -a0)), o, 0)
     for x in (WEST + 210, EAST - 210):                          # stairs down to the water, both sides
         steps(x, 2000, -90, 400, -LOW, 820, LOW)                # they climb towards the bridge
+        for i in range(1, 10):                                  # solid stone under them, so nobody walks beneath
+            box(x - 200, x + 200, 1180, 2000 - i * 82, LOW + (i - 1) * 40 - 20, LOW + i * 40 - 32, "brick", "Canal")
     for x, yaw in ((-6350, 3), (-5450, -2)):                    # two moored barges make the low crossing
         for i in range(12):
             many(plank(), *Face(x, 2650, yaw).at(0, -165 + i * 30), LOW + 2, yaw, scale=(3.15, 1.3, 2.5))
@@ -417,8 +419,8 @@ def air():
     (yaw, pitch), power, colour, tint, fill, haze, hcol, bias, sat = {
         # sun yaw, pitch; strength, colour; sky tint; sky fill; haze, haze colour; exposure; colour strength
         "day":  ((-38, -38), 9.0, (1.0, .83, .62), (1.0, 1.0, 1.0), 4.6, .005, (.28, .25, .20), 1.1, 1.1),
-        "dawn": ((-168, -9), 6.0, (1.0, .64, .42), (1.0, .88, .86), 3.4, .022, (.30, .22, .19), 1.55, 1.05),
-        "dusk": ((24, -8), 6.0, (1.0, .50, .24), (1.0, .72, .72), 2.6, .014, (.26, .14, .09), 1.6, 1.12),
+        "dawn": ((-168, -11), 7.0, (1.0, .70, .48), (1.0, .92, .92), 5.0, .018, (.30, .24, .21), 1.6, 1.05),
+        "dusk": ((24, -12), 8.5, (1.0, .60, .32), (.92, .86, 1.0), 4.8, .010, (.22, .16, .14), 1.65, 1.08),
         "fire": ((150, -24), .55, (.45, .60, 1.0), (.02, .03, .06), 1.2, .022, (.085, .032, .012), 1.9, 1.1),
         "ash":  ((62, -11), 6.5, (1.0, .78, .62), (.85, .82, .85), 3.6, .030, (.30, .27, .26), 1.75, .7),
     }[LIGHT]
@@ -510,14 +512,14 @@ def build(moment, name):
                                (4, -2780, 520, 0, 1), (4, -2780, -520, 0, 1), (5, 2330, 1360, TERRACE + 200, 0), (5, 2330, -1360, TERRACE + 200, 0),
                                (6, 3250, 640, TERRACE, 1), (6, 3250, -640, TERRACE, 1)):
         relit(leg, x, y, z, post)
-    lamp(5100, 0, TERRACE + 1300, (1.0, .80, .52), 900, 3200).set_editor_property("tags", [TAG, "Relit7"])    # and the dome, last
+    lamp(5100, 0, TERRACE + 1300, (1.0, .80, .52), 160 if moment == "fire" else 700, 3200).set_editor_property("tags", [TAG, "Relit7"])    # and the dome, last
     for x0, x1, y0, y1 in ((-4400, 4600, -3150, -3130), (-4400, 4600, 2500, 2520), (3690, 3710, -3150, -2440), (3690, 3710, 2440, 2520),
                            (-14920, -14900, -800, 800), (-14900, -11500, 780, 800), (-14900, -11500, -800, -780),
                            (-11500, -7900, 1860, 1880), (-11500, -7900, -1420, -1400), (-7920, -7900, 1860, 3220), (-7920, -7900, -3220, -1400),
                            (-7920, -4380, 3200, 3220), (-7920, -4380, -3220, -3200), (-4400, -4380, 2500, 3220), (-4400, -4380, -3220, -3130)):
         solid((x0 + x1) / 2, (y0 + y1) / 2, -450, x1 - x0, y1 - y0, 4500)               # unseen walls: nobody leaves the town
     closed(moment)
-    starts = {"dawn": ((-11250, -200, 0), (-11250, 0, 0), (-11250, 200, 0), (-11050, -60, 0)), "dusk": ((-7720, -200, 0), (-7720, 0, 0), (-7720, 200, 0), (-7600, 330, 0)),
+    starts = {"dawn": ((-11250, -200, 0), (-11250, 0, 0), (-11250, 200, 0), (-11050, -60, 0)), "dusk": ((-7720, -200, 0), (-7720, 0, 0), (-7720, 200, 0), (-7850, 330, 0)),
               "fire": ((1950, -420, 0), (1950, -150, 0), (1950, 150, 0), (2050, 620, 0))}
     for x, y, yaw in starts.get(moment, ((-2150, -250, 0), (-2150, 150, 0), (-2300, -650, 10), (-2300, 560, -10))):
         spawn(u.PlayerStart, x, y, 110, "Starts", yaw)

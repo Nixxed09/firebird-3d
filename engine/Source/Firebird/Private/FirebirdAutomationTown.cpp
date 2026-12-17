@@ -12,6 +12,8 @@
 #include "Misc/Parse.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
+
+void FBMenPose(class AFirebirdCharacter* P, const FVector& Eye, const FRotator& Look, int32 Pose);   // FirebirdAutomationBrains.cpp
 #endif
 
 void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
@@ -46,6 +48,7 @@ void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
 #endif
             P->TeleportOwned(Views[Stage].At, Views[Stage].Look.Yaw);
             if (AController* C = P->GetController()) C->SetControlRotation(Views[Stage].Look);
+            if (bOwnViews && FParse::Param(FCommandLine::Get(), TEXT("FBMen"))) FBMenPose(P, Views[Stage].At, Views[Stage].Look, Stage);
         }
         if (StageT > (Stage ? 2.5f : 9.f)) { Shot(Views[Stage].Name); Next(Stage + 1); }
         return;
@@ -97,7 +100,12 @@ void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
                 if (bNoBridge && NewZ > -200.f && To.X > -7350.f && To.X < -4450.f && FMath::Abs(To.Y) < 700.f) continue;
                 const FVector A(Open[i].X * Cell, Open[i].Y * Cell, FMath::Max(Z, NewZ) + 105.f), B(To.X, To.Y, A.Z);
                 FHitResult Wall;
-                if (W->SweepSingleByObjectType(Wall, A, B, FQuat::Identity, Solid, FCollisionShape::MakeCapsule(34.f, 60.f), Q)) continue;
+                if (W->SweepSingleByObjectType(Wall, A, B, FQuat::Identity, Solid, FCollisionShape::MakeCapsule(34.f, 60.f), Q))
+                {
+                    if (bNoBridge && To.X > -4900 && To.X < -4300 && To.Y > 1000 && To.Y < 2100)
+                        UE_LOG(LogFirebird, Display, TEXT("FB_EVENT stairs stop (%.0f, %.0f, %.0f) by %s"), To.X, To.Y, NewZ, *GetNameSafe(Wall.GetActor()));
+                    continue;
+                }
                 Seen.Add(N, NewZ);
                 Open.Add(N);
                 if (Out.Len() < 90 && !Place.Edge.IsInside(FVector2D(To.X, To.Y))) Out += FString::Printf(TEXT(" (%.0f, %.0f, %.0f)"), To.X, To.Y, NewZ);

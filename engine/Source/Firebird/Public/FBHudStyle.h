@@ -9,7 +9,7 @@ namespace FBUI
     const FLinearColor Soot = FLinearColor::FromSRGBColor(FColor(20, 11, 7));
     const FLinearColor Ember = FLinearColor::FromSRGBColor(FColor(255, 122, 23));
     const FLinearColor Gold = FLinearColor::FromSRGBColor(FColor(255, 201, 74));
-    const FLinearColor Aether = FLinearColor::FromSRGBColor(FColor(112, 232, 243));
+    const FLinearColor Aether = FLinearColor::FromSRGBColor(FColor(160, 180, 182));
     const FLinearColor Brass = FLinearColor::FromSRGBColor(FColor(201, 162, 106));
     const FLinearColor Cream = FLinearColor::FromSRGBColor(FColor(245, 234, 213));
     const FLinearColor Blood = FLinearColor::FromSRGBColor(FColor(240, 64, 44));

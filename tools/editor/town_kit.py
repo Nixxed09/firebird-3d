@@ -254,7 +254,7 @@ def make_materials():
     M["brick"] = world_stone("M_TW_Brick", "wall_stone_rough_05", 300, (1.7, 1.25, .85))
     M["red"] = world_stone("M_TW_RedCloth", "texture_stone_smooth_01", 70, (1.5, .16, .10), grime=.3)
     M["blue"] = world_stone("M_TW_BlueCloth", "texture_stone_smooth_01", 70, (.28, .55, .75), grime=.3)
-    M["inside"] = plain("M_TW_DomeInside", (.62, .41, .22), .8, two_sided=True)
+    M["inside"] = plain("M_TW_DomeInside", (.34, .22, .12), .85, two_sided=True)
     M["fall_day"], M["fall_fire"] = falling("M_TW_Fall", .9), falling("M_TW_FallNight", .16)
     M["step"] = world_stone("M_TW_Step", "texture_stone_smooth_01", 160, (3.9, 3.1, 2.35))
     M["floor"] = world_stone("M_TW_Floor", "floor_stone_03", 420, (2.1, 1.62, 1.22), .55, grime=.3, wet=.42)

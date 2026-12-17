@@ -1,4 +1,6 @@
 #include "FirebirdSession.h"
+#include "IPAddress.h"
+#include "Engine/NetDriver.h"
 #include "FBHall.h"
 #include "Firebird.h"
 #include "FirebirdArcadeLan.h"
@@ -532,7 +534,10 @@ bool UFirebirdSession::Tick(float DeltaTime)
             const TCHAR* Label = Activity == EFirebirdActivity::March ? TEXT("march") : Activity == EFirebirdActivity::Furnace ? TEXT("furnace") :
                 Activity == EFirebirdActivity::Horde ? TEXT("horde") : Activity == EFirebirdActivity::Arena ? TEXT("arena") :
                 Activity == EFirebirdActivity::Duel ? TEXT("duel") : Activity == EFirebirdActivity::Rush ? TEXT("rush") : Activity == EFirebirdActivity::Course ? TEXT("course") : TEXT("siege");
-            HostedRoom = L->AnnounceRoom(GamePort, FMath::Max(1, Players), Activity == EFirebirdActivity::Duel ? 2 : MaxPlayers, Label, RoomName,
+            // Another Firebird on this computer may hold the usual port, and the engine then takes the next one: say the real one.
+            UNetDriver* Net = W->GetNetDriver();
+            const TSharedPtr<const FInternetAddr> Here = Net ? Net->GetLocalAddr() : nullptr;
+            HostedRoom = L->AnnounceRoom(Here.IsValid() && Here->GetPort() > 0 ? Here->GetPort() : GamePort, FMath::Max(1, Players), Activity == EFirebirdActivity::Duel ? 2 : MaxPlayers, Label, RoomName,
                 bPrivate ? UFirebirdArcadeLan::InviteKey(InviteCode, false) : FString());
             if (HostedRoom.IsEmpty()) { BackToMenu(L->LastError); return true; }
             Status.Empty();

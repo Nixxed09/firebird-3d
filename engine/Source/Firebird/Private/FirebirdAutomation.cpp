@@ -1,4 +1,6 @@
 #include "FirebirdAutomation.h"
+#include "NavigationSystem.h"
+#include "NavigationPath.h"
 #include "Firebird.h"
 #include "FBRange.h"
 #include "FBHall.h"
@@ -572,7 +574,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             for (const auto& Item : HUD->MenuItems)
             {
                 if (Item.Action != Action || !Item.bEnabled) continue;
-                if (Guest && !Item.Value.Contains(Mission ? TEXT("MISSION") : Horde ? TEXT("ZOMBIES") : Arena ? TEXT("FFA") : Duel ? TEXT("DUEL") : Rush ? TEXT("RUSH") : TEXT("SIEGE"))) continue;
+                if (Guest && !Item.Value.Contains(Town == TEXT("march") ? TEXT("TOWN MISSION") : Mission ? TEXT("MISSION") : Horde ? TEXT("ZOMBIES") : Arena ? TEXT("FFA") : Duel ? TEXT("DUEL") : Rush ? TEXT("RUSH") : TEXT("SIEGE"))) continue;
                 UE_LOG(LogFirebird, Display, TEXT("FB_AUTO pick %s %s"), *Item.Label, *Item.Value);
                 if (Stage == 1) { Shot(TEXT("01-lan")); Next(6); return; }
                 if (Guest) Proof(TEXT("named_game"), Item.Label.Contains(TEXT("Dawn Squad")), Item.Label);
@@ -625,7 +627,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         }
         if (Stage == 99)
         {
-            if (Hall->Winner < 0 && Hall->Wave == 1)
+            if (Hall->Winner < 0 && (Hall->bMarch ? Hall->Step == 0 : Hall->Wave == 1))
             {
                 Proof(TEXT("replay"), !Hall->bFinale && !Hall->Titan && !Hall->ReleasedBy && !P->HallScore && !P->Blessings && !P->BellHits,TEXT("fresh wave, score and blessings reset"));
                 Finish();
@@ -781,14 +783,18 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             }
             if (Hall->bMarch && (!Hall->Left || Best2At > 2300.f))      // nobody near: walk the road east, round the fountain
             {
-                To = Hall->Beacon() + FVector(300, 0, 100);
-                const FVector L = P->GetActorLocation();
-                if (To.X > 0 && L.X > -2900 && L.X < 900) To = FVector(L.X < -700 ? -650 : 1000, -700, 100);
+                To = Hall->Beacon() + FVector(0, 0, 100);
             }
+            // in the town, walk round corners like a person: the ground the enemies use knows the way
+            bool bPath = false;
+            if (!Town.IsEmpty())
+                if (UNavigationPath* Way = UNavigationSystemV1::FindPathToLocationSynchronously(GetWorld(), P->GetActorLocation(), To - FVector(0, 0, 90), P))
+                    for (int32 k = 1; k < Way->PathPoints.Num() && !bPath; ++k)
+                        if (FVector::Dist2D(Way->PathPoints[k], P->GetActorLocation()) > 70.f) { To = Way->PathPoints[k] + FVector(0, 0, 130); bPath = true; }
             AimAt(P,To);
-            if (Hall->bMarch) P->Input.bJump = FMath::Fmod(TotalT, 1.3f) < DeltaSeconds;
+            if (Hall->bMarch) P->Input.bJump = FMath::Fmod(TotalT, 2.6f) < DeltaSeconds;
             P->Input.Move.Y = .7f;
-            P->Input.Move.X = Town.IsEmpty() ? .45f : FMath::Sin(TotalT * .8f) * .8f;
+            P->Input.Move.X = Town.IsEmpty() ? .45f : bPath ? 0.f : FMath::Sin(TotalT * .8f) * .8f;
         }
         return;
     }
