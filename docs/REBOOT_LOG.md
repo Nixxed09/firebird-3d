@@ -2,6 +2,25 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-16, late: a real old revolver
+
+**Did.** The block-built sixgun is gone, with its crest, feathers and enamel. In its place is our own model of an 1870s
+single-action revolver (tools/blender/packs/period_arms/sixgun.py): blued barrel and cylinder, case-hardened frame,
+walnut grip, no maker's name. Its parts work (FBSixgun.cpp): cocking turns the cylinder, and a reload opens the gate,
+pushes out each fired case, loads cartridges one by one, shuts the gate and spins the cylinder home. A full reload now
+takes 2.1 s instead of 1.05 s; topping up fewer rounds is quicker. Pickups and teammates carry the same gun. The hand
+bell is dark bronze. After a respawn nothing can hurt you for two seconds, until you fire.
+Version b1dc6ef (the whole town and the mission) went out to the family PCs; the revolver is not in it.
+
+**Proof.** Bots, editor build, with another tool's unfinished HUD in the tree: gun and arms scenarios, solo day round,
+two-player day round with a death on each side: all pass. The mission was finished too (154 s, 3 deaths); its only failed
+check was a too-strict number comparison in the test, since fixed, and the mission was not run again. The reload was
+looked at in 16 pictures. No person has played it. The first-person glove is still the old blocky one.
+
+**Phoenix said.** "old weaster revolver not the bright colros, spins for real liek a real gun, empty the shells reload it."
+
+**Next.** New hands on the gun; old modes into the town; a new package once the HUD and the Bell Engine level are done.
+
 ## 2026-12-16: a round see-through reticle, and a clockwork hound
 
 The user: "much more modern retiale, more transparetncy on the thinsga round it. rounde it more so its not so in the

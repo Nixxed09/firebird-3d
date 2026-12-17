@@ -20,7 +20,10 @@ namespace
                 D.Damage = 16; D.WeakSpot = 2.f;
                 D.FalloffStart = 2600; D.FalloffEnd = 5000; D.FalloffMin = .6f;
                 D.KickUp = .55f; D.KickSide = .18f;
-                D.Sight = FVector(23.f, 0, 9.1f); D.SightRear = FVector(1.4f, 0, 10.6f); D.Relief = 46; D.SightRing = -.55f; D.SightPost = .7f;
+                D.Reload = 2.1f;                // all six; fewer take less (FBSixgun.cpp)
+                // its own sights: the groove in the top strap and the blade
+                D.Hip = FVector(29.f, 13.f, -14.f); D.Sight = FVector(17.5f, 0, 6.25f); D.SightRear = FVector(2.5f, 0, 5.95f); D.Relief = 34;
+                D.Muzzle = FVector(19.2f, 0, 4.64f);
                 D.Report = { { TEXT("spark_fire"), .75f, 1.f } };
             }
             {   // mid range: a steady rhythm of heavy, exact shots
