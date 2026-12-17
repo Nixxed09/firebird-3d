@@ -1,99 +1,287 @@
-# One world: every map is a piece of Ashgate
+# One world: Fractal Ashgate under the True-Earth Dome
 
-Phoenix's words, 2026-12-16: "model all call of dutys levels, and counter strike levels too, as far as the design maybe.
-Then we could style the levels in our game style, and combine them all into one big arena thats all one place that locks
-and unlocks sections depending on the gametype. and change the stuff in the map based on the time of day, at night time
-things get moved in things get moved out, the level changes, while still staying the same framework [...] the boundaries
-the players play within that world also determine what the scene is like, where the holes are" (spelling tidied).
+Phoenix's words, 2026-12-16:
+- *"model all call of dutys levels, and counter strike levels too, as far as the design maybe. Then we could style the levels in our game style, and combine them all into one big arena thats all one place that locks and unlocks sections depending on the gametype. and change the stuff in the map based on the time of day, at night time things get moved in things get moved out, the level changes, while still staying the same framework [...] the boundaries the players play within that world also determine what the scene is like, where the holes are"*
+- *"for fire bird, look at the simulation in true-earth, we could make this into a kind of simulation that becomes a level. under the dome, with the projection sky. and the time of day changing the things around the levels so theres unlimited possibilities, and the levels built like a fractal, no matter where you play, what section you wall off or designate as the playing ground and out of bounds, you always hit a banger level with a cool balance to it in every area"*
+- *"we can make layers, make an underground, make a second story or whatever [...] overlay all these maps together in the good balance with spaces between them to move and interact, all styled like this place Ashgate, usable by other games in the network, and those games can improve it, like its own simulation the other games can plug into"* (spelling tidied).
 
-Status: plan only. Nothing below "What exists" is built. Read [LEVELS.md](LEVELS.md) first.
+**Status:** Master blueprint & build spec. Nothing below "What exists today" is built yet. Read [LEVELS.md](LEVELS.md), [STYLE_GUIDE.md](../STYLE_GUIDE.md), `D:\TE-Code\ProductOS\GamesOS\docs\TRUE_EARTH_WORLD_SYSTEMS.md`, and `D:\TE-Code\ProductOS\GamesOS\tools\world\README.md` first.
 
-## What exists
+---
+
+## 1. What It Will Look Like When We Hit It (The Target Experience)
+
+If we hit every mark in this plan, a player launching Firebird experiences **one living Tartarian star-city inside a real sky simulation**, where any slice of the city at any hour plays like a hand-crafted classic FPS map:
+
+1. **Look up — the Dome & Projection Sky are real, not painted.**
+   Overhead sits the computed firmament vault driven live by True-Earth's `RealmSky` math (`realm-core.json`). The sun, moon, stars, pole star, and seven wanderers move across the vault on the Sky Clock, casting real directional light and long shadows across warm sunlit limestone, wet paving, aged brass, and green copper domes. Zero neon — all light comes from the sun, sky, fire, and warm gold lanterns ([STYLE_GUIDE.md](../STYLE_GUIDE.md)). Switching the match to an Outer Dome (*Ogygia*'s near-endless twilight, *Muspell*'s fixed burning overhead sun, *Niflheim*'s low pale sun, or *Cimmerian*'s sunless lantern night) transforms the entire look and feel from parameters alone.
+2. **Stand at one corner across four hours — the street transforms around you.**
+   - **Dawn:** Cool mist, low golden rays, supply wagons and market stalls rolled into the street — tight close-quarters lanes where shotguns and the Bell Blaster shine.
+   - **Midday:** Wagons cleared to the curb, awnings open, bright sunlit stone — long sightlines across the square rewarding the sixgun, carbine, and long rifle.
+   - **Dusk:** Timber barricades and carts pinch the canal bridges down while side courtyard shutters unbar — flank-heavy fights in warm sunset light.
+   - **Night:** Heavy iron portcullises shut select daytime arches, warm street lanterns and bonfires carve pools of combat out of deep shadow, and night-only routes (burned timber ramps, cellar doors, upper planks) open up.
+3. **Look at any boundary — it frames a living world, never an invisible wall.**
+   Every shut gate is a real physical barrier (overturned wagon, timber barricade, dropped iron portcullis, rubble) with sight-holes **past** it into the rest of Ashgate. You still see the Great Dome, the bell tower, neighboring roofs, canal masts, and burning streets beyond the edge — so sliding the play boundary one block over gives you a totally different skyline, centerpiece ("weenie"), and emotional scene.
+4. **Pick *any* 3D slice — horizontal AND vertical — and it plays fair. People pick the bangers.**
+   Wall off any 1 cell for a 1v1 Duel, any 2–4 cells for Spark Rush / TDM / Two Goals / Siege, or unlock the whole town for *Take Back the Town* — and independently open or seal the **Underground** (buried storefronts, cisterns, old tunnels) and **Second Stories / Roofs** (balconies, walkways, bell towers). Because districts are overlaid with **breathing spaces between them** (plazas, alleys, colonnades, canal quays) and built on **3D fractal FPS rules**, every cutout that passes the validator has clean sightlines, vertical flanks, safe spawns, and zero dead-end traps. A checker can prove a slice is *fair*; only people playing it can say it is *fun*, so the slices players love become the named defaults.
+5. **One shared Ashgate simulation that the whole Realm network plugs into — and improves together.**
+   Ashgate is not locked inside Firebird. Its canonical layout, 3D strata, gates, hour-pieces, and `RealmSky` clock live as an engine-agnostic world simulation in `GamesOS` (`Lila Foundation`) alongside `realm-core.json`. Firebird (Unreal), Living Quarry / Buried City / First Node / Academy (Godot), and web simulators all plug into the same Ashgate — and every game's upgrades (Firebird's battle-tested streets, Buried City's underground strata, First Node's bell grid) make Ashgate better for every other game.
+6. **One LAN packet keeps every player in the exact same reality.**
+   Host broadcasts `{DomeId, UnixTime, TimeScale, ActiveCells, ActiveStrata, Mode}` — every player sees the exact same sun angle, stars, shadows, moved wagons, open/shut gates, and relit lanterns, at ≥ 60 FPS on 1920×1080 household PCs.
+
+---
+
+## 2. What Exists Today
 
 | Piece | Where | Today |
 |---|---|---|
-| One town, gate to dome | `tools/editor/build_town.py` | Same coordinates in all six maps |
-| Hours | `MOMENT` and `LIGHT` in that file | road, dawn, day, dusk, fire, ash: light, fires and rubble change |
-| Locks | `closed(moment)` in that file | Barricades, set when the map is made |
-| Who plays where | `FBTownPlaces.cpp` | One row per map: play bounds, enemy spots, Titan spots, gun spots |
+| One town, gate to dome | `tools/editor/build_town.py` + `town_kit.py` | Same coordinates across six maps (`BAY = 350 cm`, `TIER = 401 cm`) |
+| Hours | `MOMENT` and `LIGHT` in `build_town.py` | `road, dawn, day, dusk, fire, ash`: static sun/fog, fires, and rubble baked per `.umap` |
+| Locks | `closed(moment)` in `build_town.py` | Static barricades baked when each `.umap` is built |
+| Who plays where | `engine/Source/Firebird/Private/FBTownPlaces.cpp` | One `FFBPlace` row per `.umap`: bounds, enemy spots, Titan spots, gun spots |
+| True-Earth Sky Engine | `ProductOS/GamesOS/engine/lila-foundation/` | `realm_sky.gd` + `realm-core.json` (440 golden vectors) + `world_laws.json` + `firmament.json` (Godot only; not yet in Firebird C++) |
 
-So the idea is already true for Siege. What is missing: more parts of town, locks that follow the **game type**,
-things that move between hours, and player-against-player modes in the town.
+**What is missing to hit the vision:**
+1. Porting True-Earth `RealmSky` + the projection firmament dome into Firebird C++ (driving lighting, sky, and time live).
+2. Moving from 6 duplicated `.umap` copies to **runtime named Gates + Hour Pieces** in one master world (`L_Ashgate`).
+3. Structuring Ashgate as a **Fractal Cell Lattice** with an **Automatic Seam Solver** and **Slice Balance Validator**.
+4. Building the new classic-inspired districts and bringing PvP modes (Duel, FFA, Two Goals) + dynamic time progression into the town.
 
-## What we borrow, and what we don't
+---
 
-Borrow how a layout **works**: lanes, timing, height, sightlines, how many ways lead into a place.
-Don't trace a real map's floor plan, and don't use its name, signs or art, in the game or in file names. Those maps
-belong to other companies and this repo is public. Ours is drawn fresh on Ashgate's streets, so it also fits better.
+## 3. The True-Earth Simulation Under the Dome (`RealmSky` in UE 5.8)
 
-| Lesson | Seen in | What makes it work | Where it goes in Ashgate |
+The source of truth stays in `true-earth` and its exported snapshots in `D:\TE-Code\ProductOS\GamesOS\engine\lila-foundation\data\`:
+- `realm-core.json` (`true-earth/realm-core/v1`) — flat-plane geometry (`M = 69.1 mi/deg`, `sunH = 6000`, `moonH = 5556`, `starH = 5400`, `dome = "vault"`, `light = "bend"`, `aim = "lean"`), precession, pole stars, and **440 golden verification vectors**.
+- `world_laws.json` (`gamesos/world-laws/v1`) — the 7 Governor hours (`Saturn, Jupiter, Mars, Sun, Venus, Mercury, Moon`) and the Outer Domes (`realm, meropis, islanders, ogygia, jotunheim, muspell, niflheim, pushkara, land_of_gold, cimmerian, elysium, silver_lands`).
+- `firmament.json` (`gamesos/firmament/v1`) — offline star catalogue and sampled wanderer tracks.
+
+### What we port to Firebird C++
+- **`FFBRealmSky` (`FBRealmSky.h/.cpp`)**: Pure deterministic math module matching `realm_sky.gd` 1:1 (`PlaneXY`, `PlaneSees`, `Elevation`, `AimTurn`, `SunGround`, `MoonGround`, `SunSeen`, `MoonSeen`, `PoleStar`, `Age`, `GovernorAt`, `UseDome`).
+- **Golden Vector Contract Test**: Automated test running all 440 golden vectors from `realm-core.json` inside Firebird (sun within `0.006°`, moon within `0.64°`, exact pole stars and ages). Per `TRUE_EARTH_WORLD_SYSTEMS.md` §5, a port that passes the golden vectors *is* the same engine.
+- **`AFBRealmSkyActor` (`FBRealmSkyActor.h/.cpp`)**: Level actor placed once in Ashgate that reads `FFBRealmSky` at the match's `{DomeId, ObsLat, ObsLon, UnixTime}` and drives:
+  1. **The Projection Sky Dome** — a custom inverted-vault mesh + dynamic material above Ashgate projecting the computed sun, moon, pole star, starfield, and seven wanderers directly onto the firmament overhead (never a static painted skybox).
+  2. **Physical World Lighting** — `DirectionalLight` (sun azimuth/altitude/color temperature, swapping cleanly to cool moonlight below horizon), `SkyAtmosphere`, `SkyLight` real-time capture, `ExponentialHeightFog` (dawn mist, midday clarity, dusk warmth, fire smoke), and exposure bias.
+  3. **Street Lanterns & Fires** — automatically responds to sun elevation & Governor hour; winning a zone relights its warm gold street lanterns (Lila *Resonance* law).
+  4. **Hour-Phase Signal** — broadcasts discrete hour buckets (`Dawn`, `Day`, `Dusk`, `Night`, `Ash`) plus continuous solar elevation (`0..1`) to every `AFBHourPiece` in the town so wagons, stalls, shutters, gates, and barges reconfigure cleanly between rounds or at match start.
+- **Outer Domes & Governor Hours (Unlimited Match Flavors)**:
+  - Any dome in `world_laws.json` works immediately as a match atmosphere/climate preset without authoring new skyboxes (e.g., *Ogygia* = 23-hour golden twilight; *Muspell* = fixed burning zenith sun; *Cimmerian* = no sun, pure fire & lantern combat).
+  - Governor hours can apply subtle, fair arena resonances (e.g., Moon hour widens relit lantern light and Bell Blaster tone reach — obeying `world_laws.json`: *"No action requires waiting for it."*).
+- **LAN Replication**: Host replicates `FFBWorldClockState { FName DomeId; double UnixTime; float TimeScale; uint32 ActiveCellMask; }` on `AFBHall`. Every client evaluates the exact same deterministic `FFBRealmSky` state locally with near-zero bandwidth.
+
+---
+
+## 4. The 3D Fractal City: Multi-Strata Layers & Connective Breathing Space
+
+Cutting random boxes out of an ordinary city breaks FPS balance (dead ends, spawn traps, cramped clashes). To make **any contiguous walled-off section play fair, and give every one a real chance at feeling like a crafted CoD/CS arena**, Ashgate is built as a **3D multi-strata fractal lattice** aligned to the Tartarian star-fort grid (`BAY = 350 cm`, `TIER = 401 cm`) — with deliberate **breathing spaces** connecting every blueprint:
+
+### Three Interconnected Vertical Strata (X, Y, *and* Z Slicing)
+Every cell in Ashgate can span up to three stacked strata connected by stairs, ladders, cellar hatches, cistern drops, and rubble ramps (`VerticalGate` actors):
+
+| Stratum | Elevation | What Lives Here | True-Earth / Gameplay Role |
 |---|---|---|---|
-| Two goals and a middle | Dust II | Holding the middle lets you reach either goal sooner | Market + canal + square (exists, needs a middle) |
-| One tight contested lane | Inferno | A narrow street both teams want early | **Weavers' Row**: new, between market and canal |
-| Goals stacked on two floors | Nuke | Sound and stairs matter more than long sight | **The Cistern**: new, under the square |
-| Tiny, mirrored, two houses | Nuketown | You meet at once; nobody is ever lost | **Twin Yards**: new, off the back street |
-| A box of crates | Shipment | Constant short fights | **The Cooperage**: new, barrel yard by the canal |
-| A building everyone wants | Crash | High windows see a lot and can be reached three ways | The bell tower house on the square |
-| One thing to climb | Rust | High place is strong, and everyone can see you on it | **The Scaffold**: new, round a half-built statue |
+| **Stratum +1: Upper City** | `Z = +401 to +900 cm` | Second-story shuttered rooms, connected arcade roofs, timber roof planks, bell-tower walkways, palace galleries | CoD-style vertical windows, high-ground control, rooftop jump flanks, sniper perches with counter-angles |
+| **Stratum 0: Street Level** | `Z = 0 cm` | Main lanes, markets, canal bridges, courtyards, town squares, **connective plazas & alleys between blueprints** | Primary 3-lane gunfights, wagons/stalls/barricades, vehicle-width roads, objective sites |
+| **Stratum -1: Underground** | `Z = -401 to -750 cm` | **Buried first-story storefronts** (10–17 ft down), vaulted cisterns, dry canal culverts, cellar links, **Bell-Dynamo vaults** (`L_TownVault`), **old transit tunnels** | Directly implements True-Earth **S5 (Buried Grades)** & **S8 (The Old Roads Below)**; Nuke-style stacked sound/stair flanks and shelter from rooftop fire |
 
-Check each against the shared codex before building: `D:\TE-Code\ProductOS\GamesOS\docs\LEVEL_DESIGN_CODEX.md`,
-sections M7 (multiplayer) and 3.1 (shooter).
+Matches can lock or unlock strata independently:
+- *Street + Upper* (seal cellar hatches) = bright CoD town-square firefight.
+- *Street + Underground* (barricade upper stairs) = gritty stealth/flank CQB with buried bypasses.
+- *All 3 Strata* = full vertical mastery where sound, drops, and rotations decide everything.
 
-## How it works: five words
+### Connective Breathing Space Between Overlaid Blueprints
+Classic map layouts should **never** be slammed wall-to-wall like Lego bricks. Between every blueprint district sit **connective spaces** (1–2 bays wide: colonnaded arcades, side plazas, canal quays, courtyard gardens, cellar corridors, roof-walk bridges) where players can:
+- Switch pace from tight CQB to mid-range movement,
+- Pause, regroup, revive, grab weapons, or read distant landmarks,
+- Enter the next district from **multiple elevation options** (street arch, upper balcony, or underground cellar),
+- Explore, interact with the town (lanterns, bells, buried clues), and feel like they are inside a real Tartarian city rather than stitched arenas.
 
-- **District.** One part of town, with its own bounds, 2 to 4 ways in, and places for players, guns and enemies.
-- **Gate.** A way between two districts. Open or shut. Shut always looks like something real: a barricade, a burnt
-  cart, a lowered portcullis, a flooded passage. Never an invisible wall.
-- **Hour piece.** A thing with a list of hours it is there for. Same street, different cover.
-- **Match.** One row: game type, hour, which districts are open. This is all a new "map" needs.
-- **Edge.** What you see past a shut gate. The rest of town is really there, so the view is different every match:
-  dome and square from one, masts and canal from another. Shut gates keep holes you can see through, not walk through.
+```text
+Scale 1: 3D CELL (8x8 bays = 28m x 28m, 3 strata)   Scale 2: CLUSTER (2-4 Cells + Breathing Seams)   Scale 3: THE DOME
+   +---------[N Portal]---------+                   [Market ]=={Plaza}==[Weavers]=={Quay}==[Canal ]  Radial star-city around
+   |  [+1] Roofs / 2nd Stories  |                       ||                   ||               ||     the Great Dome & Bell
+  [W]  [0] Street + Center Anc [E]                  [TwinYrd]=={Alley}==[Square ]=={Steps}=[Palace]  Tower so every slice
+   |  [-1] Buried Grade/Cistern |                                           ||                       has a unique horizon
+   +---------[S Portal]---------+                                    [Cistern / Vault]               and distant "weenie"
+```
 
-### Same street, other hour
+### The 5 Fractal Cell Laws (Enforced on Every Cell)
+Every individual district/cell obeys these five structural invariants:
+1. **Multi-Level Verticality:** Ground (`Stratum 0`) plus accessible upper (`Stratum +1`) and/or underground (`Stratum -1`) tiers with **≥ 2 ways up/down** so high ground and cellars are both strong *and* flankable.
+2. **Central Sightline Breaker:** Every cell has a central structural anchor (fountain, market pavilion, monument, statue scaffold, barrel island, cistern shaft) that prevents straight edge-to-edge spawn snipes while creating micro-peek angles.
+3. **Standardized Edge & Vertical Portals + Internal Corner Loops:** Every cell connects to neighbors on N/S/E/W seams AND vertically (`Up`/`Down`) using standardized openings, plus internal corner loops so sealing **any** combination of perimeter or vertical portals never traps a player in a dead-end box.
+4. **Alternating Neighbor Rhythm + Breathing Seams:** Adjacent cells intentionally alternate combat spacing (*Tight Bazaar* ↔ *Open Square* ↔ *Split-Height Canal* ↔ *Elevated Terrace* ↔ *Stacked Interior*), separated by connective plazas/arcades/quays so any 2–4 cell rectangle or L-shape automatically delivers 3-lane CoD/CS flow with room to move and interact.
+5. **Timed Socket Slots (Hour Pieces):** Every cell declares tagged sockets (`Cart`, `Stall`, `Barricade`, `Portcullis`, `Shutter`, `Barge`, `PlankRamp`, `CellarHatch`, `Lantern`, `Bonfire`) driven by the Sky Clock hour. **Hard rule:** each hour must change **at least 1 route** and **at least 1 sightline** per cell. New sky colors alone do not count.
 
-| | Day | Dusk | Night | Morning after |
-|---|---|---|---|---|
-| Market | Stalls up: short sight, lots of cover | Stalls half packed | Cleared: long open street | Burnt frames to crouch behind |
-| Canal | Boats tied up, bridge whole | Bridge is the only way | A barge has drifted in: a second way over | Water low: the bed is a path |
-| Square | Fountain runs, carts of barrels | Carts gone | Fire closes one arcade | Roof down: a ramp to the walkway |
-| Lamps | Off | Lit by the side that holds the place | Out, until you win it | Off |
+### What We Borrow From Classic CoD & CS — And What We Don't
+Borrow how a layout **works**: lane ratios, contact timings, vertical counters, sightline breaks, and rotation loops. **Never** trace a copyrighted floor plan or use its name, signs, or military art. Everything is authored fresh in Ashgate's Tartarian stone, timber, brass, and copper-dome style and checked against `D:\TE-Code\ProductOS\GamesOS\docs\LEVEL_DESIGN_CODEX.md` (sections M7 and 3.1).
 
-Rule: each hour must change **one route** and **one sightline** per district. New colours alone don't count.
-
-### First matches
-
-| Match | Players | Open | Hour |
+| Classic Design Lesson | Seen In | Why It Plays Great | Ashgate District / Cell |
 |---|---|---|---|
-| Duel | 2 | Twin Yards | any |
-| Free for all | 2 to 4 | Cooperage, or Scaffold | any |
-| Two goals | 2 teams | Market, Weavers' Row, canal | day, night |
-| Siege | 1 to 4 | Any two districts next to each other | any |
-| Zombies | 1 to 4 | Starts in one; gates open as you go | night |
-| Mission | 1 to 4 | All, one gate at a time | road |
+| Two goals and a contested middle | Dust II | Holding mid lets you rotate to either site first | **Market + Canal + Square** (exists; add mid connector) |
+| One tight early-contest lane | Inferno | Narrow high-stakes street both sides fight for immediately | **Weavers' Row** (between Market and Canal) |
+| Goals stacked on two floors | Nuke | Footsteps, vertical drops, and stairs beat raw long sight | **The Cistern** (vaulted waterworks under the Square) |
+| Tiny mirrored two-house duel | Nuketown | Instant 4–6 s contact; nobody is ever lost | **Twin Yards** (off the south back street) |
+| Tight crate-box chaos | Shipment | Constant short fights, quick flanks, zero downtime | **The Cooperage** (barrel & cask yard by the Canal) |
+| One contested multi-entry building | Crash | High windows command the street, reachable three ways | **Bell Tower House** (corner of the Square) |
+| One central climbable structure | Rust | High ground is king, but exposed from every angle | **The Scaffold** (around a half-built Tartarian statue) |
+| Grand landmark + flanking wings | Pavlov / Dome | Iconic vertical centerpiece with twin side stair loops | **Palace Terrace & Great Dome** (exists; refine wings) |
 
-## Build order
+---
 
-One step at a time. Don't start a step until the one before meets its "done when". Every step ends with
-`.\tools\ue-capture.ps1` pictures, an entry in `REBOOT_LOG.md`, and a commit of only your own files.
+## 5. Ashgate as a Standalone Shared Network Simulation
 
-1. **Gates that the match decides.** Give each place in `closed()` a name. Put one gate actor there instead of a fixed
-   barricade, with open and shut. `FFBPlace` gets a list of shut gates. The host decides; guests copy.
-   *Done when* the six levels play as before, and one map can start twice with different gates shut, host and guest alike.
-2. **Twin Yards in plain blocks,** as a duel. Smallest new district, so it proves the whole chain.
-   *Done when* from either start you can reach the middle in 4 to 6 seconds, neither start sees the other, and Nix and
-   a friend have played five rounds. **Nothing gets stone or brass until a person says the blocks are fun.**
-3. **Hour pieces.** A `when("day", "dusk")` wrapper in `town_kit.py`. Do the market row of the table above.
-   *Done when* pictures from the same three spots at four hours show a different route and a different sightline.
-4. **Style Twin Yards** like `evidence/look-target/golden-day.jpg`. *Done when* Phoenix rates the picture Good or Love.
-5. **Two goals** on market, Weavers' Row and canal: blocks first, then style. Needs a new game type (hold or light the
-   beacon). *Done when* bots on both sides win 40 to 60 percent of 50 rounds.
-6. **Cooperage, Scaffold, Cistern,** each through blocks, play, style.
-7. **Night falls during a match.** Between rounds the hour moves on and gates change. Needs all hours of a district in
-   one map, so check speed first. *Done when* four players hold 60 fps on this PC through a change.
+Just as `true-earth` exports the sky and world-law simulation (`realm-core.json`, `world_laws.json`, `firmament.json`) into `D:\TE-Code\ProductOS\GamesOS\engine\lila-foundation\data\` so every game in the network can plug into it (`GamesOS/tools/world/README.md`), **Ashgate itself becomes a standalone, engine-agnostic world simulation** in `Lila Foundation`:
 
-## Traps
+### Canonical Simulation Package (`GamesOS/engine/lila-foundation/data/ashgate/`)
+- **`ashgate-world.json` (`gamesos/ashgate-world/v1`)**: The engine-agnostic master graph — every Cell `(gx, gy)`, Stratum `(-1, 0, +1)`, connective breathing seam, named Portal/Gate (horizontal + vertical), timed Hour Piece socket, Bell Grid node, buried-grade depth, and landmark coordinate.
+- **`ashgate-slices.json`**: Curated match slices + custom slice grammar `{GameType, DomeId, StartHour, TimeScale, ActiveCells[], ActiveStrata[]}`.
+- **`ashgate-sim` (deterministic validator & solver)**: Pure Python/JS/C++ rules (checked by golden vectors just like `RealmSky`) that solve perimeter/vertical gate sealing, hour-piece states, graph connectivity, loop count, and spawn safety for *any* engine.
+- **Zero Engine Lock-In — Every Game Plugs In:**
+  - **Firebird (Unreal 5.8):** Reads `ashgate-world.json` + `realm-core.json` to spawn Megascans Tartarian stone geometry, run fast FPS combat, and validate sightlines/timings.
+  - **Buried City / Living Quarry / First Node / Academy (Godot):** Plug into the exact same Ashgate coordinates, buried grades, Bell Grid nodes, and `RealmSky` clock using Godot's kits.
+  - **Browser Sim & Slice Bench (like `TERRARIUM.html`):** Standalone interactive viewer/simulator where you can drag play boundaries, toggle strata (`-1 / 0 / +1`), scrub the 24-hour clock, switch Domes, and test slice balance before even opening Unreal or Godot.
 
-- The whole town at 1920x1080 ran at 88 fps, worst moments 52 (log, 2026-12-16). Districts you can't see into must cost nothing.
-- `ue-town.ps1` replaces everything tagged `TW`. Hand-made changes need another tag.
-- The download is close to GitHub's 2 GB limit. Reuse the kit's pieces; check the ZIP size at every step.
-- More than one tool edits this folder. Say which files you are taking before you start.
+### Who Decides What (The Ownership Rule)
+- **The shared file owns the place:** layout, cells, strata, portal positions, names, landmarks, and depths.
+- **Each game owns its own play:** cover, spawns, weapon and enemy spots, timings, and which hour pieces it uses. These live in that game's own data, never in the shared file. The shared file only says where a socket is and what kind of piece fits it.
+- **A change to the shared file must pass every plugged-in game's checks before it lands.** If a new Buried City tunnel breaks a Firebird slice, the tunnel moves or stays shut in Firebird; it does not land broken.
+- **Firebird proves it first.** Until Step 7, Firebird is the only game that uses the file. Keep it as small as Firebird needs, and add fields for other games when they plug in.
+
+### The Bidirectional Network Flywheel (Every Game Makes Ashgate Better)
+Because all games read from and contribute back to the canonical Ashgate simulation:
+- **Firebird improves combat flow:** Refining cover spacing, 2nd-story windows, flank timings, and night-route swaps upgrades Ashgate's street & rooftop architecture for every other game.
+- **Buried City improves Stratum -1:** Adding documented buried storefronts, mud-flood layers, cisterns, and old transit tunnels deepens the underground arena layer that Firebird fights through.
+- **First Node & Living Quarry improve world physics:** Expanding the Aether Bell Grid, resonators, lanterns, and Governor hour alignments feeds richer live events directly into Firebird's streets.
+- **Cross-Game Continuity:** Following `GamesOS/tools/world/README.md` (`test_continuity.py`), relighting Ashgate's bell grid or reclaiming a district in Firebird can record a shared Realm discovery that other network games recognize.
+
+---
+
+## 6. How a Match Slices the World (Five Primitives + Automatic Seam Solver)
+
+- **Cell / District:** One fractal block of Ashgate with its grid coordinates, bounds, 2–4 named Portals, timed Hour Pieces, and tagged anchors (spawns, guns, enemies, objectives).
+- **Gate (`AFBGate`):** One runtime actor placed at every Portal between two Cells. States: `Open` or `Shut`. When `Shut`, it deploys a believable physical barrier (timber barricade, parked supply wagon, lowered iron portcullis, rubble) with **peek-through holes** so you see the living town beyond, plus clean blocking collision. Never a bare invisible wall.
+- **Hour Piece (`AFBHourPiece`):** An actor or socket group tagged with the hours (and/or dome/burn state) it appears in, toggling visibility, collision, and nav-mesh cleanly.
+- **Match / Slice (`FFBMatchSlice`):** One data row — `{GameType, DomeId, StartHour, TimeScale, ActiveCells[], ModeRules}`. That is all a new "map" needs.
+- **Edge (The Scene Frame):** What you see past the shut perimeter Gates. Because the rest of Ashgate really stands there under the Dome, every slice gets a distinct backdrop and landmark orientation.
+
+### Automatic Seam Solver
+When a Match activates any contiguous subset of `ActiveCells`:
+1. Every Gate connecting **In-Bounds ↔ Out-of-Bounds** automatically switches to **`Shut`**.
+2. Every Gate connecting **In-Bounds ↔ In-Bounds** stays **`Open`** (unless scheduled `Shut` by the current Night/Dusk Hour Piece, in which case an alternate night route in that pair opens).
+3. Only spawns, weapon stands, and enemy/objective anchors inside `ActiveCells` activate.
+4. Distant districts outside the active slice rely on natural corner/arch occlusion culling (plus optional distance culling past 2 cells) so unseen districts cost near-zero FPS.
+
+### Same Street, Other Hour (Minimum Dynamic Change Matrix)
+
+| District | Dawn | Golden Day | Dusk | Night (Fire / Curfew) | Morning After (Ash) |
+|---|---|---|---|---|---|
+| **Market** | Wagons & stalls up: tight CQB lanes, low mist | Stalls open, main lane clear: clean mid sight | Stalls half-packed, side cart blocks main arch | Cleared open square + iron gate shuts south arch; cellar flank opens | Burnt timber frames to crouch behind |
+| **Canal** | Barges tied along west bank; mist over water | Bridge whole, towpaths clear | Wagons pinch bridge center; stair alley unbars | Drifted barge forms a **second crossing**; lantern pools on banks | Water low: dry canal bed becomes a low flank lane |
+| **Square** | Supply carts around fountain | Fountain runs, wide sunlit cross-fire | Carts pulled to arcades, tight perimeter cover | Fire closes south arcade; bonfire lights mid; upper walkway stays safe | Fallen roof forms a **new ramp** straight to north walkway |
+| **Lamps & Sky** | Low rising sun, warm gold haze, lamps fading off | High golden sun, clear stone, lamps off | Low amber sun, contested lamps flicker on | Computed moon/stars on Dome; dark alleys vs. bright lantern islands | Pale overcast ash sky, lamps dead until relit |
+
+### Automated Slice Balance Validator (Contract Check)
+This proves a slice is fair, not that it is fun. Fun is always signed off by people playing it.
+
+Extending [LEVEL_DESIGN_CONTRACT.md](../../LEVEL_DESIGN_CONTRACT.md) and `tools/ue-capture.ps1`, an automated checker validates any `(ActiveCells, Hour, Mode)` slice before it can ship:
+- **Zero Softlocks:** Flood-fill / nav graph confirms every spawn, gun stand, and objective inside `ActiveCells` is mutually reachable.
+- **Loop Guarantee:** At least **2 independent paths** exist between opposing spawn zones (or between spawn and every objective).
+- **Safe Spawns (Rules L1 / N4):** Zero direct spawn-to-spawn line of sight at match start; no enemy/foe line of sight within 12 cells / 14 m of player spawn.
+- **Contact Timing:** Duel slices reach mid contact in **4–6 seconds**; 2–3 cell team slices reach mid in **8–12 seconds**.
+- **Hour Delta Proof:** Automated sightline + path check confirms each Hour state actually changes ≥ 1 route and ≥ 1 sightline vs. Day.
+
+---
+
+## 7. First Match Matrix (Unlimited Slices, Curated Defaults)
+
+| Mode | Players | Default Slice(s) | Sky / Hour |
+|---|---|---|---|
+| **Duel / Spar** | 2 (or vs AI) | `Twin Yards` (or *any* single fractal Cell) | Any hour / Any Dome |
+| **Free For All** | 2–4 | `Cooperage`, `Scaffold`, or `Square` | Any hour / Any Dome |
+| **Two Goals (Beacon / CTF)** | 2 teams | `Market + Weavers' Row + Canal` (or any 3-cell strip) | Day, Dusk, Night |
+| **Siege** | 1–4 co-op | Any 1–2 adjacent districts (`Market`, `Canal`, `Square`, `Palace`, ...) | Dawn, Day, Dusk, Night, Ash |
+| **Zombies / Survival** | 1–4 co-op | Starts in 1 Cell; Gates unlock as waves escalate | Night (or *Cimmerian* Dome) |
+| **Take Back the Town (Mission)** | 1–4 co-op | All Cells; sequential Gate unlocks from Gate Road to Dome | Live Sky Clock (Dawn → Night) |
+| **Custom Slice ("Draw Your Arena")** | 1–4 | Host picks any contiguous Cells + Hour + Dome | Live or fixed |
+
+---
+
+## 8. Single Master World Architecture (Retiring the 6× Map Copies)
+
+Right now `build_town.py` builds 6 full separate copies (`L_Town`, `L_TownDawn`, `L_TownDusk`, `L_TownFire`, `L_TownAsh`, `L_TownRoad`). As Ashgate grows to 8–12+ cells, duplicating the entire city per hour bloats build times and threatens the **2 GB GitHub ZIP limit**.
+
+**Target migration path:**
+- One persistent master map: **`/Game/Firebird/Maps/L_Ashgate`** containing:
+  - Permanent stone architecture (`Base` tagged `TW`),
+  - `AFBRealmSkyActor` (driving the live Dome sky, directional sun/moon, atmosphere, fog, and lanterns),
+  - Named `AFBGate` actors at every portal seam,
+  - Tagged `AFBHourPiece` actors / groups per cell.
+- Existing menu entries (*First Torches*, *Hold the Square*, *The Last Bridge*, *Under the Dome*, *The Morning After*, *Take Back the Town*) simply become **preset `FFBMatchSlice` rows** loading `L_Ashgate` with different `{ActiveCells, Hour, DomeId}` parameters.
+- Keep `L_Town*` compatibility aliases working during migration until `L_Ashgate` passes every existing bot, LAN, controller, and FPS check.
+
+---
+
+## 9. Unified Build Order (One Gate at a Time)
+
+Do not start a step until the previous step meets its **"Done when"** proof. Every step ends with `.\tools\ue-capture.ps1` screenshots, an entry in [REBOOT_LOG.md](REBOOT_LOG.md), and a commit of only the files you own.
+
+### Step 0 — Is It Fun? `Twin Yards` in Gray Boxes, Day and Night
+This comes first because the hour swap is the heart of the whole plan, and it can be tested without the sky, gates, or shared file.
+- Greybox **`Twin Yards`** as its own small test map: one 8×8-bay cell, street plus second story, and at most one simple cellar link. Plain blocks only, no stone or brass art.
+- Make two fixed versions, **Day** and **Night**. Night must change at least 1 route and at least 1 sightline (for example: one arch shut, stalls gone, cellar or plank route open). Simple fixed lighting is fine.
+- Build it with `town_kit.py` sizes (`BAY`, `TIER`) so it can be moved into the town in Step 4.
+- **Done when:** each player reaches mid in 4–6 s, neither start sees the other, and **Nix + a friend play 5 Duel rounds on each version** and say whether (a) the layout is fun and (b) night feels like a different fight. Write their words in [REBOOT_LOG.md](REBOOT_LOG.md).
+- **If night is not exciting:** change the swap and play again before starting Step 1. Better sky will not fix it.
+
+### Step 1 — True-Earth `RealmSky` in Firebird C++ + Live Projection Dome
+- Copy `realm-core.json`, `world_laws.json`, and `firmament.json` from `ProductOS/GamesOS/engine/lila-foundation/data/` into `engine/Content/Firebird/Data/Realm/` (read-only mirror; source of truth stays in `true-earth`).
+- Implement `FFBRealmSky` (`FBRealmSky.h/.cpp`) + automated test running all **440 golden vectors**.
+- Implement `AFBRealmSkyActor` (`FBRealmSkyActor.h/.cpp`) driving the projected firmament vault mesh/material, directional sun/moon light, sky atmosphere, fog, and lantern auto-switching, replicated via `FFBWorldClockState` on `AFBHall`.
+- **Done when:** All 440 golden vectors pass in C++; `L_Town` renders Dawn, Day, Dusk, and Night (plus *Ogygia* and *Cimmerian* domes) live from `RealmSky` with zero neon and matching sun/moon angles across two LAN instances on this PC.
+
+### Step 2 — Canonical `ashgate-world.json` Schema + Runtime Named Gates & 3D Seam Solver
+- Define the engine-agnostic **`ashgate-world.json`** contract (mirroring `Lila Foundation`'s data-first pattern so Godot/Web/UE can all read it) describing Ashgate's current districts (`Gate Road`, `Market`, `Canal`, `Square`, `Palace`, `Bell-Dynamo Vault`), their `(gx, gy, stratum)` coords, breathing seams, and named horizontal + vertical Gates.
+- Replace fixed `closed(moment)` barricades in `build_town.py` with runtime named `AFBGate` actors (visual see-through barricade/wagon/portcullis/cellar-hatch + blocking volume, toggled `Open`/`Shut` at runtime).
+- Upgrade `FFBPlace` → `FFBMatchSlice` (`ActiveCells`, `ActiveStrata`, `ShutGates`, `DomeId`, `UnixTime`, `TimeScale`). Host sets slice; guests replicate it.
+- **Done when:** All six existing town levels play identically via runtime Gates, AND one map starts twice with two different slices (e.g., *Market* vs. *Market + Canal*) on host and LAN guest alike, holding ≥ 60 FPS.
+
+### Step 3 — Hour Pieces (Dynamic Cover & Route Swaps)
+- Add a `when("dawn", "day", ...)` socket helper in `town_kit.py` driven by `ashgate-world.json` sockets, producing runtime `AFBHourPiece` actors (toggling visibility + collision + navmesh by Sky Clock phase).
+- Build the full Market & Canal rows of the "Same street, other hour" table (stalls, wagons, drifted barge, cellar/alley gate).
+- **Done when:** `ue-capture.ps1` pictures from the same 3 cameras across Dawn / Day / Dusk / Night show ≥ 1 changed route and ≥ 1 changed sightline per district, and the bot finishes Siege cleanly in every hour without getting stuck.
+
+### Step 4 — Engine-Agnostic Slice Validator + `Twin Yards` Joins the Town
+- Implement the standalone **Slice Balance Validator** (runs against `ashgate-world.json` in Python/Node *and* inside Firebird's town automation check) verifying connectivity across strata, ≥ 2 loops, safe spawns, and contact timing.
+- Move the proven **`Twin Yards`** greybox from Step 0 into the town off the south back street, joined by a breathing alley seam. Swap its fixed Day/Night versions for real Gates and Hour Pieces, and bring it up to all 5 Fractal Cell Laws.
+- **Done when:** Validator passes 100%, contact time from either Duel start is 4–6 s, neither start sees the other, and **Nix + a friend play 5 more Duel rounds and confirm it is still as fun inside the town as it was in Step 0**. *(No stone/brass art until the blocks play great.)*
+
+### Step 5 — Style `Twin Yards` + Consolidate to Master `L_Ashgate`
+- Dress `Twin Yards` to match `docs/evidence/look-target/golden-day.jpg`.
+- Route all 6 classic town presets + Duel + FFA through one master `L_Ashgate` level (driven by `AFBRealmSkyActor` + `AFBGate` + `AFBHourPiece`), retiring duplicate geometry to keep the packaged ZIP safely under 2 GB.
+- **Done when:** Phoenix rates `Twin Yards` Good or Love in the Studio; packaged ZIP shrinks or stays well under 2 GB; 4-player combat holds ≥ 60 FPS at 1920×1080.
+
+### Step 6 — Underground Stratum (`The Cistern` + Buried Storefronts) & `Weavers' Row` + Two Goals Mode
+- Connect **`L_TownVault` / The Cistern** beneath the Square as Stratum `-1` with buried-grade connectors and vertical cellar gates, proving 3-strata vertical play (Nuke/Buried City synergy).
+- Greybox → validate → human-test → style **`Weavers' Row`** + breathing plaza seams connecting Market and Canal into a true 3-lane contested-mid cluster, and add **Two Goals** (beacon) mode.
+- **Done when:** Bots on both sides win 40–60% over 50 rounds at both Day and Night hours across both Street-only and Street+Underground slices, and a human LAN match confirms clean callouts and mid-control tension.
+
+### Step 7 — Expand the Fractal Lattice (`Cooperage`, `Scaffold`, `Bell Tower House`) + Network Adapter Proof
+- Add each remaining cell strictly through the loop: **5 Fractal Laws → Greybox → Validator → Human Playtest → Golden-Day Style**.
+- Enable **Custom Slice / Random Slice** mode (pick any contiguous 1–4 cells + any Strata + any Hour + any Dome), and let players mark favorites. The favorites become the curated defaults.
+- Publish `ashgate-world.json` into `GamesOS/engine/lila-foundation/data/ashgate/` and verify a second network consumer (browser slice simulator or Godot Realm project) loads the exact same Ashgate coordinates and golden checks.
+- **Done when:** Any valid contiguous 1–4 cell slice across Ashgate passes the automated Slice Balance Validator across all 4 hours, and a second network tool reads and validates `ashgate-world.json`.
+
+### Step 8 — Live Time Progression During a Match
+- Allow the Sky Clock (`TimeScale > 0`) to advance smoothly during a match or step between rounds so dusk turns to fire-lit night and routes/gates shift mid-session.
+- **Done when:** Four players hold ≥ 60 FPS through a live Day → Night transition on this PC with zero hitching or LAN desync.
+
+---
+
+## 10. Guardrails & Traps
+
+- **60 FPS Budget:** The whole town at 1920×1080 currently runs ~88 fps (1% low 52, see [REBOOT_LOG.md](REBOOT_LOG.md)). Every portal seam must break straight-through sightlines so unseen districts cull cleanly and cost near-zero GPU/CPU.
+- **2 GB GitHub Package Limit:** Reuse `town_kit.py` Megascans/pack meshes and consolidate into one master `L_Ashgate` map. Check packaged ZIP size after every major step.
+- **Tag Hygiene:** `tools/ue-town.ps1` replaces everything tagged `TW`. Hand-placed overrides or custom actors must use a different tag.
+- **True-Earth Record Integrity:** Never hand-edit `realm-core.json` parameters — refresh from `true-earth` and verify all 440 golden vectors. Keep real-world safety rules from `TRUE_EARTH_WORLD_SYSTEMS.md` §4 (in-world science works; no real-world hazardous procedures).
+- **Multi-Tool Coordination:** More than one tool/session edits `firebird-ue`. Always run `git status` first, check for active WIP before editing shared files, and declare which files you are taking before starting.
