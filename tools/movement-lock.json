@@ -1,0 +1,46 @@
+{
+  "why": "Phoenix likes the movement (2026-12-16). Each line below must appear exactly once or more in its file. See docs/MOVEMENT_LOCK.md.",
+  "files": {
+    "engine/Source/Firebird/Public/FirebirdCharacter.h": [
+      "float RunSpeed = 1000.f;",
+      "float JumpSpeed = 640.f;",
+      "float Gravity = 1.6f;",
+      "float CoyoteTime = 0.12f;",
+      "float JumpBufferTime = 0.12f;",
+      "float DashSpeed = 2300.f;",
+      "float DashTime = 0.16f;",
+      "float DashExitSpeed = 1150.f;",
+      "int32 DashCharges = 2;",
+      "float DashRecharge = 1.1f;",
+      "float SlideMinSpeed = 600.f;",
+      "float SlideBoost = 1300.f;",
+      "float SlideMaxTime = 1.1f;",
+      "float Fov = 100.f;",
+      "static constexpr float RunAcceleration = 9500.f;",
+      "static constexpr float RunBraking = 6500.f;",
+      "static constexpr float MouseDegPerCount = 0.055f;",
+      "static constexpr float PadYawSpeed = 230.f;",
+      "static constexpr float PadPitchSpeed = 160.f;"
+    ],
+    "engine/Source/Firebird/Private/FirebirdCharacter.cpp": [
+      "M->SetCrouchedHalfHeight(46.f);",
+      "M->MaxWalkSpeed = RunSpeed;",
+      "M->MaxWalkSpeedCrouched = 360.f;",
+      "M->MaxAcceleration = RunAcceleration;",
+      "M->BrakingDecelerationWalking = RunBraking;",
+      "M->GroundFriction = 9.f;",
+      "M->AirControl = 0.55f * 7000.f / RunAcceleration;",
+      "M->GravityScale = Gravity;",
+      "M->JumpZVelocity = JumpSpeed;",
+      "M->MaxWalkSpeedCrouched = 2600.f;",
+      "M->GroundFriction = 0.4f;",
+      "M->BrakingDecelerationWalking = 450.f;",
+      "M->MaxAcceleration = 500.f;",
+      "CamZ = FMath::Lerp(CamZ, bIsCrouched ? 24.f : 68.f, ViewAlpha);"
+    ]
+  },
+  "heroes": {
+    "file": "engine/Source/Firebird/Private/FBHeroes.cpp",
+    "rule": "SpeedMult (2nd number) and DashMult (6th number) of every hero stat row must be 1.0"
+  }
+}

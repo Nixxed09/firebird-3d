@@ -140,6 +140,7 @@ Do these in order, every time.
 | Engine, re-checked | **Stay on Unreal** (dad asked, 2026-11-11) | Godot (the GamesOS default) would mean rewriting movement, weapons, LAN and controller for a weaker realistic look. Computers without Unreal get a packaged build. |
 | Setting | **The Great Fires, about 1870 to 1910**: `docs/SETTING_BRIEF.md` (Phoenix and Travis, 2026-11-11) | Fits the realm's world docs. Bad guys: the Rebuilders, under the Overseers. A grounded shooting feel is the target, after the look gate. |
 | Browser versions | **Archived** in `archive/browser` (dad, 2026-11-11) | One game, one folder. They still open in a browser for reference. |
+| Movement | **Locked as it is** (Phoenix likes it, 2026-12-16): [MOVEMENT_LOCK.md](MOVEMENT_LOCK.md). Run `.\tools\check-movement-lock.ps1` before committing. Heroes do not change speed or dash. | Feel in the hands is the one thing that already plays great; levels, weapons and heroes are built around it. |
 | Look grades | **GamesOS rating studio**, game `firebird-coop` | Nix grades pictures of the game; the grades are the work list for art, level and UI work. They count as Phoenix looking (R2), not as playing. |
 
 ---
