@@ -78,6 +78,11 @@ walls, roofs, domes, tower and fountain bowls are simple shapes covered in scann
 5. **Speed.** *Done when* a four-player fight holds 60 fps in the square and the market on this PC.
 6. **Inside the old machine,** from `old-power-inside.jpg`.
 
+## The Hanging Garden (jump map, gray box, 2026-12-16)
+
+A jungle-garden skate park for the locked movement: the better you jump, the higher you get. Day gates open,
+night gates shut. Brief, tiers and how to play it: [JUMP_GARDEN.md](JUMP_GARDEN.md). Not played by a person yet.
+
 ## Briefs
 
 ### E1M1: Ash Gates
