@@ -4,10 +4,10 @@
 #include "Animation/AnimationPoseData.h"
 #include "Components/SkeletalMeshComponent.h"
 
-void UFBHollowAnim::Wear(const TCHAR* Who, float FwdMetres, float SideMetres)
+void UFBHollowAnim::Wear(const TCHAR* Folder, const TCHAR* Who, float FwdMetres, float SideMetres)
 {
-    auto Clip = [Who](const TCHAR* Name) {
-        return LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Firebird/BadGuys/Clips/A_%s_%s.A_%s_%s"), Who, Name, Who, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+    auto Clip = [Folder, Who](const TCHAR* Name) {
+        return LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("%s/Clips/A_%s_%s.A_%s_%s"), Folder, Who, Name, Who, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
     };
     Walks.Reset();
     for (const TCHAR* N : { TEXT("Idle"), TEXT("Fwd"), TEXT("Back"), TEXT("Left"), TEXT("Right") }) Walks.Add(Clip(N));

@@ -179,7 +179,8 @@ void AFBBellkeeper::Tick(float Dt)
     {
         AHollow* H = bAlive && Warded.IsValidIndex(i) ? Warded[i].Get() : nullptr;
         const bool bShow = IsValid(H) && H->IsAlive();
-        Rings[i]->SetVisibility(bShow);
+        Rings[i]->SetVisibility(false);   // the red ring is gone: a warded man is shown by the dust the bell shakes off him
+        if (bShow && FMath::Fmod(GetWorld()->GetTimeSeconds(), .25f) < Dt) AFBFx::Burst(GetWorld(), H->GetActorLocation() + FVector(0, 0, 55), 3, FB::Brass, 60.f, .7f, 2.5f, 120.f, 1.5f);
         if (!bShow) continue;
         Rings[i]->SetWorldLocation(H->GetActorLocation() - FVector(0, 0, 10));
         Rings[i]->SetWorldRotation(FRotator(0.f, GetWorld()->GetTimeSeconds() * 90.f, 0.f));
@@ -190,12 +191,11 @@ void AFBBellkeeper::Multi_Toll_Implementation(int32 Count)
 {
     const FVector At = GetActorLocation() + FVector(0, 0, 150);
     FB::Sound(this, TEXT("release"), At, 1.3f, .5f);   // a low bell, not the bright release
-    AFBFx::Resonance(GetWorld(), At, FB::Crimson, 320.f, .9f);
-    AFBFx::Resonance(GetWorld(), GetActorLocation() - FVector(0, 0, 100), FB::Crimson, 2.f * WardRange, .7f);
+    AFBFx::Burst(GetWorld(), At, 16, FB::Brass, 420.f, .6f, 4.f, 200.f, 1.5f);
 }
 
 void AFBBellkeeper::Multi_WardBroken_Implementation(FVector_NetQuantize At)
 {
     FB::Sound(this, TEXT("crack"), At, 1.f, 1.4f);
-    AFBFx::Burst(GetWorld(), At, 10, FB::Crimson, 380.f, .5f, 6.f, 300.f, 6.f);
+    AFBFx::Burst(GetWorld(), At, 14, FB::Brass, 380.f, .5f, 4.f, 500.f, 2.f);
 }

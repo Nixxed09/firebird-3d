@@ -189,7 +189,7 @@ bool AFBHall::SpawnHollow(const TArray<AFirebirdCharacter*>& Players)
         Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
         AHollow* H = GetWorld()->SpawnActor<AHollow>(bHorde ? AHollow::StaticClass() : FBRoster::Pick(Wave, bRush, Pending, Players.Num()), Site, (-Site).Rotation(), Args);
         if (!H) continue;
-        if (!bHorde && H->GetClass() == AHollow::StaticClass() && Wave >= 2 && Pending % 3 == 0) H->Arm(EFBKit::Rifle);     // a Warden
+        if (!bHorde && H->GetClass() == AHollow::StaticClass() && Wave >= 2 && Pending % 3 == 1) H->Arm(EFBKit::Rifle);     // a Warden
         if (bHorde)
         {
             H->bUndead = true;

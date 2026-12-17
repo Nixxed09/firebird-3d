@@ -18,6 +18,7 @@ public:
     virtual void Think(float Dt) override;
     virtual FFBBody Body() const override { return { TEXT("SK_FB_Titan"), TEXT("Titan"), FLinearColor(1.f, .2f, .03f), 1.32f, .82f }; }
     virtual bool HoldsEmber() const override { return false; }
+    virtual bool FireInHand() const override { return State == EHollowState::Windup; }
     virtual EFBAct CurrentAct(float& Pinned) const override;
     static constexpr float PulseSpeed = 820.f;
     float Radius() const;

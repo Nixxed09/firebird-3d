@@ -1,5 +1,6 @@
 """Import the bad guys into /Game/Firebird/BadGuys. Run through ue-import-bad-guys.ps1."""
 import json
+import os
 from pathlib import Path
 import unreal
 
@@ -88,12 +89,13 @@ c = lerp(c, c * 1.9 + .012, worn);
 c *= lerp(1, .22, T.g * StoneMix);
 float spot = HitFlash * saturate(1.3 - length(Wp - HitAt.rgb) / HitWide);   // only where it was hit, so the rest stays readable
 c = lerp(c, c * 2.0 + .08, spot);
-return saturate(c) * lerp(.22, 1, Vc.r);""", THREE, MP.MP_BASE_COLOR, 'Tint', 'Vc', 'T', 'StoneMix', 'Wear', 'HitFlash', 'HitAt', 'HitWide', 'Wp')
-# being hurt lights the cracks, starting in a few places and spreading; dying burns it away along the same noise
-code("""float lit = T.g * StoneMix * saturate((Damage * 1.25 - T.b) * 5);
-float3 e = GlowColor.rgb * (Emissive + lit * 9);
-float edge = Dissolve > 0 ? saturate(1 - (T.b - Dissolve) * 11) : 0;
-return e + (GlowColor.rgb + .12) * edge * edge * 14;""", THREE, MP.MP_EMISSIVE_COLOR, 'GlowColor', 'Emissive', 'T', 'StoneMix', 'Damage', 'Dissolve')
+float burn = saturate((Damage * 1.1 - T.b) * 4) * .75;   // hurt: it blackens in patches that grow
+float edge = Dissolve > 0 ? saturate(1 - (T.b - Dissolve) * 5) : 0;
+c *= lerp(1, .14, burn) * lerp(1, .04, edge);
+return saturate(c) * lerp(.22, 1, Vc.r);""", THREE, MP.MP_BASE_COLOR, 'Tint', 'Vc', 'T', 'StoneMix', 'Wear', 'HitFlash', 'HitAt', 'HitWide', 'Wp', 'Damage', 'Dissolve')
+# nothing in the body shines: only the eye slit (its own slot) and a thin ember line where it burns away
+code("""float edge = Dissolve > 0 ? saturate(1 - (T.b - Dissolve) * 30) : 0;
+return GlowColor.rgb * Emissive + float3(1, .24, .03) * edge * edge * 2.2;""", THREE, MP.MP_EMISSIVE_COLOR, 'GlowColor', 'Emissive', 'T', 'Dissolve')
 code('return Dissolve <= 0 ? 1 : (T.b > Dissolve * 1.04 - .02 ? 1 : 0);', ONE, MP.MP_OPACITY_MASK, 'T', 'Dissolve')
 code('return saturate(Rough + (T.r - .5) * -.25 * StoneMix - Vc.g * Wear * .12);', ONE, MP.MP_ROUGHNESS, 'T', 'Rough', 'StoneMix', 'Vc', 'Wear')
 code('return Vc.r;', ONE, MP.MP_AMBIENT_OCCLUSION, 'Vc')
@@ -102,11 +104,11 @@ code('return normalize(float3(Nm.rg * lerp(.25, 1, StoneMix), max(Nm.b, .2)));',
 mel.recompile_material(mat)
 eal.save_loaded_asset(mat)
 
-SLOTS = {}
+SLOTS = {}        # FB_MATERIAL_ONLY=1 stops after these, leaving the bodies and clips alone
 for slot, tint, kv in (('Stone', (.22, .19, .16), {}),
                        ('Sinew', (.020, .016, .018), dict(StoneMix=.18, Rough=.40, Wear=.2)),
                        ('Trim', (.62, .34, .10), dict(StoneMix=.35, Rough=.34, Metal=1)),
-                       ('Glow', (.02, .0, .0), dict(StoneMix=0, Emissive=18, Wear=0))):
+                       ('Glow', (.02, .0, .0), dict(StoneMix=0, Emissive=0, Wear=0))):
     p = DEST + '/MI_BG_' + slot
     mi = eal.load_asset(p) if eal.does_asset_exist(p) else tools.create_asset('MI_BG_' + slot, DEST, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     mel.set_material_instance_parent(mi, mat)
@@ -116,6 +118,10 @@ for slot, tint, kv in (('Stone', (.22, .19, .16), {}),
     mel.update_material_instance(mi)
     eal.save_loaded_asset(mi)
     SLOTS['M_BG_' + slot] = mi
+
+if os.environ.get('FB_MATERIAL_ONLY'):
+    unreal.log('FB_BAD_GUYS_OK materials only')
+    book = {}
 
 # ------------------------------------------------------------ bodies and clips
 unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
@@ -176,7 +182,8 @@ for who, info in book.items():
     unreal.log('FB_BAD_GUY %s slots=%d clips=%d/%d half=(%.0f %.0f %.0f) | %s' % (who, len(slots), len(got), len(info['clips']), b.box_extent.x, b.box_extent.y, b.box_extent.z, ', '.join(sorted(got))))
     if len(got) != len(info['clips']):
         errors.append('%s has %d clips' % (who, len(got)))
-eal.save_directory(DEST, only_if_is_dirty=False, recursive=True)
+if book:
+    eal.save_directory(DEST, only_if_is_dirty=False, recursive=True)
 if errors:
     unreal.log_error('FB_BAD_GUYS_FAILED ' + '; '.join(errors))
     raise RuntimeError('import failed')

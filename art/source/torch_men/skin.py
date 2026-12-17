@@ -39,12 +39,12 @@ for o in [o for o in bpy.data.objects if o.type=='MESH' and not o.hide_render an
     ctr=sum((v.co for v in o.data.vertices),Vector())/len(o.data.vertices)
     if k in('head','rim','bridge','glass','cup','gstrap'): f=lambda c:{'head':1.}
     elif k in('wrap','hood'): f=lambda c:mix(weights(c,40,TORSO),{'head':1.},sm(1.53,1.63,c.z))
-    elif k in('belt','satchel','flap','bagstrap'): f=lambda c:{'pelvis':1.}
+    elif k in('belt','satchel','flap','bagstrap','beltstitch','beltrivet','pouch','flask','flaskstrap'): f=lambda c:{'pelvis':1.}
     elif k=='skirt': f=lambda c:mix({'pelvis':1.},weights(c,60,lambda n:n.startswith(('pelvis','thigh','calf'))),sm(.98,.62,c.z) if False else sm(0,1,(.99-c.z)/.40))
-    elif k in('buckle','sole'):
+    elif k in('buckle','sole','balrivet'):
         w0=({'pelvis':1.} if .85<ctr.z<1.08 else weights(ctr,60,TORSO if ctr.z>1.08 else None)); f=lambda c,w0=w0:w0
         if k=='sole': f=lambda c:weights(c,12)
-    elif k in('baldric','chest'): f=lambda c:weights(c,50,TORSO)
+    elif k in('baldric','chest','balstitch'): f=lambda c:weights(c,50,TORSO)
     elif k=='stitch' and ctr.z<.9: f=lambda c:{'pelvis':1.}
     elif k in('cape','stitch'): f=lambda c:weights(c,60,lambda n:n.startswith(('spine','clavicle','upperarm','neck')))
     elif k=='gloves': f=lambda c:weights(c,6)

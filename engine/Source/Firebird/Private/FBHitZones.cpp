@@ -90,6 +90,7 @@ FVector AHollow::EmberHand() const
 {
     const USkeletalMeshComponent* M = GetMesh();
     if (!M || M->GetBoneIndex(TEXT("hand_R")) == INDEX_NONE) return GetActorLocation() + GetActorForwardVector() * 50.f + FVector(0, 0, 70);
+    if (M->GetBoneIndex(TEXT("tip")) != INDEX_NONE) return M->GetBoneLocation(TEXT("tip"));   // the torch head, or the muzzle
     const FVector Wrist = M->GetBoneLocation(TEXT("hand_R"));
     return Wrist + (Wrist - M->GetBoneLocation(TEXT("forearm_R"))).GetSafeNormal() * 20.f * GetActorScale3D().Z;
 }

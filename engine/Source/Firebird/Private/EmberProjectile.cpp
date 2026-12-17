@@ -7,6 +7,9 @@
 #include "Components/PointLightComponent.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 
 AEmberProjectile::AEmberProjectile()
 {
@@ -25,18 +28,19 @@ AEmberProjectile::AEmberProjectile()
     Light->SetIntensityUnits(ELightUnits::Candelas);
     Light->SetIntensity(24.f);
     Light->SetAttenuationRadius(450.f);
-    Light->SetLightColor(FB::Crimson);
+    Light->SetLightColor(FLinearColor(1.f, .42f, .13f));
     Light->SetCastShadows(false);
-    Light->SetVolumetricScatteringIntensity(0.4f);
+    Light->SetVolumetricScatteringIntensity(0.1f);
 }
 
 void AEmberProjectile::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME_CONDITION(AEmberProjectile, Velocity, COND_InitialOnly);
+    DOREPLIFETIME_CONDITION(AEmberProjectile, bBullet, COND_InitialOnly);
 }
 
-AEmberProjectile* AEmberProjectile::Launch(UWorld* World, const FVector& From, const FVector& InVelocity, AActor* InThrower, float InDamage)
+AEmberProjectile* AEmberProjectile::Launch(UWorld* World, const FVector& From, const FVector& InVelocity, AActor* InThrower, float InDamage, bool bInBullet)
 {
     FActorSpawnParameters P;
     P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -46,6 +50,7 @@ AEmberProjectile* AEmberProjectile::Launch(UWorld* World, const FVector& From, c
     E->Velocity = InVelocity;
     E->Thrower = InThrower;
     E->Damage = InDamage;
+    E->bBullet = bInBullet;
     E->FinishSpawning(FTransform(InVelocity.Rotation(), From));
     return E;
 }
@@ -54,13 +59,33 @@ void AEmberProjectile::BeginPlay()
 {
     Super::BeginPlay();
     Mesh->SetStaticMesh(FB::Sphere());
-    Mesh->SetMaterial(0, FB::MakeGlow(this, FB::Crimson, 4.f));
+    if (bBullet)
+    {
+        Mesh->SetMaterial(0, FB::MakeGlow(this, FLinearColor(1.f, .74f, .38f), 14.f));
+        Mesh->SetWorldScale3D(FVector(.85f, .022f, .022f));
+        FB::Sound(this, TEXT("caster_close"), GetActorLocation(), 1.1f, .62f);
+        FB::Sound(this, TEXT("hollow_break"), GetActorLocation(), .55f, 1.7f);
+        AFBFx::Burst(GetWorld(), GetActorLocation(), 8, FB::Amber, 420.f, .12f, 4.f, 0.f, 14.f);   // muzzle flash
+        return;
+    }
+    Mesh->SetMaterial(0, FB::MakeGlow(this, FLinearColor(1.f, .30f, .05f), 2.2f));
+    Mesh->SetWorldScale3D(FVector(.11f));   // the burning rag itself; the fire around it is what you see
+    if (UNiagaraSystem* S = LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/Vefects/Free_Fire/Shared/Particles/NS_Fire_Small_Simple.NS_Fire_Small_Simple"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+        Fire = UNiagaraFunctionLibrary::SpawnSystemAttached(S, Mesh, NAME_None, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::KeepRelativeOffset, true);
+    if (Fire)
+    {
+        // laid back along its path, so it streams behind like a thrown torch
+        Fire->SetUsingAbsoluteScale(true); Fire->SetUsingAbsoluteRotation(true);
+        Fire->SetWorldScale3D(FVector(.24f)); Fire->SetWorldRotation(FRotationMatrix::MakeFromZ((-Velocity.GetSafeNormal() + FVector(0, 0, .45f)).GetSafeNormal()).Rotator());
+    }
     FB::Sound(this, TEXT("ember_throw"), GetActorLocation());
 }
 
 void AEmberProjectile::Multi_Impact_Implementation(FVector_NetQuantize At)
 {
-    AFBFx::Burst(GetWorld(), At, 8, FB::Crimson, 380.f, 0.35f, 6.f, 800.f, 10.f);
+    if (bBullet) AFBFx::Burst(GetWorld(), At, 8, FLinearColor(.30f, .24f, .17f), 240.f, .4f, 4.f, 500.f, 0.f);   // dust
+    else AFBFx::Burst(GetWorld(), At, 14, FB::Orange, 380.f, .5f, 3.5f, 800.f, 10.f);
+    if (Fire) Fire->Deactivate();
     bDone = true;
     SetActorHiddenInGame(true);
 }
@@ -71,7 +96,7 @@ void AEmberProjectile::Tick(float DeltaSeconds)
     if (bDone) return;
     Age += DeltaSeconds;
     // the glow swells as it leaves the hand: at full strength on launch it lit the thrower red
-    if (Light) Light->SetIntensity(24.f * FMath::Clamp(Age / .3f, .1f, 1.f));
+    if (Light) Light->SetIntensity(bBullet ? 0.f : 14.f * FMath::Clamp(Age / .3f, .1f, 1.f));
     const FVector From = GetActorLocation(), To = From + Velocity * DeltaSeconds;
     if (HasAuthority())
     {
@@ -97,7 +122,7 @@ void AEmberProjectile::Tick(float DeltaSeconds)
     TrailT -= DeltaSeconds;
     if (TrailT <= 0.f)
     {
-        TrailT = 0.03f;
-        AFBFx::Spawn(GetWorld(), From, FRotator::ZeroRotator, FVector(10.f), FB::Crimson, 8.f, 0.25f, 0.f, 0.f, FVector(0, 0, 40), 0.f, true);
+        TrailT = bBullet ? 1000.f : .05f;
+        if (!bBullet) AFBFx::Burst(GetWorld(), From, 1, FB::Orange, 60.f, .45f, 2.2f, 200.f, 8.f);   // sparks shed on the way
     }
 }

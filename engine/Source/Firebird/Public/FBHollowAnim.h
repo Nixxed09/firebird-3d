@@ -39,7 +39,7 @@ class FIREBIRD_API UFBHollowAnim : public UAnimInstance
 public:
     virtual void NativeUpdateAnimation(float Dt) override;
     // Clips are A_<Who>_<Name>. Strides in metres per whole cycle: forward, and sideways.
-    void Wear(const TCHAR* Who, float FwdMetres, float SideMetres);
+    void Wear(const TCHAR* Folder, const TCHAR* Who, float FwdMetres, float SideMetres);
     void Kick(const FVector& WorldDir, float Degrees);
     float Length(EFBAct Act) const;
     FFBHollowPose Pose;

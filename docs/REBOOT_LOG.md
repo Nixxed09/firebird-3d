@@ -2,6 +2,29 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-16: the torch men are in the game, and the neon is gone from the enemies
+
+The user: "torch men look dope as hell", then "we need ot get them in the game and get the game to match that vibe,
+no more neon lights."
+
+**Did.** The Torchman (throws fire) replaces the stone Hollow. From wave 2 some are Wardens with rifles: a longer aim,
+a faster shot. Both have eleven motion-captured moves with a simulated coat. Picture from the game:
+`docs/evidence/look-target/torch-men-in-game.jpg`. The bodies are not in git: see `docs/ASSETS.md`.
+
+- Gone: the red chest light, lit seams, red ball in the hand, white hit flash, red ward rings, the Titan's lit halo,
+  the Risen's green seams, the cyan lines, ring and lamp in the old course. Fire lights them now.
+- How you read them: the torch roars up before a throw; a Warden's goggles glint before a shot; a beaten man doubles
+  over and smoulders. Men fall and lie there about two seconds, then burn away.
+
+**Proof (bot-played, editor build).** `brains` 16 of 16. `solo` in the square passes, three Wardens among the enemies.
+
+**Not right yet.**
+- `solo -Town dusk` (the canal) times out in wave 1 with one enemy left that the bot never reaches. Cause not found.
+- One graphics-card crash on the first frames of one town run (Nanite shadow culling, page fault). Six town runs after
+  it were clean. Cause not known.
+- Not measured: frame rate with a full wave, two computers, the packaged build. No person has played it.
+- The Hound, Bellkeeper, Titan and Risen still have stone bodies.
+
 ## 2026-12-16: the golden town is playable, three levels
 
 **Did.** Built one town after picture C and saved it as three levels: golden day, night of the fire, morning

@@ -55,7 +55,7 @@ bool AFBHall::SpawnOnMarch(const TArray<AFirebirdCharacter*>& Players)
         Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
         AHollow* H = GetWorld()->SpawnActor<AHollow>(FBRoster::Pick(Stop().Level, false, Pending, Players.Num()), Site, FRotator(0, 180, 0), Args);
         if (!H) continue;
-        if (H->GetClass() == AHollow::StaticClass() && Stop().Level >= 2 && Pending % 3 == 0) H->Arm(EFBKit::Rifle);        // a Warden
+        if (H->GetClass() == AHollow::StaticClass() && Stop().Level >= 2 && Pending % 3 == 1) H->Arm(EFBKit::Rifle);        // a Warden
         H->Skill = FMath::Clamp(Stop().Level - 1, 0, 2);
         H->Aggression = .75f + .18f * Stop().Level;
         H->Alert();

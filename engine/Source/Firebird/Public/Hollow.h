@@ -7,6 +7,7 @@
 #include "Hollow.generated.h"
 
 class UPointLightComponent;
+class UNiagaraComponent;
 class UStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class AFirebirdCharacter;
@@ -29,7 +30,13 @@ struct FFBBody
     const TCHAR* Clips = TEXT("Husk");
     FLinearColor Glow = FLinearColor(.9f, .04f, .06f);
     float FwdMetres = 2.f, SideMetres = 1.24f;
+    const TCHAR* Folder = TEXT("/Game/Firebird/BadGuys");
+    bool bMan = false;       // a Rebuilder: cloth and leather, and no light in him but his torch's
 };
+
+// What a Rebuilder carries. The first is the Torchman, who throws fire; the Warden shoots.
+UENUM()
+enum class EFBKit : uint8 { Torch, Rifle };
 
 // What a Hollow makes of the player it is after, this frame (host).
 struct FFBSense
@@ -93,11 +100,16 @@ public:
     // ember bursts it in its hand. The weapon scales Damage for weak spots before calling.
     virtual bool TakeShot(float Damage, const FHitResult& Hit, const FVector& Dir, AFirebirdCharacter* By);
     void HitZones(TArray<FFBHitZone, TInlineAllocator<16>>& Out) const;
-    virtual bool HoldsEmber() const { return State == EHollowState::Windup && !bUndead; }
+    virtual bool HoldsEmber() const { return State == EHollowState::Windup && !bUndead && Kit == EFBKit::Torch; }
     FVector EmberHand() const;
 
     // it heard the fight: hunts you even without a line of sight (v2: gunfire wakes demons)
     void Alert();
+    virtual bool FireInHand() const { return HoldsEmber(); }   // fire shows in the hand while it winds up
+    // host, right after spawning: a Warden aims longer and his shot flies faster
+    void Arm(EFBKit With);
+    UPROPERTY(Replicated) EFBKit Kit = EFBKit::Torch;
+    static bool MenMade();   // the men are built on this PC, not kept in git (art/source/torch_men)
     // the drawn body
     virtual FFBBody Body() const;
     virtual EFBAct CurrentAct(float& Pinned) const;   // Pinned 0..1 holds the clip at that point, -1 lets it run
@@ -150,14 +162,18 @@ protected:
 
     // drawing, on every computer
     virtual void Draw(float DeltaSeconds);
-    void SetSeams(const FLinearColor& Color, float Emissive, float LightIntensity);
+    void SetSeams(const FLinearColor& Color, float Emissive);
+    static constexpr float FlameScale = .12f;   // NS_Fire_Small is a campfire
     void BuildShell();
     UPROPERTY() UPointLightComponent* Core;
     UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Coats;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GlowCoat;
     UPROPERTY() TObjectPtr<UFBHollowAnim> Anim;
-    UPROPERTY() TObjectPtr<UStaticMeshComponent> Held;     // the ember it is about to throw
+    UPROPERTY() TObjectPtr<UNiagaraComponent> Flame;       // a real fire: on the torch, or in a hand about to throw
     bool bDressedUndead = false;
+    bool bMan = false;
+    EFBKit DressedKit = EFBKit::Torch;
+    float SmoulderT = 0.f;
     bool bReleasedLook = false;
     float ThrowT = 0.f;          // the follow-through still showing
     float LastWindupT = 0.f;
@@ -166,7 +182,6 @@ protected:
     float AttackCooldown = 1.5f;
     float StrafeT = 0.f;
     float StrafeDir = 1.f;
-    float FlashT = 0.f;
     float CrackT = 0.f;
     float GoneT = 0.f;
     float Bob = 0.f;

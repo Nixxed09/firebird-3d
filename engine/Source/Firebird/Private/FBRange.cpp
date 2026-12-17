@@ -137,10 +137,10 @@ void AFBRange::BeginPlay()
     UMaterialInterface* StoneDark = FBArt::Surface(this, TEXT("M_FB_World_LimestoneBlocks"));
     UMaterialInterface* BasaltM = FBArt::Surface(this, TEXT("M_FB_World_BasaltPavers"));
     UMaterialInterface* BrassM = FBArt::Surface(this, TEXT("M_FB_World_BronzePanels"));
-    GridMaterial = FB::MakeGlow(this, FB::Crimson * .5f, 1.3f);
+    GridMaterial = FB::MakeSurface(this, FB::Brass * .5f, 0.f, .5f, 1.f);   // inlaid brass lines, not lit ones
     UMaterialInterface* Mercury = GridMaterial;
     UMaterialInterface* Lava = FBArt::Material(TEXT("M_FB_MercuryFlow"));
-    UMaterialInterface* Aether = FB::MakeGlow(this, FB::Aether, 1.3f);
+    UMaterialInterface* Aether = FB::MakeSurface(this, FB::Aether * .6f, 0.f, .3f);
 
     // A arrival, B short gap, then the platform before the long gap
     Block(FVector(-500, -500, -100), FVector(GapAStart, 500, 0), Stone);
@@ -297,7 +297,7 @@ void AFBRange::DressArchitecture()
         const int32 Slot = Waystone->GetMaterialIndex(TEXT("M_FB_Aether"));
         if (Slot != INDEX_NONE) Waystone->SetMaterial(Slot, WaystoneMaterial);
     }
-    WaystoneLight = Lamp(FVector(ArenaEnd - 230, 0, 220), FB::Aether, 2.f, 1100.f);
+    WaystoneLight = Lamp(FVector(ArenaEnd - 230, 0, 220), FLinearColor(1.f, .86f, .66f), 2.f, 1100.f);
     Art(TEXT("SM_FB_Bell"), FVector(7000, 0, 760), FRotator::ZeroRotator, FVector(1.5f));
     Block(FVector(6997, -3, 900), FVector(7003, 3, 1110), Bronze, false);
     // Upper pit walls, immense support piers and a distant bell silhouette.
@@ -379,17 +379,11 @@ void AFBRange::Tick(float DeltaSeconds)
         if (!bRestorationStarted)
         {
             bRestorationStarted = true;
-            AFBFx::Resonance(GetWorld(), FVector(ArenaEnd - 100, 0, 140), FB::Aether, 320.f, 2.2f, FRotator(0, 90, 90));
-            AFBFx::Burst(GetWorld(), FVector(ArenaEnd - 100, 0, 180), 22, FB::Aether, 180.f, 2.f, 9.f, -100.f, 3.f);
+            AFBFx::Burst(GetWorld(), FVector(ArenaEnd - 100, 0, 180), 22, FB::Amber, 180.f, 2.f, 3.f, -100.f, 3.f);
             UE_LOG(LogFirebird, Display, TEXT("FB_ART restoration_started"));
         }
-        if (GridMaterial)
-        {
-            GridMaterial->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(FB::Crimson * .5f, FB::Aether, Restoration));
-            GridMaterial->SetScalarParameterValue(TEXT("Emissive"), 1.3f + Restoration);
-        }
-        if (WaystoneMaterial) WaystoneMaterial->SetScalarParameterValue(TEXT("Emissive"), .08f + Restoration * 2.2f);
-        if (WaystoneLight) WaystoneLight->SetIntensity(2.f + 55.f * Restoration);
+        if (WaystoneMaterial) WaystoneMaterial->SetScalarParameterValue(TEXT("Emissive"), .08f + Restoration * .5f);
+        if (WaystoneLight) WaystoneLight->SetIntensity(2.f + 30.f * Restoration);
     }
     if (HasAuthority()) TickArena(DeltaSeconds);
 }
@@ -495,7 +489,7 @@ void AFBRange::SpawnWaveHollow()
         H->Alert();   // the forge sent it: it comes for you
         H->Aggression = 1.f + 0.25f * (Wave - 1);   // later waves throw more often (same tell)
         Hollows.Add(H);
-        // it climbs out of the forge floor in a burst of crimson (a warning before it throws, C5)
-        AFBFx::Burst(GetWorld(), At - FVector(0, 0, 60), 10, FB::Crimson, 300.f, 0.6f, 8.f, -300.f, 6.f);
+        // it climbs out of the forge floor in a burst of sparks (a warning before it throws, C5)
+        AFBFx::Burst(GetWorld(), At - FVector(0, 0, 60), 12, FB::Orange, 300.f, .6f, 3.f, -300.f, 6.f);
     }
 }

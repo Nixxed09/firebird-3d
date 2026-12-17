@@ -9,7 +9,7 @@ public class Firebird : ModuleRules
         PublicDependencyModuleNames.AddRange(new[]
         {
             "Core", "CoreUObject", "Engine", "InputCore", "AIModule", "Slate", "SlateCore",
-            "Sockets", "Networking", "HTTP", "Json", "AnimGraphRuntime", "NavigationSystem"
+            "Sockets", "Networking", "HTTP", "Json", "AnimGraphRuntime", "NavigationSystem", "Niagara"
         });
     }
 }

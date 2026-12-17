@@ -15,7 +15,11 @@
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/PackageName.h"
 #include "Net/UnrealNetwork.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 
 AHollow::AHollow()
 {
@@ -38,17 +42,18 @@ AHollow::AHollow()
     Core->SetupAttachment(GetCapsuleComponent());
     Core->SetRelativeLocation(FVector(40.f, 0.f, 20.f));
     Core->SetIntensityUnits(ELightUnits::Candelas);
-    Core->SetIntensity(30.f);
+    Core->SetIntensity(0.f);   // only fire lights it: see Draw
     Core->SetAttenuationRadius(350.f);
-    Core->SetLightColor(FB::Crimson);
+    Core->SetLightColor(FLinearColor(1.f, .42f, .13f));
     Core->SetCastShadows(false);
-    Core->SetVolumetricScatteringIntensity(0.25f);   // a glow around it, not a white dome in the fog
+    Core->SetVolumetricScatteringIntensity(0.1f);
 }
 
 void AHollow::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AHollow, bUndead);
+    DOREPLIFETIME(AHollow, Kit);
     DOREPLIFETIME(AHollow, State);
     DOREPLIFETIME(AHollow, WindupT);
     DOREPLIFETIME(AHollow, Tactic);
@@ -81,8 +86,31 @@ void AHollow::Alert()
 // ---------------------------------------------------------------- the body
 FFBBody AHollow::Body() const
 {
-    if (bUndead) return { TEXT("SK_FB_Risen"), TEXT("Risen"), FLinearColor(.2f, 1.f, .17f), 1.6f, .99f };
-    return {};
+    if (bUndead) return { TEXT("SK_FB_Risen"), TEXT("Risen"), FLinearColor(1.f, .27f, .05f), 1.6f, .99f };
+    if (!MenMade()) return {};
+    FFBBody B;
+    B.Mesh = Kit == EFBKit::Rifle ? TEXT("SK_FB_Warden") : TEXT("SK_FB_Torchman");
+    B.Clips = Kit == EFBKit::Rifle ? TEXT("Warden") : TEXT("Torchman");
+    B.Glow = FLinearColor(1.f, .86f, .62f);   // only ever sunlight, caught in his goggles
+    B.FwdMetres = Kit == EFBKit::Rifle ? 2.07f : 2.27f;
+    B.SideMetres = Kit == EFBKit::Rifle ? 1.95f : 2.13f;
+    B.Folder = TEXT("/Game/FirebirdMen");
+    B.bMan = true;
+    return B;
+}
+
+bool AHollow::MenMade()
+{
+    static const bool bMade = FPackageName::DoesPackageExist(TEXT("/Game/FirebirdMen/SK_FB_Torchman")) && FPackageName::DoesPackageExist(TEXT("/Game/FirebirdMen/SK_FB_Warden"));
+    return bMade;
+}
+
+void AHollow::Arm(EFBKit With)
+{
+    if (!HasAuthority() || bUndead || !MenMade()) return;
+    Kit = With;
+    if (Kit == EFBKit::Rifle) EmberSpeed = 2300.f;
+    BuildShell();
 }
 
 // cracked stone plates over sinew, an eye slit and a burning heart (concepts/firebird-art-direction-v01.png)
@@ -90,8 +118,11 @@ void AHollow::BuildShell()
 {
     const FFBBody B = Body();
     bDressedUndead = bUndead;
+    DressedKit = Kit;
+    bMan = B.bMan;
+    if (bMan && Kit == EFBKit::Rifle) WindupTime = .85f;   // his shot is quick, so his aim is slow
     USkeletalMeshComponent* Visual = GetMesh();
-    USkeletalMesh* Art = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/Firebird/BadGuys/%s.%s"), B.Mesh, B.Mesh));
+    USkeletalMesh* Art = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s/%s.%s"), B.Folder, B.Mesh, B.Mesh));
     if (!Art) { UE_LOG(LogFirebird, Error, TEXT("FB_ART missing %s: run tools/ue-import-bad-guys.ps1"), B.Mesh); return; }
     Visual->SetSkeletalMesh(Art);
     Visual->SetRelativeLocation(FVector(0, 0, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
@@ -101,7 +132,7 @@ void AHollow::BuildShell()
     Visual->SetBoundsScale(1.6f);   // raised arms and lunges reach past the standing pose
     Visual->SetAnimInstanceClass(UFBHollowAnim::StaticClass());
     Anim = Cast<UFBHollowAnim>(Visual->GetAnimInstance());
-    if (Anim) Anim->Wear(B.Clips, B.FwdMetres, B.SideMetres);
+    if (Anim) Anim->Wear(B.Folder, B.Clips, B.FwdMetres, B.SideMetres);
 
     Coats.Reset();
     const TArray<FName> Slots = Visual->GetMaterialSlotNames();
@@ -114,24 +145,24 @@ void AHollow::BuildShell()
         Visual->SetMaterial(I, M);
         M->SetVectorParameterValue(TEXT("GlowColor"), B.Glow);
         if (Slots[I] == TEXT("M_BG_Stone")) M->SetVectorParameterValue(TEXT("Tint"), ShellTint * Shade);
+        if (Slots[I] == TEXT("M_BG_Man")) M->SetVectorParameterValue(TEXT("Tint"), FLinearColor(Shade, Shade, Shade));
         if (Slots[I] == TEXT("M_BG_Glow")) GlowCoat = M;
         Coats.Add(M);
     }
-    if (!Held)
-    {
-        Held = FB::AddPart(this, GetCapsuleComponent(), TEXT("HeldEmber"), FVector(24.f), FVector::ZeroVector, FB::MakeGlow(this, FB::Crimson, 5.f), FB::Sphere());
-        Held->SetCastShadow(false);
-        Held->SetVisibility(false);
-    }
+    // fire: always on a torch, and in any other throwing hand only while it is about to throw
+    if (!Flame)
+        if (UNiagaraSystem* Fire = LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/Vefects/Free_Fire/Shared/Particles/NS_Fire_Small_Simple.NS_Fire_Small_Simple"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+        {
+            Flame = UNiagaraFunctionLibrary::SpawnSystemAttached(Fire, GetCapsuleComponent(), NAME_None, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::KeepRelativeOffset, false, false);
+            if (Flame) { Flame->SetUsingAbsoluteRotation(true); Flame->SetUsingAbsoluteScale(true); Flame->SetCastShadow(false); Flame->SetCustomTimeDilation(2.2f); }   // quick flames stay on a moving torch
+        }
     UE_LOG(LogFirebird, Display, TEXT("FB_ART %s coats=%d anim=%d"), B.Mesh, Coats.Num(), Anim != nullptr);
 }
 
-void AHollow::SetSeams(const FLinearColor& Color, float Emissive, float LightIntensity)
+void AHollow::SetSeams(const FLinearColor& Color, float Emissive)
 {
     for (UMaterialInstanceDynamic* M : Coats) M->SetVectorParameterValue(TEXT("GlowColor"), Color);
     if (GlowCoat) GlowCoat->SetScalarParameterValue(TEXT("Emissive"), Emissive);
-    Core->SetLightColor(Color);
-    Core->SetIntensity(LightIntensity);
 }
 
 EFBAct AHollow::CurrentAct(float& Pinned) const
@@ -139,7 +170,7 @@ EFBAct AHollow::CurrentAct(float& Pinned) const
     Pinned = -1.f;
     switch (State)
     {
-    case EHollowState::Gone: return bReleasedLook ? EFBAct::Release : EFBAct::Fall;
+    case EHollowState::Gone: return bReleasedLook && !bMan ? EFBAct::Release : EFBAct::Fall;   // a man falls; only the old-world things rise
     case EHollowState::Cracked: return EFBAct::Cracked;
     case EHollowState::Windup: Pinned = FMath::Clamp(WindupT / WindupTime, 0.f, 1.f); return EFBAct::Windup;
     default: break;
@@ -188,18 +219,17 @@ bool AHollow::Sees(const AFirebirdCharacter* P) const
 void AHollow::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    if (bUndead != bDressedUndead) BuildShell();   // the Horde is raised just after it is spawned
+    if (bUndead != bDressedUndead || Kit != DressedKit) BuildShell();   // told what it is just after it is spawned
     Bob += DeltaSeconds;
-    FlashT = FMath::Max(0.f, FlashT - DeltaSeconds);
     ThrowT = FMath::Max(0.f, ThrowT - DeltaSeconds);
     if (State == EHollowState::Gone)
     {
         // let go: the light lifts it and burns it away. Shot: it drops, then falls to ash.
         GoneT += DeltaSeconds;
-        const float From = bReleasedLook ? .12f : .38f, Over = bReleasedLook ? .5f : .6f;
+        const float From = bMan ? 2.2f : bReleasedLook ? .12f : .38f, Over = bMan ? .9f : bReleasedLook ? .5f : .6f;
         for (UMaterialInstanceDynamic* M : Coats) M->SetScalarParameterValue(TEXT("Dissolve"), FMath::Clamp((GoneT - From) / Over, 0.f, 1.f));
         Core->SetIntensity(Core->Intensity * FMath::Max(0.f, 1.f - 4.f * DeltaSeconds));
-        if (Held) Held->SetVisibility(false);
+        if (Flame && Flame->IsActive()) Flame->Deactivate();
         if (GoneT > From + Over) SetActorHiddenInGame(true);
         if (HasAuthority() && GoneT > From + Over + .2f) Destroy();
         return;
@@ -534,7 +564,7 @@ void AHollow::Throw(AFirebirdCharacter* Target)
         Aim += Run;
         LastLead = Run.Size();
     }
-    AEmberProjectile::Launch(GetWorld(), From, (Aim - From).GetSafeNormal() * EmberSpeed, this, FMath::FRandRange(8.f, 20.f));
+    AEmberProjectile::Launch(GetWorld(), From, (Aim - From).GetSafeNormal() * EmberSpeed, this, FMath::FRandRange(8.f, 20.f), Kit == EFBKit::Rifle);
 }
 
 bool AHollow::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebirdCharacter* By)
@@ -596,7 +626,7 @@ bool AHollow::TakeShot(float Damage, const FHitResult& Hit, const FVector& Dir, 
     if (Hit.BoneName == TEXT("ember") && HoldsEmber())
     {
         // the ember bursts in its own hand: the throw is lost and the blast does the work
-        AFBFx::Burst(GetWorld(), EmberHand(), 14, FB::Crimson, 460.f, .5f, 7.f, 500.f, 10.f);
+        AFBFx::Burst(GetWorld(), EmberHand(), 22, FB::Orange, 460.f, .6f, 4.f, 500.f, 10.f);   // the torch bursts in his face
         FB::Sound(this, TEXT("crack"), EmberHand(), 1.f, 1.3f);
         UE_LOG(LogFirebird, Display, TEXT("FB_EVENT ember_burst"));
         State = EHollowState::Chase;
@@ -624,18 +654,31 @@ void AHollow::Draw(float Dt)
 
     const FLinearColor Own = Body().Glow;
     const float K = State == EHollowState::Windup ? FMath::Clamp(WindupT / WindupTime, 0.f, 1.f) : 0.f;
-    if (State == EHollowState::Cracked) SetSeams(FB::Amber, 16.f + 8.f * FMath::Sin(Bob * 12.f), 12.f);
-    else if (State == EHollowState::Windup) SetSeams(Own, 9.f + 34.f * K, 8.f + 22.f * K);
-    else SetSeams(Own, State == EHollowState::Idle ? 5.f + 2.f * FMath::Sin(Bob * 2.f) : 9.f, 1.5f);
-    for (UMaterialInstanceDynamic* M : Coats)
+    // No light comes out of a body. A man's goggles catch the sun when his rifle is on you; the old-world
+    // things have a dull coal behind the mask that draws air before they strike.
+    if (bMan) SetSeams(Own, Kit == EFBKit::Rifle ? 14.f * FMath::SmoothStep(.55f, .8f, K) : 0.f);
+    else SetSeams(FLinearColor(1.f, .27f, .05f), State == EHollowState::Cracked ? .1f : .35f + 1.6f * K);
+    for (UMaterialInstanceDynamic* M : Coats) M->SetScalarParameterValue(TEXT("Damage"), State == EHollowState::Cracked ? 1.f : .7f * Worn / 255.f);   // scorched and torn, not lit
+
+    // fire is the tell: the torch roars up as the arm goes back, and gutters when he is beaten
+    const bool bTorch = bMan && Kit == EFBKit::Torch, bBurns = bTorch || (K > .1f && FireInHand());
+    const float Size = GetActorScale3D().Z, Roar = State == EHollowState::Cracked ? .35f : 1.f + 1.2f * K * K;
+    if (Flame)
     {
-        M->SetScalarParameterValue(TEXT("HitFlash"), FMath::Clamp(FlashT / .08f, 0.f, 1.f));   // a glint, not a white-out: the tell must stay readable under fire
-        M->SetScalarParameterValue(TEXT("Damage"), State == EHollowState::Cracked ? .62f : FMath::Max(.6f * Worn / 255.f, .5f * K));
+        if (bBurns != Flame->IsActive()) { if (bBurns) Flame->Activate(); else Flame->Deactivate(); }
+        if (bBurns)
+        {
+            Flame->SetWorldLocation(EmberHand());
+            Flame->SetWorldScale3D(FVector(FlameScale * Size * (bTorch ? Roar : .4f + 1.2f * K)));
+        }
     }
-    if (Held)
+    if (bBurns) Core->SetWorldLocation(EmberHand() + FVector(0, 0, 14));
+    Core->SetIntensity(bBurns ? (7.f + 9.f * K) * (bTorch ? FMath::Min(1.f, Roar) : K) * (1.f + .16f * FMath::Sin(Bob * 17.f) + .10f * FMath::Sin(Bob * 41.f)) : 0.f);
+    if (State == EHollowState::Cracked && (SmoulderT -= Dt) <= 0.f)
     {
-        Held->SetVisibility(HoldsEmber() && K > .12f);
-        if (HoldsEmber()) { Held->SetWorldLocation(EmberHand()); Held->SetWorldScale3D(FVector(.04f + .22f * K) * GetActorScale3D().Z); }
+        // finished but for the fist: his coat is alight
+        SmoulderT = .16f;
+        AFBFx::Burst(GetWorld(), GetActorLocation() + FVector(FMath::FRandRange(-16.f, 16.f), FMath::FRandRange(-16.f, 16.f), FMath::FRandRange(0.f, 45.f)) * Size, 2, FB::Orange, 70.f, .8f, 2.2f, -160.f, 9.f);
     }
     // its feet: you can hear one coming round behind you
     if (Anim && int32(Anim->Stepped) != LastStep)
@@ -648,21 +691,16 @@ void AHollow::Draw(float Dt)
 
 void AHollow::Multi_Hit_Implementation(bool bMelee, FVector_NetQuantize At, FVector_NetQuantizeNormal Dir)
 {
-    FlashT = .08f;
-    for (UMaterialInstanceDynamic* M : Coats)
-    {
-        M->SetVectorParameterValue(TEXT("HitAt"), FLinearColor(FVector(At)));
-        M->SetScalarParameterValue(TEXT("HitWide"), (bMelee ? 30.f : 20.f) * GetActorScale3D().Z);
-    }
     if (Anim) Anim->Kick(Dir, (bMelee ? 22.f : 7.f) / FMath::Max(1.f, float(GetActorScale3D().Z)));
     if (bMelee) FB::Sound(this, TEXT("fist_hit"), GetActorLocation());
-    AFBFx::Burst(GetWorld(), At - Dir * 6.f, 5, FB::Ash * 3.f, 350.f, 0.5f, 8.f, 900.f, 0.2f);   // ash chips, from where it was hit
+    // where it was hit: dust and threads off a coat, chips off stone
+    AFBFx::Burst(GetWorld(), At - Dir * 6.f, bMan ? 7 : 5, bMan ? FLinearColor(.16f, .105f, .06f) : FB::Ash * 3.f, bMan ? 190.f : 350.f, .5f, bMan ? 4.f : 8.f, bMan ? 350.f : 900.f, 0.f);
 }
 
 void AHollow::Multi_Cracked_Implementation()
 {
     FB::Sound(this, TEXT("crack"), GetActorLocation());
-    AFBFx::Burst(GetWorld(), GetActorLocation() + FVector(0, 0, 40), 6, FB::Amber, 300.f, 0.4f, 6.f, -200.f, 8.f);
+    AFBFx::Burst(GetWorld(), GetActorLocation() + FVector(0, 0, 40), 10, FB::Orange, 260.f, .6f, 3.f, 300.f, 8.f);
 }
 
 void AHollow::Break(bool bReleased)
@@ -682,21 +720,8 @@ void AHollow::Multi_Break_Implementation(bool bReleased)
     GetCharacterMovement()->StopMovementImmediately();
     GetCharacterMovement()->DisableMovement();   // its collision is off: it must not sink through the floor
     FB::Sound(this, bReleased ? TEXT("release") : TEXT("hollow_break"), At);
-    if (bReleased)
-    {
-        // the light inside goes up: a gold column of motes, and a flash that lights the room
-        AFBFx::Burst(GetWorld(), At + FVector(0, 0, 20), 26, FB::Amber, 420.f, 1.4f, 7.f, -500.f, 4.f);
-        AFBFx::Burst(GetWorld(), At + FVector(0, 0, 20), 10, FLinearColor(1.f, 0.95f, 0.8f), 250.f, 1.8f, 5.f, -700.f, 5.f);
-        AFBFx::Spawn(GetWorld(), At + FVector(0, 0, 40), FRotator::ZeroRotator, FVector(18.f), FB::Amber, 3.f, 0.35f, 55.f, 800.f, FVector(0, 0, 200), 0.f, true);
-        AFBFx::Resonance(GetWorld(), At - FVector(0, 0, 25), FB::Amber, 125.f, .72f);
-        AFBFx::Resonance(GetWorld(), At + FVector(0, 0, 30), FB::Amber, 85.f, .9f, FRotator(30, 0, 0));
-        AFBFx::Burst(GetWorld(), At, 12, FB::Ash, 180.f, .65f, 10.f, 700.f, .3f);
-    }
-    else
-    {
-        // broken by shots: it drops and crumbles to ash, and a smaller light escapes
-        AFBFx::Burst(GetWorld(), At, 18, FB::Ash * 3.f, 420.f, 0.9f, 12.f, 900.f, 0.3f);
-        AFBFx::Burst(GetWorld(), At + FVector(0, 0, 30), 6, FB::Amber, 300.f, 0.9f, 6.f, -400.f, 8.f);
-    }
-    SetSeams(bReleased ? FB::Amber : FB::Orange, bReleased ? 30.f : 3.f, bReleased ? 15.f : 6.f);
+    if (bReleased)   // let go, not killed: a few warm motes go up from him
+        AFBFx::Burst(GetWorld(), At + FVector(0, 0, 20), 12, FB::Amber, 160.f, 1.6f, 2.6f, -260.f, 6.f);
+    if (!bMan) AFBFx::Burst(GetWorld(), At, 18, FB::Ash * 3.f, 420.f, 0.9f, 12.f, 900.f, 0.f);   // an old shell crumbles
+    SetSeams(FLinearColor::Black, 0.f);
 }

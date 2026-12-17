@@ -59,6 +59,26 @@ namespace FBBrains
     void Zones(bool bOn) { if (auto* V = IConsoleManager::Get().FindConsoleVariable(TEXT("fb.ShowHitZones"))) V->Set(bOn ? 1 : 0); }
 }
 
+// -FBMen with -FBViews: a Torchman and a Warden stand before each of those cameras, in a new pose each time
+void FBMenPose(AFirebirdCharacter* P, const FVector& Eye, const FRotator& Look, int32 Pose)
+{
+    using namespace FBBrains;
+    Clear();
+    P->SetActorHiddenInGame(true);
+    if (auto* PC = Cast<APlayerController>(P->GetController())) if (PC->MyHUD) PC->MyHUD->bShowHUD = false;
+    const FRotator Flat(0, Look.Yaw, 0);
+    for (int32 i = 0; i < 2; ++i)
+    {
+        AHollow* H = Spawn(P->GetWorld(), AHollow::StaticClass(), Eye + Flat.RotateVector(FVector(300.f + 45.f * i, i ? 75.f : -75.f, 0)));
+        if (!H) continue;
+        if (i) H->Arm(EFBKit::Rifle);
+        Still(H);
+        H->SetActorRotation(FRotator(0, Look.Yaw + (i ? 190.f : 165.f), 0));
+        H->State = Pose % 3 == 1 ? EHollowState::Windup : Pose % 3 == 2 ? EHollowState::Cracked : EHollowState::Idle;
+        H->WindupT = Pose % 3 == 1 ? H->WindupTime * .8f : 0.f;
+    }
+}
+
 // -FBPortraits: no checks, just three clean close-ups of each kind for the Game Studio (waiting, about to attack, cracked open)
 static bool Portraits(UFirebirdAutomation* Auto, AFirebirdCharacter* P, float T, TFunctionRef<void(const FString&)> Shoot)
 {
@@ -342,11 +362,11 @@ void UFirebirdAutomation::TickBrains(AFirebirdCharacter* P, float Dt)
             Mine[1]->TakeHit(500.f, FVector::ForwardVector, false, P);
         }
         if (StageT > 1.5f && Steps == 4) { ++Steps; Shot(TEXT("08-released-and-broken")); }
-        if (StageT > 3.f)
+        if (StageT > 5.f)   // a man lies there a moment before he burns away
         {
             int32 Left = 0;
             for (TActorIterator<AHollow> It(W); It; ++It) ++Left;
-            Proof(TEXT("they_burn_away"), Left == 0, FString::Printf(TEXT("%d bodies left after 2 s"), Left));
+            Proof(TEXT("they_burn_away"), Left == 0, FString::Printf(TEXT("%d bodies left after 4 s"), Left));
             Next(9);
         }
         break;

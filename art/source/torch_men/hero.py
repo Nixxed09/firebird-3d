@@ -7,4 +7,4 @@ for w,(frm,to,lens) in {'torch':((-1.5,-4.4,1.25),(-.10,-.3,1.30),46),'rifle':((
             m=m.copy(); r=next(n for n in m.node_tree.nodes if n.type=='VALTORGB').color_ramp.elements; r[0].color=(.055,.032,.018,1); r[1].color=(.12,.070,.038,1)
             wall=[o for o in bpy.data.objects if o.type=='MESH' and o.name.startswith('Plane') and abs(o.rotation_euler.x)>1][0]; wall.data.materials[0]=m; wall.location.y=4; break
     c=sc.camera; c.location=frm; c.rotation_euler=(Vector(to)-Vector(frm)).to_track_quat('-Z','Y').to_euler(); c.data.lens=lens
-    sc.cycles.samples=200; sc.render.resolution_x=900; sc.render.resolution_y=1200; sc.render.filepath=f'C:/FBExport/w/hero-{w}.png'; bpy.ops.render.render(write_still=True)
+    import os; sc.cycles.samples=48 if os.environ.get('FB_CPU') else 200; sc.render.resolution_x=900; sc.render.resolution_y=1200; sc.render.filepath=f'C:/FBExport/w/hero-{w}.png'; bpy.ops.render.render(write_still=True)

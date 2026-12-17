@@ -29,6 +29,14 @@ void UFBTactics::OnWorldBeginPlay(UWorld& InWorld)
         for (const TCHAR* N : { TEXT("Idle"), TEXT("Fwd"), TEXT("Back"), TEXT("Left"), TEXT("Right"), TEXT("Brace"), TEXT("Windup"), TEXT("Throw"), TEXT("Slam"), TEXT("Impact"), TEXT("Cracked"), TEXT("Release"), TEXT("Fall") })
             Keep(FString::Printf(TEXT("/Game/Firebird/BadGuys/Clips/A_%s_%s.A_%s_%s"), K[1], N, K[1], N));
     }
+    if (AHollow::MenMade())
+        for (const TCHAR* Who : { TEXT("Torchman"), TEXT("Warden") })
+        {
+            Keep(FString::Printf(TEXT("/Game/FirebirdMen/SK_FB_%s.SK_FB_%s"), Who, Who));
+            for (const TCHAR* N : { TEXT("Idle"), TEXT("Fwd"), TEXT("Back"), TEXT("Left"), TEXT("Right"), TEXT("Brace"), TEXT("Windup"), TEXT("Throw"), TEXT("Cracked"), TEXT("Release"), TEXT("Fall") })
+                Keep(FString::Printf(TEXT("/Game/FirebirdMen/Clips/A_%s_%s.A_%s_%s"), Who, N, Who, N));
+        }
+    Keep(TEXT("/Game/Vefects/Free_Fire/Shared/Particles/NS_Fire_Small_Simple.NS_Fire_Small_Simple"));
     UE_LOG(LogFirebird, Display, TEXT("FB_ART bad guys ready: %d assets in %.2f s"), Warm.Num(), FPlatformTime::Seconds() - Began);
 }
 

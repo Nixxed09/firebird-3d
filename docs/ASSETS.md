@@ -128,6 +128,7 @@ in `engine/Content` except `Firebird`). About 16 GB. Only Vefects has been used 
 | `Scene_Saloon` | Megascans Saloon Interior | 94 meshes | Yes: roof timbers, planks, barrels, chests and a cart wheel in `L_LookRoom`; wagons, crates and barrels in the golden town |
 | `Scene_OldMine` | Megascans Old Mine | 97 meshes | Yes: one rock, as the hills round the golden town |
 | `EnginePlants` | Leaf and conifer twigs copied from Unreal's own Procedural Vegetation Editor samples by `tools/ue-town.ps1`. Not in git; run that script to make them again | 4 meshes | Yes: cypresses and flowering vines in the golden town |
+| `FirebirdMen` | The Torchman and the Warden. Made by us on Epic's template body, with its motion-captured moves and the Lee-Enfield from a Fab pack. Not in git, must not be committed. Recipe: `art/source/torch_men/README.md`, then `tools\ue-import-torch-men.ps1` | 2 rigged men, 22 clips, 3 textures | Yes: the enemies |
 | `UndergroundTunnel` | Underground tunnel | 317 meshes | No |
 
 Not yet in the project from the library list above: the six Old West volumes,

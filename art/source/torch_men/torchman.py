@@ -211,7 +211,7 @@ def band(center,normal,width,lift,name,n=150,tr=None,thick=.004,squash=None):
     o=grid(rows,True,name); return o,pts,center,nn
 belt,bp,bc,bn=band(Vector((0,-.012,1.045)),Vector((0,.06,1)),.066,.002,'belt',tr=WAIST)
 bald,qp,qc,qn=band(Vector((.0,0,1.265)),Vector((.62,.05,.78)),.046,.006,'baldric')
-bald2,_,_,_=band(Vector((.0,0,1.20)),Vector((-.10,.05,1)),.030,.004,'chest',tr=tree(trunk))
+bald2,cp,cc,cn=band(Vector((.0,0,1.20)),Vector((-.10,.05,1)),.030,.004,'chest',tr=tree(trunk))
 A_=tree(belt,bald,bald2,trunk)
 def box(name,size,loc,rot=None,bev=.004):
     bpy.ops.mesh.primitive_cube_add(size=1,location=(0,0,0)); o=C.object; o.name=name; o.data.transform(Matrix.Diagonal((*size,1))); mod(o,'BEVEL',width=bev,segments=3); bake(o)
@@ -241,6 +241,39 @@ for o in(bag,flap): mod(o,'SUBSURF',levels=2); bake(o); wrinkle(o,.0025,14,seed=
 for k in(-1,1):
     x=Vector((-d.y,d.x,0))*.055*k; st=box('bagstrap',(.020,.006,.145),q+d*.052+x+Vector((0,0,.012)),rotz,.002); st['leather2']=1
     brass.append(buckle(q+d*.053+x+Vector((0,0,-.028)),d,Vector((0,0,1)),.030,.028,'buckle'))
+# ---- trimmings: stitched strap edges, rivets, a pouch and the oil flask
+def trim(pts,center,nn,width,out,name,rivet=0,n=3):
+    """Stitches down both edges of a strap, and brass rivets along it."""
+    P=[center+d*(r+out) for d,r in pts]; m=len(P); bm=bmesh.new(); acc=0; run=0; spots=[]
+    for i in range(m):
+        a,b=P[i],P[(i+1)%m]; L=(b-a).length; x=(b-a)/L; d=pts[i][0]; pos=-acc
+        while pos+.0125<=L+.0125 and pos<L:
+            if pos>=0:
+                for e in(-1,1):
+                    c=a+x*pos+nn*(e*width*.37); t=.0034; w=.0011; h=d*.0014
+                    top=[bm.verts.new(c+x*(u*t*.6)+nn*(v*w*.6)+h) for u,v in((-1,-1),(1,-1),(1,1),(-1,1))]; bot=[bm.verts.new(c+x*(u*t)+nn*(v*w)-h) for u,v in((-1,-1),(1,-1),(1,1),(-1,1))]
+                    bm.faces.new(top)
+                    for q in range(4): bm.faces.new((bot[q],bot[(q+1)%4],top[(q+1)%4],top[q]))
+            pos+=.0125
+        acc=L-(pos-.0125) if pos>L else 0; acc=.0125-(pos-L) if pos>L else 0
+        run+=L
+        if rivet and run>rivet: run=0; spots.append((a,d))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces); new(bm,name+'stitch')
+    for a,d in spots:
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=.0052,segments=12,ring_count=6); o=C.object; o.name=name+'rivet'; o.matrix_world=Matrix.Translation(a+d*.0005)@d.to_track_quat('Z','Y').to_matrix().to_4x4()@Matrix.Diagonal((1,1,.6,1)); act(o); bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
+trim(bp,bc,bn,.066,.0065,'belt',.058); trim(qp,qc,qn,.046,.0105,'bal',.085); trim(cp,cc,cn,.030,.0085,'bal',0)
+def hipspot(x,y,z,out):
+    d=Vector((x,y,0)).normalized(); r=S.ray_cast(Vector((0,0,z))+d*.8,-d); u=Vector((-d.y,d.x,0)); return r[0]+d*out,d,u,Matrix((u,d,Vector((0,0,1)))).transposed().to_4x4()
+q,d,u,R=hipspot(.80,-.60,.985,.030)
+if R.determinant()<0: R=Matrix((-u,d,Vector((0,0,1)))).transposed().to_4x4()
+p1=box('pouch',(.105,.052,.105),q,R,.012); p2=box('pouch',(.110,.058,.055),q+Vector((0,0,.030))+d*.002,R,.007)
+for o in(p1,p2): mod(o,'SUBSURF',levels=2); bake(o); wrinkle(o,.002,20,seed=3)
+brass.append(buckle(q+d*.034+Vector((0,0,-.004)),d,Vector((0,0,1)),.024,.026,'buckle'))
+q,d,u,R=hipspot(.62,.78,.955,.050)
+def lathe(prof,name,seg=36):
+    rows=[[q+u*(math.cos(6.28318*i/seg)*r)+d*(math.sin(6.28318*i/seg)*r*.72)+Vector((0,0,z)) for i in range(seg)] for r,z in prof]; return grid(rows,True,name)
+lathe([(.002,-.085),(.044,-.085),(.050,-.080),(.051,-.070),(.0485,-.066),(.0485,.040),(.051,.045),(.050,.054),(.036,.070),(.020,.078),(.016,.084),(.016,.100),(.021,.101),(.021,.118),(.017,.122),(.002,.122)],'flask')
+for z in(-.040,.020): lathe([(.0492,z-.009),(.0515,z-.008),(.0515,z+.008),(.0492,z+.009)],'flaskstrap')
 # ---- goggles
 rims=[];glass=[];cups=[]
 for s in(1,-1):

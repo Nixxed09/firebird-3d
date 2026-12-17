@@ -1,0 +1,166 @@
+"""Import the torch men into /Game/FirebirdMen. Run through ue-import-torch-men.ps1."""
+import os
+from pathlib import Path
+import unreal
+
+SRC = Path(os.environ['FB_MEN'])
+DEST = '/Game/FirebirdMen'
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+eal, mel = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
+MP, TC = unreal.MaterialProperty, unreal.TextureCompressionSettings
+
+
+def task(file, dest, options=None):
+    t = unreal.AssetImportTask()
+    for k, v in dict(filename=str(file), destination_path=dest, destination_name=file.stem, automated=True, replace_existing=True, save=True).items():
+        t.set_editor_property(k, v)
+    if options:
+        t.set_editor_property('options', options)
+    tools.import_asset_tasks([t])
+
+
+for name, srgb, comp in (('T_TM_Color', True, TC.TC_BC7), ('T_TM_Normal', False, TC.TC_NORMALMAP), ('T_TM_ORM', False, TC.TC_MASKS)):
+    task(SRC / (name + '.png'), DEST)
+    tex = eal.load_asset(DEST + '/' + name)
+    tex.set_editor_property('srgb', srgb)
+    tex.set_editor_property('compression_settings', comp)
+    if name == 'T_TM_Normal':
+        tex.set_editor_property('flip_green_channel', True)      # baked the OpenGL way up
+    eal.save_loaded_asset(tex)
+
+
+def material(name, build):
+    path = DEST + '/' + name
+    mat = eal.load_asset(path) if eal.does_asset_exist(path) else tools.create_asset(name, DEST, unreal.Material, unreal.MaterialFactoryNew())
+    mel.delete_all_material_expressions(mat)
+    mat.set_editor_property('used_with_skeletal_mesh', True)
+    row = [0]
+
+    def node(cls, x=-1000, **props):
+        row[0] += 130
+        e = mel.create_material_expression(mat, cls, x, row[0] - 900)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+    P = {}
+
+    def number(n, d): P[n] = node(unreal.MaterialExpressionScalarParameter, parameter_name=n, default_value=d)
+    def colour(n, *c): P[n] = node(unreal.MaterialExpressionVectorParameter, parameter_name=n, default_value=unreal.LinearColor(*c, 1))
+    def picture(n, tex, kind): P[n] = node(unreal.MaterialExpressionTextureSample, texture=eal.load_asset(tex), sampler_type=getattr(unreal.MaterialSamplerType, 'SAMPLERTYPE_' + kind))
+
+    def code(text, floats, prop, *names):
+        e = node(unreal.MaterialExpressionCustom, -400, code=text, output_type=getattr(unreal.CustomMaterialOutputType, 'CMOT_FLOAT%d' % floats), description=str(prop))
+        ins = []
+        for n in names:
+            i = unreal.CustomInput()
+            i.set_editor_property('input_name', n)
+            ins.append(i)
+        e.set_editor_property('inputs', ins)
+        for n in names:
+            if not mel.connect_material_expressions(P[n], 'RGB' if isinstance(P[n], unreal.MaterialExpressionTextureSample) else '', e, n):
+                raise RuntimeError('cannot connect %s to %s' % (n, prop))
+        mel.connect_material_property(e, '', prop)
+    build(mat, number, colour, picture, code)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    return mat
+
+
+def cloth(mat, number, colour, picture, code):
+    mat.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED)
+    mat.set_editor_property('two_sided', True)
+    colour('Tint', 1, 1, 1)
+    number('Damage', 0); number('Dissolve', 0); number('Bright', 1.)
+    picture('C', DEST + '/T_TM_Color', 'COLOR')
+    picture('M', DEST + '/T_TM_ORM', 'MASKS')
+    picture('Nm', DEST + '/T_TM_Normal', 'NORMAL')
+    picture('S', '/Game/Firebird/BadGuys/T_BG_Stone', 'MASKS')
+    # hurt: the cloth scorches in patches that grow. dying: it chars away, with a thin ember edge and no light beyond that
+    code("""float burn = saturate((Damage * 1.1 - S.b) * 4) * .8;
+float edge = Dissolve > 0 ? saturate(1 - (S.b - Dissolve) * 5) : 0;
+return pow(C, 1.4) * Tint.rgb * Bright * lerp(1, M.r, .8) * lerp(1, .14, burn) * lerp(1, .03, edge);""", 3, MP.MP_BASE_COLOR, 'C', 'M', 'S', 'Tint', 'Bright', 'Damage', 'Dissolve')
+    code("""float edge = Dissolve > 0 ? saturate(1 - (S.b - Dissolve) * 30) : 0;
+return float3(1, .24, .03) * edge * edge * 2.2;""", 3, MP.MP_EMISSIVE_COLOR, 'S', 'Dissolve')
+    code('return Dissolve <= 0 ? 1 : (S.b > Dissolve * 1.04 - .02 ? 1 : 0);', 1, MP.MP_OPACITY_MASK, 'S', 'Dissolve')
+    code('return lerp(max(M.g, lerp(.62, .2, M.b)), .95, saturate((Damage * 1.1 - S.b) * 4) * .8);', 1, MP.MP_ROUGHNESS, 'M', 'S', 'Damage')
+    code('return M.b;', 1, MP.MP_METALLIC, 'M')
+    code('return lerp(.28, .5, M.b) * M.r;', 1, MP.MP_SPECULAR, 'M')     # worn leather and wool, not varnish
+    code('return M.r;', 1, MP.MP_AMBIENT_OCCLUSION, 'M')
+    code('return Nm;', 3, MP.MP_NORMAL, 'Nm')
+
+
+def glass(mat, number, colour, picture, code):
+    colour('GlowColor', 1, .86, .62)
+    number('Emissive', 0)
+    code('return float3(.012, .010, .008);', 3, MP.MP_BASE_COLOR)
+    code('return GlowColor.rgb * Emissive;', 3, MP.MP_EMISSIVE_COLOR, 'GlowColor', 'Emissive')
+    code('return .06;', 1, MP.MP_ROUGHNESS)
+
+
+# FB_MATERIAL_ONLY=1 stops after the materials
+SLOTS = {'M_BG_Man': material('M_FB_Man', cloth), 'M_BG_Glow': material('M_FB_Goggles', glass)}
+CLIPS = 'Idle Fwd Back Left Right Windup Throw Cracked Brace Release Fall'.split()
+
+unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
+errors = []
+for who in () if os.environ.get('FB_MATERIAL_ONLY') else ('Torchman', 'Warden'):
+    f = SRC / ('SK_FB_%s.fbx' % who)
+    o = unreal.FbxImportUI()
+    for k, v in dict(automated_import_should_detect_type=False, import_mesh=True, import_as_skeletal=True, mesh_type_to_import=unreal.FBXImportType.FBXIT_SKELETAL_MESH,
+                     import_materials=False, import_textures=False, import_animations=False, create_physics_asset=False).items():
+        o.set_editor_property(k, v)
+    d = o.skeletal_mesh_import_data
+    d.set_editor_property('import_morph_targets', False)
+    d.set_editor_property('normal_import_method', unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
+    task(f, DEST, o)
+    mesh = eal.load_asset(DEST + '/SK_FB_' + who)
+    if not isinstance(mesh, unreal.SkeletalMesh):
+        errors.append('no mesh ' + who)
+        continue
+    slots = []
+    for s in mesh.get_editor_property('materials'):
+        n = str(s.get_editor_property('material_slot_name'))
+        if n in SLOTS:
+            s.set_editor_property('material_interface', SLOTS[n])
+        else:
+            errors.append(who + ' odd slot ' + n)
+        slots.append(s)
+    mesh.set_editor_property('materials', slots)
+    sub = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
+    lods = 1
+    if sub.regenerate_lod(mesh, 4, False, False):      # ninety thousand triangles up close, far fewer down the street
+        lods = sub.get_lod_count(mesh)
+    else:
+        errors.append(who + ' has no LODs')
+    skel = mesh.get_editor_property('skeleton')
+    eal.save_loaded_asset(skel, only_if_is_dirty=False)
+    eal.save_loaded_asset(mesh, only_if_is_dirty=False)
+    a = unreal.FbxImportUI()
+    for k, v in dict(automated_import_should_detect_type=False, mesh_type_to_import=unreal.FBXImportType.FBXIT_ANIMATION, import_mesh=False, import_animations=True, skeleton=skel).items():
+        a.set_editor_property(k, v)
+    tag = '_A_%s_' % who
+    here = lambda: [q.split('.')[0] for q in eal.list_assets(DEST + '/Clips', recursive=False) if tag in '_' + q.split('.')[0].rsplit('/', 1)[1]]
+    for q in here():
+        eal.delete_asset(q)
+    task(f, DEST + '/Clips', a)
+    got = []
+    for p in here():
+        base = p.rsplit('/', 1)[1]
+        clean = 'A_' + base.split('_A_')[-1] if '_A_' in base else base
+        to = DEST + '/Clips/' + clean
+        if to != p:
+            if eal.does_asset_exist(to):
+                eal.delete_asset(to)
+            eal.rename_asset(p, to)
+        clip = eal.load_asset(to)
+        if isinstance(clip, unreal.AnimSequence):
+            eal.save_loaded_asset(clip, only_if_is_dirty=False)
+            got.append((clean, clip.get_play_length()))
+    b = mesh.get_bounds()
+    unreal.log('FB_MEN %s lods=%d %s clips=%d half=(%.0f %.0f %.0f) | %s' % (who, lods, [sub.get_num_verts(mesh, i) for i in range(lods)], len(got), b.box_extent.x, b.box_extent.y, b.box_extent.z, ', '.join('%s %.2f' % g for g in sorted(got))))
+    if {g[0] for g in got} != {'A_%s_%s' % (who, c) for c in CLIPS}:
+        errors.append('%s clips are %s' % (who, sorted(g[0] for g in got)))
+if errors:
+    unreal.log_error('FB_MEN_FAILED ' + '; '.join(errors))
+    raise RuntimeError('import failed')
+unreal.log('FB_MEN_OK ' + DEST)
