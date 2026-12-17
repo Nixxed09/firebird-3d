@@ -35,6 +35,8 @@ void AForgeTitan::BeginPlay()
     UStaticMesh* Ring = FBArt::Mesh(TEXT("SM_FB_ResonanceRing"));
     if (!Ring) return;
     RingUnit = FMath::Max(1.f, float(Ring->GetBounds().BoxExtent.X));
+    if (!PeopleMade())   // the stoker in his boiler plate needs no crown
+    {
     HaloMaterial = FB::MakeSurface(this, FB::Brass * .55f, 0.f, .42f, 1.f);   // a crown of dark brass: the fire in its hands is the warning
     Halo = FB::AddPart(this, Base, TEXT("Corona"), FVector(8500.f / RingUnit),
         FVector(-26,0,52), HaloMaterial, Ring);
@@ -49,6 +51,7 @@ void AForgeTitan::BeginPlay()
             FVector(-24,0,52) + 92*Axis,HaloMaterial,FBArt::Mesh(TEXT("SM_FB_AshShard")));
         Shard->SetRelativeRotation(FRotator(0,0,21.f*i));
         Shard->SetCastShadow(false);
+    }
     }
     WaveMesh = FB::AddPart(this,Base,TEXT("Shockwave"),FVector(1),FVector(0,0,-85),
         FB::MakeGlow(this,FB::Orange,3.f),Ring);
@@ -87,7 +90,7 @@ void AForgeTitan::Tick(float Dt)
     WaveMesh->SetVisibility(R > 0 && R < 3000.f);
     if (R > 0) WaveMesh->SetWorldScale3D(FVector(R / RingUnit,R / RingUnit,.45f));
     const bool Warn = State == EHollowState::Windup;
-    Halo->AddLocalRotation(FRotator(0,Dt*(Warn ? 100.f : 15.f),0));
+    if (Halo) Halo->AddLocalRotation(FRotator(0,Dt*(Warn ? 100.f : 15.f),0));
 }
 
 bool AForgeTitan::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebirdCharacter* By)

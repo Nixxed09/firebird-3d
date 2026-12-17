@@ -16,7 +16,11 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
     virtual bool TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebirdCharacter* By) override;
     virtual void Think(float Dt) override;
-    virtual FFBBody Body() const override { return { TEXT("SK_FB_Titan"), TEXT("Titan"), FLinearColor(1.f, .2f, .03f), 1.32f, .82f }; }
+    virtual FFBBody Body() const override
+    {
+        if (PeopleMade()) return { TEXT("SK_FB_Titan"), TEXT("Titan"), FLinearColor(1.f, .2f, .03f), 2.25f, 2.3f, TEXT("/Game/FirebirdMen"), true, 1.1f };   // coals behind his chest grate
+        return { TEXT("SK_FB_Titan"), TEXT("Titan"), FLinearColor(1.f, .2f, .03f), 1.32f, .82f };
+    }
     virtual bool HoldsEmber() const override { return false; }
     virtual bool FireInHand() const override { return State == EHollowState::Windup; }
     virtual EFBAct CurrentAct(float& Pinned) const override;

@@ -32,6 +32,7 @@ void AFBBellkeeper::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 
 void AFBBellkeeper::BeginPlay()
 {
+    if (PeopleMade()) GetCapsuleComponent()->SetCapsuleSize(42.f, 96.f);   // a man, not the old robed giant
     Super::BeginPlay();
     AttackCooldown = 2.5f;   // the first toll comes after the wave has arrived
     USceneComponent* Root = GetCapsuleComponent();

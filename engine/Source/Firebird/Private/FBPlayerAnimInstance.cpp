@@ -1,6 +1,7 @@
 #include "FBPlayerAnimInstance.h"
 #include "Firebird.h"
 #include "FirebirdCharacter.h"
+#include "Hollow.h"
 #include "Animation/AnimInstanceProxy.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimNode_SequencePlayer.h"
@@ -18,9 +19,10 @@ UAnimSequence* Clip(int32 Index)
 {
     static TMap<int32, UAnimSequence*> Cache;
     if (UAnimSequence** Found = Cache.Find(Index)) return *Found;
-    const FString Name = FString::Printf(TEXT("SK_FB_Firebird_A_FB_Firebird_%s"), ClipNames[Index]);
+    const bool bDressed = AHollow::PeopleMade();
+    const FString Name = FString(bDressed ? TEXT("A_Firebird_") : TEXT("SK_FB_Firebird_A_FB_Firebird_")) + ClipNames[Index];
     UAnimSequence* Sequence = LoadObject<UAnimSequence>(nullptr,
-        *FString::Printf(TEXT("/Game/Firebird/ArtKitV01/Animations/%s.%s"), *Name, *Name));
+        *FString::Printf(TEXT("%s/%s.%s"), bDressed ? TEXT("/Game/FirebirdMen/Clips") : TEXT("/Game/Firebird/ArtKitV01/Animations"), *Name, *Name));
     if (Sequence) { Sequence->AddToRoot(); Cache.Add(Index, Sequence); }
     else UE_LOG(LogFirebird, Error, TEXT("FB_ART_MISSING player animation %s"), *Name);
     return Sequence;
@@ -34,9 +36,10 @@ struct FFirebirdAnimProxy final : FAnimInstanceProxy
     FAnimNode_LayeredBoneBlend Combat;
     float Weights[LocomotionCount] = { 1.f };
     FVector LocalVelocity = FVector::ZeroVector;
-    bool bGround = true, bCrouched = false, bDown = false;
+    bool bGround = true, bCrouched = false, bDown = false, bWasDown = false;
+    const bool bDressed = AHollow::PeopleMade();
     uint32 PunchSerial = 0, ShotSerial = 0, SeenPunch = 0, SeenShot = 0;
-    float PunchTime = 1.f, ShotTime = 1.f, GaitTime = 0.f;
+    float PunchTime = 1.f, ShotTime = 1.f, GaitTime = 0.f, StrideAt = 0.f;
 
     virtual FAnimNode_Base* GetCustomRootNode() override { return &Combat; }
 
@@ -45,7 +48,7 @@ struct FFirebirdAnimProxy final : FAnimInstanceProxy
         for (int32 I = 0; I < UE_ARRAY_COUNT(Players); ++I)
         {
             Players[I].SetSequence(Clip(I));
-            Players[I].SetLoopAnimation(I < LocomotionCount);
+            Players[I].SetLoopAnimation(I < LocomotionCount && !(bDressed && I == 8));   // he falls once
         }
         for (int32 I = 0; I < LocomotionCount - 1; ++I)
         {
@@ -107,9 +110,13 @@ struct FFirebirdAnimProxy final : FAnimInstanceProxy
         }
         // Keep all four directional strides in phase while blending diagonals.
         GaitTime = FMath::Fmod(GaitTime + Dt * FMath::Clamp(Speed / 650.f, .35f, 1.8f), .8f);
+        if (bDressed) StrideAt = FMath::Frac(StrideAt + Dt * Speed / 300.f);   // three metres a cycle, so a planted foot stays planted
+        if (bDown && !bWasDown) Players[8].SetAccumulatedTime(0.f);
+        bWasDown = bDown;
         for (int32 I = 1; I <= 4; ++I)
         {
-            Players[I].SetAccumulatedTime(GaitTime);
+            const UAnimSequence* Stride = bDressed ? Clip(I) : nullptr;
+            Players[I].SetAccumulatedTime(Stride ? StrideAt * Stride->GetPlayLength() : GaitTime);
             Players[I].SetPlayRate(0.f);
         }
         if (PunchSerial != SeenPunch) { SeenPunch = PunchSerial; PunchTime = 0.f; Players[9].SetAccumulatedTime(0.f); }

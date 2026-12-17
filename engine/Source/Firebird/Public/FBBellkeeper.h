@@ -7,7 +7,7 @@
 class UStaticMeshComponent;
 class UMaterialInstanceDynamic;
 
-// The Bellkeeper: a tall robed Hollow with a stolen bell slung over its head. It throws nothing.
+// The bell officer: a Rebuilder in a greatcoat and a brass fire helmet, with a bell on a staff. Throws nothing.
 // It hangs back, out of your sight if it can, and runs if you come for it. Every few seconds it
 // rings the bell (a 0.8 s tell: it draws back its mallet and swings up, the seams flare) and
 // wards up to three Hollows near it. A ward is a crimson ring at the waist.
@@ -45,7 +45,11 @@ public:
 
 protected:
     virtual void Think(float DeltaSeconds) override;
-    virtual FFBBody Body() const override { return { TEXT("SK_FB_Keeper"), TEXT("Keeper"), FLinearColor(.9f, .04f, .06f), 1.44f, .89f }; }
+    virtual FFBBody Body() const override
+    {
+        if (PeopleMade()) return { TEXT("SK_FB_Officer"), TEXT("Officer"), FLinearColor::Black, 2.29f, 2.13f, TEXT("/Game/FirebirdMen"), true };
+        return { TEXT("SK_FB_Keeper"), TEXT("Keeper"), FLinearColor(.9f, .04f, .06f), 1.44f, .89f };
+    }
     virtual bool HoldsEmber() const override { return false; }
 
 private:
