@@ -63,15 +63,14 @@ void UFBGardenTrials::Plan()
                 }
             }
         };
-        // the practice line: stones 160 long, tops at 0, in a channel 100 deep (y -1720..-1480)
-        Gap(TEXT("line_300_white"),  FVector(-2120, -1600, Feet + 8), 0.f, 130.f, FVector(-1610, -1600, 0), FVector2D(80, 120), false, false);
-        Gap(TEXT("line_650_gold"),   FVector(-1670, -1600, Feet + 8), 0.f, 140.f, FVector(-800, -1600, 0),  FVector2D(80, 120), false, false);
-        Gap(TEXT("line_950_green"),  FVector(-860, -1600, Feet + 8),  0.f, 140.f, FVector(310, -1600, 0),   FVector2D(80, 120), true, false);
-        Gap(TEXT("line_1350_red"),   FVector(250, -1600, Feet + 8),   0.f, 140.f, FVector(1820, -1600, 0),  FVector2D(80, 120), true, true);
-        // the real dash gap: east tree platform (x 1650..2000, top 420) to the palm-house roof (x -700..700, top 420)
-        Gap(TEXT("tree_to_roof_950"), FVector(1960, -180, 420 + Feet + 8), 180.f, 310.f, FVector(480, -180, 420), FVector2D(220, 300), true, false);
-        // roof to the first palm stump (430,0) top 525, radius 75
-        Gap(TEXT("roof_to_stump1"),  FVector(430, -420, 420 + Feet + 8), 90.f, 270.f, FVector(430, 0, 525), FVector2D(75, 75), false, false);
+        // the practice line: landing stones 4 m deep, tops at 0, in a channel 100 deep (y -1720..-1480)
+        Gap(TEXT("line_650_gold"),   FVector(-2120, -1600, Feet + 8), 0.f, 220.f, FVector(-1050, -1600, 0), FVector2D(200, 120), false, false);
+        Gap(TEXT("line_950_green"),  FVector(-1220, -1600, Feet + 8), 0.f, 370.f, FVector(300, -1600, 0),   FVector2D(200, 120), true, false);
+        Gap(TEXT("line_1350_red"),   FVector(130, -1600, Feet + 8),   0.f, 370.f, FVector(2000, -1600, 0),  FVector2D(150, 120), true, true);
+        // the real dash gap: east tree platform (x 1800..2150, top 420) to the palm-house roof (x -700..700, top 420)
+        Gap(TEXT("tree_to_roof_1100"), FVector(2110, -180, 420 + Feet + 8), 180.f, 310.f, FVector(480, -180, 420), FVector2D(220, 300), true, false);
+        // roof to the first palm stump (430,0) top 525, radius 110
+        Gap(TEXT("roof_to_stump1"),  FVector(430, -420, 420 + Feet + 8), 90.f, 290.f, FVector(430, 0, 525), FVector2D(110, 110), false, false);
 
         // stump to stump, from standing on a small top: hold forward a while, jump soon after
         auto Hop = [&](const TCHAR* Name, FVector From, float FromTop, FVector To, float ToTop, float Radius)
@@ -85,8 +84,8 @@ void UFBGardenTrials::Plan()
                     Tries.Add(X);
                 }
         };
-        Hop(TEXT("stump1_to_stump2"), FVector(430, 0, 0), 525, FVector(560, 380, 0), 630, 75);
-        Hop(TEXT("stump2_to_stump3"), FVector(560, 380, 0), 630, FVector(260, 640, 0), 735, 75);
+        Hop(TEXT("stump1_to_stump2"), FVector(430, 0, 0), 525, FVector(560, 380, 0), 630, 110);
+        Hop(TEXT("stump2_to_stump3"), FVector(560, 380, 0), 630, FVector(260, 640, 0), 735, 110);
         Hop(TEXT("stump3_to_nest"),   FVector(260, 640, 0), 735, FVector(-120, 820, 0), 840, 190);
 
         // the terraces: four 105 steps going -Y (edges at y 1140, 980, 820, 660), top at 420

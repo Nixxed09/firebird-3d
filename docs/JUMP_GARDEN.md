@@ -39,6 +39,29 @@ you a kill nobody can answer. Spawns are behind stone screens, so neither spawn 
 | Sightlines | the roof sees the north lane | **vine curtains** hang from the north roof edge and cut that line |
 | Light | sun | warm gold lanterns, no neon |
 
+## Tested on keyboard and controller (2026-12-16)
+
+`.\tools\ue-garden-test.ps1` presses real keys and pad buttons in the game and tries each jump over a grid of
+timings (jump early or late, dash sooner or later): 456 tries per device. **Keyboard and controller gave identical
+results**, so every button works on both and the moves are the same. The test holds forward through the air, so it
+measures how forgiving the timing is, not how well a person steers.
+
+| Jump | Made (each device) | What it means |
+|---|---|---|
+| Terrace climb | 5 of 5 | easy, about 2.5 s to the roof |
+| Slide under the log | 6 of 6 | easy, under in under 1 s |
+| Stump 3 to the nest | 13 of 18 | fine (big platform) |
+| Practice 650 (gold) | 5 of 6 | good |
+| Tree to roof, 950 | 25 of 36 | **too easy: made without any dash** if you jump right at the edge |
+| Practice 1350 (red), two dashes | 37 of 96 | good expert jump: first dash about 0.25 s after the jump works at every takeoff |
+| Practice 950 (green) | 10 of 36 | too hard: the stone is too short |
+| Roof to stump 1, stump to stump | 2 of 6, 6 of 18 | hard: only short forward taps land on a 75 cm top |
+| **Practice 300 (white)** | **0 of 6** | **broken: a running jump flies about 5 m past the 1.6 m stone** |
+
+**Fixes to make (level only, never the movement):** landing stones 3–4 m deep on the practice line (the "easy" one
+is the hardest right now); widen the tree-to-roof gap to about 1100 cm so it really needs the dash; stump tops from
+75 to about 110 cm radius. Then run the test again.
+
 ## Next, in order
 
 1. **Phoenix plays it** (alone first, then a duel). Ask: which jumps felt great, which felt impossible, where did you

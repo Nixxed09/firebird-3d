@@ -251,27 +251,29 @@ def build_terrace_climb():
 
 def build_trees_and_dash_gaps(night):
     """East and west tree platforms (tier 2), reached by exposed stairs from the spawn side.
-    Between each tree platform and the palm-house roof: a 950 gap = jump + dash (MOVEMENT_REACH)."""
+    Between each tree platform and the palm-house roof: a 1100 gap. At 950 the garden test cleared it without a
+    dash by jumping at the edge; 1100 needs the dash (jump + dash reaches ~1250)."""
     for s in (-1, 1):
-        px0, px1 = s * 1650, s * 2000
+        px0, px1 = s * 1800, s * 2150
         box(min(px0, px1), max(px0, px1), -250, 250, ROOF - 30, ROOF, "bark", "Trees")
-        for (x, y) in ((s * 1700, -200), (s * 1950, 200), (s * 1700, 200), (s * 1950, -200)):
+        for (x, y) in ((s * 1850, -200), (s * 2100, 200), (s * 1850, 200), (s * 2100, -200)):
             cyl(x, y, 0, ROOF - 30, 35, "bark", "Trees")
         box(min(px0, px1), max(px0, px1), -250, 250, ROOF, ROOF + 40, "leafdark", "Trees", solid=False)
         # canopy screen on the outer half: hide up here, but you are seen from the nest
-        cyl(s * 1900, 0, ROOF, ROOF + 220, 140, "leaf", "Trees", solid=False, tags=[u.Name("HideFoliage")])
+        cyl(s * 2050, 0, ROOF, ROOF + 220, 140, "leaf", "Trees", solid=False, tags=[u.Name("HideFoliage")])
         # the slow way up: stairs on the north side, out in the open
         stairs(min(px0, px1) + 40, max(px0, px1) - 40, 1050, 260, 0, ROOF, axis="y", steps=12, folder="Trees")
         if night:
             # a palm came down in the storm: a narrow log bridge across the dash gap (anyone can walk it)
-            box(min(s * 700, s * 1650), max(s * 700, s * 1650), -60, 60, ROOF - 40, ROOF, "bark", "HourNight")
+            box(min(s * 700, s * 1800), max(s * 700, s * 1800), -60, 60, ROOF - 40, ROOF, "bark", "HourNight")
 
 
 def build_canopy_nest():
-    """Tier 3: palm-trunk stumps spiral up from the roof to the nest. Small tops, 105 rises, ~260 gaps."""
+    """Tier 3: palm-trunk stumps spiral up from the roof to the nest. 110-radius tops (75 was too small in the
+    garden test), 105 rises."""
     steps = ((430, 0, ROOF + 105), (560, 380, ROOF + 210), (260, 640, ROOF + 315))
     for (x, y, z) in steps:
-        cyl(x, y, 0, z, 75, "bark", "Nest")
+        cyl(x, y, 0, z, 110, "bark", "Nest")
     nx, ny, nz = -120, 820, ROOF + 420
     cyl(nx, ny, 0, nz, 60, "bark", "Nest")
     box(nx - 190, nx + 190, ny - 190, ny + 190, nz - 25, nz, "bark", "Nest")
@@ -295,22 +297,21 @@ def build_root_tunnels():
 
 def build_jump_line():
     """The practice line in the south channel (water 100 down: fall in, hop out).
-    Stones 220 long; gaps grow left to right. Marker colour = which tier can make it."""
-    gaps = (("t0", 300), ("t1", 650), ("t2", 950), ("t3", 1350))
-    STONE = 160
+    Landing stones are 4 m deep: a running jump goes ~8 m, so short stones are overshot (garden test, 2026-12-16).
+    Marker colour = which tier can make it: gold = running jump, green = jump + dash, red = two dashes."""
+    gaps = (("t1", 650, 400), ("t2", 950, 400), ("t3", 1350, 300))
     x = -2150
-    box(x, x + STONE, -1750, -1450, -100, 0, "t0", "JumpLine")
-    x += STONE
-    for mat, gap in gaps:
+    box(x, x + 250, -1750, -1450, -100, 0, "t0", "JumpLine")
+    x += 250
+    for mat, gap, land in gaps:
         x += gap
-        box(x, x + STONE, -1720, -1480, -100, 0, mat, "JumpLine")
-        box(x + 60, x + 100, -1745, -1705, 0, 160, mat, "JumpLine", solid=False)   # tier marker post
-        x += STONE
-    pickup_spot(x - STONE / 2, -1600, 0, 3)
+        box(x, x + land, -1720, -1480, -100, 0, mat, "JumpLine")
+        box(x + 20, x + 60, -1745, -1705, 0, 160, mat, "JumpLine", solid=False)   # tier marker post
+        x += land
+    pickup_spot(x - 150, -1600, 0, 3)
     log("jump line ends at x=%d (garden edge %d)" % (x, HALF_X))
-    # ways out of the channel: 100 deep is a hop; a step at each end too
-    for ex in (-HALF_X + 10, HALF_X - 230):
-        box(ex, ex + 220, -1750, -1450, -100, -50, "stone", "JumpLine")
+    # ways out of the channel: 100 deep is a hop; a step at the east end too
+    box(HALF_X - 40, HALF_X - 5, -1750, -1450, -100, -50, "stone", "JumpLine")
 
 
 def build_hedges_and_screens(night):
