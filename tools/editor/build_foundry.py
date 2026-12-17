@@ -15,6 +15,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import town_kit as T
 
+
+def _gilded_read_only(mesh):
+    """town_kit.gilded, without saving: the town's warmed materials belong to build_town.py."""
+    src = mesh.get_material(0)
+    path = T.MATS + "/MI_TW_" + src.get_name().replace("MI_", "")
+    return u.load_asset(path) if u.EditorAssetLibrary.does_asset_exist(path) else src
+
+
+T.gilded = _gilded_read_only
+
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 actors = u.get_editor_subsystem(u.EditorActorSubsystem)
 assets = u.EditorAssetLibrary
