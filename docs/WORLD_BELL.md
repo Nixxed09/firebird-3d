@@ -90,6 +90,13 @@ Branch `claude/world-bell`, rebased on `claude/firebird-ue` at `60bed22`, pushed
    280 game-seconds. It sits around (766, 1561) trading shots with an enemy in cover near (878, 1260). `L_Town` still
    passes on the same build. Start here: `.\tools\ue-capture.ps1 -Scenario solo -Town bellnight`, then look at
    where enemies take cover round the bell and its weights (`FBTactics`), and whether the cover pieces block the bot's aim.
+   Later the same day: the Titan is now 1.95 times its old size (`AForgeTitan::ConfigureBoss`), so its arrival spots moved
+   out of the lanes between the bell and the houses to open ground (`FBTownPlaces.cpp`). After that, **night passes** (bot
+   frees the Titan 28 s after it arrives) and **day still fails**: the Titan reaches Phase II at half health and never
+   cracks, in two runs, even with the time limit raised to 480 s (that change was tried and taken back out). So the lead is
+   the live bell drop: something that moves or hides at the drop (`FBBellDrop`: lifted weights, hidden actors keep their
+   collision) probably stops the bot's shots or the Titan's damage. Check `SetActorEnableCollision(false)` on hidden
+   NightOnly/DayOnly actors first.
 2. **The menu rows would point at maps the package does not have.** `/Game/FirebirdBell` is not cooked. Land the menu rows
    together with the `DefaultGame.ini` cook lines (see "Landing it") and a ZIP size check, at a time agreed with whoever is
    packaging.

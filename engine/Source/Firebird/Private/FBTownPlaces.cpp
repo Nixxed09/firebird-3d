@@ -14,7 +14,8 @@ const FFBPlace& AFBHall::TownPlace(const UWorld* World)
     static const TArray<FVector> BellFoes = {
         {2200,900,118}, {2200,-900,118}, {900,-1150,118}, {950,1200,118}, {1950,2200,118}, {3000,-2200,118}, {4050,950,118}, {4000,-1150,118},
         {4400,2050,118}, {0,1500,118}, {-950,1200,118}, {-900,-1150,118}, {-2200,900,118}, {-2200,-900,118}, {-1950,2200,118}, {-3000,-2200,118} };
-    static const TArray<FVector> BellBoss = { {2080,-80,208}, {0,1480,208}, {-2080,-80,208} };
+    // open ground: the Titan stands about twice a man's size, too big for the lanes between the bell and the houses
+    static const TArray<FVector> BellBoss = { {3000,-2200,208}, {4000,-1150,208}, {-3000,-2200,208} };
     static const TArray<FVector2D> BellGuns = { {-2060,160}, {2060,160}, {0,2200}, {-760,-2500}, {760,-2500}, {0,-1480} };
     static const FFBPlace All[] = {
         { TEXT("L_TownDawn"), FBox2D({-11700,-3250}, {-7400,3250}),            // the market, as the first torches are lit
