@@ -58,9 +58,21 @@ measures how forgiving the timing is, not how well a person steers.
 | Roof to stump 1, stump to stump | 2 of 6, 6 of 18 | hard: only short forward taps land on a 75 cm top |
 | **Practice 300 (white)** | **0 of 6** | **broken: a running jump flies about 5 m past the 1.6 m stone** |
 
-**Fixes to make (level only, never the movement):** landing stones 3–4 m deep on the practice line (the "easy" one
-is the hardest right now); widen the tree-to-roof gap to about 1100 cm so it really needs the dash; stump tops from
-75 to about 110 cm radius. Then run the test again.
+**Fixed and tested again (2026-12-19), level only, movement unchanged:** landing stones 4 m deep, the tree-to-roof gap
+widened to 1100 cm, stump tops from 75 to 110 cm radius, and the white 300 practice gap dropped (anyone can walk it).
+
+| Jump | 2026-12-16 | 2026-12-19 (each device) | Rule a player can learn |
+|---|---|---|---|
+| Practice 650 (gold) | 5 of 6 | **6 of 6** | just run and jump |
+| Practice 950 (green) | 10 of 36 | **21 of 36** | jump, wait a beat, dash |
+| Practice 1350 (red) | 37 of 96 | **64 of 96** | jump, beat, dash, dash |
+| Tree to roof, now 1100 | 25 of 36 (no dash needed) | **17 of 36, never without the dash** | dash about a quarter second after the jump works from any takeoff |
+| Roof to stump 1 (short hop) | (test ran into the stump) | **11 of 18** | tap forward, don't hold it |
+| Stump to stump | 6 of 18 | **9 of 18** | tap forward, don't hold it |
+| Stump 3 to the nest, terraces, slide | fine | fine | |
+
+Keyboard and controller still match (the controller was one try different on two jumps). Run one jump with
+`.\tools\ue-garden-test.ps1 -Only stump`.
 
 ## Next, in order
 

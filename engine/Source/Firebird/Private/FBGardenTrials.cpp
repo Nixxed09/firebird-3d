@@ -41,6 +41,8 @@ void UFBGardenTrials::Plan()
     TArray<FString> Devices;
     if (Want != TEXT("pad")) Devices.Add(TEXT("keys"));
     if (Want != TEXT("keys")) Devices.Add(TEXT("pad"));
+    FString Only;   // -FBOnly=<part of a jump name>: try just those jumps
+    FParse::Value(FCommandLine::Get(), TEXT("FBOnly="), Only);
     const float JumpAts[] = { -90.f, -45.f, 0.f, 45.f, 90.f, 135.f };
     const float Dash1s[] = { 0.05f, 0.15f, 0.25f, 0.35f, 0.45f };
 
@@ -69,8 +71,6 @@ void UFBGardenTrials::Plan()
         Gap(TEXT("line_1350_red"),   FVector(130, -1600, Feet + 8),   0.f, 370.f, FVector(2000, -1600, 0),  FVector2D(150, 120), true, true);
         // the real dash gap: east tree platform (x 1800..2150, top 420) to the palm-house roof (x -700..700, top 420)
         Gap(TEXT("tree_to_roof_1100"), FVector(2110, -180, 420 + Feet + 8), 180.f, 310.f, FVector(480, -180, 420), FVector2D(220, 300), true, false);
-        // roof to the first palm stump (430,0) top 525, radius 110
-        Gap(TEXT("roof_to_stump1"),  FVector(430, -420, 420 + Feet + 8), 90.f, 290.f, FVector(430, 0, 525), FVector2D(110, 110), false, false);
 
         // stump to stump, from standing on a small top: hold forward a while, jump soon after
         auto Hop = [&](const TCHAR* Name, FVector From, float FromTop, FVector To, float ToTop, float Radius)
@@ -84,6 +84,8 @@ void UFBGardenTrials::Plan()
                     Tries.Add(X);
                 }
         };
+        // roof to the first palm stump (430,0) top 525: a short hop from beside it, like a player would
+        Hop(TEXT("roof_to_stump1"), FVector(430, -260, 0), 420, FVector(430, 0, 0), 525, 110);
         Hop(TEXT("stump1_to_stump2"), FVector(430, 0, 0), 525, FVector(560, 380, 0), 630, 110);
         Hop(TEXT("stump2_to_stump3"), FVector(560, 380, 0), 630, FVector(260, 640, 0), 735, 110);
         Hop(TEXT("stump3_to_nest"),   FVector(260, 640, 0), 735, FVector(-120, 820, 0), 840, 190);
@@ -103,6 +105,7 @@ void UFBGardenTrials::Plan()
             Tries.Add(X);
         }
     }
+    if (!Only.IsEmpty()) Tries.RemoveAll([&](const FTry& X) { return !X.Jump.Contains(Only); });
 }
 
 FKey UFBGardenTrials::KJump() const   { return Tries[Index].Device == TEXT("pad") ? EKeys::Gamepad_FaceButton_Bottom : EKeys::SpaceBar; }
