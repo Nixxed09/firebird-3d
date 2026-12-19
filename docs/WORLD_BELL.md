@@ -78,3 +78,23 @@ Not in the packaged game yet. To ship it: add `/Game/FirebirdBell` to
 **Next:** Nix plays five rounds on each hour and says whether night feels like a different fight.
 
 Pictures from the running game: `evidence/world-bell/day.jpg`, `evidence/world-bell/night.jpg`.
+
+## Where it stands (2026-12-19 closeout)
+
+Branch `claude/world-bell`, rebased on `claude/firebird-ue` at `60bed22`, pushed to `origin`. **Not merged into
+`claude/firebird-ue`**, for two reasons:
+
+1. **The solo bot round now times out on both bell maps.** Before the rebase (base `57071a1`) it passed on both, and the
+   two-player LAN test passed on both. After the rebase onto `fb3f261` and `60bed22` (heroes, new enemy cover and bot code
+   from other sessions), the bot clears all three waves and reaches the Titan, then gets only 3 of about 6 finishers in
+   280 game-seconds. It sits around (766, 1561) trading shots with an enemy in cover near (878, 1260). `L_Town` still
+   passes on the same build. Start here: `.\tools\ue-capture.ps1 -Scenario solo -Town bellnight`, then look at
+   where enemies take cover round the bell and its weights (`FBTactics`), and whether the cover pieces block the bot's aim.
+2. **The menu rows would point at maps the package does not have.** `/Game/FirebirdBell` is not cooked. Land the menu rows
+   together with the `DefaultGame.ini` cook lines (see "Landing it") and a ZIP size check, at a time agreed with whoever is
+   packaging.
+
+`tools/check-movement-lock.ps1` fails on the trunk itself (hero SpeedMult and DashMult in `FBHeroes.cpp`, not World Bell code).
+
+Still not tested: frame rate, two separate computers (Skybox has no remote access; someone must sit at it once), people.
+
