@@ -1,0 +1,37 @@
+{
+  "schema": "human-forge-lift-spec/v1",
+  "characterId": "captain-vane",
+  "name": "Captain Vane",
+  "heroImage": "D:\\Phoenix\\nix-code\\games\\firebird-ue\\art\\human-forge\\captain-vane\\hero\\hero.png",
+  "turnaroundSheet": "D:\\Phoenix\\nix-code\\games\\firebird-ue\\art\\human-forge\\captain-vane\\sheet\\turnaround_sheet.png",
+  "frontImage": "D:\\Phoenix\\nix-code\\games\\firebird-ue\\art\\human-forge\\captain-vane\\hero\\hero.png",
+  "metahuman3d": {
+    "uePackagePath": "/Game/MetaHumans/Firebird/CaptainVane",
+    "assetName": "MH_CaptainVane",
+    "skin": {
+      "u": 0.34,
+      "v": 0.64,
+      "faceTextureIndex": 5,
+      "bodyTextureIndex": 5,
+      "roughness": 0.74
+    },
+    "eyes": {
+      "irisPattern": "IRIS001",
+      "primaryU": 0.72,
+      "primaryV": 0.28
+    },
+    "grooms": {
+      "hair": null,
+      "eyebrows": null,
+      "beard": null,
+      "mustache": null,
+      "eyelashes": null
+    },
+    "wardrobe": {
+      "outfitId": "fire_brigade_coat",
+      "hatId": "merryweather_brass_helmet"
+    }
+  },
+  "skipCloud": false,
+  "receiptPath": "D:\\Phoenix\\nix-code\\games\\firebird-ue\\art\\human-forge\\captain-vane\\receipts\\lift-2026-12-19T01-54-05-877Z.json"
+}

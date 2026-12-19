@@ -1,4 +1,5 @@
 #include "FBRealmSkyActor.h"
+#include "FBAshgateWorld.h"
 #include "Firebird.h"
 #include "Engine/World.h"
 #include "Engine/DirectionalLight.h"
@@ -20,23 +21,42 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/DateTime.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
 #include <cmath>
 
 namespace
 {
     constexpr double FB_SKY_D2R = 3.14159265358979323846 / 180.0;
 
-    // 2026-06-21 00:00:00 UTC
-    double BaseSolsticeUtc()
+    float SmoothStep01(float T)
     {
-        FDateTime Dt;
-        FDateTime::ParseIso8601(TEXT("2026-06-21T00:00:00Z"), Dt);
-        return static_cast<double>(Dt.ToUnixTimestamp());
+        const float C = FMath::Clamp(T, 0.f, 1.f);
+        return C * C * (3.f - 2.f * C);
+    }
+
+    FLinearColor ReadColor3(const TSharedPtr<FJsonObject>& Obj, const TCHAR* Field, const FLinearColor& Fallback)
+    {
+        if (!Obj.IsValid()) return Fallback;
+        const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+        if (Obj->TryGetArrayField(Field, Arr) && Arr && Arr->Num() >= 3)
+        {
+            return FLinearColor(
+                static_cast<float>((*Arr)[0]->AsNumber()),
+                static_cast<float>((*Arr)[1]->AsNumber()),
+                static_cast<float>((*Arr)[2]->AsNumber()),
+                1.0f);
+        }
+        return Fallback;
     }
 
     FAutoConsoleCommandWithWorldAndArgs CmdSetSky(
         TEXT("fb.sky"),
-        TEXT("Set live True-Earth dome & local hour: fb.sky <realm|ogygia|muspell|niflheim|cimmerian|elysium> <0..24>"),
+        TEXT("Set live True-Earth dome & local hour: fb.sky <realm|ogygia|muspell|niflheim|cimmerian|elysium> <dawn|day|dusk|night|0..24>"),
         FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
         {
             if (!World) return;
@@ -44,7 +64,15 @@ namespace
             if (!Actor) Actor = World->SpawnActor<AFBRealmSkyActor>();
             if (!Actor) return;
             const FName Dome = Args.Num() >= 1 ? FName(*Args[0].ToLower()) : FName(TEXT("realm"));
-            const double Hour = Args.Num() >= 2 ? FCString::Atod(*Args[1]) : 13.0;
+            double Hour = 13.0;
+            if (Args.Num() >= 2)
+            {
+                const FString HStr = Args[1].TrimStartAndEnd().ToLower();
+                if (HStr == TEXT("dawn") || HStr == TEXT("day") || HStr == TEXT("dusk") || HStr == TEXT("night") || HStr == TEXT("fire"))
+                    Hour = AFBRealmSkyActor::CanonicalHourToLocalSolar(FName(*HStr));
+                else
+                    Hour = FCString::Atod(*HStr);
+            }
             Actor->SetDomeAndLocalHour(Dome, Hour);
         }));
 
@@ -95,6 +123,15 @@ AFBRealmSkyActor* AFBRealmSkyActor::Get(UWorld* World)
     return nullptr;
 }
 
+double AFBRealmSkyActor::CanonicalHourToLocalSolar(FName HourName)
+{
+    const FString H = HourName.ToString().ToLower();
+    if (H == TEXT("dawn")) return 5.2;
+    if (H == TEXT("dusk")) return 18.6;
+    if (H == TEXT("night") || H == TEXT("fire")) return 23.0;
+    return 13.0;
+}
+
 FString AFBRealmSkyActor::RunGoldenSelfTest()
 {
     FFBRealmSky TestSky;
@@ -103,6 +140,256 @@ FString AFBRealmSkyActor::RunGoldenSelfTest()
     const bool bPass = TestSky.VerifyGoldenVectors(Summary, Checks, Fails);
     UE_LOG(LogFirebird, Display, TEXT("FB_REALMSKY_TEST %s %s"), bPass ? TEXT("PASS") : TEXT("FAIL"), *Summary);
     return Summary;
+}
+
+void AFBRealmSkyActor::LoadLightingTable()
+{
+    Stops.Reset();
+    DomeMods.Reset();
+    bLightingTableLoaded = false;
+
+    const FString Path = FPaths::Combine(FFBRealmSky::DefaultDataDir(), TEXT("sky-lighting.v1.json"));
+    FString Raw;
+    TSharedPtr<FJsonObject> Root;
+    if (FFileHelper::LoadFileToString(Raw, *Path) &&
+        FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Raw), Root) &&
+        Root.IsValid())
+    {
+        FString AnchorIso;
+        if (Root->TryGetStringField(TEXT("anchor_date_utc"), AnchorIso))
+        {
+            FDateTime Dt;
+            if (FDateTime::ParseIso8601(*AnchorIso, Dt))
+                AnchorUtc = static_cast<double>(Dt.ToUnixTimestamp());
+        }
+
+        double Num = 0.0;
+        if (Root->TryGetNumberField(TEXT("lamps_on_below_sun_alt_deg"), Num)) LampsOnBelowSunAltDeg = static_cast<float>(Num);
+        if (Root->TryGetNumberField(TEXT("sun_visible_min_alt_deg"), Num)) SunVisibleMinAltDeg = static_cast<float>(Num);
+        if (Root->TryGetNumberField(TEXT("sun_shadow_min_alt_deg"), Num)) SunShadowMinAltDeg = static_cast<float>(Num);
+
+        const TSharedPtr<FJsonObject>* MoonObj = nullptr;
+        if (Root->TryGetObjectField(TEXT("moon_light"), MoonObj) && MoonObj && MoonObj->IsValid())
+        {
+            MoonColor = ReadColor3(*MoonObj, TEXT("color"), MoonColor);
+            if ((*MoonObj)->TryGetNumberField(TEXT("intensity_norm"), Num)) MoonIntensityNorm = static_cast<float>(Num);
+            if ((*MoonObj)->TryGetNumberField(TEXT("min_alt_deg"), Num)) MoonMinAltDeg = static_cast<float>(Num);
+            if ((*MoonObj)->TryGetNumberField(TEXT("volumetric_scattering"), Num)) MoonVolumetric = static_cast<float>(Num);
+        }
+
+        const TSharedPtr<FJsonObject>* StarObj = nullptr;
+        if (Root->TryGetObjectField(TEXT("starlight_fallback"), StarObj) && StarObj && StarObj->IsValid())
+        {
+            StarlightColor = ReadColor3(*StarObj, TEXT("color"), StarlightColor);
+            if ((*StarObj)->TryGetNumberField(TEXT("intensity_norm"), Num)) StarlightIntensityNorm = static_cast<float>(Num);
+            if ((*StarObj)->TryGetNumberField(TEXT("pitch_deg"), Num)) StarlightPitchDeg = static_cast<float>(Num);
+            if ((*StarObj)->TryGetNumberField(TEXT("yaw_deg"), Num)) StarlightYawDeg = static_cast<float>(Num);
+            if ((*StarObj)->TryGetNumberField(TEXT("volumetric_scattering"), Num)) StarlightVolumetric = static_cast<float>(Num);
+        }
+
+        const TSharedPtr<FJsonObject>* CandleObj = nullptr;
+        if (Root->TryGetObjectField(TEXT("candlelight"), CandleObj) && CandleObj && CandleObj->IsValid())
+        {
+            CandleColor = ReadColor3(*CandleObj, TEXT("color"), CandleColor);
+            if ((*CandleObj)->TryGetNumberField(TEXT("max_intensity"), Num)) CandleMaxIntensity = static_cast<float>(Num);
+            if ((*CandleObj)->TryGetNumberField(TEXT("source_radius_cm"), Num)) CandleSourceRadiusCm = static_cast<float>(Num);
+        }
+
+        const TSharedPtr<FJsonObject>* GradeObj = nullptr;
+        if (Root->TryGetObjectField(TEXT("film_grade"), GradeObj) && GradeObj && GradeObj->IsValid())
+        {
+            if ((*GradeObj)->TryGetNumberField(TEXT("saturation"), Num)) FilmSaturation = static_cast<float>(Num);
+            if ((*GradeObj)->TryGetNumberField(TEXT("contrast"), Num)) FilmContrast = static_cast<float>(Num);
+            if ((*GradeObj)->TryGetNumberField(TEXT("bloom_intensity"), Num)) FilmBloom = static_cast<float>(Num);
+            if ((*GradeObj)->TryGetNumberField(TEXT("vignette_intensity"), Num)) FilmVignette = static_cast<float>(Num);
+            if ((*GradeObj)->TryGetNumberField(TEXT("local_exposure_shadow_contrast"), Num)) FilmLocalShadow = static_cast<float>(Num);
+            if ((*GradeObj)->TryGetNumberField(TEXT("local_exposure_highlight_contrast"), Num)) FilmLocalHighlight = static_cast<float>(Num);
+        }
+
+        const TSharedPtr<FJsonObject>* ScalesObj = nullptr;
+        if (Root->TryGetObjectField(TEXT("engine_scales"), ScalesObj) && ScalesObj && ScalesObj->IsValid())
+        {
+            const TSharedPtr<FJsonObject>* UeObj = nullptr;
+            if ((*ScalesObj)->TryGetObjectField(TEXT("ue5"), UeObj) && UeObj && UeObj->IsValid())
+            {
+                if ((*UeObj)->TryGetNumberField(TEXT("directional_max_lux"), Num)) UeDirectionalMaxLux = static_cast<float>(Num);
+                if ((*UeObj)->TryGetNumberField(TEXT("sky_light_scale"), Num)) UeSkyLightScale = static_cast<float>(Num);
+                if ((*UeObj)->TryGetNumberField(TEXT("fog_density_scale"), Num)) UeFogDensityScale = static_cast<float>(Num);
+                if ((*UeObj)->TryGetNumberField(TEXT("exposure_bias_offset"), Num)) UeExposureOffset = static_cast<float>(Num);
+                if ((*UeObj)->TryGetNumberField(TEXT("sky_bounce_max_intensity"), Num)) UeSkyBounceMaxIntensity = static_cast<float>(Num);
+            }
+        }
+
+        const TArray<TSharedPtr<FJsonValue>>* StopArr = nullptr;
+        if (Root->TryGetArrayField(TEXT("stops"), StopArr) && StopArr)
+        {
+            for (const auto& V : *StopArr)
+            {
+                const TSharedPtr<FJsonObject>* O = nullptr;
+                if (!V.IsValid() || !V->TryGetObject(O) || !O || !O->IsValid()) continue;
+                FFBSkyLightingStop S;
+                (*O)->TryGetStringField(TEXT("id"), S.Id);
+                if ((*O)->TryGetNumberField(TEXT("sun_alt_deg"), Num)) S.SunAltDeg = static_cast<float>(Num);
+                if ((*O)->TryGetNumberField(TEXT("sun_intensity_norm"), Num)) S.SunIntensityNorm = static_cast<float>(Num);
+                S.SunColor = ReadColor3(*O, TEXT("sun_color"), S.SunColor);
+                if ((*O)->TryGetNumberField(TEXT("sun_volumetric"), Num)) S.SunVolumetric = static_cast<float>(Num);
+                if ((*O)->TryGetNumberField(TEXT("sky_intensity"), Num)) S.SkyIntensity = static_cast<float>(Num);
+                S.SkyLuminance = ReadColor3(*O, TEXT("sky_luminance"), S.SkyLuminance);
+                S.Zenith = ReadColor3(*O, TEXT("zenith"), S.Zenith);
+                S.Horizon = ReadColor3(*O, TEXT("horizon"), S.Horizon);
+                if ((*O)->TryGetNumberField(TEXT("fog_density"), Num)) S.FogDensity = static_cast<float>(Num);
+                S.FogColor = ReadColor3(*O, TEXT("fog_color"), S.FogColor);
+                if ((*O)->TryGetNumberField(TEXT("volumetric_extinction"), Num)) S.VolumetricExtinction = static_cast<float>(Num);
+                if ((*O)->TryGetNumberField(TEXT("exposure_bias"), Num)) S.ExposureBias = static_cast<float>(Num);
+                S.GradeGain = ReadColor3(*O, TEXT("grade_gain"), S.GradeGain);
+                if ((*O)->TryGetNumberField(TEXT("star_opacity"), Num)) S.StarOpacity = static_cast<float>(Num);
+                Stops.Add(MoveTemp(S));
+            }
+            Stops.Sort([](const FFBSkyLightingStop& A, const FFBSkyLightingStop& B) { return A.SunAltDeg < B.SunAltDeg; });
+        }
+
+        const TSharedPtr<FJsonObject>* ModsObj = nullptr;
+        if (Root->TryGetObjectField(TEXT("dome_modifiers"), ModsObj) && ModsObj && ModsObj->IsValid())
+        {
+            for (const auto& Pair : (*ModsObj)->Values)
+            {
+                const TSharedPtr<FJsonObject>* MObj = nullptr;
+                if (!Pair.Value.IsValid() || !Pair.Value->TryGetObject(MObj) || !MObj || !MObj->IsValid()) continue;
+                FFBSkyDomeMod Mod;
+                if ((*MObj)->TryGetNumberField(TEXT("sun_scale"), Num)) Mod.SunScale = static_cast<float>(Num);
+                if ((*MObj)->TryGetNumberField(TEXT("sky_scale"), Num)) Mod.SkyScale = static_cast<float>(Num);
+                if ((*MObj)->TryGetNumberField(TEXT("fog_scale"), Num)) Mod.FogScale = static_cast<float>(Num);
+                Mod.SunTint = ReadColor3(*MObj, TEXT("sun_tint"), Mod.SunTint);
+                DomeMods.Add(FName(*FString(Pair.Key).ToLower()), Mod);
+            }
+        }
+
+        bLightingTableLoaded = Stops.Num() >= 2;
+        UE_LOG(LogFirebird, Display, TEXT("FB_SKY_LIGHTING loaded %d stops, %d domes from %s"), Stops.Num(), DomeMods.Num(), *Path);
+    }
+
+    // Safe fallback matching sky-lighting.v1.json if file is absent in minimal test maps
+    if (!bLightingTableLoaded)
+    {
+        UE_LOG(LogFirebird, Warning, TEXT("FB_SKY_LIGHTING fallback defaults used (could not read %s)"), *Path);
+        FFBSkyLightingStop Night;
+        Night.Id = TEXT("deep_night"); Night.SunAltDeg = -4.f; Night.SunIntensityNorm = 0.f;
+        Night.SunColor = FLinearColor(1.f, 0.54f, 0.34f); Night.SunVolumetric = 2.1f;
+        Night.SkyIntensity = 0.16f; Night.SkyLuminance = FLinearColor(0.016f, 0.024f, 0.056f);
+        Night.FogDensity = 0.0085f; Night.FogColor = FLinearColor(0.022f, 0.028f, 0.048f);
+        Night.VolumetricExtinction = 1.35f; Night.ExposureBias = 0.62f;
+        Night.GradeGain = FLinearColor(0.96f, 0.98f, 1.03f); Night.StarOpacity = 1.0f;
+
+        FFBSkyLightingStop Golden;
+        Golden.Id = TEXT("golden_hour"); Golden.SunAltDeg = 8.f; Golden.SunIntensityNorm = 0.66f;
+        Golden.SunColor = FLinearColor(1.f, 0.81f, 0.62f); Golden.SunVolumetric = 2.5f;
+        Golden.SkyIntensity = 0.58f; Golden.SkyLuminance = FLinearColor(0.74f, 0.66f, 0.68f);
+        Golden.FogDensity = 0.0115f; Golden.FogColor = FLinearColor(0.24f, 0.19f, 0.15f);
+        Golden.VolumetricExtinction = 1.45f; Golden.ExposureBias = 0.40f;
+        Golden.GradeGain = FLinearColor(1.03f, 0.99f, 0.94f); Golden.StarOpacity = 0.16f;
+
+        FFBSkyLightingStop Day;
+        Day.Id = TEXT("high_day"); Day.SunAltDeg = 42.f; Day.SunIntensityNorm = 1.0f;
+        Day.SunColor = FLinearColor(1.f, 0.94f, 0.86f); Day.SunVolumetric = 0.75f;
+        Day.SkyIntensity = 1.00f; Day.SkyLuminance = FLinearColor(1.f, 1.f, 1.f);
+        Day.FogDensity = 0.0035f; Day.FogColor = FLinearColor(0.28f, 0.26f, 0.23f);
+        Day.VolumetricExtinction = 0.65f; Day.ExposureBias = 0.26f;
+        Day.GradeGain = FLinearColor(1.01f, 1.00f, 0.97f); Day.StarOpacity = 0.0f;
+
+        Stops = { Night, Golden, Day };
+    }
+}
+
+FFBSkyLightingEval AFBRealmSkyActor::EvaluateLighting(const FFBRealmConditions& C) const
+{
+    FFBSkyLightingEval Out;
+    if (Stops.IsEmpty()) return Out;
+
+    const FFBSkyDomeMod* ModPtr = DomeMods.Find(C.DomeId);
+    const FFBSkyDomeMod Mod = ModPtr ? *ModPtr : FFBSkyDomeMod();
+
+    const bool bHasVisibleSun = C.bHasSun && C.Sun.bVisible && C.Sun.Alt >= SunVisibleMinAltDeg && Mod.SunScale > 0.01f;
+    const float AltDeg = bHasVisibleSun ? static_cast<float>(C.Sun.Alt) : -12.f;
+    Out.SunAltDeg = AltDeg;
+
+    // Locate bracketing stops and Hermite-smoothstep interpolate across the continuous solar curve
+    const FFBSkyLightingStop* A = &Stops[0];
+    const FFBSkyLightingStop* B = &Stops.Last();
+    float T = 0.f;
+    if (AltDeg <= Stops[0].SunAltDeg)
+    {
+        A = B = &Stops[0];
+        T = 0.f;
+    }
+    else if (AltDeg >= Stops.Last().SunAltDeg)
+    {
+        A = B = &Stops.Last();
+        T = 0.f;
+    }
+    else
+    {
+        for (int32 i = 0; i < Stops.Num() - 1; ++i)
+        {
+            if (AltDeg >= Stops[i].SunAltDeg && AltDeg <= Stops[i + 1].SunAltDeg)
+            {
+                A = &Stops[i];
+                B = &Stops[i + 1];
+                const float Span = FMath::Max(0.001f, B->SunAltDeg - A->SunAltDeg);
+                T = SmoothStep01((AltDeg - A->SunAltDeg) / Span);
+                break;
+            }
+        }
+    }
+
+    const float SunNorm = FMath::Lerp(A->SunIntensityNorm, B->SunIntensityNorm, T);
+    const FLinearColor SunCol = FMath::Lerp(A->SunColor, B->SunColor, T) * Mod.SunTint;
+    const float SunVol = FMath::Lerp(A->SunVolumetric, B->SunVolumetric, T);
+
+    Out.SkyIntensity = FMath::Lerp(A->SkyIntensity, B->SkyIntensity, T) * Mod.SkyScale * UeSkyLightScale;
+    Out.SkyLuminance = FMath::Lerp(A->SkyLuminance, B->SkyLuminance, T);
+    Out.FogDensity = FMath::Lerp(A->FogDensity, B->FogDensity, T) * Mod.FogScale * UeFogDensityScale;
+    Out.FogColor = FMath::Lerp(A->FogColor, B->FogColor, T);
+    Out.VolumetricExtinction = FMath::Lerp(A->VolumetricExtinction, B->VolumetricExtinction, T);
+    Out.ExposureBias = FMath::Lerp(A->ExposureBias, B->ExposureBias, T) + UeExposureOffset;
+    Out.GradeGain = FMath::Lerp(A->GradeGain, B->GradeGain, T);
+    Out.StarOpacity = bHasVisibleSun ? FMath::Lerp(A->StarOpacity, B->StarOpacity, T) : 1.0f;
+
+    Out.bSunActive = bHasVisibleSun && SunNorm > 0.04f;
+    Out.bLampsLit = !Out.bSunActive || (AltDeg < LampsOnBelowSunAltDeg);
+
+    if (Out.bSunActive)
+    {
+        Out.PrimaryRot = AltAzToLightRotation(FMath::Max(static_cast<double>(SunShadowMinAltDeg), C.Sun.Alt), C.Sun.Az);
+        Out.PrimaryColor = SunCol;
+        Out.PrimaryIntensity = SunNorm * UeDirectionalMaxLux * Mod.SunScale;
+        Out.PrimaryVolumetric = SunVol;
+
+        // Skylight aperture bounce scales smoothly from warm golden Dawn/Dusk to crisp ivory Day
+        const FLinearColor ZenithCol = FMath::Lerp(A->Zenith, B->Zenith, T);
+        Out.SkyBounceColor = FMath::Lerp(SunCol, FLinearColor(0.94f, 0.96f, 1.0f), 0.30f * FMath::Clamp(ZenithCol.B, 0.f, 1.f));
+        Out.SkyBounceIntensity = FMath::Lerp(0.28f, 1.00f, SunNorm) * UeSkyBounceMaxIntensity * Mod.SunScale;
+    }
+    else if (C.Moon.bVisible && C.Moon.Alt > 1.0)
+    {
+        Out.bMoonActive = true;
+        Out.PrimaryRot = AltAzToLightRotation(FMath::Max(static_cast<double>(MoonMinAltDeg), C.Moon.Alt), C.Moon.Az);
+        Out.PrimaryColor = MoonColor;
+        Out.PrimaryIntensity = MoonIntensityNorm * UeDirectionalMaxLux;
+        Out.PrimaryVolumetric = MoonVolumetric;
+        Out.SkyBounceColor = MoonColor;
+        Out.SkyBounceIntensity = 0.28f * UeSkyBounceMaxIntensity;
+    }
+    else
+    {
+        Out.PrimaryRot = FRotator(StarlightPitchDeg, StarlightYawDeg, 0.f);
+        Out.PrimaryColor = StarlightColor;
+        Out.PrimaryIntensity = StarlightIntensityNorm * UeDirectionalMaxLux;
+        Out.PrimaryVolumetric = StarlightVolumetric;
+        Out.SkyBounceColor = StarlightColor;
+        Out.SkyBounceIntensity = 0.10f * UeSkyBounceMaxIntensity;
+    }
+
+    return Out;
 }
 
 void AFBRealmSkyActor::BeginPlay()
@@ -119,24 +406,35 @@ void AFBRealmSkyActor::BeginPlay()
         UE_LOG(LogFirebird, Error, TEXT("AFBRealmSkyActor: failed to load RealmSky data from %s"), *FFBRealmSky::DefaultDataDir());
         return;
     }
+    LoadLightingTable();
 
-    // Command-line overrides for automated testing and captures (-FBDome=ogygia -FBHour=23)
+    // Command-line overrides for automated testing and captures (-FBDome=ogygia -FBHour=dusk|23)
     FString CliDome;
     if (FParse::Value(FCommandLine::Get(), TEXT("FBDome="), CliDome) && !CliDome.IsEmpty())
         DomeId = FName(*CliDome.ToLower());
 
-    double CliHour = -1.0;
-    if (FParse::Value(FCommandLine::Get(), TEXT("FBHour="), CliHour) && CliHour >= 0.0)
-        UnixTime = BaseSolsticeUtc() + (CliHour * 3600.0) - (ObsLon * 240.0);
+    FString CliHourStr;
+    if (FParse::Value(FCommandLine::Get(), TEXT("FBHour="), CliHourStr) && !CliHourStr.IsEmpty())
+    {
+        const FString Low = CliHourStr.TrimStartAndEnd().ToLower();
+        double Hr = 13.0;
+        if (Low == TEXT("dawn") || Low == TEXT("day") || Low == TEXT("dusk") || Low == TEXT("night") || Low == TEXT("fire"))
+            Hr = CanonicalHourToLocalSolar(FName(*Low));
+        else
+            Hr = FCString::Atod(*Low);
+        UnixTime = AnchorUtc + (Hr * 3600.0) - (ObsLon * 240.0);
+    }
     else if (const UWorld* W = GetWorld())
     {
         const FString MapName = W->GetMapName();
         if (MapName.Contains(TEXT("Night")) || MapName.Contains(TEXT("Fire")))
-            UnixTime = BaseSolsticeUtc() + (23.0 * 3600.0) - (ObsLon * 240.0);
+            UnixTime = AnchorUtc + (CanonicalHourToLocalSolar(FName(TEXT("night"))) * 3600.0) - (ObsLon * 240.0);
         else if (MapName.Contains(TEXT("Dawn")))
-            UnixTime = BaseSolsticeUtc() + (6.2 * 3600.0) - (ObsLon * 240.0);
+            UnixTime = AnchorUtc + (CanonicalHourToLocalSolar(FName(TEXT("dawn"))) * 3600.0) - (ObsLon * 240.0);
         else if (MapName.Contains(TEXT("Dusk")))
-            UnixTime = BaseSolsticeUtc() + (19.6 * 3600.0) - (ObsLon * 240.0);
+            UnixTime = AnchorUtc + (CanonicalHourToLocalSolar(FName(TEXT("dusk"))) * 3600.0) - (ObsLon * 240.0);
+        else
+            UnixTime = AnchorUtc + (CanonicalHourToLocalSolar(FName(TEXT("day"))) * 3600.0) - (ObsLon * 240.0);
     }
 
     EnsureSceneLights();
@@ -165,7 +463,7 @@ void AFBRealmSkyActor::OnRep_Clock()
 void AFBRealmSkyActor::SetDomeAndLocalHour(FName InDomeId, double LocalHour)
 {
     const double Clamped = FMath::Fmod(FMath::Fmod(LocalHour, 24.0) + 24.0, 24.0);
-    const double NewUnix = BaseSolsticeUtc() + (Clamped * 3600.0) - (ObsLon * 240.0);
+    const double NewUnix = AnchorUtc + (Clamped * 3600.0) - (ObsLon * 240.0);
     SetClock(InDomeId, NewUnix, TimeScale);
 }
 
@@ -274,7 +572,6 @@ FVector AFBRealmSkyActor::AltAzToWorldDir(double AltDeg, double AzDeg)
 
 FRotator AFBRealmSkyActor::AltAzToLightRotation(double AltDeg, double AzDeg)
 {
-    // Light shines FROM the sky body TOWARD the ground (-Dir).
     const FVector FromSky = -AltAzToWorldDir(AltDeg, AzDeg);
     return FromSky.Rotation();
 }
@@ -282,70 +579,48 @@ FRotator AFBRealmSkyActor::AltAzToLightRotation(double AltDeg, double AzDeg)
 void AFBRealmSkyActor::ApplySky()
 {
     if (!Sky.IsLoaded()) return;
+    if (Stops.IsEmpty()) LoadLightingTable();
     if (!Sky.UseDome(DomeId)) Sky.UseDome(FName(TEXT("realm")));
 
     const FFBRealmConditions C = Sky.Conditions(ObsLat, ObsLon, UnixTime);
     if (!C.bValid) return;
     LastConditions = C;
 
-    // True-Earth dome atmospheric perspective: below 6 deg apparent altitude the receding sun drops into true night (matches IsNight())
-    const bool bSunUp = C.bHasSun && C.Sun.bVisible && C.Sun.Alt >= 6.0;
-    const float SunAlt = bSunUp ? static_cast<float>(C.Sun.Alt - 6.0) : 0.f;
-    const float DayT = FMath::Clamp(SunAlt / 30.f, 0.f, 1.f);        // 0 at horizon, 1 at high sun
-    const float WarmT = FMath::Clamp(SunAlt / 14.f, 0.f, 1.f);       // golden sunrise/sunset transition
-    const float StarOpacity = bSunUp ? FMath::Clamp((8.f - SunAlt) / 8.f, 0.f, 1.f) : 1.f;
+    const FFBSkyLightingEval E = EvaluateLighting(C);
+    LastEval = E;
 
     if (SunLight && SunLight->GetLightComponent())
     {
+        SunLight->SetActorRotation(E.PrimaryRot);
+        SunLight->GetLightComponent()->SetLightColor(E.PrimaryColor);
+        SunLight->GetLightComponent()->SetIntensity(E.PrimaryIntensity);
         if (UDirectionalLightComponent* DLC = Cast<UDirectionalLightComponent>(SunLight->GetLightComponent()))
-            DLC->SetAtmosphereSunLight(bSunUp);
-        if (bSunUp)
         {
-            SunLight->SetActorRotation(AltAzToLightRotation(FMath::Max(4.0, C.Sun.Alt), C.Sun.Az));
-            const FLinearColor Col = FMath::Lerp(FLinearColor(1.0f, 0.82f, 0.68f), FLinearColor(1.0f, 0.93f, 0.84f), WarmT);
-            SunLight->GetLightComponent()->SetLightColor(Col);
-            SunLight->GetLightComponent()->SetIntensity(FMath::Lerp(7.0f, 9.0f, DayT));
-        }
-        else if (C.Moon.bVisible && C.Moon.Alt > 2.0)
-        {
-            SunLight->SetActorRotation(AltAzToLightRotation(FMath::Max(18.0, C.Moon.Alt), C.Moon.Az));
-            SunLight->GetLightComponent()->SetLightColor(FLinearColor(0.76f, 0.84f, 0.96f));
-            SunLight->GetLightComponent()->SetIntensity(1.20f);
-        }
-        else
-        {
-            // Deep Cimmerian or moonless starlight fill so silhouettes remain legible without neon
-            SunLight->SetActorRotation(FRotator(-48.f, 35.f, 0.f));
-            SunLight->GetLightComponent()->SetLightColor(FLinearColor(0.38f, 0.50f, 0.85f));
-            SunLight->GetLightComponent()->SetIntensity(0.28f);
+            DLC->SetAtmosphereSunLight(E.bSunActive);
+            DLC->VolumetricScatteringIntensity = E.PrimaryVolumetric;
         }
     }
 
     if (SkyAtmo && SkyAtmo->GetComponent())
     {
-        const FLinearColor SkyTint = bSunUp
-            ? FMath::Lerp(FLinearColor(0.95f, 0.88f, 0.96f), FLinearColor(1.0f, 1.0f, 1.0f), WarmT)
-            : FLinearColor(0.012f, 0.018f, 0.048f);
-        SkyAtmo->GetComponent()->SetSkyLuminanceFactor(SkyTint);
+        SkyAtmo->GetComponent()->SetSkyLuminanceFactor(E.SkyLuminance);
     }
 
     if (SkyLight && SkyLight->GetLightComponent())
     {
-        SkyLight->GetLightComponent()->SetIntensity(bSunUp ? FMath::Lerp(4.8f, 4.6f, DayT) : 0.60f);
+        SkyLight->GetLightComponent()->SetIntensity(E.SkyIntensity);
         SkyLight->GetLightComponent()->RecaptureSky();
     }
 
     if (HeightFog && HeightFog->GetComponent())
     {
         UExponentialHeightFogComponent* Fog = HeightFog->GetComponent();
-        const float Density = bSunUp ? FMath::Lerp(0.015f, 0.005f, WarmT) : 0.008f;
-        const FLinearColor FogCol = bSunUp
-            ? FMath::Lerp(FLinearColor(0.26f, 0.19f, 0.16f), FLinearColor(0.28f, 0.25f, 0.20f), WarmT)
-            : FLinearColor(0.012f, 0.015f, 0.030f);
-        Fog->SetFogDensity(Density);
+        Fog->SetFogDensity(E.FogDensity);
         Fog->SetFogHeightFalloff(0.08f);
-        Fog->SetFogInscatteringColor(FogCol);
+        Fog->SetFogInscatteringColor(E.FogColor);
         Fog->bEnableVolumetricFog = true;
+        Fog->VolumetricFogExtinctionScale = E.VolumetricExtinction;
+        Fog->VolumetricFogScatteringDistribution = 0.45f;
     }
 
     if (PostProcess)
@@ -356,20 +631,34 @@ void AFBRealmSkyActor::ApplySky()
         St.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
         St.AutoExposureApplyPhysicalCameraExposure = false;
         St.bOverride_AutoExposureBias = true;
-        St.AutoExposureBias = bSunUp ? FMath::Lerp(1.65f, 1.1f, DayT) : 1.50f;
+        St.AutoExposureBias = E.ExposureBias;
         St.bOverride_BloomIntensity = true;
-        St.BloomIntensity = 0.50f;
+        St.BloomIntensity = FilmBloom;
         St.bOverride_VignetteIntensity = true;
-        St.VignetteIntensity = 0.32f;
+        St.VignetteIntensity = FilmVignette;
+        // Single locked editorial monochrome film grade across the entire simulation
+        St.bOverride_ColorSaturation = true;
+        St.ColorSaturation = FVector4(FilmSaturation, FilmSaturation, FilmSaturation, 1.0f);
+        St.bOverride_ColorContrast = true;
+        St.ColorContrast = FVector4(FilmContrast, FilmContrast, FilmContrast, 1.0f);
+        St.bOverride_ColorGain = true;
+        St.ColorGain = FVector4(E.GradeGain.R, E.GradeGain.G, E.GradeGain.B, 1.0f);
+        St.bOverride_LocalExposureShadowContrastScale = true;
+        St.LocalExposureShadowContrastScale = FilmLocalShadow;
+        St.bOverride_LocalExposureHighlightContrastScale = true;
+        St.LocalExposureHighlightContrastScale = FilmLocalHighlight;
     }
 
-    UpdateProjectionVault(C, StarOpacity);
-    UpdateLanterns(IsNight());
+    UpdateProjectionVault(C, E.StarOpacity);
+    UpdateLanterns(E.bLampsLit);
+    UpdateSkyBounceLights(E);
 
-    UE_LOG(LogFirebird, Display, TEXT("FB_REALMSKY dome=%s hour=%d gov=%s(%s) sun=%s(alt=%.1f,az=%.1f) moon=%s(alt=%.1f) age=%s pole=%s"),
+    UE_LOG(LogFirebird, Display,
+        TEXT("FB_REALMSKY dome=%s hour=%d gov=%s(%s) sun=%s(alt=%.1f,az=%.1f) moon=%s(alt=%.1f) key=%.2f sky=%.2f exp=%.2f lamps=%d age=%s pole=%s"),
         *C.DomeId.ToString(), C.Hour.Hour, *C.Hour.Governor, *C.Hour.Nature,
-        bSunUp ? TEXT("up") : TEXT("down"), C.Sun.Alt, C.Sun.Az,
+        E.bSunActive ? TEXT("up") : TEXT("down"), C.Sun.Alt, C.Sun.Az,
         C.Moon.bVisible ? TEXT("up") : TEXT("down"), C.Moon.Alt,
+        E.PrimaryIntensity, E.SkyIntensity, E.ExposureBias, E.bLampsLit ? 1 : 0,
         *C.Age, C.Pole.bValid ? *C.Pole.Name : TEXT("none"));
 }
 
@@ -379,7 +668,7 @@ void AFBRealmSkyActor::UpdateProjectionVault(const FFBRealmConditions& C, float 
 
     if (SunDisc)
     {
-        const bool bShowSun = C.bHasSun && C.Sun.bVisible && C.Sun.Alt > 0.2;
+        const bool bShowSun = C.bHasSun && C.Sun.bVisible && C.Sun.Alt > SunVisibleMinAltDeg;
         SunDisc->SetVisibility(bShowSun);
         if (bShowSun)
         {
@@ -442,11 +731,40 @@ void AFBRealmSkyActor::UpdateLanterns(bool bLit)
     UWorld* W = GetWorld();
     if (!W) return;
     static const FName LanternTag(TEXT("FBLantern"));
+    const AFBAshgateWorld* Ash = AFBAshgateWorld::Get(W);
     for (TActorIterator<APointLight> It(W); It; ++It)
     {
         if (It->ActorHasTag(LanternTag) && It->GetLightComponent())
         {
-            It->GetLightComponent()->SetVisibility(bLit);
+            UPointLightComponent* PLC = It->PointLightComponent;
+            if (PLC)
+            {
+                // Enforce True-Earth 1900K Candlelight Law: zero modern LED bright whites anywhere in the simulation!
+                PLC->SetLightColor(CandleColor);
+                PLC->SetSourceRadius(CandleSourceRadiusCm);
+                if (PLC->Intensity > CandleMaxIntensity)
+                {
+                    PLC->SetIntensity(CandleMaxIntensity);
+                }
+            }
+            const bool bPlayerMarked = Ash && Ash->LitLanternNames.Contains(It->GetFName());
+            It->GetLightComponent()->SetVisibility(bLit || bPlayerMarked);
+        }
+    }
+}
+
+void AFBRealmSkyActor::UpdateSkyBounceLights(const FFBSkyLightingEval& E)
+{
+    UWorld* W = GetWorld();
+    if (!W) return;
+    static const FName SkyBounceTag(TEXT("FBSkyBounce"));
+    for (TActorIterator<APointLight> It(W); It; ++It)
+    {
+        if (It->ActorHasTag(SkyBounceTag) && It->GetLightComponent())
+        {
+            It->GetLightComponent()->SetVisibility(E.SkyBounceIntensity > 0.5f);
+            It->GetLightComponent()->SetIntensity(E.SkyBounceIntensity);
+            It->GetLightComponent()->SetLightColor(E.SkyBounceColor);
         }
     }
 }

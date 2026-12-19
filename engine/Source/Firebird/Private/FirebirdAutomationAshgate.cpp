@@ -173,11 +173,42 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
         }
         if (Stage == 2)
         {
+            // Capture Dawn & Dusk on the concourse BEFORE descending into the Buried Stalker's lair
             if (StageT <= Dt * 1.5f)
             {
                 P->TeleportOwned(FVector(-880.f, 620.f, -1032.f), -32.f);
                 AimAt(P, FVector(0.f, 0.f, -960.f));
-                if (Ash) Ash->ToggleDayNight(true);
+                if (Ash) Ash->SetHour(FName(TEXT("dawn")), true);
+            }
+            if (StageT < 1.0f) return;
+            Shot(TEXT("03-subway-dawn-live"));
+            Next(3);
+            return;
+        }
+        if (Stage == 3)
+        {
+            if (StageT <= Dt * 1.5f)
+            {
+                if (Ash) Ash->SetHour(FName(TEXT("dusk")), true);
+            }
+            if (StageT < 1.0f) return;
+            const bool bClockOk = Sky && Sky->GetLastLighting().bSunActive && Sky->GetLastLighting().bLampsLit && Sky->GetLastConditions().Sun.Az > 200.0;
+            Proof(TEXT("skyclock_4hour_cycle"), bClockOk,
+                FString::Printf(TEXT("hour=%s sun_alt=%.1f sun_az=%.1f lamps=%d sky=%.2f"),
+                    Ash ? *Ash->ActiveHour.ToString() : TEXT("?"),
+                    Sky ? Sky->GetLastConditions().Sun.Alt : -1.0,
+                    Sky ? Sky->GetLastConditions().Sun.Az : -1.0,
+                    Sky ? int32(Sky->AreLampsLit()) : 0,
+                    Sky ? Sky->GetLastLighting().SkyIntensity : 0.f));
+            Shot(TEXT("04-subway-dusk-live"));
+            Next(4);
+            return;
+        }
+        if (Stage == 4)
+        {
+            if (StageT <= Dt * 1.5f)
+            {
+                if (Ash) Ash->SetHour(FName(TEXT("night")), true);
             }
             if (StageT < 1.2f) return;
             AFBGate* CulvW = FindGateById(W, FName(TEXT("gate_subway_culvert_w")));
@@ -187,11 +218,11 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
                 CulvW && !CulvW->IsShut() && CulvE && !CulvE->IsShut() &&
                 !HasVisibleHourActor(W, TEXT("dawn,day")) && HasVisibleHourActor(W, TEXT("dusk,night")),
                 TEXT("day train cleared + night train/lanterns active + culvert unbarred"));
-            Shot(TEXT("03-subway-night-live"));
-            Next(3);
+            Shot(TEXT("05-subway-night-live"));
+            Next(5);
             return;
         }
-        if (Stage == 3)
+        if (Stage == 5)
         {
             // Voluntary descent down the chiseled marble stairwell into Stratum -2 ("The Sunken Vault")
             if (StageT <= Dt * 1.5f)
@@ -200,11 +231,11 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
                 AimAt(P, FVector(0.f, -2540.f, -1660.f));
             }
             if (StageT < 0.75f) return;
-            Shot(TEXT("04-subway-sunken-stairs"));
-            Next(4);
+            Shot(TEXT("06-subway-sunken-stairs"));
+            Next(6);
             return;
         }
-        if (Stage == 4)
+        if (Stage == 6)
         {
             // Step onto the open flooded black-marble deep vault floor (past stair foot Y=-3580), wake The Buried Stalker, and verify dread + U2 Relic Twist!
             if (StageT <= Dt * 1.5f)
@@ -227,7 +258,7 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
                 FString::Printf(TEXT("stalker=%d dread=%.2f phase=%d alert=%.2f relic_twist=%d"),
                     Stalker != nullptr, P->VaultDread, Stalker ? int32(Stalker->StalkerPhase) : -1,
                     Stalker ? Stalker->Alertness : 0.f, Stalker ? int32(Stalker->IsRelicTaken()) : 0));
-            Shot(TEXT("05-subway-sunken-vault"));
+            Shot(TEXT("07-subway-sunken-vault"));
             Finish();
             Next(200);
             return;
@@ -313,6 +344,51 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
             FString::Printf(TEXT("breached_still_open=%d breached=%d lit_lanterns=%d"),
                 MidB ? !MidB->IsShut() : 0, Ash ? Ash->BreachedGates.Num() : 0, Ash ? Ash->LitLanternNames.Num() : 0));
         Shot(bHarbor ? TEXT("04-harbor-marks-persist") : bCanton ? TEXT("04-canton-marks-persist") : TEXT("04-twin-marks-persist"));
+        Next(4);
+        return;
+    }
+    if (Stage == 4)
+    {
+        if (StageT <= Dt * 1.5f)
+        {
+            if (bHarbor)
+            {
+                P->TeleportOwned(FVector(-1240.f, -620.f, 108.f), 20.f);
+                AimAt(P, FVector(0.f, -240.f, 520.f));
+            }
+            else if (bCanton)
+            {
+                P->TeleportOwned(FVector(-1180.f, -120.f, 108.f), 8.f);
+                AimAt(P, FVector(0.f, 60.f, 220.f));
+            }
+            else
+            {
+                P->TeleportOwned(FVector(-520.f, -560.f, 108.f), 34.f);
+                AimAt(P, FVector(120.f, -40.f, 140.f));
+            }
+            if (Ash) Ash->SetHour(FName(TEXT("dawn")), true);
+        }
+        if (StageT < 1.0f) return;
+        Shot(bHarbor ? TEXT("05-harbor-dawn-live") : bCanton ? TEXT("05-canton-dawn-live") : TEXT("05-twin-dawn-live"));
+        Next(5);
+        return;
+    }
+    if (Stage == 5)
+    {
+        if (StageT <= Dt * 1.5f)
+        {
+            if (Ash) Ash->SetHour(FName(TEXT("dusk")), true);
+        }
+        if (StageT < 1.0f) return;
+        const bool bClockOk = Sky && Sky->GetLastLighting().bSunActive && Sky->GetLastLighting().bLampsLit && Sky->GetLastConditions().Sun.Az > 200.0;
+        Proof(TEXT("skyclock_4hour_cycle"), bClockOk,
+            FString::Printf(TEXT("hour=%s sun_alt=%.1f sun_az=%.1f lamps=%d sky=%.2f"),
+                Ash ? *Ash->ActiveHour.ToString() : TEXT("?"),
+                Sky ? Sky->GetLastConditions().Sun.Alt : -1.0,
+                Sky ? Sky->GetLastConditions().Sun.Az : -1.0,
+                Sky ? int32(Sky->AreLampsLit()) : 0,
+                Sky ? Sky->GetLastLighting().SkyIntensity : 0.f));
+        Shot(bHarbor ? TEXT("06-harbor-dusk-live") : bCanton ? TEXT("06-canton-dusk-live") : TEXT("06-twin-dusk-live"));
         Finish();
         Next(200);
         return;

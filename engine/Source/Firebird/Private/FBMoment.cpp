@@ -29,12 +29,16 @@ namespace FBMoment
     };
 
     static const FBookmark Bookmarks[] = {
+        { TEXT("subway_dawn"),    TEXT("/Game/Firebird/Maps/L_TownSubwayDay"), FVector(-880.f,   620.f, -1032.f), -32.f,  -4.f, TEXT("dawn"),  TEXT("CENTRAL STATION  •  DAWN SKYLIGHTS"),          -1 },
         { TEXT("subway_day"),     TEXT("/Game/Firebird/Maps/L_TownSubwayDay"), FVector(-880.f,   620.f, -1032.f), -32.f,  -4.f, TEXT("day"),   TEXT("CENTRAL STATION  •  CHISELED MARBLE DAY"),     -1 },
+        { TEXT("subway_dusk"),    TEXT("/Game/Firebird/Maps/L_TownSubwayDay"), FVector(-880.f,   620.f, -1032.f), -32.f,  -4.f, TEXT("dusk"),  TEXT("CENTRAL STATION  •  DUSK CHANDELIERS"),        -1 },
         { TEXT("subway_night"),   TEXT("/Game/Firebird/Maps/L_TownSubwayDay"), FVector(-880.f,   620.f, -1032.f), -32.f,  -4.f, TEXT("night"), TEXT("CENTRAL STATION  •  NIGHT CHANDELIERS"),       -1 },
         { TEXT("sunken_stairs"),  TEXT("/Game/Firebird/Maps/L_TownSubwayDay"), FVector(   0.f, -1480.f, -1140.f), -90.f, -20.f, TEXT("night"), TEXT("STRATUM -2  •  THE SUNKEN VAULT STAIRS"),      -1 },
         { TEXT("sunken_gallery"), TEXT("/Game/Firebird/Maps/L_TownSubwayDay"), FVector(   0.f, -2420.f, -1612.f), -90.f,  -5.f, TEXT("night"), TEXT("THE BURIED GALLERY  •  LISTEN CLOSELY"),        -1 },
         { TEXT("sunken_vault"),   TEXT("/Game/Firebird/Maps/L_TownSubwayDay"), FVector(   0.f, -3660.f, -1932.f), -90.f,  -3.f, TEXT("night"), TEXT("THE DEEP VAULT  •  RUN FOR THE STAIRS"),        -1 },
+        { TEXT("twin_dawn"),      TEXT("/Game/Firebird/Maps/L_TownTwinDay"),   FVector(-520.f,  -560.f,   108.f),  34.f,  -2.f, TEXT("dawn"),  TEXT("TWIN YARDS  •  EAST DAWN & MIST"),              -1 },
         { TEXT("twin_day"),       TEXT("/Game/Firebird/Maps/L_TownTwinDay"),   FVector(-520.f,  -560.f,   108.f),  34.f,  -2.f, TEXT("day"),   TEXT("TWIN YARDS  •  CHISELED MARBLE COURTYARD"),    -1 },
+        { TEXT("twin_dusk"),      TEXT("/Game/Firebird/Maps/L_TownTwinDay"),   FVector(-520.f,  -560.f,   108.f),  34.f,  -2.f, TEXT("dusk"),  TEXT("TWIN YARDS  •  WEST DUSK & RISING MOON"),       -1 },
         { TEXT("twin_night"),     TEXT("/Game/Firebird/Maps/L_TownTwinDay"),   FVector(-520.f,  -560.f,   108.f),  34.f,  -2.f, TEXT("night"), TEXT("TWIN YARDS  •  MOONLIT NIGHT & BARRICADE"),    -1 },
         { TEXT("canton_day"),     TEXT("/Game/Firebird/Maps/L_TownCantonDay"), FVector(-1180.f, -120.f,   108.f),   8.f,   0.f, TEXT("day"),   TEXT("CANTON LANTERN QUARTER  •  DAY"),               -1 },
         { TEXT("canton_night"),   TEXT("/Game/Firebird/Maps/L_TownCantonDay"), FVector(-1180.f, -120.f,   108.f),   8.f,   0.f, TEXT("night"), TEXT("CANTON LANTERN QUARTER  •  NIGHT"),             -1 },
@@ -146,16 +150,15 @@ namespace FBMoment
             }
         }
 
-        // Apply Day/Night hour live if requested
+        // Apply exact Sky-Clock hour (dawn | day | dusk | night) live if requested
         if (!Hour.IsEmpty())
         {
             if (AFBAshgateWorld* Ash = AFBAshgateWorld::Get(W))
             {
-                const bool bWantNight = (Hour == TEXT("night") || Hour == TEXT("dusk"));
-                const bool bIsNight = (Ash->ActiveHour == FName(TEXT("night")) || Ash->ActiveHour == FName(TEXT("dusk")));
-                if (bWantNight != bIsNight)
+                const FName WantHour(*Hour.ToLower());
+                if (Ash->ActiveHour != WantHour)
                 {
-                    Ash->ToggleDayNight(true);
+                    Ash->SetHour(WantHour, true);
                 }
             }
         }

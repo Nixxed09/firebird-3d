@@ -763,7 +763,7 @@ void AFirebirdHUD::DrawHUD()
         const bool Rush = Hall->Competitive();
         const FLinearColor Accent = Rush ? FBUI::Gold : FBUI::BrassBright;
         const float Y = 22 * S;
-        const TCHAR* ModeTitle = Hall->bContract ? TEXT("PORT CONTRACT") : Hall->bGiants ? TEXT("GIANTS") : Hall->bMarch ? TEXT("MISSION") : Hall->bArena ? TEXT("FREE FOR ALL") : Hall->bMission ? TEXT("FURNACE") : Hall->bHorde ? TEXT("ZOMBIES") : Hall->bDuel ? TEXT("DUEL") : Rush ? TEXT("SPARK RUSH") : TEXT("SIEGE");
+        const TCHAR* ModeTitle = Hall->bPatrol ? TEXT("FREE PATROL") : Hall->bContract ? TEXT("PORT CONTRACT") : Hall->bGiants ? TEXT("GIANTS") : Hall->bMarch ? TEXT("MISSION") : Hall->bArena ? TEXT("FREE FOR ALL") : Hall->bMission ? TEXT("FURNACE") : Hall->bHorde ? TEXT("ZOMBIES") : Hall->bDuel ? TEXT("DUEL") : Rush ? TEXT("SPARK RUSH") : TEXT("SIEGE");
         Plaque(M, Y, 204 * S, 36 * S, Accent, 0.86f, true);
         Spaced(ModeTitle, 13.f, Accent, M + 14 * S, Y + 10 * S, 2.f * S, true);
         if (!Rush && Hall->Winner < 0 && !Hall->bWaiting)
@@ -957,13 +957,15 @@ void AFirebirdHUD::DrawHUD()
                 BrassBar(X - 74 * S, My + 23 * S, 148 * S, 5 * S, Hall->Charge / 100.f, 0.f, FBUI::Aether, 0.95f, 1);
             }
         }
+        else if (Hall->bPatrol)
+            Goal = TEXT("LIVING PORT   •   ROAM ASHGATE, INTERCEPT CONVOYS & DEALS   •   [U] LEDGER   •   [N] DAY/NIGHT");
         else if (Hall->bHorde && !Hall->Countdown)
             Goal = Hall->Lights > 0
                 ? FString::Printf(TEXT("SWARM  %d / %d   •   %d LEFT   •   %d %s"), Hall->Wave, AFBHall::HordeWaves, Hall->Left, Hall->Lights, Hall->Lights == 1 ? TEXT("COMEBACK") : TEXT("COMEBACKS"))
                 : FString::Printf(TEXT("SWARM  %d / %d   •   %d LEFT   •   FINAL STAND"), Hall->Wave, AFBHall::HordeWaves, Hall->Left);
         else if ((Hall->bMission || Hall->bHorde) && Hall->Countdown)
             Goal = FString::Printf(TEXT("%s   •   %d"), Hall->Wave ? TEXT("REGROUP") : Hall->bMission ? TEXT("HOLD EACH RELAY FOR 4 SECONDS") : TEXT("SURVIVE FIVE SWARMS"), Hall->Countdown);
-        else if (Hall->bArena) Goal = Hall->Countdown ? FString::Printf(TEXT("CINDER YARD   •   %d"), Hall->Countdown) : TEXT("FREE FOR ALL   •   FIRST TO 8 TAGS");
+        else if (Hall->bArena) Goal = Hall->Countdown ? FString::Printf(TEXT("%s   •   %d"), AFBHall::IsTown(GetWorld()) ? TEXT("ASHGATE FFA") : TEXT("CINDER YARD"), Hall->Countdown) : TEXT("FREE FOR ALL   •   FIRST TO 8 TAGS");
         else if (Hall->bDuel) Goal = Hall->Countdown ? FString::Printf(TEXT("DUEL STARTS IN %d"), Hall->Countdown) : TEXT("FIRST TO 3 TAGS");
         else if (Hall->Countdown > 0) Goal = FString::Printf(TEXT("%s   •   %d"), Rush ? TEXT("First to beat 10") : Hall->bGiants ? (Hall->Wave ? TEXT("Giant felled! Prepare for the next") : TEXT("Defeat the Giants and all 3 Bosses")) : Hall->Wave ? TEXT("Wave clear! Regroup") : TEXT("Defend the town for 3 waves"), Hall->Countdown);
         else if (Rush) Goal = FString::Printf(TEXT("FIRST TO %d   •   BEAT THE CREWS"), AFBHall::Goal);
@@ -988,7 +990,7 @@ void AFirebirdHUD::DrawHUD()
             Txt(Result, 52.f, FBUI::Gold, Cx, Cy - 60 * S, 1, true, true, true);
             FiligreeRule(Cx, Cy + 10 * S, 200.f * S, FBUI::Brass, 0.95f);
             if (Hall->ReleasedBy) Txt(FString::Printf(TEXT("P%d FREED THE GIANT BOSS"), Hall->ReleasedBy), 16.f, FBUI::Cream, Cx, Cy + 24 * S, 1, true, true, true);
-            else Spaced(Hall->bArena ? TEXT("CINDER YARD") : Hall->bHorde || Hall->bMission ? TEXT("THE FURNACE") : TEXT("ASHGATE"), 13.f, FBUI::Parchment, Cx - 52 * S, Cy + 24 * S, 5 * S, true);
+            else Spaced(AFBHall::IsTown(GetWorld()) ? TEXT("ASHGATE") : Hall->bArena ? TEXT("CINDER YARD") : Hall->bHorde || Hall->bMission ? TEXT("THE FURNACE") : TEXT("ASHGATE"), 13.f, FBUI::Parchment, Cx - 52 * S, Cy + 24 * S, 5 * S, true);
 
             // Post-match Honors Plaque ("Who Did What") + 1-key Instant Rematch / Day-Night Flip
             TArray<FString> Honors;
@@ -1398,7 +1400,17 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
     case EFirebirdScreen::Town:
         Add(TEXT("PORT CONTRACTS"), TEXT("contracts"), TEXT("6 living-port co-op & solo missions: Hostage Rescue, Bank Heist, Fire Brigade, Harbor Raiders, Ant-Kin & Twin Yards.")).Value = TEXT("6 CONTRACTS");
         Add(TEXT("CHARACTER"), TEXT("characters"), TEXT("Choose from 20 heroes: Nix, animal kin, Ashgate townsfolk, and Old-Earth archetypes.")).Value = FBHeroes::Get(S->HeroIndex).Name;
-        Add(TEXT("PLAY WITH"),TEXT("town_who"),TEXT("Switch between playing alone and hosting a game your friends can join.")).Value = S->bTownFriends ? TEXT("FRIENDS") : TEXT("ALONE");
+        {
+            FMenuItem& Who = Add(TEXT("PLAY WITH"), TEXT("town_who"), TEXT("Switch between playing alone (with AI rivals in competitive modes) and hosting on LAN for 2-4 friends."));
+            Who.Value = S->bTownFriends ? TEXT("FRIENDS (LAN)") : TEXT("ALONE");
+            Who.bAdjust = true;
+            FMenuItem& ModeRow = Add(TEXT("GAME MODE"), TEXT("town_mode"), TEXT("Play ANY Ashgate district as Siege Co-op, Living Port Free Patrol, 1v1 Duel, 4-Player FFA, Spark Rush, or Zombies!"));
+            ModeRow.Value = UFirebirdSession::TownModeName(S->TownMode);
+            ModeRow.bAdjust = true;
+            FMenuItem& AiRow = Add(TEXT("AI OPPONENTS"), TEXT("town_ai"), TEXT("AI rival difficulty when playing Solo Duel, 4-Player Free For All (vs 3 AI bots), or Spark Rush on any Ashgate map."));
+            AiRow.Value = UFirebirdSession::AISkillName(S->TownAISkill);
+            AiRow.bAdjust = true;
+        }
     {
         static const TCHAR* Rows[][4] = {
             { TEXT("MISSION: TAKE BACK THE TOWN"), TEXT("march"), TEXT("WHOLE TOWN"), TEXT("From the town gate, through the market and over the canal, into the burning palace.") },
@@ -1484,7 +1496,7 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
             FMenuItem& It = Add(TEXT(""), TEXT("join"), FString());
             It.Label = TEXT("JOIN   ") + R.Host;
             It.Room = R.Room;
-            const TCHAR* Activity = R.Activity == TEXT("contract") ? TEXT("PORT CONTRACT") : R.Activity == TEXT("march") ? TEXT("TOWN MISSION") : R.Activity == TEXT("giants") ? TEXT("GIANTS") : R.Activity == TEXT("furnace") ? TEXT("MISSION") : R.Activity == TEXT("horde") ? TEXT("ZOMBIES") :
+            const TCHAR* Activity = R.Activity == TEXT("patrol") ? TEXT("FREE PATROL") : R.Activity == TEXT("contract") ? TEXT("PORT CONTRACT") : R.Activity == TEXT("march") ? TEXT("TOWN MISSION") : R.Activity == TEXT("giants") ? TEXT("GIANTS") : R.Activity == TEXT("furnace") ? TEXT("MISSION") : R.Activity == TEXT("horde") ? TEXT("ZOMBIES") :
                 R.Activity == TEXT("arena") ? TEXT("FFA") : R.Activity == TEXT("duel") ? TEXT("DUEL") : R.Activity == TEXT("rush") ? TEXT("RUSH") : R.Activity == TEXT("siege") ? TEXT("SIEGE") : TEXT("COURSE");
             It.Value = FString::Printf(TEXT("%s    %d / %d"), Activity, R.Players, R.MaxPlayers);
             It.bEnabled = R.bSameBuild && R.Players < R.MaxPlayers;

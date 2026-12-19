@@ -157,8 +157,8 @@ def init_materials():
     M["darkstone"] = load_town_mat("M_TW_NeroMarble")
     M["copper"] = load_town_mat("M_TW_Iron")
     M["copper_coil"] = M["brass"]
-    M["lantern"] = make_glow_mat("M_TY_Lantern", (1.0, 0.90, 0.78), glow=4.0)
-    M["fire"] = make_glow_mat("M_TY_Fire", (1.0, 0.74, 0.52), glow=6.5)
+    M["lantern"] = make_glow_mat("M_TY_Lantern", (1.0, 0.44, 0.12), glow=2.4)
+    M["fire"] = make_glow_mat("M_TY_Fire", (1.0, 0.48, 0.14), glow=5.0)
     # Restrained editorial film night emitters: frosted moon-quartz radium & smoked garnet Red Mercury
     M["radium"] = make_glow_mat("M_TY_RadiumBulb", (0.84, 0.90, 0.94), glow=3.0)
     M["redmercury"] = make_glow_mat("M_TY_RedMercury", (0.64, 0.24, 0.20), glow=3.2)
@@ -385,33 +385,38 @@ def stairs(x0, x1, y0, y1, z0, z1, axis="x", steps=10, mat="stone", folder="Stai
             box(x0, x1, ya, yb, bot, top, mat, folder)
 
 
-def lantern(x, y, z, night, intensity=45.0, radius=1350.0, folder="Lights"):
-    # Sculpted 1890s stone-pedestal wrought-iron street lantern (SM_FB_Lantern on column_stone_01, zero neon)
-    if z > 80.0:
+def lantern(x, y, z, night, intensity=14.0, radius=1150.0, folder="Lights"):
+    # Sculpted 1890s wrought-iron candle lantern (1900K warm tallow candlelight — zero modern LED bright whites!)
+    if 80.0 < z < 340.0:
         stone_piece("column_stone_01", x, y, 0.0, yaw=0.0, folder=folder, scale=(0.62, 0.62, max(0.5, (z - 45.0) / 190.0)), solid=False)
-    else:
+    elif z <= 80.0:
         cyl(x, y, z - 40.0, z - 12.0, 8.0, "iron", folder, solid=False)
     lmesh = u.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_Lantern")
     if lmesh:
-        out_a = put_mesh(lmesh, x, y, z - 44.0, folder=folder, scale=(1.35, 1.35, 1.35), solid=False, hours="dawn,day")
+        out_a = put_mesh(lmesh, x, y, z - 44.0, folder=folder, scale=(1.35, 1.35, 1.35), solid=False, hours="day")
         if out_a:
             for i, slot in enumerate(lmesh.static_materials):
                 if "Amber" in str(slot.material_slot_name) or "Glow" in str(slot.material_slot_name):
                     out_a.static_mesh_component.set_material(i, M["dark"])
-        put_mesh(lmesh, x, y, z - 44.0, folder=folder, scale=(1.38, 1.38, 1.38), solid=False, hours="dusk,night")
+        lit_a = put_mesh(lmesh, x, y, z - 44.0, folder=folder, scale=(1.38, 1.38, 1.38), solid=False, hours="dawn,dusk,night")
+        if lit_a:
+            for i, slot in enumerate(lmesh.static_materials):
+                if "Amber" in str(slot.material_slot_name) or "Glow" in str(slot.material_slot_name):
+                    lit_a.static_mesh_component.set_material(i, M["lantern"])
     else:
-        for mat_key, hrs in (("trim", "dawn,day"), ("lantern", "dusk,night")):
+        for mat_key, hrs in (("trim", "day"), ("lantern", "dawn,dusk,night")):
             a = spawn(u.StaticMeshActor, x, y, z, folder, tags=[u.Name("FBHour:" + hrs), u.Name("FBNoCol")])
             c = a.static_mesh_component
             c.set_static_mesh(shape["Sphere"])
             c.set_material(0, M[mat_key])
             a.set_actor_scale3d(u.Vector(0.28, 0.28, 0.34))
             c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
-    p = spawn(u.PointLight, x, y, z + 10.0, folder, tags=[u.Name("FBLantern")])
+    p = spawn(u.PointLight, x, y, z + 6.0, folder, tags=[u.Name("FBLantern")])
     lc = p.point_light_component
     lc.set_intensity(intensity)
-    lc.set_light_color(u.LinearColor(1.0, 0.88, 0.74))
+    lc.set_light_color(u.LinearColor(1.0, 0.42, 0.12))
     setp(lc, "attenuation_radius", radius)
+    setp(lc, "source_radius", 24.0)
     lc.set_visibility(night)
     return p
 
@@ -609,10 +614,10 @@ def build_house(side, night):
     box(px - 28, px + 28, -328, 268, 212, 232, "trim", "Houses", solid=False)
     for sy_p in (-320, 260):
         stone_piece("pillar_stone_fence_01", px, sy_p, 0.0, folder="Houses", scale=(0.95, 0.95, 1.05), solid=False)
-    lantern(s * 795, -365, 290, night, folder="Lights")
-    lantern(s * 795, 365, 290, night, folder="Lights")
-    # Backlit 2nd-story interior lantern (Figure-Ground Readability: silhouettes window snipers against warm amber!)
-    lantern(s * 1160, 0, TIER + 270, True, intensity=34.0, radius=720.0, folder="Lights")
+    lantern(s * 760, -370, 265, night, intensity=13.0, radius=1050.0, folder="Lights")
+    lantern(s * 760, 370, 265, night, intensity=13.0, radius=1050.0, folder="Lights")
+    # Warm 1900K candlelit 2nd-story interior glow (gentle amber, zero blown-out LED white!)
+    lantern(s * 1140, 0, TIER + 245, night, intensity=11.0, radius=680.0, folder="Lights")
 
 
 def angled_box(cx, cy, z0, z1, sx, sy, yaw, mat="stone", folder="Mid", solid=True, hours=None):
@@ -668,11 +673,12 @@ def build_mid_and_lanes(night):
         sign_x = 1.0 if cx_w > 0 else -1.0
         decor_piece("SM_FB_MarbleUrn", cx_w + sign_x * 62.0, cy_w, 104.5, yaw=0.0, scale=(0.74, 0.74, 0.74), folder="Decor", solid=False)
         decor_piece("SM_FB_PlinthDressing", cx_w - sign_x * 16.0, cy_w, 104.5, yaw=0.0 if cy_w < 0 else 180.0, scale=(1.02, 0.92, 1.02), folder="Decor", solid=False)
-        # Subtle warm tabletop brass-lamp candle glow at Night so the lived-in vignettes read softly against the white marble
-        tl = spawn(u.PointLight, cx_w - sign_x * 16.0 + 22.0, cy_w, 146.0, "Decor", tags=[u.Name("FBHour:dusk,night"), u.Name("FBNoCol")])
-        tl.point_light_component.set_intensity(8.0)
-        tl.point_light_component.set_light_color(u.LinearColor(1.0, 0.88, 0.72))
+        # Gentle 1900K warm tabletop candle glow at Dawn/Dusk/Night (zero modern LED white!)
+        tl = spawn(u.PointLight, cx_w - sign_x * 16.0 + 22.0, cy_w, 146.0, "Decor", tags=[u.Name("FBLantern"), u.Name("FBHour:dawn,dusk,night"), u.Name("FBNoCol")])
+        tl.point_light_component.set_intensity(5.5)
+        tl.point_light_component.set_light_color(u.LinearColor(1.0, 0.42, 0.12))
         setp(tl.point_light_component, "attenuation_radius", 340.0)
+        setp(tl.point_light_component, "source_radius", 16.0)
 
     # REAL MARBLE GARDEN GATEWAY ARCH framing South-Mid (X=0, Y=-455..-185) flush around the Night breachable barricade!
     for gy_p in (-455.0, -185.0):
@@ -717,17 +723,19 @@ def build_mid_and_lanes(night):
     # Framed Engraved Bronze & Slate Guild Signboards ("ASHGATE • TWIN YARDS") facing south (-Y, yaw=0) flanking the central pediment!
     for sx_sign in (-485, 485):
         decor_piece("SM_FB_GuildSign", sx_sign, 744.0, TIER + 94.0, yaw=0.0, scale=(0.94, 0.94, 0.94), folder="Decor", solid=False)
-        sl_s = spawn(u.PointLight, sx_sign, 675.0, TIER + 128.0, "Decor", tags=[u.Name("FBHour:dusk,night"), u.Name("FBNoCol")])
-        sl_s.point_light_component.set_intensity(10.0)
-        sl_s.point_light_component.set_light_color(u.LinearColor(1.0, 0.90, 0.78))
-        setp(sl_s.point_light_component, "attenuation_radius", 460.0)
+        sl_s = spawn(u.PointLight, sx_sign, 675.0, TIER + 128.0, "Decor", tags=[u.Name("FBLantern"), u.Name("FBHour:dawn,dusk,night"), u.Name("FBNoCol")])
+        sl_s.point_light_component.set_intensity(6.5)
+        sl_s.point_light_component.set_light_color(u.LinearColor(1.0, 0.42, 0.12))
+        setp(sl_s.point_light_component, "attenuation_radius", 440.0)
+        setp(sl_s.point_light_component, "source_radius", 18.0)
     # Sculpted Tartarian Heraldic Coat-of-Arms Crests ("LUX • RESONANTIA") facing south (-Y, yaw=0) centered inside the North Arcade arches!
     for cx_arm in (-525, 0, 525):
         decor_piece("SM_FB_CoatOfArms", cx_arm, 1242.0, 232.0, yaw=0.0, scale=(1.04, 1.04, 1.04), folder="Decor", solid=False)
-        al_c = spawn(u.PointLight, cx_arm, 1150.0, 255.0, "Decor", tags=[u.Name("FBHour:dusk,night"), u.Name("FBNoCol")])
-        al_c.point_light_component.set_intensity(5.5)
-        al_c.point_light_component.set_light_color(u.LinearColor(1.0, 0.90, 0.78))
-        setp(al_c.point_light_component, "attenuation_radius", 380.0)
+        al_c = spawn(u.PointLight, cx_arm, 1150.0, 255.0, "Decor", tags=[u.Name("FBLantern"), u.Name("FBHour:dawn,dusk,night"), u.Name("FBNoCol")])
+        al_c.point_light_component.set_intensity(4.5)
+        al_c.point_light_component.set_light_color(u.LinearColor(1.0, 0.42, 0.12))
+        setp(al_c.point_light_component, "attenuation_radius", 360.0)
+        setp(al_c.point_light_component, "source_radius", 18.0)
     for sx_g in (-700, 700):
         old_world_piece("SM_grand_gas_lamp", sx_g, 715.0, 0.0, target_height=315.0, yaw=0.0, folder="OldWorldKit", mat=M["brass"], solid=False)
     for cx in (-525, 0, 525):
@@ -858,26 +866,28 @@ def build_perimeter_and_skyline():
 
 
 def build_sky_and_realm_actor(night):
-    """Spawns directional light, sky atmosphere, skylight, fog, post-process, and live FBRealmSkyActor."""
-    s = spawn(u.DirectionalLight, 0, 0, 2200, "Lights", yaw=-38.0 if not night else 150.0, pitch=-38.0 if not night else -24.0)
+    """Spawns single unified True-Earth Sky-Clock lighting rig (matches sky-lighting.v1.json 1:1 — zero per-map hacks)."""
+    s = spawn(u.DirectionalLight, 0, 0, 2200, "Lights", yaw=-38.0 if not night else 150.0, pitch=-51.0 if not night else -34.0)
     lc = s.light_component
     lc.set_mobility(u.ComponentMobility.MOVABLE)
-    lc.set_intensity(9.0 if not night else 0.55)
-    lc.set_light_color(u.LinearColor(1.0, 0.83, 0.62) if not night else u.LinearColor(0.45, 0.60, 1.0))
-    setp(lc, "atmosphere_sun_light", True)
+    lc.set_intensity(8.8 if not night else 0.92)
+    lc.set_light_color(u.LinearColor(1.0, 0.94, 0.86) if not night else u.LinearColor(0.76, 0.84, 0.96))
+    setp(lc, "atmosphere_sun_light", not night)
+    setp(lc, "volumetric_scattering_intensity", 0.75 if not night else 2.1)
 
     sky = spawn(u.SkyAtmosphere, 0, 0, 0, "Lights").get_component_by_class(u.SkyAtmosphereComponent)
-    setp(sky, "sky_luminance_factor", u.LinearColor(1.0, 1.0, 1.0) if not night else u.LinearColor(0.02, 0.03, 0.06))
+    setp(sky, "sky_luminance_factor", u.LinearColor(1.0, 1.0, 1.0) if not night else u.LinearColor(0.016, 0.024, 0.056))
 
     sl = spawn(u.SkyLight, 0, 0, 1600, "Lights").light_component
     sl.set_mobility(u.ComponentMobility.MOVABLE)
     setp(sl, "real_time_capture", True)
-    sl.set_intensity(4.6 if not night else 1.2)
+    sl.set_intensity(1.00 if not night else 0.16)
 
     fog = spawn(u.ExponentialHeightFog, 0, 0, 100, "Lights").component
-    setp(fog, "fog_density", 0.005 if not night else 0.020)
+    setp(fog, "fog_density", 0.0035 if not night else 0.0085)
     setp(fog, "fog_height_falloff", 0.08)
-    setp(fog, "fog_inscattering_luminance", u.LinearColor(0.28, 0.25, 0.20) if not night else u.LinearColor(0.06, 0.04, 0.04))
+    setp(fog, "fog_inscattering_luminance", u.LinearColor(0.28, 0.26, 0.23) if not night else u.LinearColor(0.022, 0.028, 0.048))
+    setp(fog, "enable_volumetric_fog", True)
 
     pp = spawn(u.PostProcessVolume, 0, 0, 0, "Lights")
     pp.set_editor_property("unbound", True)
@@ -885,13 +895,13 @@ def build_sky_and_realm_actor(night):
     for k, v in (
         ("auto_exposure_method", u.AutoExposureMethod.AEM_MANUAL),
         ("auto_exposure_apply_physical_camera_exposure", False),
-        ("auto_exposure_bias", 0.72 if not night else 1.24),
-        ("bloom_intensity", 0.30),
-        ("vignette_intensity", 0.38),
-        # Editorial monochromatic film grade (Villeneuve / Deakins tonal discipline — zero strong greens/yellows!)
+        ("auto_exposure_bias", 0.26 if not night else 0.62),
+        ("bloom_intensity", 0.28),
+        ("vignette_intensity", 0.36),
+        # Locked single-simulation editorial monochrome film grade (sky-lighting.v1.json)
         ("color_saturation", u.Vector4(0.42, 0.42, 0.42, 1.0)),
         ("color_contrast", u.Vector4(1.12, 1.12, 1.12, 1.0)),
-        ("color_gain", u.Vector4(1.02, 1.00, 0.96, 1.0) if not night else u.Vector4(0.96, 0.98, 1.03, 1.0)),
+        ("color_gain", u.Vector4(1.01, 1.00, 0.97, 1.0) if not night else u.Vector4(0.96, 0.98, 1.03, 1.0)),
         ("local_exposure_shadow_contrast_scale", 0.72),
         ("local_exposure_highlight_contrast_scale", 0.86),
     ):
@@ -941,7 +951,7 @@ def build_sky_and_realm_actor(night):
         if sky_cls:
             ra = spawn(sky_cls, 0, 0, 0, "Lights")
             setp(ra, "dome_id", u.Name("realm"))
-            setp(ra, "unix_time", 1782108000.0 if night else 1782072000.0)
+            setp(ra, "unix_time", 1790143220.0 if night else 1790107220.0)
             log("placed live FBRealmSkyActor (%s)" % ("night" if night else "day"))
     except Exception as ex:
         log("WARN FBRealmSkyActor not placed: " + str(ex))
@@ -964,6 +974,51 @@ def build_starts():
     spawn(u.PlayerStart, -1460, -220, 110, "Starts", yaw=0.0)
 
 
+def build_fire_pilot_and_treaty():
+    """Node 6 Fire & Rebuilding Pilot (FBState:hanseatic_sun_house) + Node 7 Shootable Treaty Lantern.
+    Seals Sun House West archway during burning while keeping back yard, south alley & north balcony open."""
+    import biome_kit
+    import fire_kit
+    fm = biome_kit.load_fire_materials()
+    node = "hanseatic_sun_house"
+
+    def fk_box(cx, cy, cz, sx, sy, sz, mat_obj, yaw=0.0, col=True):
+        if sx < 1 or sy < 1 or sz < 1:
+            return None
+        tags = [] if col else [u.Name("FBNoCol")]
+        a = spawn(u.StaticMeshActor, cx, cy, cz, "FirePilot", yaw=yaw, tags=tags)
+        c = a.static_mesh_component
+        c.set_static_mesh(shape["Cube"])
+        if mat_obj is not None:
+            c.set_material(0, mat_obj)
+        a.set_actor_scale3d(u.Vector(sx / 100.0, sy / 100.0, sz / 100.0))
+        if not col:
+            c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+        return a
+
+    def fk_light(x, y, z, intensity=10000.0, radius=900.0, color=(1.0, 0.42, 0.12)):
+        lt = spawn(u.PointLight, x, y, z, "FirePilot")
+        if lt is not None:
+            lc = lt.point_light_component
+            lc.set_intensity(min(14.0, float(intensity) / 500.0))
+            setp(lc, "attenuation_radius", float(radius))
+            setp(lc, "source_radius", 20.0)
+            lc.set_light_color(u.LinearColor(color[0], min(color[1], 0.46), min(color[2], 0.14)))
+            setp(lc, "cast_shadows", False)
+        return lt
+
+    # Sun House West Courtyard Archway (X=840, Y=0, yaw=90 faces West into courtyard!)
+    fire_kit.spawn_fire_curtain(fk_box, fk_light, node, 840.0, 0.0, 0.0, width=300.0, height=275.0, yaw=90.0, fire_mats=fm)
+    fire_kit.spawn_scorch_v_clue(fk_box, node, 836.0, -260.0, 0.0, yaw=90.0, phases="charred", fire_mats=fm)
+    fire_kit.spawn_pried_bell_niche(fk_box, node, 836.0, 260.0, 0.0, yaw=90.0, phases="charred,rebuilt_plain", fire_mats=fm)
+    fire_kit.spawn_collapsed_timber_ramp(fk_box, node, 1090.0, -720.0, 0.0, 1090.0, -432.0, TIER - 12.0, width=150.0, phases="charred", fire_mats=fm)
+    fire_kit.spawn_rebuilt_plain_scaffold(fk_box, node, 830.0, 0.0, 0.0, length=420.0, height=340.0, yaw=90.0, fire_mats=fm)
+    fire_kit.spawn_restored_guild_kit(fk_box, fk_light, node, 836.0, 0.0, 0.0, width=300.0, height=310.0, yaw=90.0, fire_mats=fm)
+    # Shootable Border Seam Treaty Lantern hanging cleanly in South Wagon Alley (clear of marble archway column!)
+    fire_kit.spawn_treaty_lantern(fk_box, fk_light, 0.0, -760.0, 245.0, fire_mats=fm)
+    log("placed 5-phase FBState:%s pilot + FBTreatyLantern" % node)
+
+
 def build_one(hour, map_name):
     night = (hour == "night")
     path = MAPS + map_name
@@ -978,24 +1033,34 @@ def build_one(hour, map_name):
     build_ground_and_cellar(night)
     build_house(1, night)
     build_house(-1, night)
+    build_fire_pilot_and_treaty()
     build_mid_and_lanes(night)
     build_perimeter_and_skyline()
     build_sky_and_realm_actor(night)
     build_starts()
-    # Set initial editor visibility for ALL FBHour: actors (including globes & stars) so offline shots match default hour
+    # Set initial editor visibility for ALL FBHour: and FBState: actors so offline shots match default (intact) state
     want_h = "night" if night else "day"
     for a in actors.get_all_level_actors():
+        ok = True
+        has_dyn = False
         for tg in a.get_editor_property("tags"):
             ts = str(tg)
             if ts.startswith("FBHour:"):
-                ok = want_h in [p.strip() for p in ts[7:].split(",")]
-                a.set_actor_hidden_in_game(not ok)
-                a.set_is_temporarily_hidden_in_editor(not ok)
-                if isinstance(a, u.PointLight):
-                    a.point_light_component.set_visibility(ok)
-                if not ok:
-                    a.set_actor_enable_collision(False)
-                break
+                has_dyn = True
+                if want_h not in [p.strip() for p in ts[7:].split(",")]:
+                    ok = False
+            elif ts.startswith("FBState:"):
+                has_dyn = True
+                parts = ts.split(":", 2)
+                if len(parts) == 3 and "intact" not in [p.strip().lower() for p in parts[2].split(",")]:
+                    ok = False
+        if has_dyn:
+            a.set_actor_hidden_in_game(not ok)
+            a.set_is_temporarily_hidden_in_editor(not ok)
+            if isinstance(a, u.PointLight):
+                a.point_light_component.set_visibility(ok)
+            if not ok:
+                a.set_actor_enable_collision(False)
 
     if not levels.save_current_level():
         raise RuntimeError("save failed: " + path)

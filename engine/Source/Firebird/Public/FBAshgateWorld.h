@@ -74,6 +74,7 @@ public:
 
     // Step 3: Runtime FBHour:<hours> prop & route socket solver + persistent player marks (FFBMatchMarks)
     void SetHour(FName NewHour, bool bPlayFx = true);
+    void CycleHour(bool bPlayFx = true);
     void ToggleDayNight(bool bPlayFx = true);
     void ApplyHourPieces(FName Hour);
     void RecordBreachedGate(FName GateId);

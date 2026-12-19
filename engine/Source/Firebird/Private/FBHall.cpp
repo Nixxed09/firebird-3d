@@ -15,6 +15,8 @@
 #include "Net/UnrealNetwork.h"
 #include "AIController.h"
 #include "FBTactics.h"
+#include "FBHeroes.h"
+#include "GameFramework/PlayerStart.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 AFBHall::AFBHall()
@@ -44,6 +46,7 @@ void AFBHall::BeginPlay()
         bHorde = S->Activity == EFirebirdActivity::Horde;
         bMarch = S->Activity == EFirebirdActivity::March;
         bContract = S->Activity == EFirebirdActivity::Contract;
+        bPatrol = S->Activity == EFirebirdActivity::Patrol;
         ContractIndex = FBContracts::ClampIndex(S->ContractIndex);
         bArena = S->Activity == EFirebirdActivity::Arena;
         bGiants = S->Activity == EFirebirdActivity::Giants;
@@ -111,46 +114,89 @@ FVector AFBHall::SteerDuelist(AFirebirdCharacter* Me, AFirebirdCharacter* Foe, f
     return Look;
 }
 
-void AFBHall::DriveRival(float Dt)
+static FVector FBPickRivalSpawn(UWorld* W, bool bDuelMode)
 {
-    if (!IsValid(Rival))
+    TArray<FVector> Existing;
+    if (W)
+        for (TActorIterator<AFirebirdCharacter> It(W); It; ++It)
+            Existing.Add(It->GetActorLocation());
+
+    TArray<FVector> Candidates;
+    if (W)
+    {
+        for (TActorIterator<APlayerStart> It(W); It; ++It) Candidates.Add(It->GetActorLocation());
+        if (AFBHall::IsTown(W) && Candidates.Num() < 4)
+            for (const FVector& S : AFBHall::TownPlace(W).Sites) Candidates.Add(S);
+    }
+    if (!Candidates.IsEmpty())
+    {
+        FVector BestAt = Candidates[0];
+        float BestDist = -1.f;
+        for (const FVector& C : Candidates)
+        {
+            float Near = BIG_NUMBER;
+            for (const FVector& E : Existing) Near = FMath::Min(Near, (float)FVector::Dist(C, E));
+            if (Existing.IsEmpty()) Near = 1000.f;
+            if (Near > BestDist) { BestDist = Near; BestAt = C; }
+        }
+        return BestAt;
+    }
+    const bool bTwin = W && W->GetMapName().Contains(TEXT("L_TownTwin"));
+    const bool bSubway = W && W->GetMapName().Contains(TEXT("L_TownSubway"));
+    const bool bSkylark = W && W->GetMapName().Contains(TEXT("L_Skylark"));
+    return bSkylark ? FVector(2300, 0, 110) : bSubway ? FVector(-1840, -560, -662) : bTwin ? FVector(-1460, 180, 110) : (bDuelMode ? FVector(-760, -220, 110) : FVector(-860, 170, 120));
+}
+
+void AFBHall::DriveOneBot(AFirebirdCharacter*& Slot, int32 BotSeat, FDuelMind& Mind, float Dt)
+{
+    UWorld* W = GetWorld();
+    if (!W) return;
+    if (!IsValid(Slot))
     {
         FActorSpawnParameters Args;
         Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-        const bool bTwin = GetWorld() && GetWorld()->GetMapName().Contains(TEXT("L_TownTwin"));
-        const bool bSubway = GetWorld() && GetWorld()->GetMapName().Contains(TEXT("L_TownSubway"));
-        const bool bSkylark = GetWorld() && GetWorld()->GetMapName().Contains(TEXT("L_Skylark"));
-        const FVector SpawnAt = bSkylark ? FVector(2300, 0, 110) : bSubway ? FVector(-1840, -560, -662) : bTwin ? FVector(-1460, 180, 110) : (bDuel ? FVector(-760,-220,110) : FVector(-860,170,120));
-        Rival = GetWorld()->SpawnActor<AFirebirdCharacter>(SpawnAt,FRotator::ZeroRotator,Args);
-        if (!Rival) return;
-        Rival->PlayerIndex = 1;
-        Rival->bAutoDriven = true;
-        auto* Brain = GetWorld()->SpawnActor<AAIController>();
-        if (!Brain) { Rival->Destroy(); Rival = nullptr; return; }
-        Brain->Possess(Rival);
+        const FVector SpawnAt = FBPickRivalSpawn(W, bDuel);
+        Slot = W->SpawnActor<AFirebirdCharacter>(SpawnAt, FRotator::ZeroRotator, Args);
+        if (!Slot) return;
+        Slot->PlayerIndex = BotSeat;
+        Slot->bAutoDriven = true;
+        const int32 BaseHero = UFirebirdSession::Get(this) ? UFirebirdSession::Get(this)->HeroIndex : 0;
+        Slot->HeroIndex = uint8((BaseHero + BotSeat * 5) % FBHeroes::Count);
+        Slot->ApplyHeroTraits(false);
+        auto* Brain = W->SpawnActor<AAIController>();
+        if (!Brain) { Slot->Destroy(); Slot = nullptr; return; }
+        Brain->Possess(Slot);
     }
-    auto* Brain = Cast<AAIController>(Rival->GetController());
+    auto* Brain = Cast<AAIController>(Slot->GetController());
     if (!Brain) return;
-    auto& I = Rival->Input;
+    auto& I = Slot->Input;
     I = FFirebirdInput();
-    if (Rival->bDead || Winner >= 0 || Countdown || bWaiting)
+    if (Slot->bDead || Winner >= 0 || Countdown || bWaiting)
     {
         Brain->ClearFocus(EAIFocusPriority::Gameplay);
-        Focus.Reset();
+        if (BotSeat == 1) Focus.Reset();
         return;
     }
     if (bDuel)
     {
-        auto* PC = GetWorld()->GetFirstPlayerController();
-        auto* Target = PC ? Cast<AFirebirdCharacter>(PC->GetPawn()) : nullptr;
-        if (!Target || Target->bDead)
+        // Pick closest living opponent (supports both 1v1 Duel and 4-player Free For All with multiple AI bots!)
+        AFirebirdCharacter* Target = nullptr;
+        float BestD = BIG_NUMBER;
+        for (TActorIterator<AFirebirdCharacter> It(W); It; ++It)
+        {
+            AFirebirdCharacter* Cand = *It;
+            if (!Cand || Cand == Slot || Cand->bDead || !Cand->GetController()) continue;
+            const float D = Slot->GetDistanceTo(Cand);
+            if (D < BestD) { BestD = D; Target = Cand; }
+        }
+        if (!Target)
         {
             Brain->ClearFocus(EAIFocusPriority::Gameplay);
-            RivalMind.Seen = 0;
+            Mind.Seen = 0;
             return;
         }
         bool bSees = false;
-        const FVector Look = SteerDuelist(Rival, Target, Dt, RivalSkill, RivalMind, bSees);
+        const FVector Look = SteerDuelist(Slot, Target, Dt, RivalSkill, Mind, bSees);
         if (bSees) Brain->SetFocus(Target);
         else Brain->SetFocalPoint(Look);
         return;
@@ -161,7 +207,7 @@ void AFBHall::DriveRival(float Dt)
     {
         AHollow* H = Weak.Get();
         if (!H || !H->IsAlive() || !Brain->LineOfSightTo(H)) continue;
-        float Weight = Rival->GetDistanceTo(H);
+        float Weight = Slot->GetDistanceTo(H);
         if (H == Focus.Get()) Weight *= .55f;
         if (RivalSkill >= 3 && H->IsCracked()) Weight *= .35f;
         if (Weight < Best) { Pick = H; Best = Weight; }
@@ -169,11 +215,16 @@ void AFBHall::DriveRival(float Dt)
     if (Focus.Get() != Pick)
     {
         Focus = Pick;
-        React = 1.25f - .27f*RivalSkill;
+        React = 1.25f - .27f * RivalSkill;
     }
     if (!Pick)
     {
-        const FVector Waypoint(0,180.f*FMath::Sin(GetWorld()->GetTimeSeconds()),110);
+        FVector Waypoint(0, 180.f * FMath::Sin(W->GetTimeSeconds()), 110);
+        if (IsTown(W) && !TownPlace(W).Sites.IsEmpty())
+        {
+            const auto& Sites = TownPlace(W).Sites;
+            Waypoint = Sites[int32(W->GetTimeSeconds() * 0.25f) % Sites.Num()];
+        }
         Brain->SetFocalPoint(Waypoint);
         I.Move.Y = .75f;
         I.Move.X = .4f;
@@ -181,14 +232,29 @@ void AFBHall::DriveRival(float Dt)
     }
     Brain->SetFocus(Pick);
     Sidestep += Dt;
-    const float Distance = Rival->GetDistanceTo(Pick);
+    const float Distance = Slot->GetDistanceTo(Pick);
     I.Move.Y = Distance > 850.f ? .8f : Distance < 350.f ? -.55f : 0.f;
-    I.Move.X = FMath::Sin(Sidestep*2.4f)*(.1f+.12f*RivalSkill);
+    I.Move.X = FMath::Sin(Sidestep * 2.4f) * (.1f + .12f * RivalSkill);
     I.bDash = RivalSkill == 4 && Pick->State == EHollowState::Windup && Pick->WindupT > .48f;
     React -= Dt;
     I.bFireHeld = React <= 0.f;
     I.bAimHeld = RivalSkill >= 3;
-    if (!Rival->Sparks) { I.Move.Y = 1.f; I.bFist = Distance < 210.f; }
+    if (!Slot->Sparks) { I.Move.Y = 1.f; I.bFist = Distance < 210.f; }
+}
+
+void AFBHall::DriveRival(float Dt)
+{
+    DriveOneBot(Rival, 1, RivalMind, Dt);
+    if (bArena)
+    {
+        if (ExtraRivals.Num() < 2) ExtraRivals.SetNum(2);
+        for (int32 k = 0; k < 2; ++k)
+        {
+            AFirebirdCharacter* Bot = ExtraRivals[k].Get();
+            DriveOneBot(Bot, 2 + k, ExtraMinds[k], Dt);
+            ExtraRivals[k] = Bot;
+        }
+    }
 }
 
 void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -200,6 +266,7 @@ void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(AFBHall, bHorde);
     DOREPLIFETIME(AFBHall, bMarch);
     DOREPLIFETIME(AFBHall, bContract);
+    DOREPLIFETIME(AFBHall, bPatrol);
     DOREPLIFETIME(AFBHall, ContractIndex);
     DOREPLIFETIME(AFBHall, Step);
     DOREPLIFETIME(AFBHall, bArena);
@@ -328,6 +395,16 @@ void AFBHall::Tick(float Dt)
     for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
         if (It->GetController()) Players.Add(*It);
     TickFallen(Dt, Players);
+    if (bPatrol)
+    {
+        if (bWaiting)
+        {
+            bWaiting = false;
+            Countdown = 0;
+            ForceNetUpdate();
+        }
+        return;
+    }
     const int32 N = Players.Num();
     const bool bPair = N >= 2 || (!bDuel && GetNetMode() == NM_Standalone);
     if (Winner >= 0)

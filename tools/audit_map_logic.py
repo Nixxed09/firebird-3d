@@ -136,11 +136,20 @@ class _Actor:
         return _Comp(self)
 
 
+class _Box:
+    def __init__(self, mn, mx):
+        self.min = mn
+        self.max = mx
+
+
 class _Asset(str):
     def __new__(cls, p):
         obj = super().__new__(cls, str(p))
         obj.static_materials = []
         return obj
+
+    def get_bounding_box(self):
+        return _Box(_Vec(-50.0, -50.0, 0.0), _Vec(50.0, 50.0, 100.0))
 
     def set_editor_property(self, k, v):
         pass
@@ -385,6 +394,18 @@ def extract_solids(actors):
             hx = abs(a.scale.x) * 46.0
             hy = abs(a.scale.y) * 46.0
             hz = abs(a.scale.z) * 48.0
+            solids.append(SolidBox(a.loc.x, a.loc.y, a.loc.z + hz, hx, hy, hz, a.rot.yaw, a.folder, m))
+        elif "SM_FB_MarblePlinth" in m:
+            # Blender-sculpted 3-tier marble cover plinth (180 x 86 x 116 cm, pivot at bottom center)
+            hx = max(1.0, abs(a.scale.x) * 90.0)
+            hy = max(1.0, abs(a.scale.y) * 43.0)
+            hz = max(1.0, abs(a.scale.z) * 58.0)
+            solids.append(SolidBox(a.loc.x, a.loc.y, a.loc.z + hz, hx, hy, hz, a.rot.yaw, a.folder, m))
+        elif "SM_FB_FlutedMarbleCol" in m:
+            # Blender-sculpted 16-flute concave marble column (84 x 84 x 380 cm, pivot at bottom center)
+            hx = max(1.0, abs(a.scale.x) * 42.0)
+            hy = max(1.0, abs(a.scale.y) * 42.0)
+            hz = max(1.0, abs(a.scale.z) * 190.0)
             solids.append(SolidBox(a.loc.x, a.loc.y, a.loc.z + hz, hx, hy, hz, a.rot.yaw, a.folder, m))
     return solids, starts, gates
 

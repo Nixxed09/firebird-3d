@@ -10,7 +10,7 @@ struct FFirebirdLanRoom;
 UENUM()
 enum class EFirebirdSessionMode : uint8 { Menu, Solo, Hosting, Joining, Joined };
 
-enum class EFirebirdActivity : uint8 { Siege, Rush, Course, Duel, Furnace, Horde, Arena, March, Giants, Contract };
+enum class EFirebirdActivity : uint8 { Siege, Rush, Course, Duel, Furnace, Horde, Arena, March, Giants, Contract, Patrol };
 
 // Which menu screen is up. Main, Multiplayer and Quit belong to the title menu; Pause and
 // Leave to the pause menu (Esc or START in play); Settings and Controls are reached from both.
@@ -48,6 +48,10 @@ public:
     int32 ContractIndex = 0;          // 0..N-1: chosen Port Contract (FBContract.h)
     bool bSoloHall = false;
     bool bTownFriends = false;     // the town menu: start alone, or host for friends
+    int32 TownMode = 0;            // 0=Auto, 1=Siege, 2=Free Patrol, 3=Duel, 4=FFA, 5=Spark Rush, 6=Zombies
+    int32 TownAISkill = 2;         // 1=Rookie, 2=Runner, 3=Veteran, 4=Champion (for Duel/FFA/Rush vs AI)
+    static const TCHAR* TownModeName(int32 ModeIdx);
+    static const TCHAR* AISkillName(int32 SkillIdx);
     FString Place;                    // the golden-town map to play in; empty for each mode's usual map
     void Join(const FString& Room, bool bByCode = false);
     EFirebirdActivity PendingActivity = EFirebirdActivity::Siege;

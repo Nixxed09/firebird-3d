@@ -1,0 +1,37 @@
+{
+  "schema": "human-forge-lift-spec/v1",
+  "characterId": "the-reckoner",
+  "name": "The Reckoner",
+  "heroImage": "D:\\Phoenix\\nix-code\\games\\firebird-ue\\art\\human-forge\\the-reckoner\\hero\\hero.png",
+  "turnaroundSheet": "D:\\Phoenix\\nix-code\\games\\firebird-ue\\art\\human-forge\\the-reckoner\\sheet\\turnaround_sheet.png",
+  "frontImage": "D:\\Phoenix\\nix-code\\games\\firebird-ue\\art\\human-forge\\the-reckoner\\hero\\hero.png",
+  "metahuman3d": {
+    "uePackagePath": "/Game/MetaHumans/Firebird/TheReckoner",
+    "assetName": "MH_TheReckoner",
+    "skin": {
+      "u": 0.14,
+      "v": 0.52,
+      "faceTextureIndex": 4,
+      "bodyTextureIndex": 4,
+      "roughness": 0.68
+    },
+    "eyes": {
+      "irisPattern": "IRIS003",
+      "primaryU": 0.18,
+      "primaryV": 0.72
+    },
+    "grooms": {
+      "hair": null,
+      "eyebrows": null,
+      "beard": null,
+      "mustache": null,
+      "eyelashes": null
+    },
+    "wardrobe": {
+      "outfitId": "overseer_frock_coat",
+      "hatId": "charcoal_stovepipe_tophat"
+    }
+  },
+  "skipCloud": false,
+  "receiptPath": "D:\\Phoenix\\nix-code\\games\\firebird-ue\\art\\human-forge\\the-reckoner\\receipts\\lift-2026-12-19T01-54-06-091Z.json"
+}

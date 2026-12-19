@@ -2,6 +2,112 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-18, late evening: Unified `human-forge` v1 Tool (Riley Identity Logic + UE 5.8 MetaHuman Lift) & Wave 11 Photoreal Stage 1 Anchors
+
+**Phoenix said.** *"still no, we need to research how to make this better"* → *"you pick"* → *"look how this relates to the riley video logic and how we're generating realistic people videos, and how we could use that logic and the tools logic for making agent tools to generate a realistic builder that does human faces perfect, and we can copy any look we want and change it anyway we want"* → *"sure"*.
+
+**Did.**
+- **UE 5.8 MetaHuman Discovery & Live Probe (`engine/Firebird.uproject`):**
+  - Enabled native `MetaHumanCharacter` plugin in `Firebird.uproject` and verified live via `UnrealEditor-Cmd.exe` (`MetaHumanCharacterEditorSubsystem` loads with all 74 Python automation methods, 79 face landmarks, `track_face_landmarks_from_image`, `conform_to_target_meshes`, `commit_skin_settings`, `commit_eyes_settings`, `build_meta_human`).
+  - Confirmed exact blocker for Stage 2 3D lift: `D:\Games\UE_5.8\Engine\Plugins\MetaHuman\MetaHumanCharacter\Content\Optional` (Epic's free **MetaHuman Creator Core Data** pack) is not yet installed in Epic Games Launcher (`MetaHumanCharacterBodyTextureUtils.cpp:109` asserts on `BodyTexture`).
+- **Built Unified `human-forge` v1 Agent Tool (`ProductOS/GamesOS/tools/human-forge/`):**
+  - Created `human-forge.mjs` (`doctor | list | init | check | mutate | lift | export-video-ref`), `ue_lift_metahuman.py` (UE 5.8 MetaHuman Python lift bridge), `registry.json` (`human-forge-registry/v1`), `SKILL.md`, and `human-forge.test.mjs` (`1/1` passing).
+  - Bridges `video-engine`'s Riley Identity Studio (`character-studio.mjs` / `BRAND_AVATAR_STAGE.md` canonical `face_ref_set`) directly into Firebird's UE 5.8 MetaHuman pipeline so one locked photoreal human identity works for both playable UE 5.8 characters and realistic people videos.
+- **Wave 11 Stage 1 Photoreal Identity Anchors (`art/human-forge/{clara-marshal,captain-vane,the-reckoner}/`):**
+  - Minted film-grade 1880s Hero Identity Portraits + 100% locked 4-angle neutral photogrammetry turnaround sheets (Front, 45° L/R, 90° Profile; hats/spectacles cleanly removed for 3D MetaHuman fitting) for **Clara Marshal**, **Captain Vane**, and **The Reckoner** at $0 via subscription Nano Banana (`image-generator`).
+  - Visual QA caught slight identity drift on Clara's first turnaround (dropped image reference) and regenerated anchored directly to `hero.png` for a 100% match.
+  - Exported `video-engine-export/character-entry.json` + SHA-256 `face_ref_set` for all 3 heroes, settled the 7 superseded Wave 10 v2 MakeHuman wax-face cards into `Archived`, and promoted Wave 11 (`cards 75..78`) to **Ranks `#1–#4`** on `:4600` & `:4655`.
+
+**Checked.**
+- `node --test GamesOS/tools/human-forge/human-forge.test.mjs`: `1/1` pass (`841 ms`).
+- `human-forge check`, `lift` (dry-run), and `export-video-ref`: all 3 heroes `Stage 1 PASS`, `lift_spec.json` + `video-engine-export/character-entry.json` verified.
+- Live visual QA via `read_file` on all 3 heroes, all 3 4-angle sheets, and composed Wave 11 bench cards `75..78`.
+- **Not yet run:** `human-forge lift --apply` into playable UE 5.8 MetaHumans waits for Phoenix to tick **MetaHuman Creator Core Data** in Epic Games Launcher → UE 5.8 → Options.
+
+## 2026-12-18, late evening: Node 6 Expansion (Twin Yards & Harbor 5-Phase Fire Pilots) + Node 7 Shootable Treaty Lantern Truce-Breakers (`FBTreatyLantern`)
+
+**Phoenix said.** *"di ut '"* (continuing Node 6 Fire & Rebuilding expansion + Node 7 Treaty Lantern truce-breakers across Ashgate).
+
+**Did.**
+- **Shootable Treaty Lantern Truce-Breakers (`FBUnderworldDirector.h/.cpp`, `FirebirdWeapons.cpp`, `tools/editor/fire_kit.py`):**
+  - Added `AFBUnderworldDirector::BreakTruceAt()` and replicated `Multi_ShatterTreatyLantern()` + `ActorHasTag("FBTreatyLantern")` hit handling in `FirebirdWeapons.cpp`. Shooting any hanging Treaty Lantern shatters the lamp across LAN, spikes `SyndicateGrudge`, forces `bTurfWarActive = true`, flashes a brass street banner, and immediately spawns a 3-way Syndicate vs. Street Crew shootout right under the arch.
+  - Added reusable `fire_kit.spawn_treaty_lantern()` primitive (`FBTreatyLantern` tag, iron bracket, warm lantern glass + ember glow, zero neon) and placed live Treaty Lanterns in **Canton Moon-Gate**, **Twin Yards Garden Gateway**, and **Harbor Customs Arch**.
+- **Node 6 5-Phase Fire & Rebuilding Pilots Expanded to 3 of 4 Biomes (`build_twin_yards.py`, `build_harbor.py`, `build_canton.py`):**
+  - Added full 5-phase `FBState:hanseatic_sun_house` (intact, burning flame curtain, charred scorch-V + pried bell niche + walkable collapsed timber ramp, Rebuilder plain concrete scaffold, and restored guild brass braces/hydrant) to `build_twin_yards.py`.
+  - Added full 5-phase `FBState:harbor_west_customs` cluster to `build_harbor.py`, and re-baked `build_canton.py` with its Moon-Gate `FBTreatyLantern`.
+- **Updated Primitives & Roadmap (`docs/PRIMITIVES_REFERENCE.md`, `docs/MASTER_NODE_ROADMAP.md`):** Documented `FBTreatyLantern`, `fire_kit.spawn_treaty_lantern()`, and updated Node 6 (`3 OF 4 BIOMES LIVE`) & Node 7 (`V2 SHIPPED`).
+
+**Proof (zero-boot validators + UE5.8 build + 3 biome map bakes + 3 live captures + visual inspection; bot-played, not yet human-played).**
+- Zero-boot gates: `validate_ashgate_world.py` (`592/592 PASS`), `check_style_regression.py` (`72/72 PASS`), `audit_map_logic.py` (100% PASS on `twin_yards`, `canton`, and `harbor`).
+- `.\tools\ue-build.ps1 -MaxParallelActions 4` → **`FB_BUILD ok`**.
+- Rebuilt maps cleanly: `L_TownTwinDay` (`708`) / `L_TownTwinNight` (`747`), `L_TownHarborDay` (`493`) / `L_TownHarborNight` (`532`), and `L_TownCantonDay` (`602`) / `L_TownCantonNight` (`641`) (`captures/ue/canton-20261218-184602/`).
+- Live captures:
+  - Harbor Quay (`captures/ue/ashgate-20261218-184417/`) → **`all_ok: true` (9/9 proofs PASS)**; visually confirmed glowing Treaty Lantern under Customs Arch + spotless `intact` Customs state in Day & Night.
+  - Twin Yards (`captures/ue/ashgate-20261218-184522/`) → **`all_ok: true` (9/9 proofs PASS)**; visually confirmed glowing Treaty Lantern on marble garden gateway + spotless `intact` marble courtyard in Day & Night.
+  - Canton Contract (`captures/ue/contract-20261218-184825/`) → **`all_ok: true` (4/4 proofs PASS)** (`fire_phase=burning → charred`, `tensions=10 turf_war=1`); visually confirmed glowing Treaty Lantern hanging inside Moon-Gate reflecting on wet stone.
+
+## 2026-12-18, late evening: Single Solved True-Earth Sky-Clock Lighting Engine (`sky-lighting.v1.json`)
+
+**Phoenix said.** *"the lighting should be all the same in the whole simulation driven by the sky clock we have in there, and very similar across all games, a solved problem"*
+
+**Did.**
+- **Canonical Cross-Game Lighting Law (`engine/Content/Firebird/Data/Realm/sky-lighting.v1.json`, `docs/TRUE_EARTH_LIGHTING_STANDARD.md`):**
+  - Authored `gamesos/sky-lighting/v1` — one engine-agnostic, pure deterministic solar-altitude stop table (`deep_night`, `twilight_rim`, `golden_hour`, `morning_afternoon`, `high_day`) + all 12 Outer Dome atmospheric modifiers + thin `engine_scales` bridge for UE 5.8, Godot 4.7, and Three.js / Web.
+  - Switched the canonical simulation day anchor from Summer Solstice (`2026-06-21`, where True-Earth's `bend` horizon kept midnight sun at `+4.4°`) to **Autumn Equinox (`2026-09-22T00:00:00Z`)**, giving true 4-hour contrast across `dawn` (`5.2h`, `+7.9°` East), `day` (`13.0h`, `+50.9°` South-SW), `dusk` (`18.6h`, `+7.5°` West + Moon rising `+27.5°`), and `night` (`23.0h`, Sun gone + high Moon `+33.8°`).
+- **Unified C++ Lighting Evaluator (`FBRealmSkyActor.h/.cpp`, `FBAshgateWorld.h/.cpp`, `FirebirdCharacter.cpp`, `FBMoment.cpp`, `tools/ue-moment.ps1`):**
+  - Replaced hardcoded Day/Night overrides (`SkyLight 4.8`, `ExposureBias 1.50`) with continuous Hermite-smoothed evaluation of `sky-lighting.v1.json`, lowering `SkyLight` to `0.13..1.00` so Lumen GI + Virtual Shadow Maps naturally create contrast across open plazas, covered arcades, overhead skylight subways, and pitch-black sealed vaults with zero per-map lighting hacks.
+  - Locked the editorial monochrome film grade (`sat 0.42`, `contrast 1.12`, `bloom 0.28`) directly inside `AFBRealmSkyActor::ApplySky()`, added `FBSkyBounce` aperture scaling for physical sky-wells, and upgraded `H` (`CycleHour`) + `FBMoment` to cycle all 4 hours (`Dawn → Day → Dusk → Night`) live.
+- **Zero Per-Map Lighting Divergence (`tools/editor/build_twin_yards.py`, `tools/editor/build_subway.py`):**
+  - Aligned both builders to the exact same `sky-lighting.v1.json` sky-clock rig; replaced Central Station's 9 hardcoded Day/Night ceiling fill lights with 3 sky-clock-driven `FBSkyBounce` grate lights, and made Stratum `-2` Sunken Vault Radium sconces permanent subterranean fixtures (`hours=None`).
+
+**Proof (automated/bot-played, visually inspected — not yet human-played).**
+- `.\tools\ue-build.ps1 -MaxParallelActions 2` → **`FB_BUILD ok`** (0 warnings/errors).
+- `.\tools\ue-twin-yards.ps1` & `.\tools\ue-subway.ps1` → clean saves + **`REALMSKY_GOLDEN 440 checks, 0 failed`**.
+- `.\tools\ue-capture.ps1 -Map /Game/Firebird/Maps/L_TownTwinDay -Scenario ashgate` (`captures/ue/ashgate-20261218-184107/`) → **`all_ok: true` (9/9 proofs PASS, including `skyclock_4hour_cycle`)**, `FB_STYLE_GATE PASS (79 checks, 0 failed)`.
+- `.\tools\ue-capture.ps1 -Map /Game/Firebird/Maps/L_TownSubwayDay -Scenario ashgate` (`captures/ue/ashgate-20261218-184026/`) → **`all_ok: true` (9/9 proofs PASS, including `skyclock_4hour_cycle` & `sunken_vault_dread_and_stalker_active`)**, `FB_STYLE_GATE PASS (80 checks, 0 failed)`.
+- Visual inspection of all 4 hours (`captures/previews/01..09-*.png`) confirms unclipped veined Carrara marble in Day, naturally shadowed North Arcade & mezzanine overhangs, distinct East Dawn vs. West Dusk lighting + lamp handoff, moonlit Night, and pitch-black sealed Sunken Vault.
+
+## 2026-12-18, evening: Live On-Map Underworld Drama Mapped Across Data, Validators, Previews & GamesOS Studio
+
+**Phoenix said.** *"for firebird work on Underworld drama on the map itself: Right now the [U] panel is clean, but seeing actual Smuggler Caravans / Cartel Convoys rolling across the bridges—and timed live Syndicate offers popping up mid-battle—would make the gangs/mobs/grudges feel alive without ever having to open a menu."* + *"make sure they are all mapped well in the system and the system sees what you see."*
+
+**Did.**
+- **Canonical Data & Automated Validation (`engine/Content/Firebird/Data/Ashgate/ashgate-factions.json`, `tools/validate_ashgate_world.py`):**
+  - Mapped **13 bridge & avenue `convoy_routes[]`** across every Ashgate district (`L_TownDusk` Arched Stone Bridge & South Footbridge, `L_TownHarbor` Pier Bridges & Customs Quay, `L_TownCanton` Silk Lane & Lantern Walk, `L_TownDawn` Spice Road, `L_TownTwin` Guild Lanes, `L_TownSubway` Platforms, `L_TownRoad`, `L_Town`) and **5 timed mid-battle `syndicate_offers[]`** directly into `ashgate-factions.json`.
+  - Extended `validate_ashgate_world.py` to validate every convoy route's district, quarter, waypoints, speed, and tint plus every Syndicate offer's broker, kind, tags, and timer (**592/592 PASS**).
+- **Physical Rolling Bridge Convoys & 3-Way Rival Ambushes (`FBConvoy.h/.cpp`, `FBUnderworldDirector.h/.cpp`, `Hollow.h/.cpp`, `FirebirdWeapons.cpp`, `FirebirdGameMode.cpp`):**
+  - Built replicated 1890s period-authentic `AFBSmugglerConvoy` actors (walnut timber, riveted iron, brass trim, gilded bullion chest / silk & copper-coil crates, dyed faction pennant, 4 rotating spoked wheels, warm coach lanterns—zero neon) that hug arched bridges via fore/aft ground traces and roll with armed Syndicate/StreetCrew escorts.
+  - Added live **3-Way Rival Gang Bridge Ambushes** during Turf Wars (`StreetCrew` vs `Syndicate` erupting right on the bridge), shootable/blastable hulls with contraband weapon drops + Sparks/HP payouts (2x under Marshal's Bounty), and `bMercenaryAlly` flankers hired mid-battle.
+  - Wired `AFBUnderworldDirector` to read `ConvoyRoutes[]` and `SyndicateOffers[]` directly from `FBWorldDrama::State()` loaded from `ashgate-factions.json` (plus `fb.convoy` / `fb.offer` console commands).
+- **Timed Mid-Battle Syndicate Offers, `[U]` Underworld Ledger & System Visibility (`FirebirdHUD.h/.cpp`, `FirebirdCharacter.h/.cpp`, `docs/PRIMITIVES_REFERENCE.md`, `docs/MASTER_NODE_ROADMAP.md`):**
+  - Wired right-side smoked-glass `SYNDICATE WIRE` countdown cards (`[Y]` Accept / `[N]` Defy; `D-Down`/`D-Left` on pad), 3D convoy hull plates + off-screen edge wires, and toggleable `[U]` (`View`) Underworld Ledger without pausing combat.
+  - Registered all primitives/contracts in `docs/PRIMITIVES_REFERENCE.md` and `docs/MASTER_NODE_ROADMAP.md`, and published verified screenshots to `captures/previews/06..08-underworld-*.png` and GamesOS Studio (`GamesOS/projects/firebird-coop/studio/cards/01-Levels/19..21-underworld-*.png` + `.txt`).
+
+**Proof (automated data/style validators + UE5.8 build + live `-Scenario underworld` capture + visual inspection; bot-played, not yet human-played).**
+- `python tools/validate_ashgate_world.py` → **`ASHGATE_WORLD_VALIDATOR PASS 592 checks, 0 failed`**.
+- `python tools/check_style_regression.py` → **`FB_STYLE_GATE PASS (72 checks, 0 failed)`**.
+- `.\tools\ue-build.ps1` → **`FB_BUILD ok`** (also fixed unity-build `Up`/`Gap` anonymous-namespace shadowing in `FirebirdAutomationTrain.cpp`).
+- `.\tools\ue-capture.ps1 -Scenario underworld -Town dusk` (`captures/ue/underworld-20261218-183248/`) → **`all_ok: true` (6/6 proofs PASS)**: `routes=13 offers=5`, `dist=1309` across arched bridge, `syndicate=2 streetcrew=2` rival bridge ambush, live `BRIDGE SAFE-PASSAGE BRIBE` offer, contraband drop + grudge spike (`49`), and deal logging (`deals_cut=1 deals_defied=1`).
+
+## 2026-12-18, evening: Node 4 (`C6 Neighborhood Watch`), Node 5 V2 (Disk Persistence & Fire Memory) & Node 6 Canton 5-Phase Fire/Rebuilding Pilot
+
+**Phoenix said.** *"go"* / *"continue"* (pushing the Master Node Roadmap forward).
+
+**Did.**
+- **World Drama Disk Persistence & Fire-State Memory (`FBWorldDrama.h/.cpp`, `FBAshgateWorld.cpp`):**
+  - Persisted full `FFBWorldDramaState` (Shift #, Trust, `AntKinTrust`, `SyndicateGrudge`, `RebuilderReadiness`, `WaterPressure`, `GoldFlow`, Convoy/Deal counts, `LastOutcomeNote`, and per-node `FireStates`) to `%LOCALAPPDATA%/FirebirdCoop/world_drama.ini` across restarts (skipped during `-FBAuto`).
+  - Wired `AFBAshgateWorld::BeginPlay()` to call `FBWorldDrama::ApplySavedFireStatesToWorld()` so every map opens with the town's persisted burned/restored/rebuilt landmarks.
+- **Contract #6 (`NEIGHBORHOOD WATCH` on `L_TownTwinNight`) & Live `FBState:` Contract Hooks (`FBContract.h/.cpp`, `FBHall.cpp`, `FirebirdHUD.cpp`):**
+  - Completed all 6 core Port Contracts (`C1–C6`) on the Dispatch Board (`6 CONTRACTS`).
+  - Linked contracts to their `ashgate-fire-states.json` landmarks (`FireNodeId`): Stage 1 alarm ignites `burning`, Stage 2 completion transitions `burning → charred`, and contract win/loss sets & persists `restored_guild` vs. `rebuilt_plain`.
+- **Node 6 Canton 5-Phase Fire & Rebuilding Pilot (`tools/editor/build_canton.py`):**
+  - Dropped the canonical `fire_kit.py` 5-phase cluster (`FBState:canton_silk_guildhouse`) onto the SE Silk Dyers' Guildhouse (flame curtain, arson scorch-V, pried star-sphere niche, walkable collapsed timber ramp, Rebuilder concrete scaffold, and restored guild brass braces/hydrant), keeping ≥ 2 alternate doors open in every phase.
+
+**Proof (build-checked + map rebuild + live `-Scenario contract` capture + visual inspection; bot-played, not yet human-played).**
+- `.\tools\ue-build.ps1` → **`FB_BUILD ok`**.
+- `.\tools\ue-canton.ps1` → rebuilt `L_TownCantonDay` (`597` actors) & `L_TownCantonNight` (`636` actors), visually verified clean `intact` default in `captures/ue/canton-20261218-181659/`.
+- `.\tools\ue-capture.ps1 -Scenario contract` → **`all_ok: true`** (`captures/ue/contract-20261218-181845/summary.json`): verified all 6 contracts on Dispatch Board (`01-dispatch-board.png`), `canton_contract_calm_routine_start` (pass), `routine_triggers_hostage_alarm_and_fire_burning` (`fire_phase=burning`, pass), `hostage_1_rescued_and_fire_charred` (`fire_phase=charred`, pass), `world_drama_factions_loaded` (`tensions=10 turf_war=1`, pass).
+
 ## 2026-12-18, evening: Studio Archive Upgrade (`062b4cc7d5`) + Wave 10 v2 Hyper-Realism Faces (2K CC0 Skins + Fresnel Wet Eyes + 10K Principled Hair BSDF)
 
 **Phoenix said.** *"fix archive upgrade lets get trhis closere rtot real"*

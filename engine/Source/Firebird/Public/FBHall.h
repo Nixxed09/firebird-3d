@@ -55,6 +55,7 @@ public:
     static const TArray<FFBStop>& Stops();          // the town mission, from the gate road to the burning palace
     UPROPERTY(Replicated) bool bMarch = false;
     UPROPERTY(Replicated) bool bContract = false;
+    UPROPERTY(Replicated) bool bPatrol = false;
     UPROPERTY(Replicated) int32 ContractIndex = 0;
     UPROPERTY(ReplicatedUsing = ShowStep) int32 Step = 0;
     UFUNCTION() void ShowStep();        // every place you take back lights up again (LILA_ALIGNMENT.md, Resonance)
@@ -91,6 +92,7 @@ public:
     UPROPERTY(Replicated) bool bRush = false;
     int32 RivalSkill = 0;
     UPROPERTY() AFirebirdCharacter* Rival = nullptr;
+    UPROPERTY() TArray<TObjectPtr<AFirebirdCharacter>> ExtraRivals;
     UPROPERTY(Replicated) bool bWaiting = true;
     UPROPERTY(Replicated) int32 Countdown = 0;
     UPROPERTY(Replicated) int32 Wave = 0;
@@ -119,7 +121,9 @@ private:
     bool PickBack(AFirebirdCharacter* Who, const TArray<AFirebirdCharacter*>& Players, FVector& OutAt, float& OutYaw);
     void ForgetBacks();
     void DriveRival(float Dt);
+    void DriveOneBot(AFirebirdCharacter*& Slot, int32 BotSeat, FDuelMind& Mind, float Dt);
     FDuelMind RivalMind;
+    FDuelMind ExtraMinds[2];
     TWeakObjectPtr<AHollow> Focus;
     float React = 0.f;
     float Sidestep = 0.f;

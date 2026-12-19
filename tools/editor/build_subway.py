@@ -236,7 +236,7 @@ def init_materials():
     M["dark"] = load_town_mat("M_TW_Dark")
     M["skyline"] = load_town_mat("M_TW_Wall")
     # Restrained editorial film light emitters: champagne-ivory gaslight & frosted moon-quartz radium (zero yellow/green!)
-    M["lantern"] = make_glow_mat("M_SW_Lantern", (1.0, 0.90, 0.78), glow=3.8)
+    M["lantern"] = make_glow_mat("M_SW_Lantern", (1.0, 0.44, 0.12), glow=2.4)
     M["redlamp"] = make_glow_mat("M_SW_RedLamp", (0.78, 0.30, 0.24), glow=4.5)
     M["radium"] = make_glow_mat("M_SW_RadiumBulb", (0.84, 0.90, 0.94), glow=3.2)
     M["redmercury"] = make_glow_mat("M_SW_RedMercury", (0.64, 0.24, 0.20), glow=3.4)
@@ -407,21 +407,25 @@ def stairs(x0, x1, y0, y1, z0, z1, axis="x", steps=10, mat="stone", folder="Stai
             box(x0, x1, y0 + (y1 - y0) * t0, y0 + (y1 - y0) * t1, bot, top, mat, folder, hours=hours)
 
 
-def lantern(x, y, z, intensity=62.0, radius=1450.0, mat="lantern", col=(1.0, 0.88, 0.74), folder="Lights", always_on=True, hours=None, stand_z=None, night_only_lit=False):
+def lantern(x, y, z, intensity=16.0, radius=1250.0, mat="lantern", col=(1.0, 0.42, 0.12), folder="Lights", always_on=True, hours=None, stand_z=None, night_only_lit=False):
     # Physical 1870s wrought-iron & brass station lantern:
     # When night_only_lit=True, by Day the wrought-iron post stands unlit (dark glass, zero point light)
     # so natural overhead sunbeams own the room; at Night it ignites cleanly via FBHour:dusk,night!
     lmesh = u.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_Lantern")
     if lmesh and mat == "lantern" and stand_z is not None:
         if night_only_lit:
-            unlit = put_mesh(lmesh, x, y, stand_z, folder=folder, scale=(1.42, 1.42, 1.42), solid=False, hours="dawn,day")
+            unlit = put_mesh(lmesh, x, y, stand_z, folder=folder, scale=(1.42, 1.42, 1.42), solid=False, hours="day")
             if unlit:
                 for i, slot in enumerate(lmesh.static_materials):
                     if "Amber" in str(slot.material_slot_name) or "Glow" in str(slot.material_slot_name):
                         unlit.static_mesh_component.set_material(i, M["dark"])
-            put_mesh(lmesh, x, y, stand_z, folder=folder, scale=(1.44, 1.44, 1.44), solid=False, hours="dusk,night")
+            lit_a = put_mesh(lmesh, x, y, stand_z, folder=folder, scale=(1.44, 1.44, 1.44), solid=False, hours="dawn,dusk,night")
+            if lit_a:
+                for i, slot in enumerate(lmesh.static_materials):
+                    if "Amber" in str(slot.material_slot_name) or "Glow" in str(slot.material_slot_name):
+                        lit_a.static_mesh_component.set_material(i, M["lantern"])
             light_z = stand_z + 185.0
-            hours = "dusk,night"
+            hours = "dawn,dusk,night"
         else:
             put_mesh(lmesh, x, y, stand_z, folder=folder, scale=(1.42, 1.42, 1.42), solid=False, hours=hours)
             light_z = stand_z + 185.0
@@ -441,6 +445,7 @@ def lantern(x, y, z, intensity=62.0, radius=1450.0, mat="lantern", col=(1.0, 0.8
     lc.set_intensity(intensity)
     lc.set_light_color(u.LinearColor(*col))
     setp(lc, "attenuation_radius", radius)
+    setp(lc, "source_radius", 24.0)
     return p
 
 
@@ -470,24 +475,24 @@ def brass_chandelier(x, y, z_ceil, drop=210.0, radius=82.0, intensity=56.0, fold
         ang = (2.0 * math.pi * i) / 6.0
         gx, gy = x + (radius + 6.0) * math.cos(ang), y + (radius + 6.0) * math.sin(ang)
         cyl(gx, gy, z_ring + 4.0, z_ring + 18.0, 11.0, "brass", folder, solid=False)
-        for mat_k, hrs in (("trim", "dawn,day"), ("lantern", "dusk,night")):
+        for mat_k, hrs in (("trim", "day"), ("lantern", "dawn,dusk,night")):
             gl = spawn(u.StaticMeshActor, gx, gy, z_ring + 28.0, folder, tags=[u.Name("FBHour:" + hrs), u.Name("FBNoCol")])
             gl.static_mesh_component.set_static_mesh(shape["Sphere"])
             gl.static_mesh_component.set_material(0, M[mat_k])
             gl.set_actor_scale3d(u.Vector(0.22, 0.22, 0.28))
             gl.static_mesh_component.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
-    # Night-only chandelier lighting: warm champagne-ivory vault wash + gentle downward pool
-    for dz, mult, rad in ((48.0, 1.0, 1950.0), (-36.0, 0.78, 1450.0)):
-        pl = spawn(u.PointLight, x, y, z_ring + dz, folder, tags=[u.Name("FBHour:dusk,night"), u.Name("FBNoCol")])
+    # Sky-clock driven 1900K warm candlelight chandelier lighting (ON at Dawn, Dusk, Night; OFF in High Day!)
+    for dz, mult, rad in ((48.0, 1.0, 1850.0), (-36.0, 0.78, 1400.0)):
+        pl = spawn(u.PointLight, x, y, z_ring + dz, folder, tags=[u.Name("FBLantern"), u.Name("FBHour:dawn,dusk,night"), u.Name("FBNoCol")])
         lc = pl.point_light_component
         lc.set_intensity(intensity * mult)
-        lc.set_light_color(u.LinearColor(1.0, 0.88, 0.74))
+        lc.set_light_color(u.LinearColor(1.0, 0.42, 0.12))
         setp(lc, "attenuation_radius", rad)
+        setp(lc, "source_radius", 26.0)
 
 
 def radium_lamp(x, y, z_base, height=138.0, intensity=34.0, radius=920.0, folder="HourNight", hours="dusk,night"):
-    """True-Earth 1900s Radium-Phosphor Glass Cage Inspection Stand (moved in by the Night crew!)."""
-    # Iron tripod stand + brass protective bulb cage + pale seafoam-jade radioluminescent glass bulb
+    """True-Earth 1900s Radium-Phosphor Glass Cage Inspection Stand (pass hours=None for permanent subterranean sconces)."""
     cyl(x, y, z_base, z_base + 12.0, 26.0, "iron", folder, solid=False, hours=hours)
     cyl(x, y, z_base + 12.0, z_base + height - 24.0, 4.5, "iron", folder, solid=False, hours=hours)
     cyl(x, y, z_base + height - 28.0, z_base + height - 14.0, 15.0, "brass", folder, solid=False, hours=hours)
@@ -495,12 +500,13 @@ def radium_lamp(x, y, z_base, height=138.0, intensity=34.0, radius=920.0, folder
     for k in range(4):
         ang = k * math.pi * 0.5
         cyl(x + 13.0 * math.cos(ang), y + 13.0 * math.sin(ang), z_base + height - 14.0, z_base + height + 16.0, 1.8, "brass", folder, solid=False, hours=hours)
-    bulb = spawn(u.StaticMeshActor, x, y, z_base + height, folder, tags=[u.Name("FBHour:" + hours), u.Name("FBNoCol")])
+    htags = ([u.Name("FBHour:" + hours)] if hours else []) + [u.Name("FBNoCol")]
+    bulb = spawn(u.StaticMeshActor, x, y, z_base + height, folder, tags=htags)
     bulb.static_mesh_component.set_static_mesh(shape["Sphere"])
     bulb.static_mesh_component.set_material(0, M["radium"])
     bulb.set_actor_scale3d(u.Vector(0.20, 0.20, 0.28))
     bulb.static_mesh_component.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
-    pl = spawn(u.PointLight, x, y, z_base + height + 8.0, folder, tags=[u.Name("FBHour:" + hours), u.Name("FBNoCol")])
+    pl = spawn(u.PointLight, x, y, z_base + height + 8.0, folder, tags=htags)
     lc = pl.point_light_component
     lc.set_intensity(intensity)
     lc.set_light_color(u.LinearColor(0.78, 0.86, 0.92))
@@ -972,37 +978,24 @@ def build_vents_and_lights(night):
     launch_vent(-520, 0, TRACK_Z, 370.0, 0.0, 1300.0, folder="HourNight", hours="night")
     launch_vent(520, 0, TRACK_Z, -370.0, 0.0, 1300.0, folder="HourNight", hours="night")
 
-    # DAYLIGHT ONLY: Natural golden-blue skylight bounce pouring down from the 3 overhead street grates (FBHour:dawn,day)!
-    # By Day, sunlight & sky from ABOVE own the station while lamps & chandeliers rest unlit!
+    # SINGLE SKY-CLOCK DRIVEN SKYLIGHT APERTURE BOUNCE (FBSkyBounce):
+    # Placed strictly inside the 3 real open street grates — AFBRealmSkyActor scales their exact intensity
+    # & color directly from sky-lighting.v1.json across Dawn, Day, Dusk, and Moonlit Night (zero Day/Night fill hacks!).
     for sx_sun in (-1050, 0, 1050):
-        dl = spawn(u.PointLight, sx_sun, 0, VAULT_Z - 165.0, "HourDay", tags=[u.Name("FBHour:dawn,day"), u.Name("FBNoCol")])
+        dl = spawn(u.PointLight, sx_sun, 0, VAULT_Z - 140.0, "Lights", tags=[u.Name("FBSkyBounce"), u.Name("FBNoCol")])
         dlc = dl.point_light_component
-        dlc.set_intensity(145.0)
-        dlc.set_light_color(u.LinearColor(0.95, 0.94, 0.88))
+        dlc.set_intensity(95.0 if not night else 26.0)
+        dlc.set_light_color(u.LinearColor(0.96, 0.94, 0.88) if not night else u.LinearColor(0.76, 0.84, 0.96))
         setp(dlc, "attenuation_radius", 2400.0)
-        for sy_b in (-880, 880):
-            sb = spawn(u.PointLight, sx_sun, sy_b, MEZZ_Z + 310.0, "HourDay", tags=[u.Name("FBHour:dawn,day"), u.Name("FBNoCol")])
-            sbc = sb.point_light_component
-            sbc.set_intensity(48.0)
-            sbc.set_light_color(u.LinearColor(0.84, 0.90, 1.0))
-            setp(sbc, "attenuation_radius", 1750.0)
 
-    # NIGHT ONLY: Crisp silvery-slate True-Earth Moonlight pouring down through the 3 overhead grates onto the dark wet tracks!
-    for sx_m in (-1050, 0, 1050):
-        ml = spawn(u.PointLight, sx_m, 0, VAULT_Z - 150.0, "HourNight", tags=[u.Name("FBHour:dusk,night"), u.Name("FBNoCol")])
-        mlc = ml.point_light_component
-        mlc.set_intensity(46.0)
-        mlc.set_light_color(u.LinearColor(0.76, 0.84, 0.96))
-        setp(mlc, "attenuation_radius", 2100.0)
-
-    # RESTRAINED TEMPLE LIGHTING: only 4 dignified bridge-portal lamps (removing 14 cluttered walkway lamp trunks!)
-    # Unlit dark glass by Day; soft warm sanctuary glow by Night.
-    p_int = 32.0
+    # RESTRAINED TEMPLE CANDLELIGHT: 4 dignified bridge-portal lanterns + 6 antique-bronze nave chandeliers
+    # Unlit dark glass by Day; soft 1900K warm candlelight pools at Dawn, Dusk & Night (zero modern LED white!).
+    p_int = 14.0
     for bx in (-205, 205):
         for by in (-890, 890):
-            lantern(bx, by, MEZZ_Z + 185, intensity=p_int, radius=1300.0, stand_z=MEZZ_Z, night_only_lit=True)
-    # 6 Grand, Well-Spaced Antique-Bronze Nave Chandeliers (Grand Central / Pantheon rhythm — serene & uncluttered!)
-    ch_int = 58.0
+            lantern(bx, by, MEZZ_Z + 185, intensity=p_int, radius=1200.0, stand_z=MEZZ_Z, night_only_lit=True)
+    # 6 Grand, Well-Spaced Antique-Bronze Nave Chandeliers (Grand Central / Pantheon rhythm — warm 1900K candlelight!)
+    ch_int = 18.0
     for cx_c in (-1050, 1050):
         brass_chandelier(cx_c, 1140, VAULT_Z - 35, drop=215.0, radius=78.0, intensity=ch_int)
         brass_chandelier(cx_c, -1140, VAULT_Z - 35, drop=215.0, radius=78.0, intensity=ch_int)
@@ -1051,8 +1044,8 @@ def build_sunken_vault(night):
         for gy in (-2440, -2780, -3100):
             fluted_marble_col(gx, gy, GAL_Z - 55, 535, radius_scale=1.08, folder=F, solid=True)
         box(gx - 58, gx + 58, -3220, -2200, GAL_Z + 415, GAL_Z + 465, "tile", F, solid=False)
-    radium_lamp(-790, -2520, GAL_Z, height=138.0, intensity=15.0, radius=760.0, folder=F)
-    radium_lamp(790, -2960, GAL_Z, height=138.0, intensity=13.0, radius=740.0, folder=F)
+    radium_lamp(-790, -2520, GAL_Z, height=138.0, intensity=15.0, radius=760.0, folder=F, hours=None)
+    radium_lamp(790, -2960, GAL_Z, height=138.0, intensity=13.0, radius=740.0, folder=F, hours=None)
     # Two half-submerged tilted broken marble column drums resting in the mudflood black water!
     for bx_d, by_d, byaw_d, broll_d in ((-260, -2640, 24.0, 74.0), (285, -2940, -32.0, -78.0)):
         drum = spawn(u.StaticMeshActor, bx_d, by_d, GAL_Z + 14.0, F, yaw=byaw_d, tags=[u.Name("FBNoCol")])
@@ -1089,9 +1082,9 @@ def build_sunken_vault(night):
     altar_lc.set_intensity(42.0)
     altar_lc.set_light_color(u.LinearColor(0.72, 0.22, 0.18))
     setp(altar_lc, "attenuation_radius", 1650.0)
-    # Two ultra-dim grazing pale moon-quartz sconces along outer Deep Vault columns so silhouettes & fluted marble pop out of pitch darkness!
+    # Two ultra-dim grazing pale moon-quartz sconces along outer Deep Vault columns (permanent subterranean fixtures)
     for sx_v in (-760, 760):
-        radium_lamp(sx_v, -4020, DEEP_Z, height=136.0, intensity=12.0, radius=920.0, folder=F)
+        radium_lamp(sx_v, -4020, DEEP_Z, height=136.0, intensity=12.0, radius=920.0, folder=F, hours=None)
     try:
         pick_cls = u.load_class(None, "/Script/Firebird.FBWeaponPickup")
         if pick_cls:
@@ -1104,7 +1097,7 @@ def build_sunken_vault(night):
         box(-1120, -680, by - 22, by + 22, DEEP_Z, DEEP_Z + 440, "greentile", F)
     for gy in (-4280, -4240, -4060, -4020):
         box(-692, -674, gy - 6, gy + 6, DEEP_Z, DEEP_Z + 440, "iron", F, solid=False)
-    radium_lamp(-1010, -4150, DEEP_Z, height=130.0, intensity=11.0, radius=580.0, folder=F)
+    radium_lamp(-1010, -4150, DEEP_Z, height=130.0, intensity=11.0, radius=580.0, folder=F, hours=None)
 
     # LIVE APEX PREDATOR: Spawn The Buried Stalker lurking in the deep fluted-column shadows!
     try:
@@ -1148,26 +1141,28 @@ def build_audio_reverb():
 
 
 def build_sky_and_realm_actor(night):
-    """Calibrated physical lighting + live True-Earth AFBRealmSkyActor visible through the street grates."""
-    s = spawn(u.DirectionalLight, 0, 0, 2400, "Lights", yaw=-34.0 if not night else 150.0, pitch=-54.0 if not night else -28.0)
+    """Single unified True-Earth Sky-Clock lighting rig (identical to Twin Yards & sky-lighting.v1.json — zero per-map hacks!)."""
+    s = spawn(u.DirectionalLight, 0, 0, 2400, "Lights", yaw=-38.0 if not night else 150.0, pitch=-51.0 if not night else -34.0)
     lc = s.light_component
     lc.set_mobility(u.ComponentMobility.MOVABLE)
-    lc.set_intensity(9.2 if not night else 0.55)
-    lc.set_light_color(u.LinearColor(1.0, 0.84, 0.64) if not night else u.LinearColor(0.45, 0.60, 1.0))
-    setp(lc, "atmosphere_sun_light", True)
+    lc.set_intensity(8.8 if not night else 0.92)
+    lc.set_light_color(u.LinearColor(1.0, 0.94, 0.86) if not night else u.LinearColor(0.76, 0.84, 0.96))
+    setp(lc, "atmosphere_sun_light", not night)
+    setp(lc, "volumetric_scattering_intensity", 0.75 if not night else 2.1)
 
     sky = spawn(u.SkyAtmosphere, 0, 0, 0, "Lights").get_component_by_class(u.SkyAtmosphereComponent)
-    setp(sky, "sky_luminance_factor", u.LinearColor(1.0, 1.0, 1.0) if not night else u.LinearColor(0.02, 0.03, 0.06))
+    setp(sky, "sky_luminance_factor", u.LinearColor(1.0, 1.0, 1.0) if not night else u.LinearColor(0.016, 0.024, 0.056))
 
     sl = spawn(u.SkyLight, 0, 0, 1600, "Lights").light_component
     sl.set_mobility(u.ComponentMobility.MOVABLE)
     setp(sl, "real_time_capture", True)
-    sl.set_intensity(3.8 if not night else 1.0)
+    sl.set_intensity(1.00 if not night else 0.16)
 
     fog = spawn(u.ExponentialHeightFog, 0, 0, PLAT_Z + 300, "Lights").component
-    setp(fog, "fog_density", 0.008 if not night else 0.016)
+    setp(fog, "fog_density", 0.0035 if not night else 0.0085)
     setp(fog, "fog_height_falloff", 0.08)
-    setp(fog, "fog_inscattering_luminance", u.LinearColor(0.28, 0.24, 0.18) if not night else u.LinearColor(0.06, 0.04, 0.03))
+    setp(fog, "fog_inscattering_luminance", u.LinearColor(0.28, 0.26, 0.23) if not night else u.LinearColor(0.022, 0.028, 0.048))
+    setp(fog, "enable_volumetric_fog", True)
 
     pp = spawn(u.PostProcessVolume, 0, 0, 0, "Lights")
     pp.set_editor_property("unbound", True)
@@ -1175,13 +1170,13 @@ def build_sky_and_realm_actor(night):
     for k, v in (
         ("auto_exposure_method", u.AutoExposureMethod.AEM_MANUAL),
         ("auto_exposure_apply_physical_camera_exposure", False),
-        ("auto_exposure_bias", 1.00 if not night else 1.08),
-        ("bloom_intensity", 0.30),
-        ("vignette_intensity", 0.38),
-        # Editorial monochromatic film grade (Villeneuve / Deakins tonal discipline — zero strong greens/yellows!)
+        ("auto_exposure_bias", 0.26 if not night else 0.62),
+        ("bloom_intensity", 0.28),
+        ("vignette_intensity", 0.36),
+        # Locked single-simulation editorial monochrome film grade (sky-lighting.v1.json)
         ("color_saturation", u.Vector4(0.42, 0.42, 0.42, 1.0)),
         ("color_contrast", u.Vector4(1.12, 1.12, 1.12, 1.0)),
-        ("color_gain", u.Vector4(1.02, 1.00, 0.96, 1.0) if not night else u.Vector4(0.96, 0.98, 1.03, 1.0)),
+        ("color_gain", u.Vector4(1.01, 1.00, 0.97, 1.0) if not night else u.Vector4(0.96, 0.98, 1.03, 1.0)),
         ("local_exposure_shadow_contrast_scale", 0.72),
         ("local_exposure_highlight_contrast_scale", 0.86),
     ):
@@ -1216,7 +1211,7 @@ def build_sky_and_realm_actor(night):
         if sky_cls:
             ra = spawn(sky_cls, 0, 0, 0, "Lights")
             setp(ra, "dome_id", u.Name("realm"))
-            setp(ra, "unix_time", 1782108000.0 if night else 1782072000.0)
+            setp(ra, "unix_time", 1790143220.0 if night else 1790107220.0)
             log("placed live FBRealmSkyActor (%s)" % ("night" if night else "day"))
     except Exception as ex:
         log("WARN FBRealmSkyActor: " + str(ex))

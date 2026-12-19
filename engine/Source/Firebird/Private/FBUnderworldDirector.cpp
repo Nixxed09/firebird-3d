@@ -794,3 +794,59 @@ void AFBUnderworldDirector::Multi_Announce_Implementation(const FString& Line, F
     if (bTelegraphSound)
         FB::Sound2D(this, TEXT("riley_radio"), 0.55f, 1.05f);
 }
+
+void AFBUnderworldDirector::Multi_ShatterTreatyLantern_Implementation(FVector_NetQuantize At, AActor* LanternActor)
+{
+    if (IsValid(LanternActor))
+    {
+        LanternActor->SetActorHiddenInGame(true);
+        LanternActor->SetActorEnableCollision(false);
+    }
+    if (UWorld* W = GetWorld())
+    {
+        AFBFx::Impact(W, At, FVector::UpVector, EFBImpactSurface::Glass, 1.85f);
+        AFBFx::Resonance(W, FVector(At), FB::Amber, 290.f, 0.55f);
+        FB::Sound(this, TEXT("crack"), At, 1.35f, 0.85f);
+        FB::Sound(this, TEXT("hollow_break"), At, 0.85f, 1.25f);
+    }
+}
+
+bool AFBUnderworldDirector::BreakTruceAt(AFirebirdCharacter* By, const FVector& At, AActor* LanternActor)
+{
+    if (!HasAuthority() || !GetWorld()) return false;
+    if (IsValid(LanternActor) && LanternActor->IsHidden()) return false;
+
+    Multi_ShatterTreatyLantern(At, LanternActor);
+
+    // Mutate persistent World Drama state: ignite 3-way Turf War & log to [U] Underworld Ledger!
+    FFBWorldDramaState& S = FBWorldDrama::State();
+    S.bTurfWarActive = true;
+    S.SyndicateGrudge = FMath::Clamp(S.SyndicateGrudge + 12, 0, 100);
+    const FString EventLine = TEXT("TRUCE BROKEN! TREATY LANTERN SHATTERED  •  3-WAY TURF WAR ERUPTED!");
+    FBWorldDrama::PushEvent(EventLine);
+    S.LastOutcomeNote = EventLine;
+    FBWorldDrama::SaveState();
+
+    Multi_Announce(TEXT("RILEY: TREATY LANTERN SHATTERED! RIVAL CREWS JUST TURNED ON EACH OTHER!"), FBUI::Ember, true);
+
+    // Flip half of nearby living enemies to rival factions so an instant 3-way shootout breaks out!
+    const bool bSubway = GetWorld()->GetMapName().Contains(TEXT("Subway")) || GetWorld()->GetMapName().Contains(TEXT("Vault"));
+    const EFBFaction FactionA = bSubway ? EFBFaction::Rebuilder : EFBFaction::Syndicate;
+    const EFBFaction FactionB = bSubway ? EFBFaction::AntKin : EFBFaction::StreetCrew;
+    int32 Nearby = 0;
+    for (TActorIterator<AHollow> It(GetWorld()); It; ++It)
+    {
+        if (!It->IsAlive() || FVector::Dist(It->GetActorLocation(), At) > 2800.f) continue;
+        It->SetFaction((Nearby % 2 == 0) ? FactionA : FactionB);
+        It->Alert();
+        ++Nearby;
+    }
+    // If the street was quiet (e.g. Free Roam / Duel), spawn a rival pair so the player sees the brawl immediately!
+    if (Nearby < 2)
+    {
+        SpawnFactionSquad(By, FactionA, 1, false);
+        SpawnFactionSquad(By, FactionB, 1, false);
+    }
+    UE_LOG(LogFirebird, Display, TEXT("FB_TRUCE_BROKEN at=(%.0f,%.0f,%.0f) nearby_flipped=%d grudge=%d"), At.X, At.Y, At.Z, Nearby, S.SyndicateGrudge);
+    return true;
+}

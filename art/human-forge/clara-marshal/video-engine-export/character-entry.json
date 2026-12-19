@@ -1,0 +1,29 @@
+{
+  "schema": "character-studio-registry-entry/v1",
+  "id": "clara-marshal",
+  "name": "Clara Marshal",
+  "era": "1880s",
+  "subjectPrefix": "Photograph Clara Marshal, the exact same early-30s Mediterranean/European field marshal woman from the locked hero anchor — strong cheekbones, faint nose-bridge freckles, storm-grey/blue-green eyes, dark chestnut hair tied back, weathered taupe felt campaign hat with brass band, ivory cravat, dark oiled-leather shoulder capelet.",
+  "defaultRatio": "9:16",
+  "studioUrl": "http://127.0.0.1:4600/?account=firebird-coop",
+  "face_ref_set": [
+    {
+      "role": "face",
+      "file": "D:\\Phoenix\\nix-code\\games\\firebird-ue\\art\\human-forge\\clara-marshal\\video-engine-export\\face.png",
+      "sha256": "a9a87e2bf77c38bd5c59f48c92b6997d930a4b26d38913136942af61b3b7fb0e"
+    },
+    {
+      "role": "turnaround",
+      "file": "D:\\Phoenix\\nix-code\\games\\firebird-ue\\art\\human-forge\\clara-marshal\\video-engine-export\\turnaround.png",
+      "sha256": "98ee56513ade60ae44b57dd01055b7cdcc3278a978966d564c7c48469c68a132"
+    }
+  ],
+  "metahumanAsset": "/Game/MetaHumans/Firebird/ClaraMarshal/MH_ClaraMarshal",
+  "provenance": {
+    "syntheticIdentity": true,
+    "likenessConsent": false,
+    "sourceMode": "synthetic-brief",
+    "sourceRef": null,
+    "createdAt": "2026-12-18T18:50:00-07:00"
+  }
+}

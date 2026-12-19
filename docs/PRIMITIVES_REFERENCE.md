@@ -97,10 +97,11 @@ if (AFBAshgateWorld* WorldCtrl = AFBAshgateWorld::Get(GetWorld()))
   - Radio speaker auto-coloring in `FirebirdHUD.cpp`: `RILEY:` → Aether cyan, `CAPT. VANE:` → Ember orange, `PHOENIX:` / `ODO:` / `ELDER LIN:` / `HARBOR MASTER:` → Gold.
   - Dispatch Board menu (`contract_<id>` / `host_contract_<id>`), LAN replication, 3D objective markers, hold bars, blessings, and victory banners wire up automatically.
 
-### 2.5 Faction Identity & 3-Way Rival AI Combat (`Hollow.h/.cpp`, `EmberProjectile.cpp`)
+### 2.5 Faction Identity, 3-Way Rival AI Combat & Shootable Treaty Lanterns (`Hollow.h/.cpp`, `EmberProjectile.cpp`, `FBUnderworldDirector.h/.cpp`, `FirebirdWeapons.cpp`)
 - `AHollow` carries replicated `EFBFaction` (`Rebuilder`, `StreetCrew`, `Syndicate`, `AntKin`).
 - Call `H->SetFaction(EFBFaction::Syndicate)` after spawning to apply distinct 1890s dyed coats (`CoatTint`/`ShellTint`) replicated to all LAN clients.
 - `AHollow::IsRivalOf(Other)`, `NearestRival()`, `ThrowAtActor()`, and `AEmberProjectile::Detonate()` automatically enable **real 3-way faction shootouts** (rival crews and Subterranean Ant-Kin target, shoot, and damage each other while still reacting to players).
+- **Shootable Treaty Lantern Truce-Breakers (`FBTreatyLantern`):** Any hanging lantern tagged `FBTreatyLantern` (spawned via `fire_kit.spawn_treaty_lantern()`) breaks when shot (`FirebirdWeapons.cpp` → `AFBUnderworldDirector::BreakTruceAt()`). Shattering it extinguishes the lamp on all LAN clients (`Multi_ShatterTreatyLantern`), spikes live `SyndicateGrudge`, forces `bTurfWarActive = true`, broadcasts a brass banner, and erupts an immediate 3-way Syndicate vs. Street Crew firefight right at the arch.
 
 ---
 
@@ -144,6 +145,9 @@ fire_kit.spawn_pried_bell_niche(box_fn, "canton_silk_guildhouse", x, y, z, yaw=0
 fire_kit.spawn_collapsed_timber_ramp(box_fn, "canton_silk_guildhouse", x0, y0, z0, x1, y1, z1, width=180, phases="charred", fire_mats=fm)
 fire_kit.spawn_rebuilt_plain_scaffold(box_fn, "canton_silk_guildhouse", x, y, z, length=420, height=380, yaw=0, fire_mats=fm)
 fire_kit.spawn_restored_guild_kit(box_fn, light_fn, "canton_silk_guildhouse", x, y, z, width=280, height=340, yaw=0, fire_mats=fm)
+
+# --- Shootable Treaty Lantern Truce-Breaker (auto-tagged FBTreatyLantern) ---
+fire_kit.spawn_treaty_lantern(box_fn, light_fn, x, y, z, yaw=0, fire_mats=fm, name="TreatyLantern_Arch")
 ```
 
 ---

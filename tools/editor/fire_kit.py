@@ -235,3 +235,37 @@ def spawn_ricochet_pier(box_fn, x, y, z, width=124, height=270, yaw=45.0,
         out.append(_spawn_local(box_fn, x, y, z, yaw, 0, 24, 150, width - 16, 8, 128, brass_mat, col=False, tags=tuple(tags) + ("FBNoCol",)))
         out.append(_spawn_local(box_fn, x, y, z, yaw, 0, -24, 150, width - 16, 8, 128, brass_mat, col=False, tags=tuple(tags) + ("FBNoCol",)))
     return out
+
+
+# --------------------------------------------------------------------------- Family C: Faction Truce-Break Primitives
+def spawn_treaty_lantern(box_fn, light_fn, x, y, z, fire_mats=None):
+    """Node 7 Primitive: Hanging brass-and-amber Border Seam Treaty Lantern (tagged FBTreatyLantern).
+    Shooting the solid globe shatters it in C++ (AFBUnderworldDirector::BreakTruceAt) and ignites an
+    instant 3-way rival turf war right in the street! Keep z >= 245 cm so players walk cleanly under it."""
+    fm = fire_mats or biome_kit.load_fire_materials()
+    out = []
+    # Solid shootable glowing amber Treaty Lantern core (tagged FBTreatyLantern!)
+    out.append(box_fn(x, y, z, 46, 46, 56, fm["burning_ember"], yaw=0.0, col=True))
+    if out[-1] is not None:
+        cur = list(out[-1].tags)
+        if "FBTreatyLantern" not in cur:
+            cur.append("FBTreatyLantern")
+            out[-1].tags = cur
+    # Non-blocking wrought-iron hanger rod & burnished brass crown/base framing the globe
+    for lz, sx, sy, sz, mk in (
+        (z + 52, 8, 8, 56, "iron"),
+        (z + 30, 54, 54, 10, "brass_brace"),
+        (z - 30, 48, 48, 10, "brass_brace"),
+    ):
+        a = box_fn(x, y, lz, sx, sy, sz, fm[mk], yaw=0.0, col=False)
+        if a is not None:
+            cur = list(a.tags)
+            if "FBNoCol" not in cur:
+                cur.append("FBNoCol")
+                a.tags = cur
+            out.append(a)
+    if light_fn is not None:
+        lt = light_fn(x, y, z - 6, intensity=6200.0, radius=720.0, color=(1.0, 0.56, 0.18))
+        if lt is not None:
+            out.append(lt)
+    return out

@@ -67,9 +67,13 @@ public:
     // Host: resolve the active Syndicate Offer when a player presses [Y] Accept or [N] Defy
     void ResolveOffer(AFirebirdCharacter* By, bool bAccept);
 
+    // Host: shooting a hanging FBTreatyLantern shatters the local truce and erupts an instant 3-way shootout!
+    bool BreakTruceAt(AFirebirdCharacter* By, const FVector& At, AActor* LanternActor);
+
     UPROPERTY(Replicated) FFBSyndicateOffer ActiveOffer;
 
     UFUNCTION(NetMulticast, Reliable) void Multi_Announce(const FString& Line, FLinearColor Color, bool bTelegraphSound);
+    UFUNCTION(NetMulticast, Reliable) void Multi_ShatterTreatyLantern(FVector_NetQuantize At, AActor* LanternActor);
 
 private:
     bool ShouldRunDrama() const;

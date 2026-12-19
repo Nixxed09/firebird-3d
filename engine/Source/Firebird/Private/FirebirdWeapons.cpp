@@ -15,6 +15,7 @@
 #include "FBHall.h"
 #include "FBGate.h"
 #include "FBConvoy.h"
+#include "FBUnderworldDirector.h"
 #include "FBSunBolt.h"
 #include "EmberProjectile.h"
 #include "FBWeaponPickup.h"
@@ -412,6 +413,14 @@ void AFirebirdCharacter::Server_Fire_Implementation(FVector_NetQuantize Eye, FRo
                 Client_HitConfirm(bSmashed);
                 Client_ShotHit(Convoy, Hit.ImpactPoint, Dmg, false, bSmashed);
             }
+            continue;
+        }
+        if (A && A->ActorHasTag(TEXT("FBTreatyLantern")) && !A->IsHidden())
+        {
+            AFBUnderworldDirector* UwDir = AFBUnderworldDirector::Get(GetWorld());
+            if (!UwDir) UwDir = GetWorld()->SpawnActor<AFBUnderworldDirector>();
+            if (UwDir && UwDir->BreakTruceAt(this, Hit.ImpactPoint, A))
+                Client_HitConfirm(true);
             continue;
         }
         const AHollow* H = Cast<AHollow>(A);

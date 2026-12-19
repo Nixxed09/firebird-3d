@@ -444,10 +444,10 @@ void AFirebirdCharacter::ReadInput()
             }
         }
     }
-    // H: live in-place Day <-> Night hour transformation on Ashgate maps (solo or host, zero reload!)
+    // H: live in-place True-Earth Sky-Clock hour cycle (Dawn -> Day -> Dusk -> Night) on Ashgate maps (zero reload!)
     if (PC->WasInputKeyJustPressed(EKeys::H) && (GetNetMode() == NM_Standalone || HasAuthority()))
     {
-        if (AFBAshgateWorld* W = AFBAshgateWorld::Get(GetWorld())) W->ToggleDayNight(true);
+        if (AFBAshgateWorld* W = AFBAshgateWorld::Get(GetWorld())) W->CycleHour(true);
     }
     // U / View: toggle the clean in-match Underworld Ledger overlay without pausing combat
     if (PC->WasInputKeyJustPressed(EKeys::U) || PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left))

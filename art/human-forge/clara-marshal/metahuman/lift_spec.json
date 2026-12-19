@@ -1,0 +1,37 @@
+{
+  "schema": "human-forge-lift-spec/v1",
+  "characterId": "clara-marshal",
+  "name": "Clara Marshal",
+  "heroImage": "D:\\Phoenix\\nix-code\\games\\firebird-ue\\art\\human-forge\\clara-marshal\\hero\\hero.png",
+  "turnaroundSheet": "D:\\Phoenix\\nix-code\\games\\firebird-ue\\art\\human-forge\\clara-marshal\\sheet\\turnaround_sheet.png",
+  "frontImage": "D:\\Phoenix\\nix-code\\games\\firebird-ue\\art\\human-forge\\clara-marshal\\hero\\hero.png",
+  "metahuman3d": {
+    "uePackagePath": "/Game/MetaHumans/Firebird/ClaraMarshal",
+    "assetName": "MH_ClaraMarshal",
+    "skin": {
+      "u": 0.24,
+      "v": 0.48,
+      "faceTextureIndex": 2,
+      "bodyTextureIndex": 2,
+      "roughness": 0.62
+    },
+    "eyes": {
+      "irisPattern": "IRIS002",
+      "primaryU": 0.62,
+      "primaryV": 0.34
+    },
+    "grooms": {
+      "hair": null,
+      "eyebrows": null,
+      "beard": null,
+      "mustache": null,
+      "eyelashes": null
+    },
+    "wardrobe": {
+      "outfitId": "clara_marshal_coat",
+      "hatId": "marshal_campaign_hat"
+    }
+  },
+  "skipCloud": false,
+  "receiptPath": "D:\\Phoenix\\nix-code\\games\\firebird-ue\\art\\human-forge\\clara-marshal\\receipts\\lift-2026-12-19T01-54-05-626Z.json"
+}

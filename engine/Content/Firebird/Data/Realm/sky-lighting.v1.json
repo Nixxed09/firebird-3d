@@ -1,0 +1,164 @@
+{
+  "schema": "gamesos/sky-lighting/v1",
+  "about": "Single-source True-Earth sky-clock lighting law shared across the entire simulation and across all GamesOS engines (UE 5.8, Godot 4.7, Three.js). Lighting is a pure deterministic function of RealmSky (sun.alt, sun.az, moon.alt, moon.az, dome_id) — zero per-map or per-room lighting hacks. Scenario contrast (open plaza, covered arcade, skylight subway, sealed pitch-black vault) emerges strictly from physical geometry occlusion (GI + shadows) and real physical fixtures.",
+  "anchor_date_utc": "2026-09-22T00:00:00Z",
+  "canonical_hours": {
+    "dawn": 5.2,
+    "day": 13.0,
+    "dusk": 18.6,
+    "night": 23.0
+  },
+  "lamps_on_below_sun_alt_deg": 11.5,
+  "sun_visible_min_alt_deg": 0.4,
+  "sun_shadow_min_alt_deg": 6.5,
+  "moon_light": {
+    "color": [0.76, 0.84, 0.96],
+    "intensity_norm": 0.078,
+    "min_alt_deg": 18.0,
+    "volumetric_scattering": 2.1
+  },
+  "starlight_fallback": {
+    "color": [0.46, 0.56, 0.78],
+    "intensity_norm": 0.032,
+    "pitch_deg": -48.0,
+    "yaw_deg": 35.0,
+    "volumetric_scattering": 1.1
+  },
+  "candlelight": {
+    "color": [1.0, 0.42, 0.12],
+    "temperature_k": 1900,
+    "intensity_scale": 1.0,
+    "max_intensity": 18.0,
+    "source_radius_cm": 24.0,
+    "emissive_color": [1.0, 0.46, 0.14]
+  },
+  "film_grade": {
+    "saturation": 0.42,
+    "contrast": 1.12,
+    "bloom_intensity": 0.28,
+    "vignette_intensity": 0.36,
+    "local_exposure_shadow_contrast": 0.72,
+    "local_exposure_highlight_contrast": 0.86
+  },
+  "engine_scales": {
+    "ue5": {
+      "directional_max_lux": 8.8,
+      "sky_light_scale": 1.0,
+      "fog_density_scale": 1.0,
+      "exposure_bias_offset": 0.0,
+      "sky_bounce_max_intensity": 95.0
+    },
+    "godot4": {
+      "directional_max_energy": 1.65,
+      "sky_light_scale": 0.78,
+      "fog_density_scale": 0.85,
+      "exposure_bias_offset": 0.0
+    },
+    "threejs": {
+      "directional_max_intensity": 2.6,
+      "hemi_light_scale": 0.85,
+      "fog_density_scale": 1.0
+    }
+  },
+  "stops": [
+    {
+      "id": "deep_night",
+      "sun_alt_deg": -4.0,
+      "sun_intensity_norm": 0.0,
+      "sun_color": [1.0, 0.54, 0.34],
+      "sun_volumetric": 2.1,
+      "sky_intensity": 0.13,
+      "sky_luminance": [0.014, 0.022, 0.052],
+      "zenith": [0.04, 0.06, 0.13],
+      "horizon": [0.08, 0.10, 0.17],
+      "fog_density": 0.0085,
+      "fog_color": [0.020, 0.026, 0.046],
+      "volumetric_extinction": 1.35,
+      "exposure_bias": 0.44,
+      "grade_gain": [0.96, 0.98, 1.03],
+      "star_opacity": 1.0
+    },
+    {
+      "id": "twilight_rim",
+      "sun_alt_deg": 2.0,
+      "sun_intensity_norm": 0.28,
+      "sun_color": [1.0, 0.68, 0.46],
+      "sun_volumetric": 2.8,
+      "sky_intensity": 0.32,
+      "sky_luminance": [0.24, 0.20, 0.28],
+      "zenith": [0.12, 0.16, 0.30],
+      "horizon": [0.56, 0.34, 0.26],
+      "fog_density": 0.0140,
+      "fog_color": [0.14, 0.10, 0.10],
+      "volumetric_extinction": 1.65,
+      "exposure_bias": 0.50,
+      "grade_gain": [1.02, 0.98, 0.95],
+      "star_opacity": 0.60
+    },
+    {
+      "id": "golden_hour",
+      "sun_alt_deg": 8.0,
+      "sun_intensity_norm": 0.66,
+      "sun_color": [1.0, 0.81, 0.62],
+      "sun_volumetric": 2.5,
+      "sky_intensity": 0.58,
+      "sky_luminance": [0.74, 0.66, 0.68],
+      "zenith": [0.22, 0.32, 0.54],
+      "horizon": [0.80, 0.54, 0.36],
+      "fog_density": 0.0115,
+      "fog_color": [0.24, 0.19, 0.15],
+      "volumetric_extinction": 1.45,
+      "exposure_bias": 0.40,
+      "grade_gain": [1.03, 0.99, 0.94],
+      "star_opacity": 0.16
+    },
+    {
+      "id": "morning_afternoon",
+      "sun_alt_deg": 20.0,
+      "sun_intensity_norm": 0.88,
+      "sun_color": [1.0, 0.90, 0.79],
+      "sun_volumetric": 1.15,
+      "sky_intensity": 0.84,
+      "sky_luminance": [0.95, 0.95, 0.97],
+      "zenith": [0.32, 0.48, 0.76],
+      "horizon": [0.72, 0.78, 0.86],
+      "fog_density": 0.0055,
+      "fog_color": [0.26, 0.24, 0.21],
+      "volumetric_extinction": 0.90,
+      "exposure_bias": 0.32,
+      "grade_gain": [1.02, 1.00, 0.97],
+      "star_opacity": 0.0
+    },
+    {
+      "id": "high_day",
+      "sun_alt_deg": 42.0,
+      "sun_intensity_norm": 1.00,
+      "sun_color": [1.0, 0.94, 0.86],
+      "sun_volumetric": 0.75,
+      "sky_intensity": 1.00,
+      "sky_luminance": [1.0, 1.0, 1.0],
+      "zenith": [0.36, 0.55, 0.82],
+      "horizon": [0.74, 0.82, 0.90],
+      "fog_density": 0.0035,
+      "fog_color": [0.28, 0.26, 0.23],
+      "volumetric_extinction": 0.65,
+      "exposure_bias": 0.26,
+      "grade_gain": [1.01, 1.00, 0.97],
+      "star_opacity": 0.0
+    }
+  ],
+  "dome_modifiers": {
+    "realm":        { "sun_scale": 1.00, "sky_scale": 1.00, "fog_scale": 1.00, "sun_tint": [1.00, 1.00, 1.00] },
+    "meropis":      { "sun_scale": 1.08, "sky_scale": 1.05, "fog_scale": 0.90, "sun_tint": [1.00, 0.98, 0.94] },
+    "islanders":    { "sun_scale": 1.00, "sky_scale": 1.00, "fog_scale": 1.05, "sun_tint": [0.98, 1.00, 1.02] },
+    "ogygia":       { "sun_scale": 0.92, "sky_scale": 1.06, "fog_scale": 1.25, "sun_tint": [1.00, 0.92, 0.84] },
+    "jotunheim":    { "sun_scale": 0.82, "sky_scale": 0.90, "fog_scale": 1.45, "sun_tint": [0.88, 0.94, 1.00] },
+    "muspell":      { "sun_scale": 1.32, "sky_scale": 1.15, "fog_scale": 1.35, "sun_tint": [1.00, 0.76, 0.54] },
+    "niflheim":     { "sun_scale": 0.72, "sky_scale": 0.86, "fog_scale": 1.75, "sun_tint": [0.84, 0.92, 1.00] },
+    "pushkara":     { "sun_scale": 0.95, "sky_scale": 1.04, "fog_scale": 0.95, "sun_tint": [1.00, 0.96, 0.92] },
+    "land_of_gold": { "sun_scale": 1.12, "sky_scale": 0.96, "fog_scale": 0.85, "sun_tint": [1.00, 0.90, 0.72] },
+    "cimmerian":    { "sun_scale": 0.00, "sky_scale": 0.82, "fog_scale": 1.30, "sun_tint": [0.75, 0.82, 1.00] },
+    "elysium":      { "sun_scale": 1.02, "sky_scale": 1.08, "fog_scale": 0.75, "sun_tint": [1.00, 0.97, 0.92] },
+    "silver_lands": { "sun_scale": 0.96, "sky_scale": 1.04, "fog_scale": 1.00, "sun_tint": [0.94, 0.97, 1.00] }
+  }
+}

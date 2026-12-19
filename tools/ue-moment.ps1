@@ -21,12 +21,16 @@ param(
 . "$PSScriptRoot\ue-common.ps1"
 
 $MomentMaps = @{
+    "subway_dawn"    = "/Game/Firebird/Maps/L_TownSubwayDay"
     "subway_day"     = "/Game/Firebird/Maps/L_TownSubwayDay"
+    "subway_dusk"    = "/Game/Firebird/Maps/L_TownSubwayDay"
     "subway_night"   = "/Game/Firebird/Maps/L_TownSubwayDay"
     "sunken_stairs"  = "/Game/Firebird/Maps/L_TownSubwayDay"
     "sunken_gallery" = "/Game/Firebird/Maps/L_TownSubwayDay"
     "sunken_vault"   = "/Game/Firebird/Maps/L_TownSubwayDay"
+    "twin_dawn"      = "/Game/Firebird/Maps/L_TownTwinDay"
     "twin_day"       = "/Game/Firebird/Maps/L_TownTwinDay"
+    "twin_dusk"      = "/Game/Firebird/Maps/L_TownTwinDay"
     "twin_night"     = "/Game/Firebird/Maps/L_TownTwinDay"
     "canton_day"     = "/Game/Firebird/Maps/L_TownCantonDay"
     "canton_night"   = "/Game/Firebird/Maps/L_TownCantonDay"

@@ -7,11 +7,45 @@
     "primary_dome": "realm",
     "sister_domes": ["ogygia", "muspell", "niflheim", "cimmerian"],
     "region_name": "Ashgate (Harbor-Stone Quarter, Foundry & Rail Wards, Twin Yards, The Skylark)",
-    "cultural_biomes": ["harbor_stone", "foundry_rail"]
+    "cultural_biomes": ["harbor_stone", "foundry_rail"],
+    "coordinates": {
+      "lat": 40.585,
+      "lon": -105.084,
+      "elevation_m": 1525.0,
+      "tile_meters": 1.0
+    },
+    "scenes": {
+      "ashgate_harbor": {
+        "title": "Ashgate Harbor-Stone Quarter",
+        "dome_id": "realm",
+        "lat": 40.585,
+        "lon": -105.084,
+        "elevation_m": 1525.0
+      },
+      "foundry_rail_wards": {
+        "title": "Foundry & Rail Wards",
+        "dome_id": "realm",
+        "lat": 40.592,
+        "lon": -105.076,
+        "elevation_m": 1538.0
+      },
+      "skylark_deck": {
+        "title": "The Skylark Airship Deck",
+        "dome_id": "realm",
+        "lat": 40.588,
+        "lon": -105.080,
+        "elevation_m": 1710.0
+      }
+    }
   },
   "time": {
     "era_id": "great_fires",
     "era_span": "1870-1910",
+    "epoch": {
+      "calendar_year": 1893,
+      "start_unix": 1797458400.0,
+      "time_scale": 1.0
+    },
     "historical_hook": "Historical root of the Reset: fighting Rebuilders street by street, relighting Ashgate's lanterns and bell grid, and witnessing the broken oaths that birthed the Grudge Web."
   },
   "scale": {

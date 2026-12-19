@@ -410,11 +410,17 @@ void AFBAshgateWorld::SetHour(FName NewHour, bool bPlayFx)
 {
     if (!bLoaded) LoadGraph();
     ActiveHour = NewHour;
-    ApplyHourPieces(NewHour);
 
-    // Re-evaluate hour-gated portals while honoring persistent BreachedGates marks
+    // Drive the single True-Earth Sky Clock FIRST so lanterns & skylight bounce update,
+    // then apply FBHour:/FBState: geometry pieces and persistent player marks.
     if (UWorld* W = GetWorld())
     {
+        if (AFBRealmSkyActor* Sky = AFBRealmSkyActor::Get(W))
+            Sky->SetDomeAndLocalHour(Sky->DomeId, HourNameToLocalSolar(NewHour));
+
+        ApplyHourPieces(NewHour);
+
+        // Re-evaluate hour-gated portals while honoring persistent BreachedGates marks
         const FFBAshgateSliceDef* S = SliceDefs.Find(ActiveSliceId);
         for (TActorIterator<AFBGate> It(W); It; ++It)
         {
@@ -425,16 +431,23 @@ void AFBAshgateWorld::SetHour(FName NewHour, bool bPlayFx)
             const bool bSliceOk = !S || (S->Districts.Contains(Def->From) && S->Districts.Contains(Def->To));
             Gate->SetShut(!(bSliceOk && Def->OpenHours.Contains(NewHour)), bPlayFx);
         }
-        if (AFBRealmSkyActor* Sky = AFBRealmSkyActor::Get(W))
-            Sky->SetDomeAndLocalHour(Sky->DomeId, HourNameToLocalSolar(NewHour));
         if (bPlayFx)
         {
             if (APlayerController* PC = W->GetFirstPlayerController())
                 if (AFirebirdHUD* Hud = Cast<AFirebirdHUD>(PC->GetHUD()))
-                    Hud->Say(FString::Printf(TEXT("ASHGATE: HOUR SHIFT — %s"), *NewHour.ToString().ToUpper()), 2.8f, FBUI::Gold);
+                    Hud->Say(FString::Printf(TEXT("ASHGATE SKY CLOCK  •  %s"), *NewHour.ToString().ToUpper()), 2.8f, FBUI::Gold);
         }
     }
     if (HasAuthority()) ForceNetUpdate();
+}
+
+void AFBAshgateWorld::CycleHour(bool bPlayFx)
+{
+    static const FName Order[] = { FName(TEXT("dawn")), FName(TEXT("day")), FName(TEXT("dusk")), FName(TEXT("night")) };
+    int32 Idx = 1; // default Day
+    for (int32 i = 0; i < 4; ++i)
+        if (ActiveHour == Order[i]) { Idx = i; break; }
+    SetHour(Order[(Idx + 1) % 4], bPlayFx);
 }
 
 void AFBAshgateWorld::ToggleDayNight(bool bPlayFx)
@@ -525,10 +538,7 @@ bool AFBAshgateWorld::LoadGraph(const FString& InPath)
 
 double AFBAshgateWorld::HourNameToLocalSolar(FName Hour)
 {
-    if (Hour == FName(TEXT("dawn"))) return 6.2;
-    if (Hour == FName(TEXT("dusk"))) return 19.6;
-    if (Hour == FName(TEXT("night")) || Hour == FName(TEXT("fire"))) return 23.0;
-    return 13.0;
+    return AFBRealmSkyActor::CanonicalHourToLocalSolar(Hour);
 }
 
 bool AFBAshgateWorld::ApplySlice(FName SliceId, bool bPlayFx)
@@ -572,12 +582,12 @@ void AFBAshgateWorld::ApplyCustomSlice(const TArray<FName>& Districts, const TAr
         else ++ShutCount;
     }
 
-    ApplyHourPieces(Hour);
-
     if (AFBRealmSkyActor* Sky = AFBRealmSkyActor::Get(W))
     {
         Sky->SetDomeAndLocalHour(DomeId, HourNameToLocalSolar(Hour));
     }
+
+    ApplyHourPieces(Hour);
 
     UE_LOG(LogFirebird, Display, TEXT("FB_ASHGATE slice=%s hour=%s dome=%s gates_open=%d gates_shut=%d"),
         *ActiveSliceId.ToString(), *Hour.ToString(), *DomeId.ToString(), Opened, ShutCount);

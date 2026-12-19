@@ -217,6 +217,42 @@ static const TCHAR* FBTownMap(const FString& Action, const TCHAR* Prefix)
     return nullptr;
 }
 
+const TCHAR* UFirebirdSession::TownModeName(int32 ModeIdx)
+{
+    static const TCHAR* Names[] = {
+        TEXT("AUTO (MAP DEFAULT)"),
+        TEXT("SIEGE CO-OP"),
+        TEXT("FREE PATROL (WORLD SIM)"),
+        TEXT("DUEL (1V1)"),
+        TEXT("FREE FOR ALL (4P)"),
+        TEXT("SPARK RUSH"),
+        TEXT("ZOMBIES (5 SWARMS)")
+    };
+    return Names[FMath::Clamp(ModeIdx, 0, (int32)UE_ARRAY_COUNT(Names) - 1)];
+}
+
+const TCHAR* UFirebirdSession::AISkillName(int32 SkillIdx)
+{
+    static const TCHAR* Names[] = { TEXT("OFF"), TEXT("ROOKIE"), TEXT("RUNNER"), TEXT("VETERAN"), TEXT("CHAMPION") };
+    return Names[FMath::Clamp(SkillIdx, 0, (int32)UE_ARRAY_COUNT(Names) - 1)];
+}
+
+static EFirebirdActivity FBResolveTownActivity(int32 TownMode, const FString& Action, bool bDefaultDuel)
+{
+    if (Action == TEXT("town_march") || Action == TEXT("host_town_march")) return EFirebirdActivity::March;
+    if (Action == TEXT("town_giants") || Action == TEXT("host_town_giants")) return EFirebirdActivity::Giants;
+    switch (TownMode)
+    {
+    case 1: return EFirebirdActivity::Siege;
+    case 2: return EFirebirdActivity::Patrol;
+    case 3: return EFirebirdActivity::Duel;
+    case 4: return EFirebirdActivity::Arena;
+    case 5: return EFirebirdActivity::Rush;
+    case 6: return EFirebirdActivity::Horde;
+    default: return bDefaultDuel ? EFirebirdActivity::Duel : EFirebirdActivity::Siege;
+    }
+}
+
 void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
 {
     static const FName Play("play"), Multiplayer("multiplayer"), Settings("settings"), Controls("controls"), Quit("quit"), QuitYes("quit_yes"),
@@ -262,6 +298,18 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     {
         SetHero((HeroIndex + FBHeroes::Count + (Dir < 0 ? -1 : 1)) % FBHeroes::Count);
     }
+    else if (Action == "town_mode")
+    {
+        TownMode = (TownMode + 7 + (Dir < 0 ? -1 : 1)) % 7;
+    }
+    else if (Action == "town_ai")
+    {
+        TownAISkill = 1 + ((TownAISkill - 1 + 4 + (Dir < 0 ? -1 : 1)) % 4);
+    }
+    else if (Action == "town_who")
+    {
+        bTownFriends = !bTownFriends;
+    }
     else if (Action.ToString().StartsWith(TEXT("hero_")))
     {
         SetHero(FCString::Atoi(*Action.ToString().Mid(5)));
@@ -281,7 +329,6 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     else if (Action == "town") Go(EFirebirdScreen::Town);
     else if (Action == "contracts") { FBWorldDrama::EnsureLoaded(); Go(EFirebirdScreen::Contracts); }
     else if (Action == "roll_shift") { ++FBWorldDrama::State().ShiftNumber; FBWorldDrama::RollNextShift(0); }
-    else if (Action == "town_who") bTownFriends = !bTownFriends;
     else if (Action == "town_lan") { bTownFriends = true; Go(EFirebirdScreen::Town); }
     else if (Action.ToString().StartsWith(TEXT("contract_")))
     {
@@ -318,10 +365,11 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     else if (const TCHAR* Map = FBTownMap(Action.ToString(), TEXT("town_")))
     {
         const bool bDuelMap = Action == "town_twin_day" || Action == "town_twin_night" || Action == "town_subway_day" || Action == "town_subway_night" || Action == "town_canton_day" || Action == "town_canton_night" || Action == "town_harbor_day" || Action == "town_harbor_night" || Action == "town_skylark";
-        Activity = Action == "town_march" ? EFirebirdActivity::March : Action == "town_giants" ? EFirebirdActivity::Giants : bDuelMap ? EFirebirdActivity::Duel : EFirebirdActivity::Siege;
+        Activity = FBResolveTownActivity(TownMode, Action.ToString(), bDuelMap);
         Mode = EFirebirdSessionMode::Solo;
         bSoloHall = true;
-        RivalSkill = bDuelMap ? 2 : 0;
+        const bool bNeedsAI = Activity == EFirebirdActivity::Duel || Activity == EFirebirdActivity::Arena || Activity == EFirebirdActivity::Rush;
+        RivalSkill = bNeedsAI ? FMath::Clamp(TownAISkill, 1, 4) : 0;
         Status.Reset();
         UGameplayStatics::OpenLevel(GetGameInstance(), Map);
     }
@@ -351,9 +399,16 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     {
         const TCHAR* Hosted = FBTownMap(Action.ToString(), TEXT("host_town_"));
         Place = Hosted ? Hosted : Action == "giants" ? TEXT("/Game/Firebird/Maps/L_Town") : TEXT("");
-        PendingActivity = Action == "host_town_march" ? EFirebirdActivity::March : (Action == "host_town_giants" || Action == "giants") ? EFirebirdActivity::Giants : Action == "furnace" ? EFirebirdActivity::Furnace :
-            Action == "horde" ? EFirebirdActivity::Horde : Action == "arena" ? EFirebirdActivity::Arena :
-            (Action == "host_duel" || Action == "host_town_twin_day" || Action == "host_town_twin_night" || Action == "host_town_subway_day" || Action == "host_town_subway_night" || Action == "host_town_canton_day" || Action == "host_town_canton_night" || Action == "host_town_harbor_day" || Action == "host_town_harbor_night" || Action == "host_town_skylark") ? EFirebirdActivity::Duel : Action == HostIt || !Place.IsEmpty() ? EFirebirdActivity::Siege : Action == "rush" ? EFirebirdActivity::Rush : EFirebirdActivity::Course;
+        const bool bDefaultHostDuel = Action == "host_duel" || Action == "host_town_twin_day" || Action == "host_town_twin_night" || Action == "host_town_subway_day" || Action == "host_town_subway_night" || Action == "host_town_canton_day" || Action == "host_town_canton_night" || Action == "host_town_harbor_day" || Action == "host_town_harbor_night" || Action == "host_town_skylark";
+        PendingActivity = Hosted ? FBResolveTownActivity(TownMode, Action.ToString(), bDefaultHostDuel)
+            : (Action == "giants") ? EFirebirdActivity::Giants
+            : Action == "furnace" ? EFirebirdActivity::Furnace
+            : Action == "horde" ? EFirebirdActivity::Horde
+            : Action == "arena" ? EFirebirdActivity::Arena
+            : Action == "host_duel" ? EFirebirdActivity::Duel
+            : Action == HostIt ? EFirebirdActivity::Siege
+            : Action == "rush" ? EFirebirdActivity::Rush
+            : EFirebirdActivity::Course;
         RoomParent = Screen;
         Go(EFirebirdScreen::HostSetup);
         SelectedItem = 0;
@@ -638,7 +693,7 @@ bool UFirebirdSession::Tick(float DeltaTime)
         const int32 Players = W->GetGameState() ? W->GetGameState()->PlayerArray.Num() : 1;
         if (HostedRoom.IsEmpty())
         {
-            const TCHAR* Label = Activity == EFirebirdActivity::Contract ? TEXT("contract") : Activity == EFirebirdActivity::March ? TEXT("march") : Activity == EFirebirdActivity::Giants ? TEXT("giants") : Activity == EFirebirdActivity::Furnace ? TEXT("furnace") :
+            const TCHAR* Label = Activity == EFirebirdActivity::Patrol ? TEXT("patrol") : Activity == EFirebirdActivity::Contract ? TEXT("contract") : Activity == EFirebirdActivity::March ? TEXT("march") : Activity == EFirebirdActivity::Giants ? TEXT("giants") : Activity == EFirebirdActivity::Furnace ? TEXT("furnace") :
                 Activity == EFirebirdActivity::Horde ? TEXT("horde") : Activity == EFirebirdActivity::Arena ? TEXT("arena") :
                 Activity == EFirebirdActivity::Duel ? TEXT("duel") : Activity == EFirebirdActivity::Rush ? TEXT("rush") : Activity == EFirebirdActivity::Course ? TEXT("course") : TEXT("siege");
             // Another Firebird on this computer may hold the usual port, and the engine then takes the next one: say the real one.

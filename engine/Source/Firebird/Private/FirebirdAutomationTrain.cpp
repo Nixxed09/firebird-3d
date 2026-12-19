@@ -11,7 +11,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Misc/FileHelper.h"
 
-namespace
+namespace FBTrain
 {
     // the timing grid: cm before the take-off edge to press jump, seconds after the jump to dash
     const float Leads[] = { 140.f, 80.f, 30.f };
@@ -35,6 +35,7 @@ namespace
 
 void UFirebirdAutomation::TickTrain(AFirebirdCharacter* P, float Dt)
 {
+    using namespace FBTrain;
     UFBTraining* T = GetWorld()->GetSubsystem<UFBTraining>();
     P->Input = FFirebirdInput();
     if (!T || !T->bActive)

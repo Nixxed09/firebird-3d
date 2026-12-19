@@ -653,6 +653,50 @@ def build_starts():
     spawn(u.PlayerStart, -1960, -220, 110, "Starts", yaw=0.0)
 
 
+def build_fire_pilot_and_treaty():
+    """Node 6 Fire & Rebuilding Pilot (FBState:harbor_west_customs) + Node 7 Shootable Treaty Lantern.
+    Seals West Customs South bay during burning while keeping North street door, East inner door & 2 stairs open."""
+    import biome_kit
+    import fire_kit
+    fm = biome_kit.load_fire_materials()
+    node = "harbor_west_customs"
+
+    def fk_box(cx, cy, cz, sx, sy, sz, mat_obj, yaw=0.0, col=True):
+        if sx < 1 or sy < 1 or sz < 1:
+            return None
+        tags = [] if col else [u.Name("FBNoCol")]
+        a = spawn(u.StaticMeshActor, cx, cy, cz, "FirePilot", yaw=yaw, tags=tags)
+        c = a.static_mesh_component
+        c.set_static_mesh(shape["Cube"])
+        if mat_obj is not None:
+            c.set_material(0, mat_obj)
+        a.set_actor_scale3d(u.Vector(sx / 100.0, sy / 100.0, sz / 100.0))
+        if not col:
+            c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+        return a
+
+    def fk_light(x, y, z, intensity=10000.0, radius=900.0, color=(1.0, 0.55, 0.2)):
+        lt = spawn(u.PointLight, x, y, z, "FirePilot")
+        if lt is not None:
+            lc = lt.point_light_component
+            lc.set_intensity(float(intensity) / 180.0)
+            setp(lc, "attenuation_radius", float(radius))
+            lc.set_light_color(u.LinearColor(color[0], color[1], color[2]))
+            setp(lc, "cast_shadows", False)
+        return lt
+
+    # West Customs Warehouse South Cargo Bay (X=-970, Y=460, yaw=180 faces South onto wharf!)
+    fire_kit.spawn_fire_curtain(fk_box, fk_light, node, -970.0, 460.0, 0.0, width=250.0, height=260.0, yaw=180.0, fire_mats=fm)
+    fire_kit.spawn_scorch_v_clue(fk_box, node, -1180.0, 456.0, 0.0, yaw=180.0, phases="charred", fire_mats=fm)
+    fire_kit.spawn_pried_bell_niche(fk_box, node, -760.0, 456.0, 0.0, yaw=180.0, phases="charred,rebuilt_plain", fire_mats=fm)
+    fire_kit.spawn_collapsed_timber_ramp(fk_box, node, -970.0, 60.0, 0.0, -970.0, 290.0, TIER - 12.0, width=160.0, phases="charred", fire_mats=fm)
+    fire_kit.spawn_rebuilt_plain_scaffold(fk_box, node, -970.0, 444.0, 0.0, length=420.0, height=340.0, yaw=180.0, fire_mats=fm)
+    fire_kit.spawn_restored_guild_kit(fk_box, fk_light, node, -970.0, 452.0, 0.0, width=265.0, height=300.0, yaw=180.0, fire_mats=fm)
+    # Shootable Treaty Lantern hanging right beneath the central Customs Arch!
+    fire_kit.spawn_treaty_lantern(fk_box, fk_light, 0.0, 680.0, 275.0, fire_mats=fm)
+    log("placed 5-phase FBState:%s pilot + FBTreatyLantern" % node)
+
+
 def build_one(hour, map_name):
     night = (hour == "night")
     path = MAPS + map_name
@@ -666,6 +710,7 @@ def build_one(hour, map_name):
 
     build_harbor_and_piers(night)
     build_customs_warehouses(night)
+    build_fire_pilot_and_treaty()
     build_mooring_spire_and_airship(night)
     build_cover_cuts_and_hours(night)
     build_perimeter_and_skyline()
@@ -674,17 +719,26 @@ def build_one(hour, map_name):
 
     want_h = "night" if night else "day"
     for a in actors.get_all_level_actors():
+        ok = True
+        has_dyn = False
         for tg in a.get_editor_property("tags"):
             ts = str(tg)
             if ts.startswith("FBHour:"):
-                ok = want_h in [p.strip() for p in ts[7:].split(",")]
-                a.set_actor_hidden_in_game(not ok)
-                a.set_is_temporarily_hidden_in_editor(not ok)
-                if isinstance(a, u.PointLight):
-                    a.point_light_component.set_visibility(ok)
-                if not ok:
-                    a.set_actor_enable_collision(False)
-                break
+                has_dyn = True
+                if want_h not in [p.strip() for p in ts[7:].split(",")]:
+                    ok = False
+            elif ts.startswith("FBState:"):
+                has_dyn = True
+                parts = ts.split(":", 2)
+                if len(parts) == 3 and "intact" not in [p.strip().lower() for p in parts[2].split(",")]:
+                    ok = False
+        if has_dyn:
+            a.set_actor_hidden_in_game(not ok)
+            a.set_is_temporarily_hidden_in_editor(not ok)
+            if isinstance(a, u.PointLight):
+                a.point_light_component.set_visibility(ok)
+            if not ok:
+                a.set_actor_enable_collision(False)
 
     if not levels.save_current_level():
         raise RuntimeError("save failed: " + path)

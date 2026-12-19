@@ -692,7 +692,9 @@ def build_fire_pilot():
     fire_kit.spawn_rebuilt_plain_scaffold(fk_box, node, 860.0, -240.0, 0.0, length=420.0, height=340.0, yaw=0.0, fire_mats=fm)
     # Phase 3B (restored_guild): Patched stone jambs + brass tie-braces + golden 106 cm hydrant crouch cover + relit lantern
     fire_kit.spawn_restored_guild_kit(fk_box, fk_light, node, 860.0, -250.0, 0.0, width=265.0, height=300.0, yaw=0.0, fire_mats=fm)
-    log("placed 5-phase FBState:%s fire & rebuilding pilot cluster" % node)
+    # Node 7: Shootable Treaty Lantern hanging right beside the South Moon-Gate (shooting erupts 3-way shootout!)
+    fire_kit.spawn_treaty_lantern(fk_box, fk_light, 0.0, -480.0, 265.0, fire_mats=fm)
+    log("placed 5-phase FBState:%s fire & rebuilding pilot cluster + FBTreatyLantern" % node)
 
 
 def build_starts():
