@@ -95,8 +95,9 @@ Branch `claude/world-bell`, rebased on `claude/firebird-ue` at `60bed22`, pushed
    frees the Titan 28 s after it arrives) and **day still fails**: the Titan reaches Phase II at half health and never
    cracks, in two runs, even with the time limit raised to 480 s (that change was tried and taken back out). So the lead is
    the live bell drop: something that moves or hides at the drop (`FBBellDrop`: lifted weights, hidden actors keep their
-   collision) probably stops the bot's shots or the Titan's damage. Check `SetActorEnableCollision(false)` on hidden
-   NightOnly/DayOnly actors first.
+   collision) probably stops the bot's shots or the Titan's damage. Turning off collision on hidden pieces (`eeee689`) did
+   not fix it. Next: log the Titan's health and the bot's hits each second on the day map, and try one run with
+   `FBBellDrop` left out of the map, to prove whether the drop is the cause.
 2. **The menu rows would point at maps the package does not have.** `/Game/FirebirdBell` is not cooked. Land the menu rows
    together with the `DefaultGame.ini` cook lines (see "Landing it") and a ZIP size check, at a time agreed with whoever is
    packaging.
