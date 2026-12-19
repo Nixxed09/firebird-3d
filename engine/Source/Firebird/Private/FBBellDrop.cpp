@@ -76,8 +76,8 @@ void AFBBellDrop::Show(float To)
             A->SetActorRotation(FQuat::FindBetweenVectors(Was, Now));
             A->SetActorScale3D(FVector(Now.Size() / FMath::Max(1.f, (float)Was.Size())));
         }
-    for (const auto& A : Night) if (A.IsValid()) A->SetActorHiddenInGame(T < .5f);
-    for (const auto& A : Day) if (A.IsValid()) A->SetActorHiddenInGame(T >= .5f);
+    for (const auto& A : Night) if (A.IsValid()) { A->SetActorHiddenInGame(T < .5f); A->SetActorEnableCollision(T >= .5f); }   // hidden things must not stop shots
+    for (const auto& A : Day) if (A.IsValid()) { A->SetActorHiddenInGame(T >= .5f); A->SetActorEnableCollision(T < .5f); }
     if (ADirectionalLight* L = Sun.Get())                      // the sun goes down to the horizon, reddening
     {
         L->SetActorRotation(FRotator(FMath::Lerp(SunFrom.Pitch, -4.f, E), SunFrom.Yaw + 25.f * E, 0.f));
