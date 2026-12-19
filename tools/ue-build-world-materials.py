@@ -37,7 +37,7 @@ def scalar(m,name,value,x,y):
     n=mel.create_material_expression(m,unreal.MaterialExpressionScalarParameter,x,y); n.set_editor_property('parameter_name',name); n.set_editor_property('default_value',value)
     return n
 
-WORLD_SETS=('LimestoneBlocks','BasaltPavers','MudBrick','BronzePanels','CeilingStone','CutStone')
+WORLD_SETS=('LimestoneBlocks','BasaltPavers','MudBrick','BronzePanels','CeilingStone','CutStone','CapitolTravertine','VerdigrisCopper','CathedralMarble','CarvedGranite')
 for name in WORLD_SETS:
     full=DEST+'/Materials/M_FB_World_'+name
     m=eal.load_asset(full) if eal.does_asset_exist(full) else at.create_asset('M_FB_World_'+name,DEST+'/Materials',unreal.Material,unreal.MaterialFactoryNew())
@@ -75,7 +75,7 @@ return C*(.88+.18*broad)*lerp(float3(1,1,1),float3(.55,.49,.4),foot*stains*.65);
             for node,key in [(mul,'C'),(pos,'P'),(normal,'N')]: mel.connect_material_expressions(node,'',weather,key)
             mel.connect_material_property(weather,'',prop)
         else: mel.connect_material_property(code,'',prop)
-    metal=scalar(m,'Metallic',.78 if name=='BronzePanels' else 0,-400,850)
+    metal=scalar(m,'Metallic',.78 if name=='BronzePanels' else (.62 if name=='VerdigrisCopper' else 0),-400,850)
     mel.connect_material_property(metal,'',unreal.MaterialProperty.MP_METALLIC)
     mel.recompile_material(m); eal.save_loaded_asset(m)
     unreal.log('FB_WORLD_MATERIAL '+name)

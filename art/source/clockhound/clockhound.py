@@ -307,6 +307,31 @@ MAT = {'Brass': mat('Brass', (.070, .038, .016), (.235, .138, .056), .46, 1, bum
        'Strap': mat('Strap', (.022, .010, .005), (.060, .026, .012), .44, edge=(.16, .076, .034)),
        'Nose': mat('Nose', (.008, .006, .005), (.022, .016, .012), .48),
        'Glass': mat('Glass', (.010, .009, .008), (.02, .016, .012), .05, 0, bump=0)}
+_var = next((x.split('=', 1)[1] for x in A if x.startswith('variant=')), 'brass')
+if _var == 'canton_lacquer':
+    MAT['Brass'] = mat('BrassLacq', (.018, .015, .016), (.062, .048, .044), .24, .82, bump=.03)
+    MAT['Iron'] = mat('IronBronze', (.075, .042, .016), (.210, .120, .042), .38, 1, bump=.05, scale=11)
+    MAT['Leather'] = mat('LeatherCrim', (.095, .014, .010), (.210, .032, .020), .48, edge=(.28, .055, .032))
+    MAT['Strap'] = mat('StrapJade', (.012, .058, .042), (.035, .135, .092), .44, edge=(.06, .18, .12))
+    MAT['Glass'].node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = (.16, .88, .52, 1)
+    MAT['Glass'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 3.2
+elif _var == 'harbor_iron':
+    MAT['Brass'] = mat('BrassIron', (.032, .035, .040), (.092, .098, .112), .38, 1, bump=.06, scale=12)
+    MAT['Iron'] = mat('IronCopper', (.115, .042, .018), (.285, .108, .046), .36, 1, bump=.05)
+    MAT['Leather'] = mat('LeatherTar', (.010, .012, .016), (.028, .032, .040), .34, edge=(.055, .062, .078))
+    MAT['Strap'] = mat('StrapRust', (.055, .022, .010), (.140, .054, .022), .46, edge=(.18, .08, .035))
+    MAT['Glass'].node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = (1.0, .44, .08, 1)
+    MAT['Glass'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 3.6
+elif _var == 'valerius_ivory':
+    MAT['Brass'] = mat('BrassIvory', (.52, .49, .43), (.72, .68, .60), .28, .15, bump=.02)
+    MAT['Iron'] = mat('IronGold', (.14, .092, .032), (.34, .235, .088), .32, 1, bump=.04)
+    MAT['Leather'] = mat('LeatherNavy', (.014, .020, .038), (.038, .052, .095), .48, edge=(.075, .095, .16))
+    MAT['Strap'] = mat('StrapGold', (.11, .072, .026), (.26, .175, .065), .36, 1)
+    MAT['Glass'].node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = (1.0, .86, .58, 1)
+    MAT['Glass'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 2.8
+else:
+    MAT['Glass'].node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = (1.0, .68, .22, 1)
+    MAT['Glass'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 2.6
 MAT['Glass'].node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = 1
 ref, _ = old.hound()                                      # the old skeleton exactly, with a new skin on it
 me = bpy.data.meshes.new('SK_FB_ClockHound'); me.from_pydata([tuple(v) for v in M.v], [], M.f)

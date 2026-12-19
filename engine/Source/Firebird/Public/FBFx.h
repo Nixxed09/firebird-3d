@@ -8,6 +8,9 @@ class UStaticMeshComponent;
 class UPointLightComponent;
 class UMaterialInstanceDynamic;
 
+UENUM()
+enum class EFBImpactSurface : uint8 { Stone, Brass, Cloth, Glass, Fire };
+
 // A short-lived glowing thing: a tracer, an impact flash, a mote of released
 // light, a flake of ash. It drifts, shrinks and fades its light, then goes.
 // Uses the authored ash shard, light seed and resonance ring meshes.
@@ -25,6 +28,8 @@ public:
                         const FVector& Velocity = FVector::ZeroVector, float Gravity = 0.f, bool bSphere = false);
     // A burst of n motes outward and up from a point
     static void Burst(UWorld* World, const FVector& At, int32 N, const FLinearColor& Color, float Speed, float Life, float Size, float Gravity, float Emissive = 6.f);
+    // Surface-aware directional impact spray (sparks off brass/helmets, dust/chips off stone, flecks off leather coats, shards off glass flasks)
+    static void Impact(UWorld* World, const FVector& At, const FVector& Normal, EFBImpactSurface Surface, float Scale = 1.f);
     static AFBFx* Resonance(UWorld* World, const FVector& At, const FLinearColor& Color, float Diameter, float Life = .65f, const FRotator& Rotation = FRotator::ZeroRotator);
 
 private:

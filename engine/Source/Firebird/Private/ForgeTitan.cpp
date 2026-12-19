@@ -1,65 +1,239 @@
 #include "ForgeTitan.h"
+#include "FBGiant.h"
 #include "Firebird.h"
-#include "FirebirdCharacter.h"
-#include "FBHall.h"
 #include "FBArt.h"
-#include "FBFx.h"
 #include "FBAudio.h"
+#include "FBFx.h"
+#include "FBHall.h"
+#include "FirebirdCharacter.h"
 #include "EmberProjectile.h"
 #include "Components/StaticMeshComponent.h"
-#include "Components/PointLightComponent.h"
-#include "Components/CapsuleComponent.h"
-#include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
-#include "GameFramework/GameStateBase.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Materials/MaterialInstanceDynamic.h"
+#include "GameFramework/GameStateBase.h"
+#include "Misc/PackageName.h"
 #include "Net/UnrealNetwork.h"
+
+FFBBody AForgeTitan::Body() const
+{
+    // Practical 1890s Tartarian Heavy Bell-Rigger / Foreman Boss (layered stitched leather, crimson sash, verdigris bell & foundry sledge — zero metal robots).
+    if (BossKind == EFBGiantBoss::BellGiant && FPackageName::DoesPackageExist(TEXT("/Game/FirebirdMen/SK_FB_Foreman")))
+    {
+        FFBBody B;
+        B.Mesh = TEXT("SK_FB_Foreman");
+        B.Clips = TEXT("Foreman");
+        B.Glow = FLinearColor(1.f, .86f, .62f);
+        B.FwdMetres = 2.27f;
+        B.SideMetres = 2.13f;
+        B.Folder = TEXT("/Game/FirebirdMen");
+        B.bMan = true;
+        return B;
+    }
+    if (FPackageName::DoesPackageExist(TEXT("/Game/FirebirdMen/SK_FB_HeavyGiant")))
+    {
+        FFBBody B;
+        B.Mesh = TEXT("SK_FB_HeavyGiant");
+        B.Clips = TEXT("HeavyGiant");
+        B.Glow = FLinearColor(1.f, .86f, .62f);
+        B.FwdMetres = 1.65f;
+        B.SideMetres = 1.55f;
+        B.Folder = TEXT("/Game/FirebirdMen");
+        B.bMan = true;
+        return B;
+    }
+    if (MenMade())
+    {
+        FFBBody B;
+        B.Mesh = TEXT("SK_FB_Torchman");
+        B.Clips = TEXT("Torchman");
+        B.Glow = FLinearColor(1.f, .86f, .62f);
+        B.FwdMetres = 2.27f;
+        B.SideMetres = 2.13f;
+        B.Folder = TEXT("/Game/FirebirdMen");
+        B.bMan = true;
+        return B;
+    }
+    return FFBBody{ TEXT("SK_FB_Titan"), TEXT("Titan"), FLinearColor(1.f, .2f, .03f), 1.32f, .82f };
+}
 
 AForgeTitan::AForgeTitan()
 {
-    ShellTint = FLinearColor(.045f, .036f, .031f);   // near basalt, so the furnace and the gold read
-    Skill = 1;
-    ZoneBulk = 1.35f;
-    WindupTime = 1.25f;
-    bAlwaysRelevant = true;
+    MaxHp = Hp = 720.f;
+    CrackBelow = 0.f;
+    CrackTime = 9999.f;
+    WindupTime = .72f;
+    Speed = 145.f;
+    ZoneBulk = 1.3f;
+    ShellTint = FLinearColor(.10f, .078f, .062f);
+    CoatTint = FLinearColor(0.58f, 0.36f, 0.28f);   // deep charred-walnut Arson Captain greatcoat
+    SetActorScale3D(FVector(1.85f));
+}
+
+const TCHAR* AForgeTitan::BossTitle() const
+{
+    switch (BossKind)
+    {
+    case EFBGiantBoss::IronColossus: return TEXT("IRON COLOSSUS");
+    case EFBGiantBoss::BellGiant:    return TEXT("BELFRY GIANT");
+    default:                         return TEXT("FORGE TITAN");
+    }
+}
+
+void AForgeTitan::ConfigureBoss(EFBGiantBoss Kind, int32 Players)
+{
+    BossKind = Kind;
+    PlayerCount = FMath::Max(1, Players);
+    const int32 Extra = PlayerCount - 1;
+    const bool bBespokeHuman = FPackageName::DoesPackageExist(TEXT("/Game/FirebirdMen/SK_FB_HeavyGiant"));
+    switch (Kind)
+    {
+    case EFBGiantBoss::IronColossus:
+        MaxHp = Hp = 960.f + 500.f * Extra;
+        Speed = 132.f;
+        WindupTime = 0.78f;
+        ShellTint = FLinearColor(0.072f, 0.068f, 0.064f);
+        CoatTint = bBespokeHuman ? FLinearColor(0.84f, 0.90f, 1.02f) : FLinearColor(0.46f, 0.54f, 0.68f);
+        SetActorScale3D(FVector(2.15f));
+        break;
+    case EFBGiantBoss::BellGiant:
+        MaxHp = Hp = 900.f + 460.f * Extra;
+        Speed = 162.f;
+        WindupTime = 0.70f;
+        ShellTint = FLinearColor(0.135f, 0.095f, 0.056f);
+        CoatTint = FPackageName::DoesPackageExist(TEXT("/Game/FirebirdMen/SK_FB_Foreman"))
+            ? FLinearColor(1.f, 1.f, 1.f)
+            : (bBespokeHuman ? FLinearColor(1.08f, 0.94f, 0.88f) : FLinearColor(1.65f, 0.44f, 0.36f));
+        SetActorScale3D(FVector(2.25f));
+        break;
+    default:
+        MaxHp = Hp = 720.f + 420.f * Extra;
+        Speed = 145.f;
+        WindupTime = 0.72f;
+        ShellTint = FLinearColor(0.10f, 0.078f, 0.062f);
+        CoatTint = bBespokeHuman ? FLinearColor(1.f, 1.f, 1.f) : FLinearColor(0.58f, 0.36f, 0.28f);
+        SetActorScale3D(FVector(1.95f));
+        break;
+    }
+    if (GetCharacterMovement()) GetCharacterMovement()->MaxWalkSpeed = Speed;
+    LifeFraction = 1.f;
+    for (UMaterialInstanceDynamic* M : Coats) if (M) M->SetVectorParameterValue(TEXT("Tint"), CoatTint);
+    ApplyBossLook();
+    ForceNetUpdate();
+}
+
+void AForgeTitan::OnRep_BossKind()
+{
+    ApplyBossLook();
+}
+
+void AForgeTitan::ApplyBossLook()
+{
+    USceneComponent* Base = GetRootComponent();
+    if (!Base || GetNetMode() == NM_DedicatedServer) return;
+    for (UStaticMeshComponent* P : BossArmor)
+        if (IsValid(P)) P->DestroyComponent();
+    BossArmor.Reset();
+
+    auto AddArmor = [&](const TCHAR* Name, const FVector& Size, const FVector& At, const FRotator& Rot, UMaterialInterface* Mat, UStaticMesh* ShapeMesh = nullptr)
+    {
+        UStaticMeshComponent* C = FB::AddPart(this, Base, Name, Size, At, Mat, ShapeMesh);
+        C->SetRelativeRotation(Rot);
+        C->SetCastShadow(false);
+        BossArmor.Add(C);
+    };
+
+    UMaterialInterface* ForgedIron = FB::MakeSurface(this, FLinearColor(0.068f, 0.062f, 0.058f), 0.f, 0.44f, 0.88f);
+    UMaterialInterface* BurnishedBrass = FB::MakeSurface(this, FB::Brass * 0.82f, 0.f, 0.30f, 0.96f);
+    UMaterialInterface* AgedCopper = FB::MakeSurface(this, FLinearColor(0.46f, 0.22f, 0.11f), 0.f, 0.36f, 0.90f);
+    UStaticMesh* Bell = FBArt::Mesh(TEXT("SM_FB_Bell"));
+
+    // Grounded human Rebuilder Overseer wears draped waxed leather/wool greatcoat cleanly (zero metal robot blocks or back bells).
+    if (bMan) return;
+
+    // Shared Tartarian furnace-grate breastplate ribs (fallback for old stone mesh)
+    AddArmor(TEXT("BossCuirass"), FVector(28.f, 52.f, 40.f), FVector(16.f, 0.f, 18.f), FRotator::ZeroRotator, ForgedIron);
+    for (int32 r = 0; r < 3; ++r)
+        AddArmor(*FString::Printf(TEXT("BossRib%d"), r), FVector(32.f, 56.f, 4.5f), FVector(18.f, 0.f, 6.f + r * 12.f), FRotator::ZeroRotator, BurnishedBrass);
+
+    if (BossKind == EFBGiantBoss::BellGiant)
+    {
+        // Belfry Giant: colossal Tartarian bronze bell suspended in an arched iron belfry frame behind its shoulders
+        if (Bell)
+            AddArmor(TEXT("BossGreatBell"), FVector(68.f), FVector(-30.f, 0.f, 62.f), FRotator(-14.f, 0.f, 0.f), BurnishedBrass, Bell);
+        for (int32 s : { -1, 1 })
+        {
+            AddArmor(s < 0 ? TEXT("BelfryPostL") : TEXT("BelfryPostR"), FVector(9.f, 9.f, 76.f), FVector(-28.f, s * 34.f, 56.f), FRotator(-10.f, 0.f, 0.f), ForgedIron, FB::Cylinder());
+            if (Bell)
+                AddArmor(s < 0 ? TEXT("BelfryPaL") : TEXT("BelfryPaR"), FVector(28.f), FVector(2.f, s * 38.f, 40.f), FRotator(0.f, 0.f, s * 52.f), AgedCopper, Bell);
+        }
+        AddArmor(TEXT("BelfryCrossbeam"), FVector(11.f, 78.f, 10.f), FVector(-34.f, 0.f, 94.f), FRotator::ZeroRotator, BurnishedBrass);
+        AddArmor(TEXT("BelfryMitre"), FVector(24.f), FVector(2.f, 0.f, 82.f), FRotator::ZeroRotator, BurnishedBrass, Bell ? Bell : FB::Cylinder());
+    }
+    else if (BossKind == EFBGiantBoss::IronColossus)
+    {
+        // Iron Colossus: heavy siege-dome pauldrons, twin furnace smokestacks, and a crested iron war-helm
+        for (int32 s : { -1, 1 })
+        {
+            if (Bell)
+                AddArmor(s < 0 ? TEXT("ColossusShoulderL") : TEXT("ColossusShoulderR"), FVector(38.f), FVector(0.f, s * 40.f, 44.f), FRotator(0.f, 0.f, s * 58.f), ForgedIron, Bell);
+            AddArmor(s < 0 ? TEXT("ColossusStackL") : TEXT("ColossusStackR"), FVector(11.f, 11.f, 48.f), FVector(-22.f, s * 22.f, 68.f), FRotator(-14.f, 0.f, s * 8.f), ForgedIron, FB::Cylinder());
+            AddArmor(s < 0 ? TEXT("ColossusStackRimL") : TEXT("ColossusStackRimR"), FVector(14.f, 14.f, 5.f), FVector(-27.f, s * 25.f, 90.f), FRotator(-14.f, 0.f, s * 8.f), BurnishedBrass, FB::Cylinder());
+        }
+        AddArmor(TEXT("ColossusVisor"), FVector(24.f, 30.f, 18.f), FVector(12.f, 0.f, 66.f), FRotator::ZeroRotator, ForgedIron);
+        AddArmor(TEXT("ColossusCrest"), FVector(26.f, 6.f, 22.f), FVector(4.f, 0.f, 82.f), FRotator::ZeroRotator, BurnishedBrass);
+    }
+    else
+    {
+        // Forge Titan: copper-banded furnace pauldrons and forged solar helm visor
+        for (int32 s : { -1, 1 })
+        {
+            if (Bell)
+                AddArmor(s < 0 ? TEXT("TitanPauldronL") : TEXT("TitanPauldronR"), FVector(30.f), FVector(0.f, s * 36.f, 40.f), FRotator(0.f, 0.f, s * 55.f), AgedCopper, Bell);
+        }
+        AddArmor(TEXT("TitanCrown"), FVector(26.f, 26.f, 9.f), FVector(2.f, 0.f, 76.f), FRotator::ZeroRotator, BurnishedBrass, FB::Cylinder());
+    }
 }
 
 void AForgeTitan::BeginPlay()
 {
     Super::BeginPlay();
     State = HasAuthority() ? EHollowState::Chase : State;
-    GetCharacterMovement()->MaxWalkSpeed = 145.f;
-    // A broken solar crown and orbiting shards distinguish the Titan even in silhouette.
+    GetCharacterMovement()->MaxWalkSpeed = Speed;
+    // Grounded human Rebuilder Overseer (STYLE_GUIDE 2026-12-16): skip floating sci-fi halo/shards when bMan is active!
     USceneComponent* Base = GetRootComponent();
-    UStaticMesh* Ring = FBArt::Mesh(TEXT("SM_FB_ResonanceRing"));
-    if (!Ring) return;
-    RingUnit = FMath::Max(1.f, float(Ring->GetBounds().BoxExtent.X));
-    HaloMaterial = FB::MakeSurface(this, FB::Brass * .55f, 0.f, .42f, 1.f);   // a crown of dark brass: the fire in its hands is the warning
-    Halo = FB::AddPart(this, Base, TEXT("Corona"), FVector(8500.f / RingUnit),
-        FVector(-26,0,52), HaloMaterial, Ring);
-    Halo->SetRelativeRotation(FRotator(90,0,0));
-    Halo->SetCastShadow(false);
-    for (int32 i = -4; i <= 4; ++i)
+    UStaticMesh* RingMesh = FBArt::Mesh(TEXT("SM_FB_ResonanceRing"));
+    if (!RingMesh) return;
+    RingUnit = FMath::Max(1.f, float(RingMesh->GetBounds().BoxExtent.X));
+    if (!bMan)
     {
-        const float Angle = FMath::DegreesToRadians(21.f*i);
-        const FVector Axis(0,FMath::Sin(Angle),FMath::Cos(Angle));
-        const FName Part(*FString::Printf(TEXT("SunShard%d"),i+4));
-        auto* Shard = FB::AddPart(this,Base,Part,FVector(14,17, i%2 ? 32 : 54),
-            FVector(-24,0,52) + 92*Axis,HaloMaterial,FBArt::Mesh(TEXT("SM_FB_AshShard")));
-        Shard->SetRelativeRotation(FRotator(0,0,21.f*i));
-        Shard->SetCastShadow(false);
+        HaloMaterial = FB::MakeSurface(this, FB::Brass * .55f, 0.f, .42f, 1.f);
+        Halo = FB::AddPart(this, Base, TEXT("Corona"), FVector(8500.f / RingUnit),
+            FVector(-26,0,52), HaloMaterial, RingMesh);
+        Halo->SetRelativeRotation(FRotator(90,0,0));
+        Halo->SetCastShadow(false);
+        for (int32 i = -4; i <= 4; ++i)
+        {
+            const float Angle = FMath::DegreesToRadians(21.f*i);
+            const FVector Axis(0,FMath::Sin(Angle),FMath::Cos(Angle));
+            const FName Part(*FString::Printf(TEXT("SunShard%d"),i+4));
+            auto* Shard = FB::AddPart(this,Base,Part,FVector(14,17, i%2 ? 32 : 54),
+                FVector(-24,0,52) + 92*Axis,HaloMaterial,FBArt::Mesh(TEXT("SM_FB_AshShard")));
+            Shard->SetRelativeRotation(FRotator(0,0,21.f*i));
+            Shard->SetCastShadow(false);
+        }
     }
     WaveMesh = FB::AddPart(this,Base,TEXT("Shockwave"),FVector(1),FVector(0,0,-85),
-        FB::MakeGlow(this,FB::Orange,3.f),Ring);
+        FB::MakeGlow(this,FB::Orange,3.f),RingMesh);
     WaveMesh->SetCastShadow(false);
     WaveMesh->SetVisibility(false);
+    ApplyBossLook();
     FB::Sound(this,TEXT("crack"),GetActorLocation());
 }
 
 void AForgeTitan::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(AForgeTitan, BossKind);
     DOREPLIFETIME(AForgeTitan, LifeFraction);
     DOREPLIFETIME(AForgeTitan, MarkedSeat);
     DOREPLIFETIME(AForgeTitan, bPulse);
@@ -76,7 +250,7 @@ float AForgeTitan::Clock() const
 
 float AForgeTitan::Radius() const
 {
-    return PulseAt < 0.f ? 0.f : FMath::Max(0.f,(Clock()-PulseAt)*PulseSpeed);
+    return PulseAt < 0.f ? 0.f : FMath::Max(0.f, (Clock() - PulseAt) * ActivePulseSpeed());
 }
 
 void AForgeTitan::Tick(float Dt)
@@ -87,7 +261,30 @@ void AForgeTitan::Tick(float Dt)
     WaveMesh->SetVisibility(R > 0 && R < 3000.f);
     if (R > 0) WaveMesh->SetWorldScale3D(FVector(R / RingUnit,R / RingUnit,.45f));
     const bool Warn = State == EHollowState::Windup;
-    Halo->AddLocalRotation(FRotator(0,Dt*(Warn ? 100.f : 15.f),0));
+    if (Halo) Halo->AddLocalRotation(FRotator(0,Dt*(Warn ? 100.f : 15.f),0));
+}
+
+void AForgeTitan::SummonEscorts()
+{
+    if (!HasAuthority() || bCalledEscorts) return;
+    bCalledEscorts = true;
+    FB::Sound(this, TEXT("release"), GetActorLocation(), 1.0f, 0.58f);   // deep bronze bell toll
+    const int32 Count = PlayerCount >= 2 ? 2 : 1;
+    for (int32 i = 0; i < Count; ++i)
+    {
+        const FVector Side = GetActorRightVector() * (i == 0 ? 420.f : -420.f);
+        const FVector At = GetActorLocation() + Side + FVector(0.f, 0.f, 40.f);
+        FActorSpawnParameters Args;
+        Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
+        // Co-op gets a towering Giant Brute escort; solo gets a Rebuilder Torchman escort.
+        UClass* EscortClass = (PlayerCount >= 2 && i == 0) ? AFBGiant::StaticClass() : AHollow::StaticClass();
+        if (AHollow* E = GetWorld()->SpawnActor<AHollow>(EscortClass, At, GetActorRotation(), Args))
+        {
+            E->Skill = 1;
+            E->Alert();
+            AFBFx::Burst(GetWorld(), At - FVector(0, 0, 70), 6, FB::Limestone, 140.f, .5f, 5.f, 300.f, 0.f);
+        }
+    }
 }
 
 bool AForgeTitan::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebirdCharacter* By)
@@ -98,7 +295,7 @@ bool AForgeTitan::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFi
         if (!bMelee) return false;
         Break(true);
         if (auto* Hall = AFBHall::Get(GetWorld())) Hall->Credit(By);
-        UE_LOG(LogFirebird,Display,TEXT("FB_TITAN released by P%d"),By->PlayerIndex+1);
+        UE_LOG(LogFirebird,Display,TEXT("FB_TITAN %s released by P%d"), BossTitle(), By->PlayerIndex+1);
         return true;
     }
     // however strong the guns, you see both its attacks: no second half before the first fan, no fall before the first ring
@@ -106,7 +303,10 @@ bool AForgeTitan::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFi
     Hp = FMath::Max(FMath::Min(Hp, Floor), Hp - Damage);
     LifeFraction = Hp/MaxHp;
     Worn = uint8((1.f - LifeFraction) * 255.f);
-    Multi_Hit(bMelee, HitAt.IsZero() ? GetActorLocation() - FromDir.GetSafeNormal2D() * 90.f : HitAt, FromDir.GetSafeNormal());
+    const FVector DirNorm = FromDir.IsNearlyZero() ? -GetActorForwardVector() : FromDir.GetSafeNormal();
+    LastHitDir = DirNorm;
+    LastHitForce = bMelee ? 920.f : 560.f;
+    Multi_Hit(bMelee, HitAt.IsZero() ? GetActorLocation() - DirNorm.GetSafeNormal2D() * 90.f : HitAt, DirNorm, HitPart);
     if (Hp <= 0)
     {
         State = EHollowState::Cracked;
@@ -121,6 +321,7 @@ bool AForgeTitan::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFi
         bNextRing = true;
         Cooldown = .8f;
         bPulse = true;
+        if (BossKind == EFBGiantBoss::BellGiant) SummonEscorts();
     }
     ForceNetUpdate();
     return false;
@@ -138,7 +339,7 @@ void AForgeTitan::BeginAttack(bool bRing)
 EFBAct AForgeTitan::CurrentAct(float& Pinned) const
 {
     const EFBAct Act = Super::CurrentAct(Pinned);
-    if (!bPulse) return Act;
+    if (!bPulse || bMan) return Act;
     return Act == EFBAct::Windup ? EFBAct::Slam : Act == EFBAct::Throw ? EFBAct::Impact : Act;
 }
 
@@ -153,11 +354,11 @@ void AForgeTitan::SweepPulse()
         Passed.Add(*It);
         const bool Jumped = It->GetCharacterMovement()->IsFalling() &&
             It->GetActorLocation().Z > GetActorLocation().Z - 184.f + 130.f;
-        if (!Jumped) It->Hurt(18.f,GetActorLocation());
+        if (!Jumped) It->Hurt(BossKind == EFBGiantBoss::IronColossus ? 20.f : 18.f, GetActorLocation());
         UE_LOG(LogFirebird,Display,TEXT("FB_TITAN pulse P%d %s"), It->PlayerIndex+1, Jumped ? TEXT("jumped") : TEXT("hit"));
     }
     PrevRadius = R;
-    if (R > 3000.f) { PulseAt = -1.f; bPulse = false; Cooldown = .5f; }
+    if (R > 3000.f) { PulseAt = -1.f; bPulse = false; Cooldown = BossKind == EFBGiantBoss::IronColossus ? .38f : .5f; }
 }
 
 void AForgeTitan::Think(float Dt)
@@ -175,13 +376,43 @@ void AForgeTitan::Think(float Dt)
             PulseAt = Clock();
             ++Pulses;
             bNextRing = false;
+            if (BossKind == EFBGiantBoss::BellGiant) FB::Sound(this, TEXT("hollow_break"), GetActorLocation(), 1.f, 0.55f);
         }
         else
         {
-            const FVector Origin = GetActorLocation() + GetActorForwardVector()*92.f + FVector(0,0,48);
-            const FVector Dir = (AimPoint-Origin).GetSafeNormal();
-            for (int32 i=-1; i<=1; ++i)
-                AEmberProjectile::Launch(GetWorld(),Origin,Dir.RotateAngleAxis(21.f*i,FVector::UpVector)*1050.f,this,12.f);
+            const FVector Origin = GetActorLocation() + GetActorForwardVector() * 102.f + FVector(0, 0, 56);
+            const FVector Dir = (AimPoint - Origin).GetSafeNormal();
+            if (BossKind == EFBGiantBoss::IronColossus)
+            {
+                // Wide 5-projectile arcing siege barrage: bouncing copper ArcCharges on flanks, heavy IronCobbles center
+                for (int32 i = -2; i <= 2; ++i)
+                {
+                    const EFBProjectileKind PK = (FMath::Abs(i) == 2) ? EFBProjectileKind::ArcCharge : EFBProjectileKind::IronCobble;
+                    const FVector V = AEmberProjectile::BallisticVelocity(Origin, AimPoint, 1120.f, PK).RotateAngleAxis(14.f * i, FVector::UpVector);
+                    AEmberProjectile::LaunchKind(GetWorld(), Origin, V, this, 13.f, PK, false);
+                }
+            }
+            else if (BossKind == EFBGiantBoss::BellGiant)
+            {
+                // Twin arcing Aether Flasks at marked player + bouncing ArcCharge at a second co-op teammate
+                const FVector BaseV = AEmberProjectile::BallisticVelocity(Origin, AimPoint, 1280.f, EFBProjectileKind::AetherFlask);
+                for (float Off : { -5.f, 5.f })
+                    AEmberProjectile::LaunchKind(GetWorld(), Origin, BaseV.RotateAngleAxis(Off, FVector::UpVector), this, 13.f, EFBProjectileKind::AetherFlask, false);
+                for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
+                    if (!It->bDead && It->GetController() && It->PlayerIndex != MarkedSeat && Sees(*It))
+                    {
+                        const FVector V2 = AEmberProjectile::BallisticVelocity(Origin, It->GetActorLocation(), 1160.f, EFBProjectileKind::ArcCharge);
+                        AEmberProjectile::LaunchKind(GetWorld(), Origin, V2, this, 12.f, EFBProjectileKind::ArcCharge, false);
+                        break;
+                    }
+            }
+            else
+            {
+                // Classic Forge Titan 3-brand arcing fan
+                const FVector BaseV = AEmberProjectile::BallisticVelocity(Origin, AimPoint, 1120.f, EFBProjectileKind::Brand);
+                for (int32 i = -1; i <= 1; ++i)
+                    AEmberProjectile::LaunchKind(GetWorld(), Origin, BaseV.RotateAngleAxis(19.f * i, FVector::UpVector), this, 12.f, EFBProjectileKind::Brand, false);
+            }
             ++Fans;
             // A longer fight should still be winnable after a player runs dry.
             for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
@@ -190,7 +421,7 @@ void AForgeTitan::Think(float Dt)
         }
         WindupT = 0;
         State = EHollowState::Chase;
-        Cooldown = 1.65f;
+        Cooldown = BossKind == EFBGiantBoss::BellGiant ? 1.45f : 1.65f;
         ForceNetUpdate();
         return;
     }
@@ -210,7 +441,7 @@ void AForgeTitan::Think(float Dt)
     Face(Best >= 4 && bGoing ? Heading.Rotation().Yaw : To.Rotation().Yaw, Dt, 5.f);
     // stand at its feet and it slams sooner: jump the wave
     CrowdT = To.Size2D() < 480.f ? CrowdT + Dt : FMath::Max(0.f, CrowdT - Dt);
-    if (CrowdT > 2.2f) { bNextRing = true; CrowdT = -5.f; }
+    if (CrowdT > (BossKind == EFBGiantBoss::IronColossus ? 1.7f : 2.2f)) { bNextRing = true; CrowdT = -5.f; }
     if (bHoldFire || Cooldown > 0 || (!bNextRing && Best>=4)) return;
     MarkedSeat = bNextRing ? -1 : Target->PlayerIndex;
     if (!bNextRing) NextSeat = (MarkedSeat+1)%4;

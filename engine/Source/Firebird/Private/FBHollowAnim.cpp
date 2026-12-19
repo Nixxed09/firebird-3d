@@ -31,6 +31,31 @@ void UFBHollowAnim::Kick(const FVector& WorldDir, float Degrees)
     LeanSpeed += FVector2f(D.X, D.Y) * Degrees * 22.f;
 }
 
+void UFBHollowAnim::KickZone(const FVector& WorldDir, FName Part, float Degrees, float SideSign)
+{
+    const FVector D = GetSkelMeshComponent()->GetComponentTransform().InverseTransformVectorNoScale(WorldDir).GetSafeNormal2D();
+    if (Part == TEXT("head"))
+    {
+        HeadSnapSpeed += FVector2f(D.X, D.Y) * Degrees * 42.f;
+        LeanSpeed += FVector2f(D.X, D.Y) * Degrees * 18.f;
+    }
+    else if (Part == TEXT("arm"))
+    {
+        TwistSpeed += (SideSign >= 0.f ? 1.f : -1.f) * Degrees * 34.f;
+        LeanSpeed += FVector2f(D.X, D.Y) * Degrees * 15.f;
+    }
+    else if (Part == TEXT("leg"))
+    {
+        BuckleSpeed += Degrees * 26.f;
+        LeanSpeed += FVector2f(D.X, D.Y) * Degrees * 16.f;
+    }
+    else
+    {
+        LeanSpeed += FVector2f(D.X, D.Y) * Degrees * 26.f;
+        HeadSnapSpeed += FVector2f(D.X, D.Y) * Degrees * 12.f;
+    }
+}
+
 void UFBHollowAnim::NativeUpdateAnimation(float Dt)
 {
     Super::NativeUpdateAnimation(Dt);
@@ -94,8 +119,22 @@ void UFBHollowAnim::NativeUpdateAnimation(float Dt)
     LeanSpeed += FVector2f(Push.X, Push.Y) * .16f;
     LeanSpeed += (-Lean * 130.f - LeanSpeed * 13.f) * Dt;
     Lean += LeanSpeed * Dt;
-    Lean = Lean.GetSafeNormal() * FMath::Min(Lean.Size(), 24.f);
+    Lean = Lean.GetSafeNormal() * FMath::Min(Lean.Size(), 28.f);
     Pose.Lean = Lean;
+
+    // Localized hurt springs: sharp head snap, arm shoulder-twist, and leg knee-buckle
+    HeadSnapSpeed += (-HeadSnap * 210.f - HeadSnapSpeed * 16.f) * Dt;
+    HeadSnap += HeadSnapSpeed * Dt;
+    HeadSnap = HeadSnap.GetSafeNormal() * FMath::Min(HeadSnap.Size(), 42.f);
+    Pose.HeadSnap = HeadSnap;
+
+    TwistSpeed += (-TwistYaw * 160.f - TwistSpeed * 14.f) * Dt;
+    TwistYaw = FMath::Clamp(TwistYaw + TwistSpeed * Dt, -38.f, 38.f);
+    Pose.TwistYaw = TwistYaw;
+
+    BuckleSpeed += (-LegBuckle * 145.f - BuckleSpeed * 13.f) * Dt;
+    LegBuckle = FMath::Clamp(LegBuckle + BuckleSpeed * Dt, -12.f, 28.f);
+    Pose.LegBuckle = LegBuckle;
 }
 
 void FFBHollowProxy::PreUpdate(UAnimInstance* In, float Dt)
@@ -124,11 +163,18 @@ bool FFBHollowProxy::Evaluate(FPoseContext& Output)
     }
 
     // turn chosen bones about the body's own axes: the mesh faces +Y, up is +Z
-    struct FShare { const TCHAR* Bone; float Look; float Lean; };
-    static const FShare Shares[] = { { TEXT("spine"), .15f, .45f }, { TEXT("chest"), .20f, .55f }, { TEXT("neck"), .25f, -.25f }, { TEXT("head"), .40f, -.25f } };
+    struct FShare { const TCHAR* Bone; float Look; float Lean; float Head; float Twist; float Buckle; };
+    static const FShare Shares[] = {
+        { TEXT("spine"), .15f, .45f, .05f, .45f, .65f },
+        { TEXT("chest"), .20f, .55f, .10f, .55f, .35f },
+        { TEXT("neck"),  .25f, -.25f, .40f, -.15f, -.15f },
+        { TEXT("head"),  .40f, -.25f, .60f, -.15f, -.20f },
+    };
     const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
     const float LeanBy = Pose.Lean.Size();
     const FVector LeanAxis = LeanBy > .01f ? FVector(-Pose.Lean.Y, Pose.Lean.X, 0) / LeanBy : FVector::XAxisVector;
+    const float SnapBy = Pose.HeadSnap.Size();
+    const FVector SnapAxis = SnapBy > .01f ? FVector(-Pose.HeadSnap.Y, Pose.HeadSnap.X, 0) / SnapBy : FVector::XAxisVector;
     for (const FShare& S : Shares)
     {
         const int32 Mesh = Bones.GetPoseBoneIndexForBoneName(S.Bone);
@@ -137,9 +183,10 @@ bool FFBHollowProxy::Evaluate(FPoseContext& Output)
         if (!B.IsValid()) continue;
         FQuat Parent = FQuat::Identity;
         for (FCompactPoseBoneIndex P = Bones.GetParentBoneIndex(B); P.IsValid(); P = Bones.GetParentBoneIndex(P)) Parent = Output.Pose[P].GetRotation() * Parent;
-        const FQuat Turn = FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(Pose.Look.X * S.Look))
-            * FQuat(FVector::XAxisVector, FMath::DegreesToRadians(Pose.Look.Y * S.Look))
-            * FQuat(LeanAxis, FMath::DegreesToRadians(LeanBy * S.Lean));
+        const FQuat Turn = FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(Pose.Look.X * S.Look + Pose.TwistYaw * S.Twist))
+            * FQuat(FVector::XAxisVector, FMath::DegreesToRadians(Pose.Look.Y * S.Look + Pose.LegBuckle * S.Buckle))
+            * FQuat(LeanAxis, FMath::DegreesToRadians(LeanBy * S.Lean))
+            * FQuat(SnapAxis, FMath::DegreesToRadians(SnapBy * S.Head));
         FTransform& T = Output.Pose[B];
         T.SetRotation((Parent.Inverse() * Turn * Parent * T.GetRotation()).GetNormalized());
     }

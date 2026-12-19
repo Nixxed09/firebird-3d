@@ -1,9 +1,12 @@
 #include "FBHall.h"
+#include "FBWorldDrama.h"
+#include "FBAshgateWorld.h"
 #include "Firebird.h"
 #include "FirebirdSession.h"
 #include "FirebirdCharacter.h"
 #include "Hollow.h"
 #include "FBRoster.h"
+#include "FBGiant.h"
 #include "ForgeTitan.h"
 #include "EmberProjectile.h"
 #include "FBFx.h"
@@ -11,6 +14,7 @@
 #include "EngineUtils.h"
 #include "Net/UnrealNetwork.h"
 #include "AIController.h"
+#include "FBTactics.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 AFBHall::AFBHall()
@@ -39,7 +43,10 @@ void AFBHall::BeginPlay()
         bMission = S->Activity == EFirebirdActivity::Furnace;
         bHorde = S->Activity == EFirebirdActivity::Horde;
         bMarch = S->Activity == EFirebirdActivity::March;
+        bContract = S->Activity == EFirebirdActivity::Contract;
+        ContractIndex = FBContracts::ClampIndex(S->ContractIndex);
         bArena = S->Activity == EFirebirdActivity::Arena;
+        bGiants = S->Activity == EFirebirdActivity::Giants;
         bDuel = bArena || S->Activity == EFirebirdActivity::Duel;
         if (Competitive() && GetNetMode() == NM_Standalone) RivalSkill = S->RivalSkill;
     }
@@ -48,13 +55,73 @@ void AFBHall::BeginPlay()
 
 // Offline Spark Rush uses a regular Firebird pawn. It has to see a Hollow,
 // turn, move, reload, respawn and earn every point through the usual hit path.
+FVector AFBHall::SteerDuelist(AFirebirdCharacter* Me, AFirebirdCharacter* Foe, float Dt, int32 Skill, FDuelMind& M, bool& bSees)
+{
+    auto& I = Me->Input;
+    I = FFirebirdInput();
+    UWorld* W = Me->GetWorld();
+    const FVector Eye = Me->GetPawnViewLocation(), Them = Foe->GetPawnViewLocation();
+    FCollisionQueryParams Q(SCENE_QUERY_STAT(FBDuelSight), false, Me);
+    Q.AddIgnoredActor(Foe);
+    FHitResult Hit;
+    bSees = !W->LineTraceSingleByChannel(Hit, Eye, Them, ECC_Visibility, Q);
+    M.Side += Dt;
+    M.Since += Dt;
+    const float Distance = Me->GetDistanceTo(Foe);
+    // aim where the rival's controller aims: the middle of the body (not the head, which would double every hit)
+    FVector Look = Foe->GetActorLocation();
+    if (bSees)
+    {
+        I.Move.Y = Distance > 900 ? .85f : Distance < 360 ? -.5f : 0.f;
+        I.Move.X = FMath::Sin(M.Side * 2.f) * (.12f + .15f * Skill);
+        I.bDash = Skill == 4 && FMath::Fmod(M.Side, 3.f) < Dt;
+        M.Seen += Dt;
+        I.bAimHeld = Skill >= 3;
+        I.bFireHeld = M.Seen > 1.65f - .35f * Skill && FMath::Fmod(M.Seen, 2.5f) < .48f + .51f * Skill;
+        I.bFist = Distance < 160;
+    }
+    else
+    {
+        M.Seen = 0.f;
+        // walk the ground the enemies use: round walls, up stairs, down to the tracks
+        bool bWay = false;
+        if (UFBTactics* T = UFBTactics::Get(Me))
+        {
+            T->Reach(Me->GetActorLocation());
+            T->Reach(Foe->GetActorLocation());
+            TArray<FVector> Way;
+            if (T->Route(Me->GetActorLocation(), Foe->GetActorLocation(), Way))
+                for (int32 k = 1; k < Way.Num() && !bWay; ++k)
+                    if (FVector::Dist2D(Way[k], Me->GetActorLocation()) > 90.f) { Look = Way[k] + FVector(0, 0, 150); bWay = true; }
+        }
+        I.Move.Y = 1.f;
+        if (!bWay) Look = FVector(Them.X, Them.Y, Eye.Z);
+        // stuck against something: hop, and after a while try a sidestep
+        if (M.Since > .6f)
+        {
+            const bool bStill = FVector::Dist2D(Me->GetActorLocation(), M.Was) < 40.f;
+            M.Stuck = bStill ? M.Stuck + M.Since : 0.f;
+            M.Was = Me->GetActorLocation();
+            M.Since = 0.f;
+            if (bStill) I.bJump = true;
+        }
+        if (M.Stuck > 1.5f) I.Move.X = FMath::Sin(M.Side * .7f) > 0 ? 1.f : -1.f;
+    }
+    if (!Me->Sparks) I.Move.Y = 1;
+    return Look;
+}
+
 void AFBHall::DriveRival(float Dt)
 {
     if (!IsValid(Rival))
     {
         FActorSpawnParameters Args;
         Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-        Rival = GetWorld()->SpawnActor<AFirebirdCharacter>(bDuel ? FVector(-760,-220,110) : FVector(-860,170,120),FRotator::ZeroRotator,Args);
+        const bool bTwin = GetWorld() && GetWorld()->GetMapName().Contains(TEXT("L_TownTwin"));
+        const bool bSubway = GetWorld() && GetWorld()->GetMapName().Contains(TEXT("L_TownSubway"));
+        const bool bSkylark = GetWorld() && GetWorld()->GetMapName().Contains(TEXT("L_Skylark"));
+        const FVector SpawnAt = bSkylark ? FVector(2300, 0, 110) : bSubway ? FVector(-1840, -560, -662) : bTwin ? FVector(-1460, 180, 110) : (bDuel ? FVector(-760,-220,110) : FVector(-860,170,120));
+        Rival = GetWorld()->SpawnActor<AFirebirdCharacter>(SpawnAt,FRotator::ZeroRotator,Args);
         if (!Rival) return;
         Rival->PlayerIndex = 1;
         Rival->bAutoDriven = true;
@@ -79,23 +146,13 @@ void AFBHall::DriveRival(float Dt)
         if (!Target || Target->bDead)
         {
             Brain->ClearFocus(EAIFocusPriority::Gameplay);
-            React = 0;
+            RivalMind.Seen = 0;
             return;
         }
-        Sidestep += Dt;
-        const float Distance = Rival->GetDistanceTo(Target);
-        const bool Visible = Brain->LineOfSightTo(Target);
-        if (Visible) Brain->SetFocus(Target);
-        else Brain->SetFocalPoint(FVector(0, 260*FMath::Sin(Sidestep), 105));
-        I.Move.Y = !Visible || Distance > 900 ? .85f : Distance < 360 ? -.5f : 0.f;
-        I.Move.X = FMath::Sin(Sidestep*2.f)*(.12f+.15f*RivalSkill);
-        I.bDash = RivalSkill == 4 && FMath::Fmod(Sidestep,3.f) < Dt;
-        React = Visible ? React + Dt : 0.f;
-        I.bAimHeld = RivalSkill >= 3;
-        I.bFireHeld = React > 1.65f-.35f*RivalSkill &&
-            FMath::Fmod(React,2.5f) < .48f+.51f*RivalSkill;
-        I.bFist = Visible && Distance < 160;
-        if (!Rival->Sparks) I.Move.Y = 1;
+        bool bSees = false;
+        const FVector Look = SteerDuelist(Rival, Target, Dt, RivalSkill, RivalMind, bSees);
+        if (bSees) Brain->SetFocus(Target);
+        else Brain->SetFocalPoint(Look);
         return;
     }
     AHollow* Pick = nullptr;
@@ -142,8 +199,11 @@ void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(AFBHall, bMission);
     DOREPLIFETIME(AFBHall, bHorde);
     DOREPLIFETIME(AFBHall, bMarch);
+    DOREPLIFETIME(AFBHall, bContract);
+    DOREPLIFETIME(AFBHall, ContractIndex);
     DOREPLIFETIME(AFBHall, Step);
     DOREPLIFETIME(AFBHall, bArena);
+    DOREPLIFETIME(AFBHall, bGiants);
     DOREPLIFETIME(AFBHall, Charge);
     DOREPLIFETIME(AFBHall, bWaiting);
     DOREPLIFETIME(AFBHall, Countdown);
@@ -156,6 +216,8 @@ void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(AFBHall, HeldSeats);
     DOREPLIFETIME(AFBHall, LiftedSeats);
     DOREPLIFETIME(AFBHall, Lights);
+    DOREPLIFETIME(AFBHall, LiftPack);
+    DOREPLIFETIME(AFBHall, BleedPack);
 }
 
 void AFBHall::Multi_Flare_Implementation(FVector_NetQuantize At, bool bVictory)
@@ -190,10 +252,19 @@ bool AFBHall::SpawnHollow(const TArray<AFirebirdCharacter*>& Players)
         if (!Pass && Players.ContainsByPredicate([Site](auto* P) { return FVector::Dist2D(P->GetActorLocation(), Site) < 590.f; })) continue;
         FActorSpawnParameters Args;
         Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
-        AHollow* H = GetWorld()->SpawnActor<AHollow>(bHorde ? AHollow::StaticClass() : FBRoster::Pick(Wave, bRush, Pending, Players.Num()), Site, (-Site).Rotation(), Args);
+        UClass* SpawnClass = bGiants ? (Pending % 3 == 0 ? AHollow::StaticClass() : AFBGiant::StaticClass())
+            : bHorde ? (Wave >= 3 && Pending % 5 == 0 ? AFBGiant::StaticClass() : AHollow::StaticClass())
+            : FBRoster::Pick(Wave, bRush, Pending, Players.Num());
+        AHollow* H = GetWorld()->SpawnActor<AHollow>(SpawnClass, Site, (-Site).Rotation(), Args);
         if (!H) continue;
         if (!bHorde && H->GetClass() == AHollow::StaticClass() && Wave >= 2 && Pending % 3 == 1) H->Arm(EFBKit::Rifle);     // a Warden
-        if (bHorde)
+        if (bContract)
+        {
+            const FFBContractDef& C = Contract();
+            const bool bSpawnRival = FBWorldDrama::State().bTurfWarActive && (Pending % 2 == 1) && C.RivalFaction != C.PrimaryFaction;
+            H->SetFaction(static_cast<EFBFaction>(bSpawnRival ? C.RivalFaction : C.PrimaryFaction));
+        }
+        if (bHorde && H->GetClass() == AHollow::StaticClass())
         {
             H->bUndead = true;
             H->Hp = H->MaxHp = 24 + Wave*3;
@@ -234,8 +305,17 @@ void AFBHall::EndRound(int32 Result)
     Delay = 10.f;
     Countdown = 10;
     ResetField();
-    Multi_Flare(bMarch ? FVector(5100,0,500) : IsTown(GetWorld()) ? FVector(1200,0,260) : FVector(600,0,210), true);
+    Multi_Flare(bContract ? Contract().BossAt : bMarch ? FVector(5100,0,500) : IsTown(GetWorld()) ? FVector(1200,0,260) : FVector(600,0,210), true);
     if (bMarch) { Step = Stops().Num(); ShowStep(); }        // the dome lights up last
+    if (bContract)
+    {
+        Step = Contract().Stages.Num();
+        const FString NodeStr(Contract().FireNodeId ? Contract().FireNodeId : TEXT(""));
+        if (!NodeStr.IsEmpty())
+            if (AFBAshgateWorld* WorldCtrl = AFBAshgateWorld::Get(GetWorld()))
+                WorldCtrl->SetFireState(FName(*NodeStr), FName(Result == 0 ? TEXT("restored_guild") : TEXT("rebuilt_plain")), true);
+        FBWorldDrama::RecordOutcome(Contract().Id, Result == 0);
+    }
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT hall_finished winner=%d wave=%d"), Winner, Wave);
     ForceNetUpdate();
 }
@@ -281,8 +361,15 @@ void AFBHall::Tick(float Dt)
     {
         if (!bPair || !N) return;
         bWaiting = false;
-        Delay = bMarch ? 0.f : 4.f;
+        Delay = (bMarch || bContract) ? 0.f : 4.f;
+        if (bContract)
+        {
+            const FFBContractStage& S0 = ContractStage();
+            Pending = S0.Foes ? S0.Foes + (N - 1) * FMath::Min(3, S0.Foes) : 0;
+            Left = Pending + Enemies.Num();
+        }
     }
+    if (bContract && !bFinale) { TickContract(Dt, Players); return; }
     if (bMarch && !bFinale) { TickMarch(Dt, Players); return; }
     if (Delay > 0.f)
     {
@@ -297,8 +384,16 @@ void AFBHall::Tick(float Dt)
         if (!bFinale) ++Wave;
         Charge = 0;
         HoldTime = FlareIn = 0;
-        Pending = bHorde ? 4 + Wave*2 + (N-1)*3 : bFinale ? 0 : 1 + Wave * 2 + (N - 1) * 2;
+        Pending = bGiants ? (Wave == 1 ? 3 + (N - 1) * 2 : 0) : bHorde ? 4 + Wave*2 + (N-1)*3 : bFinale ? 0 : 1 + Wave * 2 + (N - 1) * 2;
         if (bHorde && Wave == 1) Lights = 2 + N;     // shared comebacks for the whole run
+        if (bGiants && Wave >= 2)
+        {
+            // Giants' Gauntlet: Wave 2 = Forge Titan, Wave 3 = Iron Colossus, Finale = Belfry Giant (plus Giant Bruiser escorts in co-op!)
+            bFinale = true;
+            ReleasedBy = 0;
+            Titan = nullptr;
+            Pending = N >= 2 ? 1 + (N - 2) : (Wave >= 3 ? 1 : 0);
+        }
         for (auto* P : Players)
         {
             if (!P->bDead) P->Health = Wave == 1 ? P->MaxHealth : FMath::Min(P->MaxHealth, P->Health + 25.f);
@@ -330,22 +425,51 @@ void AFBHall::Tick(float Dt)
     }
     if (bFinale)
     {
-        if (ReleasedBy) { EndRound(0); return; }
+        if (ReleasedBy)
+        {
+            if (bGiants && Wave <= Waves)
+            {
+                // Advance to the next Colossal Giant Boss after a blessing breather!
+                ResetField();
+                bFinale = false;
+                ReleasedBy = 0;
+                Delay = 9.f;
+                Countdown = 9;
+                ForceNetUpdate();
+                return;
+            }
+            EndRound(0);
+            return;
+        }
         if (!IsValid(Titan) || !Titan->IsAlive())
         {
             static const FVector Sites[] = {{-930,0,208},{820,0,208},{-520,230,208},{120,-240,208}};
-            const FVector Site = bMarch ? FVector(5550,0,442) : IsTown(GetWorld()) ? TownPlace(GetWorld()).Boss[SpawnIndex % TownPlace(GetWorld()).Boss.Num()] : Sites[SpawnIndex % UE_ARRAY_COUNT(Sites)];
+            const FVector Site = bContract ? Contract().BossAt : bMarch ? FVector(5550,0,442) : IsTown(GetWorld()) ? TownPlace(GetWorld()).Boss[SpawnIndex % TownPlace(GetWorld()).Boss.Num()] : Sites[SpawnIndex % UE_ARRAY_COUNT(Sites)];
             ++SpawnIndex;
             FActorSpawnParameters Args;
             Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
+            const FString MapName = GetWorld()->GetMapName();
+            const EFBGiantBoss BossKind = bContract
+                ? (Contract().BossKind == 1 ? EFBGiantBoss::IronColossus : Contract().BossKind == 2 ? EFBGiantBoss::BellGiant : EFBGiantBoss::ForgeTitan)
+                : bGiants
+                ? (Wave <= 2 ? EFBGiantBoss::ForgeTitan : Wave == 3 ? EFBGiantBoss::IronColossus : EFBGiantBoss::BellGiant)
+                : (MapName.EndsWith(TEXT("L_TownDusk")) || MapName.EndsWith(TEXT("L_TownVault"))) ? EFBGiantBoss::IronColossus
+                : (MapName.EndsWith(TEXT("L_TownFire")) || MapName.EndsWith(TEXT("L_TownAsh")) || MapName.EndsWith(TEXT("L_TownRoad"))) ? EFBGiantBoss::BellGiant
+                : EFBGiantBoss::ForgeTitan;
             Titan = GetWorld()->SpawnActor<AForgeTitan>(AForgeTitan::StaticClass(),
                 FTransform((bMarch ? FVector(-1,0,0) : (-Site).GetSafeNormal2D()).Rotation(),Site,FVector(2.f)),Args);
             if (!Titan) return;
-            Titan->Hp = Titan->MaxHp = 720.f + 420.f*(N-1);
+            Titan->ConfigureBoss(BossKind, N);
             Enemies.Add(Titan);
             Left = 1;
             Multi_Flare(Site-FVector(0,0,150),false);
             ForceNetUpdate();
+        }
+        // In Giants' Gauntlet, also spawn Giant Bruiser escorts alongside the Boss!
+        if (bGiants && Pending > 0)
+        {
+            SpawnDelay -= Dt;
+            if (SpawnDelay <= 0.f && SpawnHollow(Players)) { --Pending; SpawnDelay = 2.5f; }
         }
         return;
     }
@@ -364,6 +488,7 @@ void AFBHall::Tick(float Dt)
         if (!bHorde && Wave == Waves)
         {
             bFinale = true;
+            if (bGiants) ++Wave;   // Wave 4 signals the 3rd & final Giant Boss (Belfry Giant)
             SpawnIndex = 0;
             for (TActorIterator<AEmberProjectile> It(GetWorld()); It; ++It) It->Destroy();
         }

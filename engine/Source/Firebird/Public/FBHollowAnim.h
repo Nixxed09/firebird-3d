@@ -19,6 +19,9 @@ struct FFBHollowPose
     TArray<FFBClipLayer, TInlineAllocator<8>> Layers;
     FVector2f Look = FVector2f::ZeroVector;   // degrees: yaw, pitch. It turns its trunk and head to what it hunts
     FVector2f Lean = FVector2f::ZeroVector;   // degrees, along the body's own x and y: hits, starts and stops
+    FVector2f HeadSnap = FVector2f::ZeroVector; // degrees: directional head/neck snap-back on headshots
+    float TwistYaw = 0.f;                       // degrees: shoulder/torso twist on arm hits
+    float LegBuckle = 0.f;                      // degrees: forward stumble dip on leg shots
 };
 
 struct FFBHollowProxy : public FAnimInstanceProxy
@@ -41,6 +44,7 @@ public:
     // Clips are A_<Who>_<Name>. Strides in metres per whole cycle: forward, and sideways.
     void Wear(const TCHAR* Folder, const TCHAR* Who, float FwdMetres, float SideMetres);
     void Kick(const FVector& WorldDir, float Degrees);
+    void KickZone(const FVector& WorldDir, FName Part, float Degrees, float SideSign = 1.f);
     float Length(EFBAct Act) const;
     FFBHollowPose Pose;
     float Stepped = 0.f;   // whole footfalls so far (two a cycle), for sounds
@@ -57,5 +61,8 @@ private:
     FVector2f Way = FVector2f(1, 0);        // smoothed heading: forward and right, -1..1
     float Going = 0.f, Phase = 0.f, IdleT = 0.f, FwdCycle = 200.f, SideCycle = 125.f;
     FVector2f Lean = FVector2f::ZeroVector, LeanSpeed = FVector2f::ZeroVector;
+    FVector2f HeadSnap = FVector2f::ZeroVector, HeadSnapSpeed = FVector2f::ZeroVector;
+    float TwistYaw = 0.f, TwistSpeed = 0.f;
+    float LegBuckle = 0.f, BuckleSpeed = 0.f;
     FVector LastVelocity = FVector::ZeroVector;
 };

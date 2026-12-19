@@ -316,6 +316,10 @@
     "/Game/Firebird/ArtKitV01/Materials/M_FB_World_BronzePanels",
     "/Game/Firebird/ArtKitV01/Materials/M_FB_World_CeilingStone",
     "/Game/Firebird/ArtKitV01/Materials/M_FB_World_CutStone",
+    "/Game/Firebird/ArtKitV01/Materials/M_FB_World_CapitolTravertine",
+    "/Game/Firebird/ArtKitV01/Materials/M_FB_World_VerdigrisCopper",
+    "/Game/Firebird/ArtKitV01/Materials/M_FB_World_CathedralMarble",
+    "/Game/Firebird/ArtKitV01/Materials/M_FB_World_CarvedGranite",
     "/Game/Firebird/ArtKitV01/Materials/M_FB_MercuryFlow"
   ],
   "structural_textures": [
@@ -325,6 +329,15 @@
     "/Game/Firebird/ArtKitV01/Textures/BronzePanels_BaseColor",
     "/Game/Firebird/ArtKitV01/Textures/BronzePanels_Normal",
     "/Game/Firebird/ArtKitV01/Textures/BronzePanels_Roughness",
+    "/Game/Firebird/ArtKitV01/Textures/CapitolTravertine_BaseColor",
+    "/Game/Firebird/ArtKitV01/Textures/CapitolTravertine_Normal",
+    "/Game/Firebird/ArtKitV01/Textures/CapitolTravertine_Roughness",
+    "/Game/Firebird/ArtKitV01/Textures/CarvedGranite_BaseColor",
+    "/Game/Firebird/ArtKitV01/Textures/CarvedGranite_Normal",
+    "/Game/Firebird/ArtKitV01/Textures/CarvedGranite_Roughness",
+    "/Game/Firebird/ArtKitV01/Textures/CathedralMarble_BaseColor",
+    "/Game/Firebird/ArtKitV01/Textures/CathedralMarble_Normal",
+    "/Game/Firebird/ArtKitV01/Textures/CathedralMarble_Roughness",
     "/Game/Firebird/ArtKitV01/Textures/CeilingStone_BaseColor",
     "/Game/Firebird/ArtKitV01/Textures/CeilingStone_Normal",
     "/Game/Firebird/ArtKitV01/Textures/CeilingStone_Roughness",
@@ -333,7 +346,10 @@
     "/Game/Firebird/ArtKitV01/Textures/LimestoneBlocks_Roughness",
     "/Game/Firebird/ArtKitV01/Textures/MudBrick_BaseColor",
     "/Game/Firebird/ArtKitV01/Textures/MudBrick_Normal",
-    "/Game/Firebird/ArtKitV01/Textures/MudBrick_Roughness"
+    "/Game/Firebird/ArtKitV01/Textures/MudBrick_Roughness",
+    "/Game/Firebird/ArtKitV01/Textures/VerdigrisCopper_BaseColor",
+    "/Game/Firebird/ArtKitV01/Textures/VerdigrisCopper_Normal",
+    "/Game/Firebird/ArtKitV01/Textures/VerdigrisCopper_Roughness"
   ],
   "fresh_process_reload_passed": true,
   "reload_errors": []

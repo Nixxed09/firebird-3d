@@ -4,9 +4,11 @@
 #include "FirebirdHUD.h"
 #include "FBHudStyle.h"
 #include "FirebirdCharacter.h"
+#include "Hollow.h"
 #include "Camera/PlayerCameraManager.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
+#include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "GlobalRenderResources.h"
 
@@ -37,33 +39,52 @@ void AFirebirdHUD::DrawAim(AFirebirdCharacter* P, bool bRescue)
     const FFBWeaponDef& D = P->Weapon();
     if (D.bScope && P->AimBlend > .7f) DrawScope(P, FMath::Clamp((P->AimBlend - .7f) / .15f, 0.f, 1.f));
 
-    // A thin broken circle with a pin point in it. The circle opens with the shot cone, so it always says honestly
-    // where the next shot can land; nothing thick or solid ever sits on what you are aiming at.
-    // Cream; gold when a rescue is ready.
-    const FLinearColor Ch = bRescue ? FBUI::Gold : FLinearColor(0.98f, 0.95f, 0.88f);
+    // High-contrast dual-tone reticle (AAA bright-background contrast solution):
+    // Every arc, center pip, and hit-marker has a crisp wrought-iron outline (90%+ opacity)
+    // framing a luminous ivory/gold core so it stays razor-sharp against BOTH bright sunlit
+    // white limestone AND pitch-black midnight alleys. Shifts crimson on live enemy acquisition.
+    bool bOnEnemy = false;
+    if (UWorld* World = GetWorld())
+    {
+        FVector Eye; FRotator Look;
+        if (APlayerController* PC = GetOwningPlayerController())
+        {
+            PC->GetPlayerViewPoint(Eye, Look);
+            FHitResult AimHit;
+            FCollisionQueryParams Q(SCENE_QUERY_STAT(ReticleCheck), false, P);
+            if (World->LineTraceSingleByChannel(AimHit, Eye, Eye + Look.Vector() * 9000.f, ECC_Visibility, Q))
+            {
+                if (const AHollow* Foe = Cast<AHollow>(AimHit.GetActor())) bOnEnemy = Foe->IsAlive();
+                else if (const AFirebirdCharacter* Rival = Cast<AFirebirdCharacter>(AimHit.GetActor())) bOnEnemy = !Rival->bDead;
+            }
+        }
+    }
+    const FLinearColor Ch = bRescue ? FBUI::Gold : bOnEnemy ? FBUI::Blood : FLinearColor(0.99f, 0.96f, 0.88f);
+    const FLinearColor RimInk(0.012f, 0.010f, 0.008f, 1.f);   // deep wrought-iron contrast outline
     const float TanHalf = FMath::Tan(FMath::DegreesToRadians(0.5f * GetOwningPlayerController()->PlayerCameraManager->GetFOVAngle()));
     auto Pixels = [&](float Degrees) { return FMath::Tan(FMath::DegreesToRadians(Degrees)) / TanHalf * Cx; };
-    const float Hair = FMath::Max(1.f, 1.15f * S);
+    const float Hair = FMath::Max(1.35f, 1.45f * S);
     // the engine's own lines are solid and jagged, so these are ribbons whose edges fade out over a pixel
     auto Arc = [&](float R, float Middle, float Span, const FLinearColor& C, float Alpha, float Wide)
     {
         const int32 N = FMath::Max(4, FMath::CeilToInt(Span / 4.f));
         TArray<FVector2D> Pts;
         for (int32 k = 0; k <= N; ++k) { const float A = FMath::DegreesToRadians(Middle - Span * .5f + Span * k / N); Pts.Add(FVector2D(Cx + FMath::Cos(A) * R, Cy + FMath::Sin(A) * R)); }
-        FBRibbon(Canvas, Pts, Wide + 1.5f * S, 1.5f * S, FLinearColor(0, 0, 0, .28f * Alpha));
-        FBRibbon(Canvas, Pts, Wide, 1.f, FBUI::A(C, Alpha));
+        FBRibbon(Canvas, Pts, Wide + 2.6f * S, 1.1f * S, FBUI::A(RimInk, .92f * Alpha));
+        FBRibbon(Canvas, Pts, Wide, .8f, FBUI::A(C, Alpha));
     };
     // down the sights the sights do the aiming: the circle goes, and a shotgun keeps a faint one
     const bool bShot = D.Pellets > 1;
     const float Fade = bShot ? 1.f - .65f * P->AimBlend : FMath::Max(0.f, 1.f - 1.4f * P->AimBlend);
     const float Ring = bShot ? Pixels(D.PelletCone + P->SpreadDeg) : 9.f * S + Pixels(P->SpreadDeg);
     const float Span = bShot ? 62.f : D.bAuto ? 34.f : D.BoltSpeed > 0.f ? 66.f : 50.f;
-    for (int32 q = 0; q < 4; ++q) Arc(Ring, q * 90.f, Span, Ch, .70f * Fade, Hair);
+    for (int32 q = 0; q < 4; ++q) Arc(Ring, q * 90.f, Span, Ch, .88f * Fade, Hair);
     if (const float Dot = FMath::Max(0.f, 1.f - 1.4f * P->AimBlend); Dot > 0.f)
     {
-        const float E = FMath::Max(2.f, FMath::RoundToFloat(2.f * S)), X = FMath::RoundToFloat(Cx - E * .5f), Y = FMath::RoundToFloat(Cy - E * .5f);
-        DrawRect(FLinearColor(0, 0, 0, .18f * Dot), X - 1, Y - 1, E + 2, E + 2);
-        DrawRect(FBUI::A(Ch, .75f * Dot), X, Y, E, E);
+        const float E = FMath::Max(2.5f, FMath::RoundToFloat(2.5f * S)), X = FMath::RoundToFloat(Cx - E * .5f), Y = FMath::RoundToFloat(Cy - E * .5f);
+        const float Pad = FMath::Max(1.5f, FMath::RoundToFloat(1.5f * S));
+        DrawRect(FBUI::A(RimInk, .92f * Dot), X - Pad, Y - Pad, E + Pad * 2.f, E + Pad * 2.f);
+        DrawRect(FBUI::A(Ch, .96f * Dot), X, Y, E, E);
     }
 
     // everything else keeps to the outside of the circle, and lets the fight show through
@@ -71,25 +92,25 @@ void AFirebirdHUD::DrawAim(AFirebirdCharacter* P, bool bRescue)
     if (P->IsReloading())
     {
         const float Pr = 1.f - P->ReloadT / P->LoadLength;
-        if (Pr > .02f) Arc(Outer + 11.f * S, -90.f + 180.f * Pr, 360.f * Pr, FBUI::Gold, .42f, Hair);
+        if (Pr > .02f) Arc(Outer + 11.f * S, -90.f + 180.f * Pr, 360.f * Pr, FBUI::Gold, .72f, Hair);
     }
     if (P->HitMarker > 0.f || P->KillMarker > 0.f || P->CritMarker > 0.f)
     {
         // cream for a hit, gold for a weak spot, ember for the one that ended it: four small ticks in the gaps of the circle
         const bool bEnd = P->KillMarker > 0.f, bWeak = P->CritMarker > 0.f;
         const FLinearColor Mk = bEnd ? FBUI::Ember : bWeak ? FBUI::Gold : FBUI::Cream;
-        const float Left = FMath::Max3(P->HitMarker, P->KillMarker, P->CritMarker), A = (bEnd ? .80f : .60f) * FMath::Clamp(Left / .10f, 0.f, 1.f);
+        const float Left = FMath::Max3(P->HitMarker, P->KillMarker, P->CritMarker), A = (bEnd ? .95f : .82f) * FMath::Clamp(Left / .10f, 0.f, 1.f);
         const float R0 = Outer * .72f, R1 = R0 + (bEnd ? 9.f : bWeak ? 7.f : 5.f) * S;
         for (int32 k = 0; k < 4; ++k)
         {
             const float Sx = (k & 1) ? .7071f : -.7071f, Sy = (k & 2) ? .7071f : -.7071f;
             const FVector2D Line[] = { FVector2D(Cx + Sx * R0, Cy + Sy * R0), FVector2D(Cx + Sx * R1, Cy + Sy * R1) };
-            FBRibbon(Canvas, Line, Hair + 1.5f * S, 1.5f * S, FLinearColor(0, 0, 0, .28f * A));
-            FBRibbon(Canvas, Line, Hair, 1.f, FBUI::A(Mk, A));
+            FBRibbon(Canvas, Line, Hair + 2.6f * S, 1.1f * S, FBUI::A(RimInk, .90f * A));
+            FBRibbon(Canvas, Line, Hair, .8f, FBUI::A(Mk, A));
         }
     }
 
-    // what each hit did: small and see-through, rising well to the side of the place it landed
+    // what each hit did: legible on both bright stone and dark alleys, rising clear of the aim point
     for (const AFirebirdCharacter::FDamageNumber& N : P->DamageNumbers)
     {
         const FVector Sp = Project(N.At + FVector(0, 0, 18));
@@ -97,7 +118,7 @@ void AFirebirdHUD::DrawAim(AFirebirdCharacter* P, bool bRescue)
         const float Pop = 1.f + .2f * FMath::Max(0.f, 1.f - N.T / .1f);
         const float Alpha = FMath::Clamp((.8f - N.T) / .4f, 0.f, 1.f);
         const FLinearColor C = N.bWeak ? FBUI::Gold : FBUI::Cream;
-        Txt(FString::FromInt(FMath::Max(1, FMath::RoundToInt(N.Amount))), FMath::RoundToFloat((N.bWeak ? 17.f : 14.f) * Pop), FBUI::A(C, .55f * Alpha),
+        Txt(FString::FromInt(FMath::Max(1, FMath::RoundToInt(N.Amount))), FMath::RoundToFloat((N.bWeak ? 18.f : 15.f) * Pop), FBUI::A(C, .86f * Alpha),
             Sp.X + 72.f * S, Sp.Y - (18.f + 40.f * N.T) * S, 1);
     }
 }

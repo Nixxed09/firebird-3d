@@ -1,0 +1,31 @@
+{
+  "schema": "gamesos/world-laws/v1",
+  "about": "The domes of the Realm and their suns, read by RealmSky. The Realm's own numbers come from realm-core.json (true-earth). Each dome's book line is in lila/THE_OUTER_DOMES.md; the suns are our design, keeping the founder's rule: no world's sun passes over another world's ice. Sun modes: clock (the almanac: our sun and its seasons), fixed (stands over one ground point and never leaves), ring (its own day on one ring, no seasons), none. Heights in miles.",
+  "hours": {
+    "source": "true-earth research/WANDERERS.md, Manilius I (order) and Brihat Jataka II.1 (natures). The equal local solar hours and Thursday anchor are game rules.",
+    "anchor": "1970-01-01 06:00 local mean solar time",
+    "anchor_hour": 6,
+    "resonance": {
+      "governor": "Moon",
+      "laws": ["Resonance", "Tides"],
+      "effect": "At this hour an existing signal carries farther or comes into tune. Each game chooses the signal. No action requires waiting for it."
+    },
+    "anchor_governor": "Jupiter",
+    "order": ["Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury", "Moon"],
+    "natures": {"Sun":"soul", "Moon":"mind", "Mars":"strength", "Mercury":"speech", "Jupiter":"knowledge", "Venus":"desire", "Saturn":"sorrow"}
+  },
+  "domes": [
+    {"id": "realm", "name": "The Realm", "sun": {"mode": "clock"}, "climate": "ours: seasons, day and night", "source": "true-earth realm-core.json"},
+    {"id": "meropis", "name": "Meropis", "sun": {"mode": "clock", "H": 6000}, "climate": "strong and steady: a land of plenty", "source": "Aelian III.18 (Stanley 1665, pp. 77-78)"},
+    {"id": "islanders", "name": "The Islanders' dome", "sun": {"mode": "clock"}, "climate": "like ours", "source": "Plutarch, Face in the Moon, pp. 42-43 (Prickard 1911)"},
+    {"id": "ogygia", "name": "Ogygia", "sun": {"mode": "ring", "lat": 80, "day_hours": 24, "H": 6000}, "climate": "a sun that barely leaves: thirty days hidden less than an hour", "source": "Plutarch p. 43"},
+    {"id": "jotunheim", "name": "Jotunheim", "sun": {"mode": "ring", "lat": -25, "day_hours": 24, "H": 6000}, "climate": "low and cold", "source": "Edda pp. 20-21 (Brodeur 1916)"},
+    {"id": "muspell", "name": "Muspell", "sun": {"mode": "fixed", "lat": 90, "lon": 0, "H": 3000}, "climate": "never leaves: glowing and burning", "source": "Edda p. 16"},
+    {"id": "niflheim", "name": "Niflheim", "sun": {"mode": "ring", "lat": -60, "day_hours": 24, "H": 9000}, "climate": "weak and far: ice and rime", "source": "Edda p. 17"},
+    {"id": "pushkara", "name": "Pushkara", "sun": {"mode": "clock"}, "climate": "gentle", "source": "Vishnu Purana, Wilson 1840, pp. 200-201"},
+    {"id": "land_of_gold", "name": "The Land of Gold", "sun": {"mode": "ring", "lat": 0, "day_hours": 24, "H": 6000}, "climate": "a light with nothing to grow", "source": "Wilson p. 202 and n. 6"},
+    {"id": "cimmerian", "name": "The Cimmerian dome", "sun": {"mode": "none"}, "climate": "no sun at all", "source": "Odyssey XI, Butler 1900, p. 139"},
+    {"id": "elysium", "name": "Elysium", "sun": {"mode": "ring", "lat": 23, "day_hours": 24, "H": 6000}, "climate": "mild and unchanging: no rain, hail or snow", "source": "Odyssey IV, Butler 1900, p. 53"},
+    {"id": "silver_lands", "name": "The Seventy of Silver, the Seven of Musk, the One of Gold", "sun": {"mode": "ring", "lat": 45, "day_hours": 24, "H": 6000}, "climate": "lights of their own", "source": "Lane 1883, p. 104"}
+  ]
+}

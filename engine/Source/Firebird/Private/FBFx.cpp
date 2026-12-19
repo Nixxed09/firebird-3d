@@ -71,6 +71,62 @@ void AFBFx::Burst(UWorld* World, const FVector& At, int32 N, const FLinearColor&
     }
 }
 
+void AFBFx::Impact(UWorld* World, const FVector& At, const FVector& Normal, EFBImpactSurface Surface, float Scale)
+{
+    if (!World || World->GetNetMode() == NM_DedicatedServer) return;
+    const FVector N = Normal.IsNearlyZero() ? FVector::UpVector : Normal.GetSafeNormal();
+    const float S = FMath::Clamp(Scale, 0.4f, 2.5f);
+
+    auto Spray = [&](int32 Count, const FLinearColor& Col, float Speed, float Life, float Sz, float Grav, float Emis, float Spread)
+    {
+        for (int32 i = 0; i < Count; ++i)
+        {
+            const FVector Dir = (N + FMath::VRand() * Spread).GetSafeNormal();
+            const float P = Sz * S * FMath::FRandRange(0.65f, 1.35f);
+            const bool bHot = Emis > .6f;
+            const FVector Shape = bHot ? FVector(P * .55f, P * .55f, P * 1.9f) : FVector(P, P, P);
+            if (AFBFx* F = Spawn(World, At + N * 4.f, Dir.Rotation(), Shape, Col, FMath::Min(Emis, 6.f),
+                    Life * FMath::FRandRange(0.7f, 1.25f), 0.f, 0.f, Dir * Speed * FMath::FRandRange(0.55f, 1.15f), Grav, bHot))
+            {
+                F->Mesh->SetStaticMesh(FBArt::Mesh(bHot ? TEXT("SM_FB_LightMote") : TEXT("SM_FB_AshShard")));
+                F->Spin = FRotator(FMath::FRandRange(-240.f, 240.f), FMath::FRandRange(-240.f, 240.f), FMath::FRandRange(-200.f, 200.f));
+            }
+        }
+    };
+
+    switch (Surface)
+    {
+    case EFBImpactSurface::Brass:
+        // Bright gold-white helmet/armor ricochet sparks + quick hot glint
+        Spawn(World, At + N * 3.f, FRotator::ZeroRotator, FVector(10.f * S), FLinearColor(1.f, .88f, .52f), 5.f, .09f, 16.f * S, 260.f, FVector::ZeroVector, 0.f, true);
+        Spray(FMath::RoundToInt(9 * S), FLinearColor(1.f, .78f, .28f), 520.f * S, .34f, 2.6f, 820.f, 5.f, .75f);
+        break;
+    case EFBImpactSurface::Glass:
+        // Shattering amber/aether flask shards + bright flash
+        Spawn(World, At + N * 4.f, FRotator::ZeroRotator, FVector(14.f * S), FLinearColor(.52f, .96f, .72f), 4.f, .14f, 18.f * S, 360.f, FVector::ZeroVector, 0.f, true);
+        Spray(FMath::RoundToInt(11 * S), FLinearColor(.64f, .95f, .78f), 410.f * S, .46f, 3.2f, 920.f, 3.2f, 1.05f);
+        Spray(FMath::RoundToInt(7 * S), FB::Amber, 280.f * S, .55f, 3.8f, 650.f, 4.f, 1.1f);
+        break;
+    case EFBImpactSurface::Cloth:
+        // Weathered leather & wool dust + warm thread flecks (kid-safe, zero gore)
+        Spray(FMath::RoundToInt(6 * S), FLinearColor(.18f, .12f, .07f), 210.f * S, .44f, 4.2f, 380.f, 0.f, .85f);
+        Spray(FMath::RoundToInt(3 * S), FLinearColor(.42f, .34f, .24f), 140.f * S, .52f, 5.2f, 120.f, 0.f, 1.1f);
+        break;
+    case EFBImpactSurface::Fire:
+        // Explosive ember splash + shockwave flash + lingering smoke shards
+        Spawn(World, At + N * 6.f, FRotator::ZeroRotator, FVector(28.f * S), FB::Orange, 5.5f, .18f, 34.f * S, 640.f, FVector::ZeroVector, 0.f, true);
+        Spray(FMath::RoundToInt(14 * S), FB::Orange, 480.f * S, .58f, 4.0f, 760.f, 5.f, 1.15f);
+        Spray(FMath::RoundToInt(7 * S), FLinearColor(.24f, .19f, .15f), 260.f * S, .65f, 6.2f, 420.f, 0.f, 1.2f);
+        break;
+    case EFBImpactSurface::Stone:
+    default:
+        // Cobblestone dust puff + chipping debris + tiny flint spark
+        Spray(FMath::RoundToInt(6 * S), FLinearColor(.34f, .28f, .22f), 260.f * S, .48f, 4.6f, 780.f, 0.f, .9f);
+        Spray(FMath::RoundToInt(3 * S), FB::Amber, 380.f * S, .24f, 2.2f, 640.f, 4.f, .65f);
+        break;
+    }
+}
+
 AFBFx* AFBFx::Resonance(UWorld* World, const FVector& At, const FLinearColor& Color, float Diameter, float InLife, const FRotator& Rotation)
 {
     AFBFx* F = Spawn(World, At, Rotation, FVector(Diameter), Color, 2.5f, InLife, 12.f, 600.f, FVector(0, 0, 24));

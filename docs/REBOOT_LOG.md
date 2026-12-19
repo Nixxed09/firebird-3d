@@ -2,6 +2,701 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-18, evening: Studio Archive Upgrade (`062b4cc7d5`) + Wave 10 v2 Hyper-Realism Faces (2K CC0 Skins + Fresnel Wet Eyes + 10K Principled Hair BSDF)
+
+**Phoenix said.** *"fix archive upgrade lets get trhis closere rtot real"*
+
+**Did.**
+- **Studio Archive & Rank-Sort Upgrade (`client-factory` commit `062b4cc7d5`, `scripts/review-desk/asset-feed-page.mjs` + `studio/triage.json`):**
+  - Fixed `"To grade"` so settled/retired cards (`verdict: settle | retire`) are automatically filtered into **`Archived (M)`** instead of cluttering **`To grade (N)`**, and sorted `"To grade"` strictly by `triage.rank` ascending so Rank `1..7` always appears first at top-left.
+  - Fixed bulk-grading (`Select many`) to immediately call `setShown(); draw();` so bulk-graded cards archive off `"To grade"` in one click; added live `To grade (N)` / `Archived (M)` pill counters and renamed the inline post-comment button to **`Archive`**.
+  - Settled all 19 superseded clay-face Wave 6–8 cards into `Archived` in `studio/triage.json`, leaving a spotless 19-card active `"To grade"` queue (Ranks `1..7` Wave 10 v2 Hyper-Realism Faces, Ranks `8..14` Wave 9 Half-Masks, Ranks `15..19` Clockwork Robot Dogs).
+- **Wave 10 v2 Hyper-Realism Face Pipeline (`art/forge/realistic_head.py`, `art/forge/human_wardrobe.py`):**
+  - Downloaded & integrated official CC0 2048×2048 photographed MakeHuman skin diffuse maps (`makehuman_system_assets_cc0.zip`: `young_lightskinned_female_diffuse.png`, `old_lightskinned_male_diffuse.png`, `middleage_lightskinned_male_diffuse.png`, `old_lightskinned_male_diffuse2.png`, `middleage_darkskinned_male_diffuse.png`) with texture-driven micro-wrinkle bump + Voronoi pores + Cycles Random Walk SSS + subtle AO crevices.
+  - Upgraded eyes to dual-layer physical wet eyeballs: real CC0 photographed eye maps (`blue`, `bluegreen`, `brown`, `grey`) + separate zero-shadow Fresnel glossy cornea dome (`IOR 1.376`) and fixed the right-eyeball UV filter (`not (u > 0.80 and v < 0.20)`) so both left & right eyes are 100% symmetric and whole.
+  - Replaced polygon-tube hair/brows/beards with **native Blender 4.5 `hair_curves` + Cycles `Principled Hair BSDF`** (6,000–12,000 gossamer `0.04–0.18 mm` translucent melanin strands for eyebrows, upper/lower eyelashes, parted 1890s hairlines, buns, sideburns, stubble, 1,800-strand handlebar mustaches, 1,600-strand goatees, and 5,200-strand organic full beards).
+  - Added subtle expression poise (`mouth-lowerlip-middle-up`, `eyebrows-angle-down`, `l/r-eye-bag-incr`), portrait catchlight + cool sky rim lighting, and fixed The Reckoner's gold pince-nez clearance (`+10 mm` forward, zero skin clipping).
+
+**Proof (Blender 4.5 Cycles OptiX 96-sample 840×840 close-ups + full-body turnarounds visually verified + live HTTP `200` & runtime commit check on `:4655`; UE5 4K bake/FBX import pending Phoenix's bench vote).**
+- Visually confirmed all 6 v2 faces (`clara_marshal_real`, `captain_vane_real`, `venetian_ferryman_real`, `canton_elder_real`, `levantine_merchant_real`, `the_reckoner_real`) + composed gallery `docs/evidence/look-target/wave10-maximal-realism-faces.png`.
+- Verified live Design Bench on `:4655` (`commit 062b4cc7d5`, `isArchived` + `rankOf` active, Ranks `1..7` HTTP `200`) and Game Studio on `:4600` (`155` cards).
+
+## 2026-12-18, late afternoon: Tartarian Courtyard Lived-In Decor Kit (`GuildSign`, `CoatOfArms`, `MarbleUrn` Tazza, `PlinthDressing` & Textured Skyline)
+
+**Phoenix said.** 4 annotated dressing critiques on `03-twin-yards-marble-night.png` (*plain skyline needs texture; blank dark upper fascia could be a sign; add a coat of arms in the dark arcade bays; decorate bare marble plinth tops so it feels lived in*).
+
+**Did.**
+- **Forged Bespoke Tartarian Courtyard Decor Kit (`tools/art/make_courtyard_decor.py`, `tools/art/make_courtyard_meshes.py`, `tools/editor/import_decor_kit.py`, `tools/ue-import-decor.ps1`):**
+  - Generated 2K/1K engraved bronze-on-charcoal-marble PBR relief plaques: `M_TW_GuildSign` (**`ASHGATE • TWIN YARDS — CIVIC BELL EXCHANGE • EST. MDCCCLXXIV`**) and `M_TW_CoatOfArms` (8-point Pole Star, Firebird wings, Sanctuary Bell shield, **`LUX • RESONANTIA`** ribbon).
+  - Sculpted in Blender 4.5 and imported 4 clean props: `SM_FB_GuildSign`, `SM_FB_CoatOfArms`, `SM_FB_MarbleUrn` (low-profile fluted Carrara marble tazza bowl with obsidian basin & bronze finial), and `SM_FB_PlinthDressing` (draped dark linen runner, stacked leather-bound guild ledgers, antique brass table lamp & spyglass).
+- **Dressed `Twin Yards` (`tools/editor/build_twin_yards.py`):**
+  - Upgraded skyline towers & surrounding Ashgate blocks to textured ashlar masonry (`M_TW_RomanBrick`) ringed with horizontal Carrara marble cornice courses.
+  - Mounted framed `SM_FB_GuildSign` signboards flanking the North Arcade carved pediment, sculpted `SM_FB_CoatOfArms` crests inside all 3 North Arcade arches + both faces of the central Bell-Pavilion, and lived-in `SM_FB_PlinthDressing` + `SM_FB_MarbleUrn` tazza bowls (with subtle warm night lamp glows) across all 4 courtyard plinths.
+
+**Proof (automated checks + live Day ↔ Night captures + pixel-variance gate + visual inspection; bot-played, not yet human-played).**
+- `.\tools\ue-import-decor.ps1` → `FB_DECOR_IMPORT_OK` (0 shader warnings).
+- Rebuilt `Twin Yards` (`648` Day / `687` Night actors, `440/440` RealmSky golden checks).
+- Live capture `captures/ue/ashgate-20261218-155814/` (**8/8 PASS**, `FB_STYLE_GATE PASS (76 checks, 0 failed)`), refreshed `captures/previews/02-twin-yards-marble-day.png` & `03-twin-yards-marble-night.png` — visually confirmed crisp bronze signage, heraldic crests in the Bell-Pavilion & arches, lived-in marble plinth vignettes, tazza bowls, and corniced skyline towers.
+
+## 2026-12-18, late afternoon: 5 Architectural Coherence Laws (`GAMESOS_ARCHITECTURAL_LESSONS.md`) + `Twin Yards` Room, Floor, Façade & Prop Overhaul
+
+**Phoenix said.** 5 annotated critiques on `03-twin-yards-marble-night.png` (*lose Tudor X-beams; simplify North Arcade backdrop; soften black-and-white floor border; commit to one finished wall texture; make sense of courtyard room & prop arrangements*) + *"I think we can take what we're learning building Firebird and apply it to the game systems."*
+
+**Did.**
+- **Codified the 5 Universal Architectural Laws for GamesOS ([docs/GAMESOS_ARCHITECTURAL_LESSONS.md](GAMESOS_ARCHITECTURAL_LESSONS.md) + [docs/WORLD_PLAN.md](WORLD_PLAN.md) §10):**
+  - *A1 Place First, Cover Second* · *A2 One Committed Material Grammar* · *A3 Quiet Low-Contrast Floors (`≤ 20%` delta)* · *A4 Subtract Line Noise* · *A5 Props Belong Where Real People Put Them*, plus companion workflow lessons (`FBMoment` live hot-warp, pixel-variance gate, Stratum `-2` voluntary dread).
+- **Softened Blended 2K Inlaid Marble Floor (`tools/art/make_marble_textures.py` + `.\tools\ue-import-marble.ps1`):**
+  - Replaced high-contrast black floor borders & black center diamond with soft honed dove-grey stone (`~18%` contrast delta) + subtle champagne-bronze hairline (`M_TW_InlaidMarbleFloor`). Automatically softens both `Twin Yards` and `Central Station`.
+- **Re-Architected `Twin Yards` Courtyard (`tools/editor/build_twin_yards.py`):**
+  - Removed Tudor dark-oak X-brace Fachwerk timbering from the 2nd-story marble façades.
+  - Replaced noisy vertical zebra iron bars behind the North Arcade with calm marble bays & wide bronze-framed portals.
+  - Committed all walls (houses & perimeter) to unified honed Carrara ashlar marble + smoked-ash dado base (zero unfinished medieval rubble).
+  - Aligned the central Bell-Pavilion squarely (`0°`), grounded symmetrical marble seating plinths along the terrace axis (removing 54 clutter/floating actors), framed the Night breachable barricade (`gate_twin_mid_breach`) **flush inside a real 2-column fluted marble garden gateway** (`X = 0, Y = -455..-185`), and parked the Night supply carriage naturally parallel along South Carriage Alley.
+
+**Proof (automated checks + live Day ↔ Night captures + pixel-variance gate + visual inspection; bot-played, not yet human-played).**
+- `.\tools\ue-import-marble.ps1` → `FB_MARBLE_IMPORT_OK` (0 shader warnings).
+- Rebuilt `Twin Yards` (`606` Day / `645` Night actors, `440/440` RealmSky golden checks).
+- Live capture `captures/ue/ashgate-20261218-154413/` (**8/8 PASS**, `FB_STYLE_GATE PASS (76 checks, 0 failed)`), refreshed `captures/previews/02-twin-yards-marble-day.png` & `03-twin-yards-marble-night.png` — visually confirmed every single one of Phoenix's 5 critiques resolved cleanly.
+
+## 2026-12-18, late afternoon: Wave 10 Maximal-Realism Human Faces (CC0 MakeHuman/MPFB2 Anatomy + 3-Zone AO/SSS Skin + Wet Veined Eyes)
+
+**Phoenix said.** *"costumes on these are good, need to chnage face design, go for maximual realism,"*
+
+**Did.**
+- **Photorealistic Anatomical Head Pipeline (`art/forge/realistic_head.py`, wired into `art/forge/human_wardrobe.py`):**
+  - Replaced smooth procedural clay mannequin heads with 100% CC0 MakeHuman/MPFB2 real human anatomy (`base.obj` strictly filtered to `g body` — zero helper-ribbon artifacts), ethnicity/gender/age `.target.gz` morphs (`caucasian-female-young`, `caucasian-male-old`, `caucasian-male-young`, `asian-male-old`, `african-male-young` blends, plus chiseled `head-fat-decr`, `head-age-incr`, `head-rectangular`, `head-oval` sculpt targets).
+  - Aligned inner high-poly anatomical eyeballs (`eyes_highpoly.obj`, cornea shell excluded so veined sclera & fibrous iris from `brown_eye.png` shine cleanly with glossy wet clearcoat + subtle under-brim bounce) independently to each character's morphed `joint-l-eye` / `joint-r-eye` socket centers.
+  - Authored a 3-zone Cycles photographic skin shader driven by MPFB2 anatomical UV masks (`mpfb_lips.jpg`, `mpfb_eyelids.jpg`, `mpfb_ears.jpg`, `sss.png`), Cycles `AmbientOcclusion` crevice depth (nostrils, lash lines, lip seam, ears, wrinkles), `RANDOM_WALK` Subsurface Scattering, warm cheek/nose capillary blush, dual-scale Voronoi micro-pores, and optional 5-o'clock jaw stubble.
+  - Built BVH-fitted multi-strand eyebrows, curved upper eyelashes, parted 1890s hairlines & nape buns, tapered sideburns, handlebar mustaches, goatees, and 240-strand organic full beards — preserving every 4K cloth-simulated leather capelet, hat, buckle, badge, and weapon unchanged.
+- **Wave 10 Maximal-Realism Showcase Cast (6 full 3-angle turnarounds + 7 Design Bench cards `68..74` ranked `1..7`):**
+  - `clara_marshal_real` (Acropolis Marshal — Playable Hero, Phoenix's `HEART`-rated costume), `captain_vane_real` (Fire Brigade Chief), `venetian_ferryman_real` (Italian Canal Quarter), `canton_elder_real` (Elder Lin — Canton Quarter), `levantine_merchant_real` (Ottoman Spice Quarter), `the_reckoner_real` (Main Villain).
+  - Composed gallery sheet `docs/evidence/look-target/wave10-maximal-realism-faces.png` + `clara-marshal-real-turnaround.png` and surfaced all 7 cards at Ranks `1..7` on `:4600` (`155` total cards) and `:4655` (pinned to `client-factory` HEAD `77d545acb2`).
+
+**Proof (Blender 4.5 Cycles OptiX renders, iterative visual QA across all 6 close-up portraits & full-body turnarounds, plus live HTTP `200` verification on `:4655`; UE5 4K bake/import pending Phoenix's bench vote).**
+- Visually verified and fixed: MakeHuman `helper-*` ribbon exclusion, inner eyeball socket seating (`-8.7 mm` Z correction + opaque cornea shell separation), velvety skin pore roughness & AO softness, Clara's forehead hairline clearance, and organic beard strand jitter.
+- Live Design Bench verified on `http://127.0.0.1:4655/feed.html` (`77d545acb2`) and `http://127.0.0.1:4600/?account=firebird-coop`.
+
+## 2026-12-18, afternoon: GamesOS Design System Adoption (`U2` Relic-Pickup Twist, `GA-5` Reverb, Pixel-Variance Gate, `OldWorldKit` Hero Pieces & Refreshed Previews)
+
+**Phoenix said.** *"pull the latest upgrades to the game design system and see how it can inform our work here"* → *"do all three"*
+
+**Did.**
+- **Stratum `-2` Horror Upgrade (`FBBuriedStalker.h/.cpp`, `docs/SUNKEN_VAULT_DESIGN_CARD.md`, `FirebirdAutomationAshgate.cpp`):**
+  - Implemented the **`LEVEL_DESIGN_CODEX` U2 Relic-Pickup Twist**: caching the Epic `AFBWeaponPickup` on the Red Mercury Altar so grabbing it immediately wakes the vault (`Alertness = 1.0`, `EFBStalkerPhase::Hunting`), plunges every vault light into violent dying blackout flicker (`0.06x`–`0.24x`), tolls a deep bronze warning, and flashes **`THE VAULT WOKE • RUN FOR THE STAIRS!`**.
+  - Locked `AFBBuriedStalker::Body()` strictly to the dark drenched oiled-leather hooded silhouette (`SK_FB_Torchman`, honoring Nix's `NO` on the smooth egg-head sculpt).
+  - Authored the formal 1-page 4-beat Design Card ([docs/SUNKEN_VAULT_DESIGN_CARD.md](SUNKEN_VAULT_DESIGN_CARD.md)) with explicit Design Bench `PASS` vs `UNMEASURED` evidence honesty.
+- **Engine-Driven Room Reverb (`GA-5`) & `OldWorldKit` Hero Pieces (`build_subway.py`, `build_twin_yards.py`):**
+  - Placed real UE `AudioVolume` reverb zones in `Central Station` (`CathedralConcourse` vol=0.55 vs. `SunkenVaultCistern` vol=0.90) and `Twin Yards` (`Courtyard` vol=0.30).
+  - Wired canonical `GamesOS/shared/old-world-kit` assets into Ashgate's marble halls: `SM_cathedral_rose_window` crowning `Central Station`'s rail portals, and `SM_capitol_portico_pediment` + `SM_grand_gas_lamp` crowning `Twin Yards`' North Arcade.
+- **Automated Pixel-Luminance & Variance Gate (`check_style_regression.py`, `ue-capture.ps1`) + Preview Pack (`captures/previews/`):**
+  - Ported Bellwake / `Capture-Game-Previews.ps1`'s automated pixel-variance & luminance guard (`--shots-dir`) directly into `check_style_regression.py` and `ue-capture.ps1` so blank, wall-blocked, or clipped frames fail immediately.
+  - Staged 5 refreshed hero shots into `captures/previews/` (`01-central-station-marble-day.png` through `05-sunken-vault-buried-stalker-v2.png`) ready for Teneo Play & Game Studio.
+
+**Proof (automated checks + live Day ↔ Night + Sunken Vault Twist captures + visual inspection; bot-played, not yet human-played).**
+- `.\tools\ue-build.ps1 -MaxParallelActions 2` → **`FB_BUILD ok`**.
+- Rebuilt `Twin Yards` (`660` Day / `699` Night, `440/440` RealmSky golden checks, 0 warnings) and `Central Station` (`1,229` Day / `1,259` Night, 0 warnings).
+- Live captures + automated log & pixel-variance gate:
+  - `Central Station` + Stratum `-2`: `captures/ue/ashgate-20261218-151521/` (**8/8 PASS**, `sunken_vault_dread_and_stalker_active: stalker=1 dread=0.85 phase=3 alert=1.00 relic_twist=1`, `FB_STYLE_GATE PASS (77 checks, 0 failed)`).
+  - `Twin Yards`: `captures/ue/ashgate-20261218-151742/` (**8/8 PASS**, `FB_STYLE_GATE PASS (76 checks, 0 failed)` — visually confirmed carved Carrara `SM_capitol_portico_pediment` with star-medallion crowning the North Arcade).
+
+## 2026-12-18, afternoon: Clockwork Robot Dog Faction Pack + Wave 9 AAA BVH-Fitted Cultural Half-Masks & 4K Cloth Buried Stalker v2
+
+**Phoenix said.** *"no this dog sucks, robot dogs, we have the robot dog exampel already, not this shit plz"* + bench ratings & notes (`clara-marshal` = `heart`, `wave4` = `heart`, `copper-boiler-giant`/`dockyard-chain-giant`/`barnaby-badger`/`canton-apothecary` = `high`, `"change face"` on Venetian & Levantine, `"need better mask/face"` on Wave 5 clay faces, `"no"` on blobby creatures).
+
+**Did.**
+- **Clockwork Robot Dog Pack (`art/source/clockhound/clockhound.py`):**
+  - Retired the rejected flesh mastiff (`foundry-mastiff`) from the Design Bench.
+  - Added optional `variant=` palette support to the existing 107K-tri rigged `SK_FB_ClockHound` script and rendered 4 matching Clockwork Robot Dogs (**Standard Brass**, **Canton Obsidian-Lacquer & Jade**, **Harbor Black-Iron & Copper**, **Acropolis Ivory & Antique Gold**).
+- **Wave 9 AAA Sculpted Cultural Half-Masks & 4K Cloth Buried Stalker v2 (`art/forge/human_wardrobe.py`):**
+  - Built `_head_bvh()`, `_sculpt_upper_domino_mask()`, and `_sculpt_lower_face_wrap()` to BVH-project contoured cultural half-masks and pleated silk/leather lower wraps cleanly onto the base rig head with zero clipping.
+  - Upgraded **Venetian Ferryman v2** (Venetian matte-ivory & gold filigree domino mask + pleated oxblood wrap), **Levantine Coppersmith v2** (hammered-copper guard + saffron/crimson wrap), **Canton Lantern Keeper v2** (carved matte-jade & brass half-mask + crimson veil), **Acropolis Fire Marshal v2** (chiseled antique-bronze half-mask + ivory cravat + Marshal Star), and **Hanseatic Master Cooper v2** (stitched chestnut-leather cellar mask + twin brass breather vents).
+  - Rebuilt **Sunken Vault Buried Stalker v2** (`buried_stalker_v2`) directly on the 4K cloth-simulated hooded rig (drenched midnight wet-linen greatcoat/gloves/belt, corroded iron collar & drag-chains, oval cracked Carrara-marble classical funerary death-mask with cold moon-slate pinprick eyes).
+- **Design Bench Cleanup (`triage.json`, `148` total cards):**
+  - Settled all old clay-face Wave 5 and blobby-creature prototypes out of Unrated; surfaced **Wave 9 (`1..7`)** and **Clockwork Robot Dogs (`8..12`)** right at the top of `:4655` (`77d545acb2`).
+
+**Proof (Blender 4.5 OptiX close-ups visually inspected + live Design Bench HTTP checks; not yet baked to Unreal FBX).**
+- Visually inspected every `head` and `full` render across all 4 Clockwork Hounds and all 6 Wave 9 masks; caught and fixed base-head projection, Fez/Tyrolean/Canton cap brow clearance, and Buried Stalker v2 mask taper & drenched belt/gloves.
+- `http://127.0.0.1:4655/studio-runtime.json` verified on commit `77d545acb2`; all 7 Wave 9 and 5 Clockwork Hound card PNGs return HTTP `200`.
+
+## 2026-12-17, late night: Wave 8 Complete 8-Quarter Syndicate/House Cast + Bespoke Stratum `-2` Sunken Vault Buried Stalker (`buried_stalker_foundry.py`)
+
+**Phoenix said.** *"you pick"* (continuing the Ashgate character roster buildout).
+
+**Did.**
+- **Bespoke Stratum `-2` Horror Creature Foundry (`art/forge/buried_stalker_foundry.py`):**
+  - Sculpted **Sunken Vault Buried Stalker** (`buried_stalker`, pairing directly with `AFBBuriedStalker` in the voluntary Stratum `-2` horror descent): towering ~2.65 m drenched midnight oiled-linen burial shroud over mirror-wet Nero Marquina black marble, peaked monastic cowl shadowing a gaunt pale carved-bone visage with twin cold moon-slate pinprick eyes (`(0.62, 0.72, 0.78)`), corroded bronze wrist shackles with broken drag-chains, and unnaturally elongated grasping ash-pale fingers.
+- **Completed All Remaining 8-Quarter Syndicates & Noble House Patrician Cast (`art/forge/human_wardrobe.py`, with natural sculpted faces & automatic UE skeleton weights):**
+  - `rhenish_cartel_boss` — **Rhenish Cellar Cartel Boss** (Hanseatic Syndicate): bearded natural face under olive felt Homburg with gold band, chestnut leather capelet, pine cellar coat, amber mercury-vial bandolier, belt gauge, ledger & brass-banded foundry sledge.
+  - `saffron_broker` — **Saffron Ledger Broker** (Levantine Grand Bazaar Syndicate): olive natural face & dark beard, layered saffron-and-oxblood silk turban pinned with a gold ruby medallion brooch, oxblood capelet, indigo coat, saffron waist sash, ledger & sixgun.
+  - `marble_magistrate` — **White Marble Ring Magistrate** (Acropolis Corrupt Syndicate): stern natural face, silver mustache & half-moon gold spectacles, ivory-banded bowler, crisp ivory silk capelet & judicial jabot over charcoal coat, counterfeit charter ledger & sword-cane.
+  - `valerius_guard` — **House Valerius Patrician Guard** (Acropolis Noble House — Great Dome): dark-leather Civic Shako-Helm with antique bronze brow band, medallion crest & finial, ivory patrician capelet over Prussian navy uniform, cartridge bandolier, bracers & Brass Resonance Pike.
+  - `brass_key_fixer` — **Brass-Key Exchange Fixer** (Pneumatic Underway Neutral Syndicate): soot-wool vault keeper cap with copper band, single brass appraiser loupe over left eye, dark goatee, espresso capelet, hanging hip ring of oversized antique brass & copper vault keys, ledger & brass coach gun.
+- **Surfaced All 7 Wave 8 Cards at Top of Live Close-Up Design Bench (`studio/cards/09-Bad guys/49..55`):**
+  - Composed high-res 6-character lineup (`docs/evidence/look-target/wave8-syndicates-and-buried-stalker.png`) + 6 full front/head/back turnarounds, rebuilt `build-cards.mjs` (`136` total cards), and restarted `:4600` & `:4655` (pinned to `77d545acb2`).
+
+**Proof (Blender 4.5 OptiX renders visually inspected + live Design Bench HTTP checks; not yet baked/imported into Unreal).**
+- Visually inspected every `head`, `full`, and `back` render across all 6 characters; caught and fixed `Stalker_ShadowVoid` occluding the visage, smoothed the cowl arch & shoulder drapes on `buried_stalker`, and pulled `sft_brooch` forward on `saffron_broker`.
+- `http://127.0.0.1:4655/studio-runtime.json` verified on commit `77d545acb2`; all 7 Wave 8 card PNGs return HTTP `200`.
+
+## 2026-12-17, late night: Chiseled Luxury Marble Pass on `Twin Yards` + Deepened Stratum `-2` Stalker Flicker/Peek/Drag & 72-Check Style Gate
+
+**Phoenix said.** *"continue"*
+
+**Did.**
+- **Chiseled Luxury Marble Upgrade on `Twin Yards` (`tools/editor/build_twin_yards.py`):**
+  - Dressed `Twin Yards` courtyard paving in 2K bookmatched Carrara + Nero Marquina + hairline antique-bronze inlaid marble (`M_TW_InlaidMarbleFloor`), walls/trim/arches in honed Carrara ashlar (`M_TW_CarraraMarble`), and monument base/cellar in polished Nero Marquina (`M_TW_NeroMarble`), preserving crisp dark-oak Hanseatic Fachwerk half-timbering contrast.
+  - Replaced rough arcade/house columns with 16-flute sculpted Carrara marble columns (`SM_FB_FlutedMarbleCol`) and retired foreground wooden dock crates/barrels & boxy cover walls in favor of 3-tier chiseled marble cover plinths (`SM_FB_MarblePlinth`).
+- **Deepened Stratum `-2` Horror Pacing (`FBBuriedStalker.h/.cpp`, `FirebirdCharacter.cpp`, `build_subway.py`):**
+  - Added live **dynamic Radium sconce light flicker** (`CacheVaultLights`/`UpdateVaultFlicker`) that sputters and dims lights near the Stalker as `Alertness` rises.
+  - Added **column-peek gaze reaction** (when spotted in `Stalking` phase, freezes for `0.35 s` like a shadow statue, plays an eerie tell, then darts laterally behind the opposite fluted column) plus **behind-the-back 3D flank footsteps**.
+  - Added **Taken movement lock & visceral camera drag roll** in `FirebirdCharacter.cpp` while `VaultTakenT > 0.02`.
+  - Sealed the Sunken Vault stairwell upper bulkhead in Nero Marquina ashlar, added an inlaid antique-bronze top-step threshold strip, and placed 2 half-submerged tilted broken marble column drums in the flooded Buried Gallery.
+- **Expanded Permanent Style Regression Gate (`tools/check_style_regression.py`):**
+  - Locked all 5 marble materials (`M_TW_CarraraMarble`, `M_TW_CarraraSlab`, `M_TW_NeroMarble`, `M_TW_InlaidMarbleFloor`, `M_TW_BlackWater`), both sculpted marble meshes (`SM_FB_FlutedMarbleCol`, `SM_FB_MarblePlinth`), and the 2K marble textures into the gate (**62 → 72 checks**).
+
+**Proof (automated checks + live Day ↔ Night + Sunken Vault captures + visual inspection; bot-played, not yet human-played).**
+- `.\tools\ue-build.ps1 -MaxParallelActions 2` → **`FB_BUILD ok`**.
+- `python tools/check_style_regression.py` → **`FB_STYLE_GATE PASS (72 checks, 0 failed)`**.
+- Rebuilt `Twin Yards` (`656` Day / `695` Night actors, `440/440` RealmSky golden checks) and `Central Station` (`1,225` Day / `1,255` Night actors, 0 warnings).
+- Live captures (all `all_ok: true` + style log audit PASS):
+  - `Twin Yards`: `captures/ue/ashgate-20261217-222020/` (**8/8 PASS** — visually verified chiseled marble plinths, fluted arcade columns, bronze-inlaid marble courtyard Day & Night).
+  - `Central Station` + Stratum `-2`: `captures/ue/ashgate-20261217-222103/` (**8/8 PASS** — visually verified sealed Nero Marquina stairwell bulkhead, submerged broken marble column drums in black water, distant glowing Red Mercury altar + Stalker silhouette, and `TAKEN INTO THE DARK` deep vault grab).
+
+## 2026-12-17, late night: Wave 7 Campaign Cast Completed (`Ada Spark`, `Riley`, `Harbor Master`) + 3 Rival Cultural Syndicate Bosses
+
+**Phoenix said.** *"co ntinue"* (continuing the `CAMPAIGN_DESIGN.md` & `ASHGATE_FACTIONS_AND_WORLD_SCALE.md` character buildout).
+
+**Did.**
+- **6 New Natural-Faced Campaign Allies & Cultural Syndicate Bosses Added to `art/forge/human_wardrobe.py` (with automatic UE skeleton weights):**
+  - `ada_spark` — **Ada Spark** (Ally — Guild Aether-Artificer): bareheaded sculpted auburn hair bun + brass inventor goggles resting UP on forehead (open face), plum coat, russet leather work apron, copper dynamo pack, and glowing brass Aether Arc-Wrench.
+  - `riley_scout` — **Riley** (Ally — Town Radio Scout & Rooftop Runner): tilted olive courier cap with brass single-ear radio cup & tall vertical brass whip aerial, ochre scout neckerchief, saddle capelet, cartridge bandolier, ledger, spyglass & six-gun.
+  - `harbor_master` — **Harbor Master** (Ally — Contract C4 *Harbor Gold Raid*): salt-and-pepper bearded Merchant-Marine captain in peaked navy cap with gold braided chin-cord & anchor crest, espresso capelet, navy double-breasted greatcoat, mooring rope, ledger & extended brass nautical spyglass.
+  - `jade_tong_enforcer` — **Jade Lantern Tong Enforcer** (Canton Syndicate — Tier 2 Organized Crime): pitched wide-brim dark lacquer bamboo hat with crimson rim & jade finial, stern natural face & dark mustache, lacquer-oxblood coat, charcoal capelet, emerald-jade waist sash, cartridge bandolier & brass coach gun.
+  - `amber_hand_boss` — **La Mano d'Ambra Syndicate Boss** (Venetian Canal — *The Amber Hand*): olive complexion, wavy dark hair & handlebar mustache under tilted dark velvet fedora with saffron band, gleaming amber-glass monocle on gold chain, Venetian maroon cloak, saffron sash, ledger & sword-cane.
+  - `black_tar_boss` — **Black-Tar Stevedore Mob Boss** (Harbor Quay — *Black-Tar Mob*): low-tilted charcoal iron-hard bowler hat with brass band, dark handlebar mustache, tarred navy coat, layered riveted espresso leather shoulder mantle & crossed harness, leather bracers, rope coil & forged-iron bale-hook cudgel.
+- **Surfaced All 7 Wave 7 Cards at Top of Live Close-Up Design Bench (`studio/cards/09-Bad guys/42..48`):**
+  - Composed high-res 6-character lineup (`docs/evidence/look-target/wave7-allies-and-syndicates.png`) + 6 full front/head/back turnarounds, rebuilt `build-cards.mjs` (`129` total cards), and restarted `:4600` & `:4655` (pinned to `77d545acb2`).
+
+**Proof (Blender 4.5 OptiX renders visually inspected + live Design Bench HTTP checks; not yet baked/imported into Unreal).**
+- Visually inspected every `head` & `full` render across all 6 characters — zero clipping, zero floating parts, crisp natural faces and distinct hats/weapons on the first pass.
+- `http://127.0.0.1:4655/studio-runtime.json` verified on commit `77d545acb2`; all 7 Wave 7 card PNGs return HTTP `200`.
+
+## 2026-12-17, night: Chiseled Luxury Marble Kit + Stratum `-2` Voluntary Horror Descent ("The Sunken Vault") & `AFBBuriedStalker`
+
+**Phoenix said.** *"closer, what do we gotta do to give this more of a chiseled marble feel, luxury"* + *"this needs a scary level, you choose to go down it and you can back out if you want but it gets scary to go down there, you don't really want to go down there and when you do you don't always last long before you get found and taken..."*
+
+**Did.**
+- **2K Chiseled Luxury Marble PBR & Blender Sculpted Architectural Kit (`tools/art/make_marble_textures.py`, `tools/art/make_marble_meshes.py`, `tools/editor/import_marble_kit.py`, `tools/ue-import-marble.ps1`):**
+  - Generated seamless 2K veined **Carrara White Ashlar Marble**, **Carrara Monolithic Slab**, **Nero Marquina Polished Black Marble**, **Bookmatched Inlaid Marble + Hairline Antique-Bronze Floor**, and **Mirror-Black Standing Water** PBR sets (`M_TW_CarraraMarble`, `M_TW_CarraraSlab`, `M_TW_NeroMarble`, `M_TW_InlaidMarbleFloor`, `M_TW_BlackWater`).
+  - Sculpted in Blender 4.5 and imported `SM_FB_FlutedMarbleCol` (4,404 tris, 16-flute concave Doric/Ionic column with Attic base & Nero Marquina plinth) and `SM_FB_MarblePlinth` (600 tris, 3-tier chiseled beveled cover plinth).
+  - Upgraded `Central Station` (`build_subway.py`) concourse columns, bridge stelae, portal arches, corner cover, and mezzanine/platform floors to the chiseled marble & bronze-inlaid kit.
+- **Stratum `-2`: The Sunken Vault (`build_subway.py`, `docs/WORLD_PLAN.md`):**
+  - Carved an **always-open voluntary chiseled-marble descent** (no locked door behind you — Day & Night) off `Central Station`'s South Platform / South Culvert (`Z = -1240 → -1720` Buried Marble Gallery → `-2040` Flooded Deep Vault), with mirror-black standing water, sputtering frosted-quartz Radium sconces, **Forbidden Red Mercury Relic Altar** (stocked with an Epic `AFBWeaponPickup`), and the iron-barred **Taken Alcove** for co-op rescue.
+- **The Buried Stalker & Taken Mechanic (`FBBuriedStalker.h/.cpp`, `FirebirdCharacter.h/.cpp`, `FirebirdHUD.cpp`, `FirebirdAutomationAshgate.cpp`):**
+  - Built `AFBBuriedStalker`: tall gaunt dark silhouette that never leaves Stratum `-2` (so you can always try to back out to the stairs), builds escalating depth + sound/movement/gunfire dread, cuts off your stair retreat, can be temporarily staggered by heavy fire/melee, and grabs & drags caught players across the wet black marble (**Solo:** 1.65s drag blackout → fatal take + drops a glowing fallen lantern where you fell; **Co-op:** drags victim to the Taken Alcove with a 20s squad rescue countdown & red danger ping).
+  - Lowered `Subway`/`Ashgate` pit-fall floor in `FirebirdCharacter.cpp` to `-3000 cm` and added the ink-black pulsing dread vignette + `"THE SUNKEN VAULT • TURN BACK WHILE YOU CAN"` / `"SOMETHING HEARD YOU"` / `"TAKEN INTO THE DARK"` HUD overlays.
+
+**Proof (automated checks + live Day ↔ Night + Sunken Vault captures + visual inspection; bot-played, not yet human-played).**
+- `.\tools\ue-import-marble.ps1` → `FB_MARBLE_IMPORT_OK` (5 materials, 2 sculpted meshes, 0 compile errors).
+- `.\tools\ue-build.ps1 -MaxParallelActions 2` → **`FB_BUILD ok`**.
+- `python tools/check_style_regression.py` → **`FB_STYLE_GATE PASS (62 checks, 0 failed)`**.
+- Rebuilt `Central Station` (`1,221` Day / `1,251` Night actors, 0 warnings).
+- Live capture `captures/ue/ashgate-20261217-214614/` (**8/8 PASS**, including `sunken_vault_dread_and_stalker_active`: `stalker=1 dread=1.00 phase=3 alert=0.87`):
+  - `01-subway-day-live.png` & `03-subway-night-live.png` — verified 16-flute Carrara marble columns, Nero Marquina bases, chiseled plinths, and bookmatched marble+bronze inlaid floors.
+  - `04-subway-sunken-stairs.png` — verified voluntary descent looking down marble stairs into pitch dark toward the distant glowing Red Mercury altar & Stalker silhouette.
+  - `05-subway-sunken-vault.png` — verified Buried Stalker looming over the player on the mirror-black flooded floor between fluted columns with `TAKEN INTO THE DARK` overlay active.
+
+## 2026-12-17, night: Wave 6 Campaign Cast Forged (`CAMPAIGN_DESIGN.md` Named Allies, The Reckoner, Ant-Kin Tunnel-Keeper & Bowery Crew)
+
+**Phoenix said.** *"firebird-ue/docs/CAMPAIGN_DESIGN.md (cross-linked from firebird-ue/docs/LEVELS.md and firebird-ue/docs/ASHGATE_BIOMES_AND_CULTURES.md) - start building out these characters"*
+
+**Did.**
+- **5 Named Campaign Humans Added to `art/forge/human_wardrobe.py` (with natural sculpted `add_natural_face()` meshes & automatic UE skeleton weights):**
+  - `captain_vane` — **Captain Vane** (Steam Fire Brigade Ally, Contract C3 *Save the Water Line*): polished-brass Fire Chief helmet with crimson shield, brown handlebar mustache, dark leather capelet, hip brass speaking-trumpet, and forged-iron fire axe.
+  - `bellwright_odo` — **Bellwright Odo** (Master Engineer Ally, Contract C5 *Bell-Dynamo Vault*): warm weathered face, grey beard, round brass reading spectacles, peaked engineer cap, chestnut leather apron, tool roll, ledger, brass hand-bell & tuning mallet.
+  - `elder_lin` — **Elder Lin** (Canton Silk Guild & Star Conservatory Ally, Contract C1 *Silk & Smoke*): silver goatee, silk scholar cap with jade crown button, emerald & crimson merchant coat, saffron waist sash, and handheld glowing nested brass Celestial Astrolabe Sphere.
+  - `the_reckoner` — **The Reckoner** (Act II/III Main Antagonist — *The Ledger of Grudges*): tall Victorian black silk top hat with oxblood band, dark smoked gold pince-nez + monocle chain, upturned black storm collar, oxblood leather capelet, Ledger of Grudges, and ebony-and-brass sword-cane.
+  - `plug_ugly_brawler` — **Iron Bowery Cinder-Cap Plug-Ugly** (1890s Five Points Street Crew): tilted dark tweed flat newsboy cap, auburn goatee, crimson street neckerchief & waist sash, dark wool capelet, double-breasted coat, leather bracers, and six-shooter.
+- **New Subterranean Creature Foundry (`art/forge/antkin_foundry.py`):**
+  - Built **Ant-Kin Tunnel-Keeper** (`antkin_warden`, Contract C5 *Buried Galleries*, Stratum `-1`) with metaball-sculpted volcanic-mahogany chitin torso/head/gaster, layered shoulder & brass-inlaid gaster carapace plates, smoothly tapered armored insectoid limbs, recessed faceted amber compound eyes, serrated mandibles, elbowed antennae, riveted brass miner's brow-lamp, canvas tunnel apron, caged brass oil lantern, crystal vials, and forged-iron & brass Pick-Halberd.
+- **Surfaced All 7 Wave 6 Cards at Top of Live Close-Up Design Bench (`studio/cards/09-Bad guys/35..41`):**
+  - Composed high-res 6-character lineup + 6 full front/head/back turnarounds (`docs/evidence/look-target/wave6-campaign-cast.png` + individual previews), rebuilt `build-cards.mjs` (`122` total cards), and restarted `:4600` & `:4655` (pinned to `77d545acb2` with full-screen 2.2× zoom lightbox & canonical Fort List icons).
+
+**Proof (Blender 4.5 OptiX renders visually inspected + live Design Bench HTTP checks; not yet baked/imported into Unreal).**
+- Visually inspected all 6 `head`, `full`, and `back` Blender renders; caught and fixed collar clipping on `the_reckoner`, open shoulder seam on `plug_ugly_brawler`, hip trumpet offset on `captain_vane`, beaded metaball limbs on `antkin_warden`, and back-camera backdrop clearance on `antkin_warden`.
+- `http://127.0.0.1:4655/studio-runtime.json` verified on commit `77d545acb2`; all 7 Wave 6 card PNGs return HTTP `200`.
+
+## 2026-12-17, late evening: Living-Port Campaign, Port Contracts (`FBContract`), World Drama Director (`FBWorldDrama`) & 3-Way Faction Combat (`EFBFaction`)
+
+**Phoenix said.** Everyday life in Ashgate (living, grocery shopping, working with Marshal/Sheriff staff, Fire Brigade, and local guilds; friends hanging out and teaming up for jobs) turning into Hostage Rescue, Bank Robbery, Fire Brigade Assist, Port Raider, and Underground Ant-Kin contracts — plus cultural street gangs & syndicates with grudges, deals, sabotage, and probability-driven open-world slices — solidified into docs, master roadmap, and reusable primitives for future models.
+
+**Did.**
+- **Docs, Roadmap & Primitives Unified:**
+  - Authored [CAMPAIGN_DESIGN.md](CAMPAIGN_DESIGN.md) and cross-linked [LEVELS.md](LEVELS.md), [ASHGATE_BIOMES_AND_CULTURES.md](ASHGATE_BIOMES_AND_CULTURES.md), [MASTER_NODE_ROADMAP.md](MASTER_NODE_ROADMAP.md) (updated Nodes 4, 5, and 7 to shipped V1 status), and [PRIMITIVES_REFERENCE.md](PRIMITIVES_REFERENCE.md) (documented exact copy-paste extension primitives for `FBContract`, `FBWorldDrama`, and `EFBFaction` 3-way combat).
+- **5 Playable Solo & LAN Co-op Port Contracts (`FBContract.h/.cpp`, `FBHall.h/.cpp`, `FirebirdSession.h/.cpp`, `FirebirdHUD.cpp`):**
+  - Added **`PORT CONTRACTS`** Dispatch Board inside `THE GOLDEN TOWN` menu with `SILK & SMOKE` (`L_TownCantonDay`), `THE ASSAY HEIST` (`L_Town`), `SAVE THE WATER LINE` (`L_TownDusk`), `HARBOR GOLD RAID` (`L_TownHarborDay`), and `BURIED GALLERIES` (`L_TownSubwayNight` — Subterranean Ant-Kin Breach).
+  - Each contract starts with a calm small-town routine beat, displays 3D-projected golden objective plaques + hold bars, color-coded town radio dispatches (`PHOENIX`, `CAPT. VANE`, `RILEY`, `ODO`, `ELDER LIN`, `HARBOR MASTER`), blessings, and a climax boss.
+- **World Drama & Probability Director (`FBWorldDrama.h/.cpp`):**
+  - Loads all 10 `pairwise_relations` + `subterranean_faction.starting_mood` from `Content/Firebird/Data/Ashgate/ashgate-factions.json`, rolls live weighted **`HOT • 3-WAY TURF WAR`** dispatches + `ROLL NEXT SHIFT` on the Dispatch Board, and writes mission outcomes back into city Trust, Grudge, Water Pressure, Fire Risk, and Ant-Kin Mood.
+- **3-Way Faction AI Combat & Coats (`Hollow.h/.cpp`, `EmberProjectile.cpp`, `FBHall.cpp`):**
+  - Added replicated `EFBFaction` (`Rebuilder`, `StreetCrew`, `Syndicate`, `AntKin`) with distinct dyed period/Old-Earth coats, `IsRivalOf()` / `NearestRival()` / `ThrowAtActor()`, and rival-faction projectile damage in `AEmberProjectile::Detonate()`.
+
+**Proof (build-checked + live end-to-end `-Scenario contract` capture + visual inspection; bot-played, not yet human-played).**
+- `.\tools\ue-build.ps1` → **`FB_BUILD ok`**.
+- `.\tools\ue-capture.ps1 -Scenario contract` (`FirebirdAutomationContract.cpp`) → **`all_ok: true`**, style/log audit PASS (`captures/ue/contract-20261217-190744/summary.json`): `canton_contract_calm_routine_start` (pass), `routine_triggers_hostage_alarm` (pass, `left=4`), `hostage_1_rescued_and_stage_advanced` (pass, `left=5`), `world_drama_factions_loaded` (pass, `tensions=10 turf_war=1`). Visually verified zero-overlap Dispatch Board (`01-dispatch-board.png`), calm Silk Lane intro (`02-canton-routine.png`), `RESCUING HOSTAGE 36%` bar + Elder Lin radio (`03-hostage-rescue.png`), and Stage 2 Moon-Gate + Quicksilver blessing (`04-stage2-moongate.png`).
+
+## 2026-12-17, late evening: Editorial Monochromatic Cinema Film Grade (`FBRealmSkyActor.cpp`, `build_subway.py`, `build_twin_yards.py`)
+
+**Phoenix said.** *"lose the strong colors, the greens and yellows, make it more monochromatic like a really good instagram feed, or a good director in a movie"*
+
+**Did.**
+- **Eliminated Strong Greens & Loud Yellows Across Both Maps (`build_subway.py`, `build_twin_yards.py`):**
+  - Replaced emerald/verdigris masonry (`M_TW_EmeraldTile`), green train roofs, and verdigris copper cupolas (`M["copper"]`) with **honed charcoal basalt / dark slate** (`(0.08, 0.085, 0.09)`, `desat=0.98`) and **dark pewter-iron** (`M_TW_Iron`).
+  - Replaced yellow/warm sandstone/terracotta accents with **honed bone travertine** (`M_TW_SubwayTile`: `(0.94, 0.89, 0.82)`, `desat=0.95`), **smoked ash-brick** (`M_TW_RomanBrick`: `(0.56, 0.49, 0.43)`, `desat=0.55`), and **deep antique museum bronze** (`M_FB_Bronze`).
+  - Tuned all lantern/chandelier emitters and point lights to **warm champagne-ivory candlelight** (`(1.0, 0.90, 0.78)`), **frosted moon-quartz white** (`(0.84, 0.90, 0.94)`), and **deep smoked garnet** (`(0.64, 0.24, 0.20)`).
+- **Monochromatic True-Earth Sky & Cinema Post-Process Grade (`FBRealmSkyActor.cpp`, `build_subway.py`, `build_twin_yards.py`):**
+  - Shifted Day Sun in `FBRealmSkyActor.cpp` to **warm ivory-parchment** and Night Moon to **crisp silvery-slate** (`(0.76, 0.84, 0.96)`, intensity `1.20`).
+  - Graded `PostProcessVolume` on both maps to Roger Deakins / Denis Villeneuve tonal discipline: `color_saturation = 0.42`, `color_contrast = 1.12`, `bloom_intensity = 0.30`, `vignette_intensity = 0.38`, subtle warm-bone Day gain vs. cool silver-slate Night gain.
+
+**Proof (automated checks + live Day ↔ Night captures + visual inspection; bot-played, not yet human-played).**
+- `.\tools\ue-build.ps1 -MaxParallelActions 2` → **`FB_BUILD ok`**.
+- `python tools/check_style_regression.py` → **`FB_STYLE_GATE PASS (62 checks, 0 failed)`**.
+- Rebuilt `Central Station` (`1,145` Day / `1,175` Night, zero shader compile warnings) and `Twin Yards` (`665` Day / `704` Night, `440/440` RealmSky golden checks).
+- Live captures (all `all_ok: true` + style log audit PASS):
+  - `Central Station`: `captures/ue/ashgate-20261217-190736/` (**7/7 PASS** — visually confirmed honed bone travertine, charcoal basalt, pewter train roof, antique bronze bell, warm ivory chandeliers & wet basalt reflections with zero green/yellow).
+  - `Twin Yards`: `captures/ue/ashgate-20261217-190832/` (**8/8 PASS** — visually confirmed dark pewter Bell-Shrine cupola, bleached timber & stone, silver-slate sky, and crisp warm-ivory moonlit night swap with zero green/yellow).
+
+## 2026-12-17, evening: Classical Temple Elegance & Restraint Pass on `Central Station` & `Twin Yards` (`build_subway.py`, `build_twin_yards.py`)
+
+**Phoenix said.** *"these are too busy, can we add the elegance they had, look at their temples actually, make everything more refined, richer"*
+
+**Did.**
+- **Noble Classical Temple Material Palette (`tools/editor/build_subway.py`):**
+  - Replaced stark white/bright mint surfaces with **warm honed Roman travertine** (`M_TW_SubwayTile`: `1.04, 0.90, 0.70`, `rough 0.34`), **deep museum verde-antico marble** (`M_TW_EmeraldTile`: `0.06, 0.16, 0.13`, `rough 0.24`), **rich aged terracotta Roman brick** (`M_TW_RomanBrick`), and **deep museum-patina antique bronze** (`M_FB_Bronze`) across chandeliers, coffered skylight frames, railings, and column collars.
+- **Subtracted Visual Clutter for Temple Calm & Axial Grandeur (`build_subway.py`, `build_twin_yards.py`):**
+  - In `Central Station`: replaced the 2 chunky candy-striped bridge boxes with **carved classical stone temple stelae** (`column_stone_01` + stepped travertine/bronze plinths, preserving exact Angle Isolation cover); removed **14 cluttered walkway lamppost trunks**, leaving **6 well-spaced antique-bronze nave chandeliers + 4 bridge-portal lamps**; refined Night tech into **1 singular ceremonial Copper & Red Mercury Resonance Altar** in the South platform alcove plus quiet pale ice-opal Radium light tucked inside the unbarred South Culvert and 2 delicate track vent markers.
+  - In `Twin Yards`: removed the foreground Radium stand and mid condenser blocking the courtyard so the moonlit Hanseatic Bell-Shrine courtyard breathes with clean negative space, keeping the subtle pale-opal Radium & Red Mercury tech tucked quietly inside the opened buried cellar and a single delicate guide lamp atop the high sniper plank bridge.
+
+**Proof (automated checks + live Day ↔ Night captures + visual inspection; bot-played, not yet human-played).**
+- `python tools/check_style_regression.py` → **`FB_STYLE_GATE PASS (62 checks, 0 failed)`**.
+- Rebuilt `Central Station` (`1,145` Day / `1,175` Night, zero shader warnings) and `Twin Yards` (`665` Day / `704` Night, `440/440` RealmSky golden checks).
+- Live captures (all `all_ok: true` + style log audit PASS):
+  - `Central Station`: `captures/ue/ashgate-20261217-185727/` (**7/7 PASS** — visually confirmed honed travertine, deep verde-antico marble, museum-patina bronze, serene uncluttered walkways, quiet cathedral daylight vs. hushed moonlit temple night).
+  - `Twin Yards`: `captures/ue/ashgate-20261217-185828/` (**8/8 PASS** — visually confirmed clean uncluttered moonlit Bell-Shrine courtyard & opened cellar glow).
+
+## 2026-12-17, evening: True-Earth Day vs. Night Occupant, Light-Source & Period-Tech Transformation (`FBRealmSkyActor.cpp`, `build_subway.py`, `build_twin_yards.py`)
+
+**Phoenix said.** *"night and day need to have completely different feels, like someone was there during the day, someone different moved in at night, not just the lighting, but where it comes from, the sun to the moon, the reflections to lamps, and radium glowing bulbs, and the technology they had at the time according to true earth"*
+
+**Did.**
+- **True-Earth Moon Directional Shift (`engine/Source/Firebird/Private/FBRealmSkyActor.cpp`):** Boosted the astronomical True-Earth Moon directional light (`0.42 → 1.15`, cool silver-indigo `0.54, 0.72, 1.0`) so shadow direction and specular sky rim-light physically flip from Sun-angle by Day to Moon-angle from the opposite sky quadrant by Night.
+- **Complete Day vs. Night Light-Source & Occupant Split in `Central Station` (`tools/editor/build_subway.py`):**
+  - **Day (Sunlit Commuter Terminal):** All 10 suspended 6-globe brass ring chandeliers and all 18 grounded wrought-iron lampposts now stand **unlit (dark glass, zero point lights)** by Day (`FBHour:dawn,day`), so **100% of the illumination comes from natural overhead sunbeams & sky-bounce** pouring through the 3 overhead street grates onto the parked brass commuter train & neat passenger baggage crates.
+  - **Night (Rebuilder Midnight Aether-Harvesting Crew):** The commuter train departs deep into the West brick tunnel; silvery-blue True-Earth moonlight pours through the grates onto the exposed wet rail bed; **every brass chandelier and grounded lamppost ignites warm amber** (`FBHour:dusk,night`) across the glossy ivory/emerald Guastavino tiles; and the Night crew moves in with **1900s pale seafoam-jade Radium-Phosphor glass cage inspection stands (`M_SW_RadiumBulb`)** along the open track trench & unbarred south culvert plus **hammered-copper Aether-Harvester Condensers with glowing deep-ruby Red Mercury ampoule cores (`M_SW_RedMercury`, `M_TW_CopperCoil`)** and spoked salvage cart gear!
+- **True-Earth Night Technology & Occupants in `Twin Yards` (`tools/editor/build_twin_yards.py`):**
+  - Preserved the daytime Hanseatic Guild Market (sunlit Rhenish red sandstone, Fachwerk half-timbering, striped market stalls, wooden cargo crates & barrels, unlit street lamps, shut cellar hatches).
+  - Layered True-Earth Night crew technology onto the Rebuilder curfew shift (`FBHour:dusk,night`): **pale seafoam-jade Radium-Phosphor glass cage inspection lamps (`M_TY_RadiumBulb`)** at the mid checkpoint barricade, opened cellar hatches, buried cellar conduit, and high sniper plank bridge + **hammered-copper Aether-Harvester Condensers with deep-ruby Red Mercury cores (`M_TY_RedMercury`)** tapping the opened subterranean cellar and mid salvage wagon, contrasting against blazing orange cupola fire, warm amber street lamps, and silvery-blue True-Earth moonlight!
+
+**Proof (automated checks + C++ build + live `H` Day ↔ Night captures + side-by-side visual inspection; bot-played, not yet human-played).**
+- `ue-build.ps1 -MaxParallelActions 2` → **`FB_BUILD ok`**.
+- `python tools/check_style_regression.py` → **`FB_STYLE_GATE PASS (61 checks, 0 failed)`**.
+- Rebuilt both `Central Station` (`1,368` Day / `1,398` Night, zero shader errors) and `Twin Yards` (`709` Day / `748` Night, `440/440` RealmSky golden checks).
+- Live captures (all `all_ok: true` + style log audit PASS):
+  - `Central Station`: `captures/ue/ashgate-20261217-165514/` (**7/7 PASS** — visually confirmed unlit sunlit commuter terminal vs. moonlit chandelier/radium/red-mercury midnight Rebuilder operation).
+  - `Twin Yards`: `captures/ue/ashgate-20261217-165608/` (**8/8 PASS** — visually confirmed sunlit Hanseatic market vs. moonlit fire/radium/red-mercury curfew checkpoint & opened cellar).
+
+**Next.** Run `.\tools\ue-import-humans.ps1` (or `ue-import-forge-all.ps1`) to bring the practical oiled-leather human Rebuilder crew variants into Unreal and add their PBR maps to `tools/check_style_regression.py`.
+
+## 2026-12-17, evening: Combat Physics, Thrown Weapons & Hybrid Ragdoll KO Overhaul + Wave 2/3 Practical 1890s Cast & Upgraded Fort List Design Bench
+
+**Phoenix said.** *"y ou see more bads guys, animals, giants, and things to make for this? we need to work on the weapon logic, when somethings thrown what it looks liek and does, when somehting hits something, the weapons the bad uys use, etc the inamations when someone gets hurt, idk if we ned to bring rag doll effects and better game physics into this"* (and approved all 5 Wave 1 v2 cards + all 5 Wave 2 cards on the Design Bench).
+
+**Did.**
+- **C++ Combat Physics, Thrown Weapons & Hybrid Ragdoll KO (`engine/Source/Firebird/`):**
+  - `EmberProjectile.h/.cpp`: Added `EFBProjectileKind` (`Brand`, `Bullet`, `AetherFlask`, `ArcCharge`, `IronCobble`, `TinderBomb`), `BallisticVelocity()` gravity-compensated aim solver, real parabolic gravity arcs, tumbling spin, cobble/wall bounces with brass spark clinks + fuses (`ArcCharge`, `TinderBomb`), and `AFBEmberPool` burning oil/aether ground hazard puddles.
+  - `FirebirdCharacter.h/.cpp` + `FirebirdWeapons.cpp`: Wired player **`X` / `4` / `Gamepad_DPad_Right` Brass Tinder-Bomb** throwable (`4.2s` cooldown, bounces once or explodes on direct hit, radial blast + knockback + burning ember pool).
+  - `FBHollowAnim.h/.cpp`: Added `KickZone(WorldDir, Part, Degrees, SideSign)` driving localized directional **head-snap** on headshots, **shoulder/torso twist** on arm hits, and **knee-buckle stumble** on leg shots.
+  - `FBFx.h/.cpp` + `Hollow.h/.cpp` + `FBGiant.cpp` + `ForgeTitan.cpp`: Added material-aware `AFBFx::Impact` (`Brass` helmet/armor spark fans + ping, `Glass` flask shatters, `Cloth` leather coat flecks, `Stone` cobble chips, `Fire` explosive splashes), upgraded enemies & Giants to hurl signature arcing projectiles, and implemented **Hybrid Bone-Targeted Ragdoll KO** (switches skeletal mesh to UE physics ragdoll with bone-point impulse when a `PhysicsAsset` is attached; animated knockback fallback otherwise).
+  - `tools/ue-import-humans.py`: Flipped `create_physics_asset=True` so imported 1890s humans generate PhysicsAssets ready for ragdoll KO, and registered Wave 2 (`BrigadeCaptain`, `Lamplighter`, `Alchemist`, `NixFirebird`).
+- **Practical 1890s Cast Expansion (Blender 4.5 OptiX, zero bulky robots):**
+  - Baked & exported all 4 Phoenix-approved **Wave 1 v2** characters (`SK_FB_{Foreman,Sapper,Surveyor,HeavyGiant}.fbx` + 12 2K PBR maps in `C:\FBExport\game\`).
+  - Forged, visually verified, and got Phoenix's 5/5 approval on **Wave 2** (`brigade_captain`, `lamplighter`, `alchemist`, `nix_firebird`); started 2K PBR + FBX bake for all 4.
+  - Forged & visually verified **Wave 3** (`art/forge/animal_foundry.py` + `art/forge/human_wardrobe.py`): **Foundry Mastiff** (organic metaball-sculpted working guard hound replacing stone `FBHound`), **Dockyard Chain-Giant** (Co-op Boss Giant #2), **Copper Boiler-Suit Giant** (Co-op Boss Giant #3), **Barnaby — Badger Tinker** (Playable Animal Hero #2 of 20), and **Clara — Telegraph Marshal** (Playable Human Hero #3 of 20).
+- **Upgraded Shared Fort List Design Bench (`client-factory` commit `dc2ea54c49`):**
+  - Switched to canonical Fort List `RATING_ICON_PATHS` (`rb-inline`), added automatic archive-off-bench on grade + `Archived / Rated` filter tab, and pushed all 6 Wave 3 cards (ranks 1–6) live onto `:4600` / `:4655`.
+
+**Proof (build-checked + Blender studio renders + live bench HTTP checks; not yet human-played in UE PIE).**
+- `tools\ue-build.ps1 -MaxParallelActions 1` → **`FB_BUILD ok`** (40/40 actions compiled & linked `UnrealEditor-Firebird.dll`).
+- `C:\FBExport\game\SK_FB_{Foreman,Sapper,Surveyor,HeavyGiant}.fbx` + 12 2K PNG maps freshly baked & exported (`ALL_V2_BAKES_AND_EXPORTS_DONE`).
+- `http://127.0.0.1:4655/studio-runtime.json` → commit `dc2ea54c49`, all 6 Wave 3 cards serving HTTP `200`.
+
+## 2026-12-17, afternoon: Historic 1863–1904 Grand Subway Architecture & Ceramic Tile PBR Pass on `Central Station` (`build_subway.py`, `check_style_regression.py`)
+
+**Phoenix said.** *"keep refining the look and adding textures and researching the old architecture and how the pillars and everything were in the subways, look at the oldest grandest subways we have today and design these properly"*
+
+**Historic Architectural Reference Synthesis Applied.**
+- **1904 NYC Old City Hall Station (Heins & LaFarge / Rafael Guastavino):** Coffered glazed ivory vault ceiling, emerald-green ceramic arch & skylight border bands, suspended 6-globe hammered-brass ring chandeliers illuminating both vault & floor, sunlit street-grate oculus skylights.
+- **1896 Budapest Millennium Underground (Line M1 / Zsolnay ceramic craft):** 4-register concourse wall elevation (Red Roman brick dado wainscot → brass dado rail → beveled glossy glazed ivory subway tile field → emerald-green ceramic frieze framed in twin brass rails → sculpted stone pilasters dividing Beaux-Arts wall bays).
+- **1863 London Metropolitan Baker Street Station:** Victorian Red Roman Brick rail tunnel vaults & recessed brick platform fascias, cast-iron pneumatic tunnel conduit pipes (`SM_Tunnel01a_Pipe02a`), pale carved stone platform safety copings.
+- **True 3-Part Classical Beaux-Arts Columns:** Stepped protective iron kickplate + carved granite plinth + brass base torus → fluted Megascans stone shaft (`column_stone_02`) → brass necking collar & carved stone impost capital visibly supporting BOTH longitudinal arcade arches (`arch_stone_modular_03`) AND transverse emerald-trimmed ceiling vault ribs.
+
+**Did.**
+- Built 3 new canonical world-aligned 4K scanned PBR masonry materials in `/Game/Firebird/Materials/Town/` (from `UndergroundTunnel/Textures/Brick/T_BrickWall01a_*` with strict dynamic pin link assertions):
+  - **`M_TW_RomanBrick`** (warm Victorian terracotta-red running-bond brick, `roughness 0.80`)
+  - **`M_TW_SubwayTile`** (glossy beveled ivory-cream glazed ceramic subway tile, `roughness 0.22`, `specular 0.72`)
+  - **`M_TW_EmeraldTile`** (glossy 1904 NYC City Hall / Budapest emerald-jade ceramic frieze & skylight coffer tile, `roughness 0.18`, `specular 0.78`)
+- Added all 4 new canonical PBR materials (`M_TW_Wood`, `M_TW_RomanBrick`, `M_TW_SubwayTile`, `M_TW_EmeraldTile`) to `tools/check_style_regression.py` (now **60 checks**) and added a hard `Failed to compile Material` shader-compile gate directly into `tools/ue-subway.ps1`.
+- Rebuilt `Central Station` (`L_TownSubwayDay` 1,171 actors / `L_TownSubwayNight` 1,201 actors) with zero shader warnings.
+
+**Proof (automated checks + live UE captures + 4-angle architectural visual inspection; bot-played, not yet human-played).**
+- `python tools/check_style_regression.py` → **`FB_STYLE_GATE PASS (60 checks, 0 failed)`**.
+- `ue-subway.ps1 -NoShots` → **`FB_STYLE_OK`**, zero `Failed to compile Material` warnings.
+- Live gameplay capture `captures/ue/ashgate-20261217-163343/` → **7/7 PASS (`all_ok: true`)** (pneumatic launch vent `peak Z=-620`, live `H` Day ↔ Night swap).
+- 4-angle architectural vistas `captures/ue/town-20261217-164520/` (`v00.png`–`v03.png`) → visually confirmed crisp individual beveled running-bond glazed ivory & emerald ceramic subway tiles, 6-globe brass ring chandeliers, emerald-and-brass skylight coffers, 3-part classical columns, and suspended bronze Station Master Bell.
+
+**Next.** Run `.\tools\ue-import-humans.ps1` (or `ue-import-forge-all.ps1`) to pull the 4 practical oiled-leather human bad guys (`Foreman`, `Sapper`, `Surveyor`, `HeavyGiant`) into Unreal and lock their PBR sets into `tools/check_style_regression.py`.
+
+## 2026-12-17, afternoon: Sculpted Megascans Architectural Dressing on `Central Station` (`build_subway.py`)
+
+**Phoenix said.** *"yeeah do it"* (apply the same sculpted Megascans architectural dressing pass from `Twin Yards` to `Central Station`).
+
+**Did.**
+- **Upgraded `tools/editor/build_subway.py` with Sculpted 3D Megascans Architecture & Period Props:**
+  - Replaced all 12 plain station cylinders with two-tier **fluted Megascans stone columns (`column_stone_02`)** with burnished brass base & capital collars, joined by **sweeping carved stone arches (`arch_stone_modular_03`)** on both platform and mezzanine tiers plus **`trim_stone_rough_01`** fascia moldings.
+  - Framed both grand sunlit North/South surface stairwells and both East/West rail tunnel mouths with grand sculpted **`column_stone_02` + `arch_stone_modular_03`** portals, and dressed end-gallery spawn screens with fluted pilasters (`column_stone_01`).
+  - Replaced plain mezzanine/bridge blocks with **carved gothic stone balustrades (`SM_Handrails1`) capped in burnished brass**, suspended a **burnished-bronze Station Master Bell (`SM_FB_Bell`)** high under the central overhead skylight well, added **riveted cast-iron vault trusses (`SM_SteelBeam_01`)** + warm vault-bounce uplights, and replaced boxy platform cubes with **wooden shipping crates (`SM_WoodCrate01a/02a`) & banded oak barrels (`His_Med_Storage_Barrel_Wood_Worn_01/02`)**.
+  - Grounded all **`SM_FB_Lantern`** 1870s station lampposts cleanly onto the mezzanine galleries, central bridge entrances, and wet stone platforms (zero floating lamp bases).
+
+**Proof (automated checks + live UE captures + visual inspection; bot-played, not yet human-played).**
+- `python tools/check_style_regression.py` → **`FB_STYLE_GATE PASS (56 checks, 0 failed)`**.
+- Rebuilt `Central Station` (`L_TownSubwayDay` 681 actors / `L_TownSubwayNight` 711 actors, `FB_STYLE_OK`).
+- Live capture `captures/ue/ashgate-20261217-161956/` → **7/7 PASS (`all_ok: true`)** + style log audit PASS (`peak Z=-620` pneumatic vent launch, live `H` Day ↔ Night train clear & culvert unbar, visually verified grounded lampposts, arches, bell, and wet platform reflections).
+
+**Next.** Run `.\tools\ue-import-humans.ps1` (or `ue-import-forge-all.ps1`) to bring the 4 practical oiled-leather human bad guys (`Foreman`, `Sapper`, `Surveyor`, `HeavyGiant`) into Unreal and add their PBR texture sets to `tools/check_style_regression.py`.
+
+## 2026-12-17, afternoon: Sculpted Megascans Architecture on `Twin Yards`, Redesigned Controls HUD Ribbon & 3-Column Folio (`FirebirdHUD.cpp`)
+
+**Phoenix said.**
+- On `brains-20261217-132816/titan-1.png` (dark oiled-leather Torchman/Warden): *"money"* — locked as the visual bar for practical 1890s leather/cloth characters.
+- On `01-twin-day-live.png` (boxy cubes & green cylinder): *"textures not good, need to be more details"*.
+- On `01-twin-day-live.png` (giant 716×282 in-game Controls block): *"ui not good, this should be presented better"*.
+
+**Did.**
+- **Redesigned Controls UI Presentation (`engine/Source/Firebird/Private/FirebirdHUD.cpp`):**
+  - Replaced the giant 716×282 in-game Controls wall with a **sleek, unobtrusive single-line bottom-center action ribbon** (`[SHIFT] Dash · [CTRL] Slide · [F] Finish · [G / T] Ping · [H] Day / Night · [ESC] Controls`) that sits cleanly between health and ammo with zero world/crosshair obstruction and fades out cleanly in combat.
+  - Upgraded `AFirebirdHUD::Key()` from bright cream/beige boxes to **dark smoked-bronze enamel keycaps framed in hairline antique brass with gold lettering** (propagating cleanly across the HUD ribbon, `ESC → Controls`, and menu prompts).
+  - Rebuilt `DrawControls()` as a **structured 3-column gilded folio** (**MOVEMENT · COMBAT · ASHGATE & TEAM**) inside `ESC → Controls` with engraved headers and hairline brass dividers.
+- **Dressed `Twin Yards` with Sculpted 3D Megascans Tartarian Architecture (`tools/editor/build_twin_yards.py`):**
+  - Eliminated the raw green cylinder and flat wallpapered cubes: built a sculpted **Tartarian Bell-Shrine Courtyard Monument** (tiered stone plinth, 4 fluted `column_stone_01` colonnettes, suspended bronze `SM_FB_Bell`, 4 brass canopy posts, ribbed verdigris copper cupola & spire finial, live Niagara `NS_Fire_Medium` brazier at night).
+  - Dressed the North Arcade with real Megascans **`column_stone_02` + `arch_stone_modular_03` + `trim_stone_rough_01`** carved arches/cornices and pitched terracotta roof (`M_TW_Roof`).
+  - Dressed both 2-story Tartarian Houses with corner pilasters (`pillar_stone_fence_01`), arched ground doorways, framed 2nd-story windows with flanking stone columns, gothic carved stone balcony balustrades (`SM_Handrails1`), pitched terracotta tiled roofs with brass ridge beams, and wrought-iron street lanterns (`SM_FB_Lantern` on fluted stone pedestals).
+  - Replaced blocky wood cubes with real 3D wooden shipping crates (`SM_WoodCrate01a/02a`), banded oak barrels (`His_Med_Storage_Barrel_Wood_Worn_01/02`), striped crimson-and-canvas market stalls, and spoked-wheel supply wagons (`His_Wil_Cart_Wheel_Wood_Old_01`).
+
+**Proof (automated checks + live UE captures + visual inspection; bot-played, not yet human-played).**
+- `python tools/check_style_regression.py` → **`FB_STYLE_GATE PASS (56 checks, 0 failed)`**.
+- `ue-build.ps1 -MaxParallelActions 2` → **`FB_BUILD ok`**.
+- Rebuilt `Twin Yards` (`L_TownTwinDay` 542 actors / `L_TownTwinNight` 581 actors, `440/440` RealmSky golden checks).
+- Live captures (all `all_ok: true` + style log audit PASS):
+  - `Twin Yards`: `captures/ue/ashgate-20261217-161038/` (**8/8 PASS**; sculpted arched arcade, bell-shrine cupola, pitched terracotta roofs, wooden crates/barrels, sleek bottom-center controls ribbon).
+  - `Frontend`: `captures/ue/frontend-20261217-161127/` (**21/21 PASS**; verified 3-column gilded `04-controls.png` folio card).
+
+**Next.** Apply the same sculpted Megascans architectural dressing pass (`column_stone_02`, `arch_stone_modular_03`, `trim_stone_rough_01`, `SM_FB_Lantern`, crates/barrels) to `Central Station` (`build_subway.py`) and import the practical oiled-leather human bad guys (`Foreman`, `Sapper`, `Surveyor`, `HeavyGiant`) that match the locked Torchman look!
+
+## 2026-12-17, afternoon: Styling & Texture Regression Gate (`check_style_regression.py`), Canonical Megascans PBR on `Twin Yards` & `Central Station`, Sculpted Leather Hand Import & Weapon Aim Lighting Fix
+
+**Phoenix said.** *"these maps and things are losing the styling, the guns losing the textures, how do we keep all the styling and textures up so we don't regress"*
+
+**Root causes found.**
+1. `build_twin_yards.py` and `build_subway.py` (plus `FBGate.cpp`) were still using flat `Constant3Vector` graybox materials (`M_TY_*`, `M_SW_*`) and missing `build_town.py`'s `PostProcessVolume` contrast/saturation shaping instead of loading the canonical world-aligned Megascans PBR palette in `/Game/Firebird/Materials/Town/M_TW_*`.
+2. `SM_FB_LeatherHand` had been exported to `C:\FBExport\leather_hand` but not yet imported into Unreal, so all 6 weapons silently fell back to the untextured low-poly clay `SM_FB_EmberGauntlet` + flat beige cylinder `Sleeve` (`FirebirdWeaponView.cpp`).
+3. `ViewFill` (`0.28 cd`) washed out the brass Lever Repeater receiver when aiming down sights (`2-repeater-c-aim.png`), and `ue-capture.ps1` lacked `r.Streaming.FullyLoadUsedTextures 1` and a capture-wide material/shader log audit.
+
+**Did.**
+- **Built Permanent Styling & Texture Regression Gate (`tools/check_style_regression.py`, `tools/ue-capture.ps1`):**
+  - Verifies all canonical `/Game/Firebird/Materials/Town/M_TW_*` PBR materials, all 6 weapon PBR texture sets (`sixgun`, `lever_rifle`, `coach_gun`, `bolt_rifle`, `coil_carbine`, `sun_lance`), sculpted 2K stitched leather hand assets (`SM_FB_LeatherHand`, `M_FB_LeatherGlove`, `M_FB_HeroSleeve`, `T_LH_*`), and active enemy PBR textures (`SK_FB_Torchman`, `SK_FB_Warden`, `SK_FB_ClockHound`).
+  - Fails loudly if Ashgate district builders (`build_twin_yards.py`, `build_subway.py`) use flat `Constant3Vector` `make_mat()` for architectural surfaces instead of canonical `M_TW_*`.
+  - Wired `r.Streaming.FullyLoadUsedTextures 1` + `--log-only` audit (`Failed to compile`, `DefaultMaterial`/`WorldGridMaterial`, `FB_WEAPON_MODEL_MISSING`, `FB_ART missing`, `FB_STYLE_FALLBACK`) into every `tools/ue-capture.ps1` run.
+- **Upgraded `Twin Yards`, `Central Station`, and `AFBGate` to Canonical Scanned Megascans PBR (`build_twin_yards.py`, `build_subway.py`, `FBGate.cpp`):**
+  - Replaced all flat architectural materials with world-aligned `/Game/Firebird/Materials/Town/M_TW_*` (`M_TW_Wall`, `M_TW_Cut`, `M_TW_Smooth`, `M_TW_Brick`, `M_TW_Floor`, `M_TW_Street`, `M_TW_Copper`, `M_TW_Brass`, `M_TW_Iron`, `M_TW_RedCloth`), built world-aligned scanned Megascans plank material `/Game/Firebird/Materials/Town/M_TW_Wood` from `Wall_Wood_Planks_Cracked_01`, and aligned `PostProcessVolume` color/contrast/local-exposure calibration with `build_town.py`.
+- **Imported Sculpted 1890s Leather Hand & Tuned Weapon Fill Lighting (`ue-import-leather-hand.ps1`, `FirebirdWeaponView.cpp`):**
+  - Imported `SM_FB_LeatherHand` + 2K `T_LH_Color/Normal/ORM` into `/Game/Firebird/ArtKitV01/` (`FB_LHAND_IMPORT_OK`), corrected its local `-Y` finger / `+Y` sleeve orientation (`Yaw=+90°` grip, `Yaw=+118°` mirrored left support hand) so the stitched leather glove and cuffed coat sleeve frame every weapon cleanly, and lowered `ViewFill` (`0.28 → 0.15 cd`, dimmed to `0.03x` on long-gun aim) so antique brass receivers keep rich golden-brass patina.
+
+**Proof (automated checks + live UE captures + visual inspection; bot-played, not yet human-played).**
+- `python tools/check_style_regression.py` → **`FB_STYLE_GATE PASS (56 checks, 0 failed)`**.
+- `ue-build.ps1 -MaxParallelActions 4` → **`FB_BUILD ok`**.
+- Rebuilt `Twin Yards` (`L_TownTwinDay`/`Night`, `440/440` RealmSky golden checks) & `Central Station` (`L_TownSubwayDay`/`Night`) with `FB_STYLE_OK`.
+- Live captures (all `all_ok: true` + style log audit PASS):
+  - `Twin Yards`: `captures/ue/ashgate-20261217-151746/` (**8/8 PASS**; golden stone walls, wet puddle reflections, verdigris domes, textured wood breachable gate & crates, starlit midnight dome).
+  - `Central Station`: `captures/ue/ashgate-20261217-151414/` (**7/7 PASS**; rough stone columns with brass collars, wet stone platforms, crimson carpet brass train, starlit grates).
+  - `Arms`: `captures/ue/arms-20261217-151624/` (**74/74 PASS**; all 6 weapons crisp, sculpted stitched leather glove & brass buckle visible on hip and ADS, Lever Repeater brass receiver rich gold instead of bleached cream).
+
+**Next.** Run `.\tools\ue-import-humans.ps1` (or `ue-import-forge-all.ps1`) when ready to bring the new practical 1890s human bad guys (`Foreman`, `Sapper`, `Surveyor`, `HeavyGiant`) into Unreal and add their PBR texture sets to `tools/check_style_regression.py`.
+
+## 2026-12-17, afternoon: Practical 1890s Human Wardrobe System (`human_wardrobe.py`), 4 New Leather/Cloth Bad Guys (`Foreman`, `Sapper`, `Surveyor`, `HeavyGiant`), Zero-Robot Design System Pivot
+
+**Phoenix said.** *"instead of bell warden preview type robots, we need to make things very practical and smart looking, this is bulky and pointless, we should focus more on the human characters, the kinds of badguys, i liked the leather look we had with the first two badguys, we should have more kinds like that, really smart practical clothes to fit the intelligence of the time."*
+
+**Did.**
+- **Pivoted the Design System (`docs/DESIGN_SYSTEM.md`) to Practical 1870–1910 Human Craft:** Explicitly replaced bulky steampunk robot rules with the **5-Layer Practical 1890s Human Wardrobe Grammar** (Headgear & Silhouette → Cloth-Simulated Tailored Coat/Duster → Functional Over-Layer [capelet / work apron / stitched leather mantle] → Load-Bearing Rig & Field Kit → Period Eye Protection & Tool of Trade).
+- **Built the Reusable Modular 1890s Human Wardrobe System (`art/forge/human_wardrobe.py`, `art/forge/export_human.py`):**
+  - Runs directly on the cloth-simulated leather human rig (`C:/FBExport/w/torchman_rig.blend`) and procedural worn-leather/wool shader library (`C:/FBExport/w/render.py`), so any new practical human bad guy or hero can be authored in ~15 lines of declarative recipe config (`coat`, `headgear`, `optics`, `overlayer`, `rig`, `hand_prop`) with automatic KDTree skeletal skinning, OptiX GPU studio renders, 2K/4K PBR atlas baking (`mesh_ppl.py`), and cloth-simulated mocap FBX export (`export_human.py`, 103 bones including skirt cloth bones).
+- **Forged, Visually Polished, Baked & Exported 4 New Practical 1890s Human Bad Guys (`C:/FBExport/game/SK_FB_*.fbx` + `T_*_Color/Normal/ORM.png`):**
+  - **Rebuilder Foreman (`SK_FB_Foreman`):** Burgundy-oxblood weathered leather greatcoat, dark espresso stitched shoulder capelet, wide-brim felt field hat, charcoal woven scarf, 3 brass-capped amber glass vials nestled flush along the baldric, coiled hemp rope, brass-clasped parchment field ledger, belt striking mallet, and cast bronze hand-bell.
+  - **Rebuilder Sapper (`SK_FB_Sapper`):** Slate-charcoal oiled leather coat with tailored leather shoulder yoke, heavy ochre craftsman's leather work apron with riveted chest pocket, peaked 1890s machinist cap with glossy visor, hinged brass/emerald loupe goggle, hip tool roll, brass belt pressure gauge, compact twin hammered-copper dynamo pack on back, and oak-and-iron insulated dynamo wrench-pike.
+  - **Ashgate Surveyor (`SK_FB_Surveyor`):** Weathered olive-moss oiled-leather riding duster, saddle-tan stitched capelet, pinned-brim cavalry/surveyor hat with braided brass cord & cockade, cream wool scarf, stepped brass monocular rangefinder optic, 8 brass-and-copper rifle cartridges along the baldric, and holstered brass spyglass.
+  - **Tartarian Heavy Giant (`SK_FB_HeavyGiant`):** Grounded towering human craft (zero tin-can bulk) — heavy charcoal wool-leather greatcoat, 3-tier stitched saddle-leather shoulder pads, flat crossed leather chest harness with brass center ring, laced leather forearm bracers, folded crimson wool waist sash under a heavy leather belt, stitched foundry cap, rope-slung verdigris cast-bronze cathedral bell on back, and timber-and-bronze foundry sledge (with real `Slam`/`Impact` clips).
+- **Wired Unreal Importer & C++ Auto-Hooks (`tools/ue-import-humans.ps1/.py`, `tools/ue-import-forge-all.ps1`, `Hollow.cpp`, `FBGiant.cpp`, `ForgeTitan.cpp`):**
+  - `ue-import-humans.ps1` imports all 4 practical humans into `/Game/FirebirdMen` with per-character 2K PBR scorch/dissolve leather materials, 4 LODs, and cloth-simulated clips; `ue-import-forge-all.ps1` now imports the practical human roster + 1890s Leather Hand Mk II + 3 sculpted terrain landmarks (dropping the rejected bulky robot defaults).
+  - `AHollow::Body()`, `AFBGiant::Body()`, and `AForgeTitan::Body()` automatically adopt `SK_FB_Foreman`, `SK_FB_Sapper`, `SK_FB_Surveyor`, and `SK_FB_HeavyGiant` as soon as imported, with clean fallback to `SK_FB_Torchman`/`SK_FB_Warden`.
+
+**Proof (Blender 4.5 OptiX studio renders + 2K PBR bakes + cloth-simulated FBX exports + C++ compile; not yet imported or human-played in UE).**
+- Visually inspected and polished all 4 characters across multiple passes (fixing trunk-only raycasts for aprons/sashes, collarbone yokes, baldric vial/cartridge alignment, engineer cap visor height, and bracer fit). Saved previews to `docs/evidence/look-target/practical-human-lineup.png`, `foreman-preview.png`, `sapper-preview.png`, `surveyor-preview.png`, and `heavy-giant-preview.png`.
+- Exported all 4 cloth-simulated rigged FBX files + 12 baked 2K PBR PNGs in `C:\FBExport\game\`: `SK_FB_Foreman.fbx`, `SK_FB_Sapper.fbx`, `SK_FB_Surveyor.fbx`, `SK_FB_HeavyGiant.fbx`.
+- `ue-build.ps1 -MaxParallelActions 1`: **`FB_BUILD ok`** (zero errors).
+- Pending once the open concurrent `UnrealEditor` windows close: run `.\tools\ue-import-forge-all.ps1` to pull the practical human roster, leather hand, and sculpted terrain landmarks into Unreal and rebake `L_TownVault` & `L_Town`.
+
+**Next.** Close open Unreal Editor windows and run `.\tools\ue-import-forge-all.ps1`, then jump into Ashgate (`.\tools\ue-play.ps1`) to fight the Foreman, Sapper, Surveyor, and Heavy Giant live in-game!
+
+## 2026-12-17, afternoon: Complete 4-Family Tartarian Forge Batch — Mudflood Undead (`SK_FB_MudRisen`), Clockwork Sentinel (`SK_FB_Sentinel`), 3 Sculpted Terrain Landmarks & Master Importer
+
+**Phoenix said.** *"continue."*
+
+**Did.**
+- **Forged Mudflood Undead (`art/source/mudflood_undead/mudflood_undead.py`, `tools/ue-import-mud-risen.ps1/.py`, `Hollow.cpp`):**
+  - Sculpted directly from `art/concepts/enemy_mudflood_undead.jpg` using `tartarian_forge.py` (added `SiltCloth`, `DryClay`, `DustLinen` material tokens): draped wool hood, dry-clay skull/mask with round brass wire spectacles, tailored silt-caked overcoat with notched lapels, buttoned waistcoat, square brass leather belt, bandaged forearms, reaching fingers, and laced 1890s work boots (kid-safe, zero gore, zero neon).
+  - Rigged to `walkers.risen()` with all **11 animation clips**, 4K Cycles OptiX PBR baked (`T_MR_*`), exported to `C:\FBExport\mud_risen\SK_FB_MudRisen.fbx`, and auto-wired into `AHollow::Body()` for Zombies/Horde mode.
+- **Forged Clockwork Sentinel (`art/source/clockwork_sentinel/clockwork_sentinel.py`, `tools/ue-import-sentinel.ps1/.py`):**
+  - Sculpted directly from `art/concepts/enemy_clockwork_sentinel.jpg` matching `Clockwork Hound`: riveted antique-brass diving-bell helm with twin protruding optical glass goggles, circular respirator snout & ear vents, open-chest brass cuirass, oversized brass trefoil back winding key, leather waist bellows, hydraulic rear leg pistons, knee/elbow/hip gears, and strapped brass-and-iron boots (`71,084` tris, **11 rigged clips**, 4K PBR atlas).
+- **Forged 3 Sculpted 2K Tartarian Terrain Hero Landmarks (`art/source/terrain_props/tartarian_props.py`, `tools/ue-import-terrain-props.ps1/.py`, `tools/editor/town_kit.py`):**
+  - **`SM_FB_TartarianFountain`** (3-tier carved sandstone fountain with fluted balusters, brass medallions, overflow spouts & gilded finial — matches `golden-day.jpg`).
+  - **`SM_FB_DynamoCoil`** (20-turn stacked wound-copper induction coil with octagonal bolted cast-iron plinth, 4 brass tie-rods & front optical-glass pressure gauge — matches `old-power-inside.jpg`).
+  - **`SM_FB_FirebirdMonument`** (carved octagonal sandstone pedestal crowned by a handled hammered-gold Tartarian urn — matches `golden-day.jpg` palace niches).
+  - Auto-wired all 3 landmarks into `town_kit.py` (`fountain()`, `dynamo_coil()`, `niche_monument()`).
+- **One-Click Master Importer (`tools/ue-import-forge-all.ps1`):** Imports all 6 forged asset packs (**Iron Giant Mk II**, **1890s Leather Hand Mk II**, **Brass Bellkeeper**, **Mudflood Undead**, **Clockwork Sentinel**, and **3 Sculpted Terrain Landmarks**) and automatically rebakes `L_TownVault` & `L_Town` in one command.
+
+**Proof (Blender 4.5 OptiX GPU renders + 4K/2K PBR bakes + C++ compile; not yet human-played in UE).**
+- Visually inspected & refined all 5 new studio renders; saved final previews to `docs/evidence/look-target/mudflood-undead-preview.png`, `clockwork-sentinel-preview.png`, `fountain-preview.png`, `dynamo-coil-preview.png`, and `monument-preview.png`.
+- `ue-build.ps1 -MaxParallelActions 1`: **`FB_BUILD ok`** (zero errors).
+- Pending once the 3 open concurrent `UnrealEditor` windows close: run `.\tools\ue-import-forge-all.ps1` to pull the entire forged Tartarian Forge collection into Unreal and rebake `L_TownVault` & `L_Town`.
+
+**Next.** Close the 3 open Unreal Editor windows and run `.\tools\ue-import-forge-all.ps1` to see all 6 forged 4K/2K asset packs + conservatory glass Bell Engine Vault + sculpted Ashgate fountain live in-game!
+
+## 2026-12-17, afternoon: Tartarian Forge Design System (`tartarian_forge.py`, `DESIGN_SYSTEM.md`), Multi-Layer Mk II Giant & Leather Hand, Brass Bellkeeper, and Modular Terrain Kits
+
+**Phoenix said.** *"add more layers to these, go deeper, improve these more, create a design system for this so its easy to design new badguys and terrain and things."*
+
+**Did.**
+- **Created the Firebird Tartarian Forge Design System (`art/forge/tartarian_forge.py`, `docs/DESIGN_SYSTEM.md`):**
+  - Codified the **5-Layer Tartarian Craft Grammar** (1. Structural Silhouette → 2. Articulated Sub-frame/Bellows → 3. Beveled Riveted Plates & Molded Stone → 4. Mechanical & Architectural Connectors → 5. Fine Surface & Narrative Wear) with synchronized zero-neon material tokens across Blender 4.5, UE5 `town_kit.py`, and the smoked-glass HUD (`FBHudStyle.h`).
+  - Built reusable Blender 4.5 procedural craft modules in `art/forge/tartarian_forge.py`: `ForgeBuilder` with `layered_plate()` (3-layer backing flange + beveled main shell + brass trim + staggered rivets), `furnace_firebox()` (16-bolt flange, cast-iron hinges, right latch, ash sill, grate bars & brass valve), `pressure_gauge()` (ivory dial, dark needle, optical glass dome), `hydraulic_piston()`, `gear_assembly()`, `steam_pipe()`, `cathedral_bell()`, `wound_coil()`, `filigree_crest()`, `buckle()`, plus one-call OptiX GPU studio turnaround & 4K/2K PBR atlas baking (`bake_pbr_atlas`).
+- **Deepened Existing Assets with Multi-Layer Craft (`iron_giant.py`, `leather_hand.py`):**
+  - **Iron Giant Mk II (`SK_FB_IronGiant`, 112,128 tris, 13 clips, 4K PBR):** Rebuilt on `tartarian_forge.py` with 3-layer riveted boiler cuirass & pauldrons, hinged 16-bolt furnace firebox door with ash sill, twin circular brass steam pressure gauges with optical glass crystals fed by flanged copper steam manifolds, dual-stage hydraulic arm/leg pistons, twin back-boiler relief valves, and gold-brass knuckle guards.
+  - **1890s Leather Hand Mk II (`SM_FB_LeatherHand`, 2K PBR):** Added peeking ivory linen under-shirt cuff with engraved brass cufflink, 24 whip-stitches around the rolled leather gauntlet lip, twin riveted brass cuff studs, leather buckle keeper loop, knuckle flex pleats, reinforced trigger-finger cap, and stitched coat cuff placket.
+- **Forged New Design System Showcase Bad Guy — Brass Bellkeeper (`art/source/bell_warden/bell_warden.py`, `tools/ue-import-bell-warden.ps1/.py`):**
+  - Built a 59,622-tri towering Tartarian Brass Bellkeeper (`SK_FB_BellWarden`, 11 rigged clips including swinging `bell` bone) in ~130 lines using `tartarian_forge.py`: cast-iron cathedral miter helm with amber optical goggles, riveted brass gorget & proud chest pressure gauge, sweeping copper belfry yoke with true turned bronze `cathedral_bell()`, articulated leather/brass gauntlets gripping a brass-bound oak mallet, pleated monastic robe tassets, and riveted foundry boots.
+- **Modular Tartarian Terrain Design Kits (`tools/editor/town_kit.py`, `tools/editor/build_town.py`):**
+  - Added `conservatory_dome()`, `tartarian_arch_bay()`, `tartarian_pedestal()`, and `terrain_vignette()` (`"salvage"`, `"brigade"`, `"garden"`, `"foundry"`) to `town_kit.py` and refactored `build_vault()` to use `conservatory_dome()` cleanly.
+
+**Proof (Blender 4.5 OptiX GPU renders + 4K/2K PBR bakes + Python syntax check; not yet human-played in UE).**
+- Visually inspected & refined all 3 multi-layer assets in Blender 4.5 Cycles; saved final previews to `docs/evidence/look-target/iron-giant-preview.png`, `iron-giant-head.png`, `leather-hand-preview.png`, and `bell-warden-preview.png`.
+- Exported FBX + 4K/2K PBR maps cleanly (`FB_GIANT_OK`, `FB_LHAND_OK`, `FB_BWARDEN_OK`) under `C:\FBExport\`.
+- `python -m py_compile` passed with zero errors across all 6 Forge & Terrain scripts.
+- Pending once open concurrent `UnrealEditor` windows close: run `.\tools\ue-import-iron-giant.ps1`, `.\tools\ue-import-leather-hand.ps1`, `.\tools\ue-import-bell-warden.ps1`, and `.\tools\ue-town.ps1 -Moments vault`.
+
+**Next.** Close open Unreal Editors and run the import & Vault bake chain to see the multi-layer Iron Giant Mk II, 1890s Leather Hand Mk II, Brass Bellkeeper, and glass-domed Bell Engine Vault live in-game; use `art/forge/tartarian_forge.py` + `docs/DESIGN_SYSTEM.md` to rapidly forge the remaining Mudflood Undead & Clockwork Sentinel concepts!
+
+## 2026-12-17, afternoon: 4-Family Tartarian Enemy Concept Sheets Generated (`Giant`, `Mudflood Undead`, `Rebuilder Foreman`, `Clockwork Sentinel`)
+
+**Phoenix said.** *"the old stone badguys need to be retired, imagined new ones based on the tartaria vision — the giants, we can have undead, and robots like the robot dog."*
+
+**Did.**
+- Locked the **4-Family Tartarian Enemy Roster** into `docs/QUALITY_TRACKS.md` Track 3 (`Rebuilder Crews`, `Tartarian Giants`, `Mudflood Undead`, and `Antique Clockwork Automatons` matching `Clockwork Hound`).
+- Generated 4 photorealistic concept sheets matched directly to `docs/evidence/look-target/golden-day.jpg` and `clockhound-in-game.jpg` (zero neon, zero smooth cartoon metal, kid-safe zero gore) and saved them to `art/concepts/`:
+  - `art/concepts/enemy_tartarian_giant.jpg` (12-ft ancient Tartarian Giant in layered wool & stitched leather, roped verdigris cathedral bell, timber/bronze siege mallet)
+  - `art/concepts/enemy_mudflood_undead.jpg` (gaunt 1880s Mudflood Undead in tattered mud-caked Victorian coat, muddy linen wraps, cracked spectacles)
+  - `art/concepts/enemy_rebuilder_foreman.jpg` (tall Rebuilder Foreman in oxblood waxed trenchcoat, leather rain-cape, wide-brim hat, brass goggles, hand-bell & mallet)
+  - `art/concepts/enemy_clockwork_sentinel.jpg` (antique 1870s horology Clockwork Sentinel matching `Clockwork Hound`: exposed chest gears, riveted brass & forged iron, pleated leather bellows, optical lenses & back winding key)
+
+**Proof.** Concept sheets generated, visually inspected, saved to `art/concepts/`, and presented to Phoenix for art-gate approval before 3D production.
+
+- **Phoenix approved the 4-family direction (2026-12-17) with three lock-in revisions:** (1) drop all bells and hammers for stronger period/aether weapons (Giant → heavy brass-banded 1870s wall-gun/siege cannon-rifle; Foreman → engraved brass double-barrel coach shotgun + revolver), (2) drop the Automaton's wind-up key for a **blown-glass deep-ruby Red Mercury heart** that softly glows as it harvests energy from the aether, and (3) confirmed `Torchman` + new brass sniper scope (`5-longrifle-c-aim.png`) and `Mudflood Undead` as locked. Removed the stray back-bell prop from `ForgeTitan.cpp` and updated `docs/QUALITY_TRACKS.md`. *(Note: revised 2D concept renders paused on image-gen 429 quota reset ~3h; 3D production can proceed directly from the locked specs.)*
+
+**Next.** Build the first locked 3D bespoke enemy (Aether-Heart Automaton Sentinel via the `clockhound.py` horology pipeline, or Foreman/Giant/Undead via the `torch_men` human cloth pipeline) or continue Track 4 Steps 4–5.
+
+## 2026-12-17, afternoon: Replaced All Metal-Robot & Stone Bad Guys with Grounded Human Rebuilder Crews Matching `golden-day.jpg`
+
+**Phoenix said.** *"no these bad guys portraits suck ass, we need to get away from the metal weirdness, find the right badguys were building."*
+
+**Did.**
+- **Removed all V2 metal-robot scripts and Unreal assets** (`art/source/bad_guys_v2/`, `tools/ue-import-badguys-v2.*`, `SK_FB_KeeperV2`, `SK_FB_TitanV2`, `SK_FB_RisenV2`, `M_BG_FurnaceGlow`, `T_KV2_*`, `T_TV2_*`, `T_RV2_*`) so zero smooth metal robot mannequins remain in the project.
+- **Aligned every humanoid enemy class to `STYLE_GUIDE.md` & `docs/SETTING_BRIEF.md` §2 (`Hollow.h/.cpp`, `FBBellkeeper.cpp`, `FBGiant.cpp`, `ForgeTitan.cpp`):**
+  - Switched **Scorched Crew / Risen**, **Rebuilder Foreman (Bellkeeper)**, **Heavy Rebuilder Enforcer / Stripper (FBGiant)**, and **Overseer Captains (ForgeTitan / IronColossus / BellGiant)** onto the real draped-cloth human Rebuilder bodies (`/Game/FirebirdMen/SK_FB_Torchman` & `SK_FB_Warden`) with full human mocap animations, zero metal armor blocks, and zero floating sci-fi halo rings.
+  - Added `CoatTint` and `CoatScorch` on `AHollow` driving `M_BG_Man` so each Rebuilder crew role reads cleanly in 1870s dyed wool & weathered leather: oiled brown (`Torchman`/`Warden`), ash-charred soot (`Scorched Crew`), tall deep oxblood-crimson greatcoat (`Foreman`, `1.16×`), towering slate-blue Stripper coat (`Heavy Enforcer`, `1.48×`), and colossal charred-walnut / slate / burgundy greatcoats (`Overseer Bosses`, `1.85×–2.25×`).
+- Updated `docs/QUALITY_TRACKS.md` Track 3 to lock in the real Rebuilder crew direction (no metal robots).
+
+**Proof (compiled + captured + visually inspected; ready for Phoenix review).**
+- `ue-build.ps1 -MaxParallelActions 4`: **`FB_BUILD ok`** (zero warnings/errors).
+- `ue-capture.ps1 -Scenario brains -Portraits`: **`all_ok: true`** — inspected `hollow-1.png`, `zombie-1.png`, `bellkeeper-1.png`, and `titan-1.png` (`captures/ue/brains-20261217-132816/`): every humanoid enemy now matches `golden-day.jpg` and `torch-men-in-game.jpg` in real weathered leather, draped cloth coats, brass buckles, and goggles, with zero metal weirdness.
+
+**Next.** Have Phoenix review the new Rebuilder crew portraits (`captures/ue/brains-20261217-132816/`) and decide whether to add distinct Rebuilder cloth/hat silhouettes (Foreman brimmed hat, Stripper satchel/crowbar, Overseer cloak) using the `torch_men` human cloth pipeline or jump straight into Track 4 Steps 4–5 (connected Ashgate surface + subway).
+
+## 2026-12-17, afternoon: Upgraded All Remaining Bad Guys to 1870s PBR Skins (`KeeperV2`, `TitanV2`, `RisenV2`) + Solved White-on-White Sights Across Reticle, Scope & 3D Iron Sights
+
+**Phoenix said.** *"we really need all the badguys to be upgraded to the new skins, the weapons and everything, and figure out the white sights on white background and how games deal with being able to see this."*
+
+**Did.**
+- **Solved White-on-White Sights Across Every Aiming Mode (AAA Dual-Contrast Standard, Zero Neon):**
+  - **Crosshair (`FBReticle.cpp`):** Replaced the faint 18–28% outline behind the white reticle with a crisp **92%-opacity wrought-iron outline (`+2.6 px`)** framing the luminous ivory/gold core, center pip, reload ring, and hit-markers, plus **live crimson target-acquisition color shift** (`FBUI::Blood`) when aiming over any live enemy or rival.
+  - **Optical Scope (`FBWeaponHud.cpp`):** Added a warm etched-brass hairline halo behind the Long Rifle's black stadia crosshairs + a **dark-rimmed burnished-gold center pip** so it reads sharply on both bright sunlit marble and midnight alleys.
+  - **3D Iron Sights (`FirebirdWeaponView.cpp`):** Upgraded `BuildSights` on all weapons (including an inlaid front bead on the Sixgun's steel blade) to 1890s Lyman-style matte blued-steel posts framing a gleaming burnished-gold bead.
+- **Retired Every Remaining Old-Stone Bad Guy (`art/source/bad_guys_v2/build_v2_badguys.py`, `tools/ue-import-badguys-v2.py/.ps1`, `FBBellkeeper.*`, `ForgeTitan.*`, `FBGiant.*`, `Hollow.cpp`):**
+  - Modeled, rigged onto the exact existing skeletons/clips, and GPU-baked 2K PBR `Color/Normal/ORM` atlases in Blender 4.5 for **`SK_FB_KeeperV2`** (30,396 tris, 4 LODs, 11 clips — blued-iron belfry deacon with flared wool coat, gilded visor, verdigris-copper cathedral bell & walnut mallet), **`SK_FB_TitanV2`** (34,788 tris, 4 LODs, 13 clips — boiler-iron automaton giant with brass boiler bands, firebox belly grate, verdigris-copper smokestacks & hydraulic steel shin rods, upgrading Forge Titan, Iron Colossus, Belfry Giant & Wave Giants), and **`SK_FB_RisenV2`** (19,988 tris, 4 LODs, 11 clips — charred-leather foundry revenant with oxidized verdigris-copper welding visor & furnace ribcage).
+  - First portrait pass caught a 4 cm ankle gap on `KeeperV2`/`RisenV2` and a bare right shoulder seam on `RisenV2`; sealed both joints cleanly and re-baked/re-imported.
+- Updated `docs/QUALITY_TRACKS.md` (Tracks 1 & 3).
+
+**Proof (baked + imported + compiled + bot-captured + screenshots visually verified; pending Phoenix human review).**
+- `ue-import-badguys-v2.ps1`: `FB_V2_IMP_OK /Game/Firebird/BadGuys` (`KeeperV2` 4 LODs / 11 clips, `TitanV2` 4 LODs / 13 clips, `RisenV2` 4 LODs / 11 clips).
+- `ue-build.ps1`: `FB_BUILD ok`.
+- `ue-capture.ps1 -Scenario brains -Portraits`: **`all_ok: true`** — inspected `bellkeeper-1.png`, `titan-1.png`, `zombie-1.png`, `zombie-2.png` (`captures/ue/brains-20261217-124716/` & `124108/`) confirming zero stone enemies remain and all joints/PBR textures render cleanly.
+- `ue-capture.ps1 -Scenario ashgate -Map /Game/Firebird/Maps/L_TownTwinDay`: **`all_ok: true` (8/8 PASS)** — visually verified razor-sharp wrought-iron-outlined reticle directly against bright white sunlit limestone (`captures/ue/ashgate-20261217-124148/01-twin-day-live.png`).
+- `ue-capture.ps1 -Scenario arms`: **`all_ok: true` (74/74 weapon checks PASS)** — visually verified Sixgun, Lever Repeater blued-steel + gold-bead sights, and Long Rifle dual-contrast brass scope (`captures/ue/arms-20261217-124208/`).
+
+**Next.** Have Phoenix inspect the new bad-guy portraits and test the high-contrast sights live in `L_TownTwinDay`, then continue Track 4 Steps 4–5 (wiring `AFBGate` + `FBHour:` across the main town and linking Surface Square to `Central Station`).
+
+## 2026-12-17, afternoon: Blender 4.5 Tartarian Iron Giant (4K PBR, 13 clips), 1890s Stitched Leather Hand (2K PBR), Bell Engine Vault Skyline & Volumetric God-Rays, and Live 3D Hero Showcase
+
+**Phoenix said.** Challenged "this the best we can do?" and then "make it best."
+
+**Did.**
+- **Forged Riveted Tartarian Boiler-Iron & Brass Giant in Blender 4.5 (`art/source/iron_giant/iron_giant.py`, `tools/ue-import-iron-giant.ps1/.py`, `ForgeTitan.cpp`, `FBGiant.cpp`):**
+  - Modeled a 61,892-tri riveted boiler-iron, aged hammered brass, copper steam-pipe, leather-bellows, and optical-glass Giant rigged to the exact `SK_FB_Titan` skeleton with all **13 animation clips** (`Idle`, `Fwd`, `Back`, `Left`, `Right`, `Cracked`, `Release`, `Windup`, `Throw`, `Slam`, `Impact`, etc.).
+  - Features a proud circular riveted brass furnace firebox door with copper crossbar & brass valve wheel, cast-iron diving/furnace helm with optical amber glass lenses & riveted brass ventilator jaw grille, 3-tier riveted shoulder pauldrons with exposed brass gear axles, copper back boiler + 4 furnace exhaust stacks, brass elbow/knee gears, and 3-toe foundry boots.
+  - Baked a full **4K Cycles OptiX PBR atlas** (`T_IG_Color.png`, `T_IG_Normal.png`, `T_IG_ORM.png`) and exported `SK_FB_IronGiant.fbx` to `C:\FBExport\iron_giant\`. Saved visual studio previews to `docs/evidence/look-target/iron-giant-preview.png` and `iron-giant-head.png`.
+  - Auto-wired `AForgeTitan::Body()` and `AFBGiant::Body()` to pick up `/Game/Firebird/BadGuys/SK_FB_IronGiant` as soon as imported.
+- **Forged 1890s Stitched Worn-Leather Gloved Hand & Cuffed Sleeve in Blender 4.5 (`art/source/leather_hand/leather_hand.py`, `tools/ue-import-leather-hand.ps1/.py`, `FirebirdWeaponView.cpp`, `FirebirdCharacter.cpp`):**
+  - Sculpted a 12,824-tri articulated leather riding glove (4 curled grip fingers, wrapped thumb, stitched dorsal tendon ribs, rolled gauntlet cuff lip, leather wrist strap with brass buckle, and tailored coat sleeve with 3 brass buttons) matching `golden-day.jpg`.
+  - Baked a **2K Cycles OptiX PBR atlas** (`T_LH_Color.png`, `T_LH_Normal.png`, `T_LH_ORM.png`) and exported `SM_FB_LeatherHand.fbx` to `C:\FBExport\leather_hand\`, with slot 1 (`M_FB_HeroSleeve`) dynamically tinted per hero so Nix & all 20 characters keep the full stitched leather bake while customizing coat colors. Saved studio preview to `docs/evidence/look-target/leather-hand-preview.png`.
+- **Upgraded `L_TownVault` (*Inside: The Bell Engine*) to Match `old-power-inside.jpg` (`tools/editor/town_kit.py`, `tools/editor/build_town.py`):**
+  - Replaced smooth golden cylinders in `dynamo_coil()` with **18-turn stacked wound copper induction coils**, iron core grooves, 4 vertical forged-iron tie-rods with brass nuts, insulator crowns, and overhead brass conduit pipes.
+  - Opened the three towering east arched cathedral windows behind glossy leaded glass and built a **burning Tartarian city skyline directly outside** (sandstone palace wings with burning windows, two copper-patina Tartarian domes, a bell tower, and blazing fire & smoke plumes).
+  - Added cool storm-blue **volumetric skylight god-ray spotlights** (`skylight_beam()`) streaming diagonally down through the ribbed translucent glass conservatory dome onto the glass-encased Bell-Dynamo.
+- **Live Rotating 3D Hero Showcase in the `CHARACTERS` Menu (`FirebirdHUD.h/.cpp`, `FBHeroes.h/.cpp`):**
+  - Narrowed the hero list on the left (`348 px`) and anchored the smoked-glass Hero Dossier on the right (`412 px`), opening a warm lantern-lit center stage where `UpdateHeroShowcase()` renders the currently highlighted hero (`#01 NIX` .. `#20 SOLARIS`) live in 3D, rotating smoothly in their exact dyed-cloth outfit and 3D wings/ears/mane/antlers/horns/halo.
+
+**Proof (rendered in Blender 4.5 Cycles + C++ compiled + frontend bot-tested; editor build; not yet human-played).**
+- Blender 4.5 OptiX GPU renders visually inspected & refined (`iron-giant-preview.png`, `iron-giant-head.png`, `leather-hand-preview.png`); both 4K/2K PBR atlases and FBX exports succeeded (`FB_GIANT_OK`, `FB_LHAND_OK`).
+- `ue-build.ps1 -MaxParallelActions 1`: **`FB_BUILD ok`** (zero errors).
+- `ue-capture.ps1 -Scenario frontend` (`frontend-20261217-124106`): **`all_ok: true` (21/21 proofs)**.
+- Pending once open concurrent `UnrealEditor` windows close: run `.\tools\ue-import-iron-giant.ps1`, `.\tools\ue-import-leather-hand.ps1`, and `.\tools\ue-town.ps1 -Moments vault` to import both sculpted assets and bake the upgraded Bell Engine Vault into Unreal.
+
+**Next.** Close open Unreal Editors, run the 3-command import & Vault bake chain, inspect the live in-game screenshots of the Iron Giant, stitched leather hands, and glass-domed Bell Engine Vault, then playtest!
+
+## 2026-12-17, morning: Live In-Game Playtest (`-Scenario ashgate`) + 6 Detail Polish Fixes Across Twin Yards & Central Station
+
+**Did.**
+- **Built Live In-Game Automated Playtest Scenario (`FirebirdAutomationAshgate.cpp`, `FirebirdAutomation.h/.cpp`, `tools/ue-capture.ps1`).** Added `-Scenario ashgate` to boot the running game on `L_TownTwinDay` and `L_TownSubwayDay`, test every spawn & enemy/boss clearance, fire Co-op Ping & Bell Salute, execute live zero-reload Day ↔ Night transformations, shoot open the breachable `gate_twin_mid_breach` timber barricade with the Sixgun and confirm persistence across hour cycles, and ride the `Central Station` pneumatic floor vent onto the mezzanine.
+- **Upgraded Both Arenas with Live `FBHour:` Polish (`tools/editor/build_twin_yards.py`, `tools/editor/build_subway.py`, `ashgate-world.json`).**
+  - Added dual hour-tagged lantern globes (`FBHour:dawn,day` daylight glass + `FBHour:dusk,night` glowing gold globe) and `FBHour:night` vault preview stars in `Twin Yards`.
+  - Upgraded `Central Station` so pressing `H` live in-place pulls the 1870s brass pneumatic train out into the West tunnel (with glowing red rear lamp), opens the sunken Quake track trench, unbars both culvert portcullis gates, ignites the culvert oil lamps, and fires up the Night track-to-bridge pneumatic launch vents.
+  - Synced `ashgate-world.json` (canonical + mirror) to `build_subway.py`'s deeper Stratum `-1` clearance (`TRACK_Z = -1240, PLAT_Z = -1140, MEZZ_Z = -780`).
+- **Fixed 4 Real Bugs Caught Immediately by the Live Playtest:**
+  1. **Critical Subway Pit-Fall Bug (`FirebirdCharacter.cpp`):** The hard-coded `Z < -700` pit-fall check was firing whenever a player stepped onto `Central Station`'s `-1140` platforms or `-1240` tracks (dealing 15 damage and teleporting back to spawn). Deepened threshold to `-1900 cm` on `Subway` / `Ashgate` maps.
+  2. **Overlapping Enemy/Boss Spawns (`FBTownPlaces.cpp`):** Cleared 1 North Arcade column overlap (`(0, 850, 118) → (175, 890, 118)`), 3 Day stall/plinth overlaps in `Twin Yards`, and 4 brass platform kiosk overlaps (`±1200, ±660 → ±1280, ±540`) in `Central Station`.
+  3. **True-Earth Midnight Sky Haze (`FBRealmSkyActor.cpp`):** Under True-Earth's dome math on June 21, the receding sun sits at `alt = 5.0°` at 23:00; `ApplySky()` checked `> 0.5°` and left `AtmosphereSunLight` active, tinting midnight sky beige. Aligned `bSunUp` and `SetAtmosphereSunLight(bSunUp)` to `>= 6.0°` (matching `IsNight()`) — live Night now snaps cleanly to a deep velvet starlit midnight vault with the Moon shining overhead and warm golden lantern pools below.
+  4. **Controls Plaque Padding & Discoverability (`FirebirdHUD.cpp`):** Expanded the smoked-glass Controls plaque height (`222 → 282 px`) so the bottom row no longer clips the brass border, and added explicit `G / T | Ping • Bell Salute` and `H | Live Day <-> Night` rows.
+- Documented both engine guardrails (`Sun.Alt < 6.0°` and `-1900 cm` deep-stratum pit floor) in `docs/WORLD_PLAN.md` §10 and updated `docs/QUALITY_TRACKS.md`.
+
+**Proof (validated + compiled + bot-playtested live + screenshots visually verified; not yet human-played).**
+- `python tools/validate_ashgate_world.py`: **PASS — 142 checks, 0 failed** (8 districts, 14 gates, 12 slices).
+- `ue-build.ps1 -MaxParallelActions 4`: **`FB_BUILD ok`** (6.75s incremental).
+- `ue-capture.ps1 -Scenario ashgate -Map /Game/Firebird/Maps/L_TownTwinDay`: **`all_ok: true` (8/8 checks PASS)** — live Day → velvet starlit Night swap, Sixgun smashed `gate_twin_mid_breach` (`hp=-4`), breach & lit lantern marks persisted across Night → Day → Night (`captures/ue/ashgate-20261217-071158/`).
+- `ue-capture.ps1 -Scenario ashgate -Map /Game/Firebird/Maps/L_TownSubwayDay`: **`all_ok: true` (7/7 checks PASS)** — 0 fall-damage on platforms, pneumatic vent launched cleanly to `peak Z = -620` (+160 cm above `-780` mezzanine), live Day → Night pulled the 1870s brass train into the West tunnel and unbarred both culvert portcullis gates (`captures/ue/ashgate-20261217-070952/`).
+
+**Next.** Human playtest (`.\tools\ue-play.ps1 -Map /Game/Firebird/Maps/L_TownTwinDay` and `L_TownSubwayDay`), then Steps 4–5 (wiring `AFBGate` + `FBHour:` across the main surface town and linking Surface Square down into `Central Station`).
+
+## 2026-12-17, morning: Co-op Revive & Zombies Comebacks smoked-glass HUD, Hero Emblems, 1st-person Hero Leather/Sleeves & Armored Giants
+
+**Phoenix said.** Asked what needed to be done next, then said "you pick."
+
+**Did.**
+- **Co-op Revive / Lift & Zombies Comebacks HUD (`FBHall.h/.cpp`, `FBRespawn.cpp`, `FirebirdHUD.cpp`):**
+  - Replicated per-seat revive progress (`LiftPack`) and bleed-out timer (`BleedPack`) packed into two `uint32`s on `AFBHall`, closing the open HUD item from the co-op revive pass.
+  - When downed in co-op with a teammate up, the HUD renders a smoked-glass & brass **DOWN • CALL FOR A LIFT** / **BEING LIFTED** plaque with live sight-glass bleed-out and lift progress bars (confirming you keep your guns when lifted).
+  - Downed teammates get **3D smoked-glass Revive Beacons** clamped to screen edges (`LIFT P2 ... 12m` / `LIFTING P2 ... 65%`) plus live `LIFT %` / `DOWN Xs` readouts on the top-left roster.
+  - Zombies top-center plaque now shows exact **`COMEBACKS`** remaining (or **`FINAL STAND`** at 0) instead of static `KEEP ONE PLAYER UP`.
+- **Hero Emblems & First-Person Hero Hands (`FirebirdHUD.h/.cpp`, `FirebirdCharacter.h/.cpp`, `FirebirdWeaponView.cpp`):**
+  - Added `DrawHeroEmblem()` rendering bespoke period brass emblems for all 20 heroes (Firebird swept wings for Nix, animal ears/manes/antlers/horns, Tartarian bells, clockwork gears, shields) on the top-left roster (`P1 NIX`), solo health badge, and a smoked-glass medallion on the **Characters** dossier screen.
+  - Added hero-tinted oiled-leather first-person gloves, dyed-cloth rifle sleeves, and burnished metal wrist cuffs (`TintViewHands()`), visually checked and tuned to deep dark oiled leather.
+- **Armored Giants & Giant Bosses (`FBGiant.cpp`, `ForgeTitan.h/.cpp`):**
+  - Upgraded **Giant Bruisers** with twin forged-iron shoulder domes, brass furnace gorget, helm crest, and back-mounted bronze bell.
+  - Upgraded all 3 **Giant Bosses** with riveted furnace-grate breastplates and archetype silhouettes (**Iron Colossus** siege pauldrons, twin iron smokestacks & crested war-helm; **Belfry Giant** arched iron belfry frame, colossal bronze bell & mitre; **Forge Titan** copper pauldrons & brass crown).
+
+**Proof (checked / bot-played, editor build; not yet human-played).**
+- `ue-build.ps1 -MaxParallelActions 1`: `FB_BUILD ok` (zero errors).
+- `ue-capture.ps1 -Scenario frontend` (`frontend-20261217-070338`): `all_ok: true` (21/21 proofs).
+- `ue-capture.ps1 -Scenario solo -Town vault` (`solo-20261217-070159`): `all_ok: true` (10/10 proofs — P1 NIX cleared 3 waves + freed Iron Colossus, score=16, hits=164, bell hits=5). Visually inspected `03-titan.png` & `03-result.png` confirming Nix's Firebird emblem, armored Iron Colossus silhouette, and tuned first-person leather hands.
+- Not yet tested: human playtest by Phoenix/Nix/Sky; 2-client live screenshot of the co-op Revive Beacon; baking `L_TownVault`'s conservatory glass dome (`.\tools\ue-town.ps1 -Moments vault` still waiting on concurrent Unreal Editor windows to close).
+
+**Next.** Close open Unreal Editors and run `.\tools\ue-town.ps1 -Moments vault` to bake the conservatory glass dome, then do a 2-player playtest of **Giants' Gauntlet**, **Bell Engine Vault**, and **Co-op Revives** as Nix & friends before packaging a fresh Windows build for the family PCs.
+
+## 2026-12-17, morning: Track 4 / Step 3 — Live `FBHour:` Prop/Route Swaps, Breachable Barricades & Persistent Match Marks
+
+**Did.**
+- **Runtime `FBHour:` Prop & Route Socket Solver (`FBAshgateWorld.h/.cpp`, `FirebirdCharacter.cpp`).** Added LAN-replicated `ActiveHour`, `BreachedGates`, and `LitLanternNames` on `AFBAshgateWorld`. Pressing **`H`** (Solo/Host) or running `fb.hour <dawn|day|dusk|night>` transforms a single map live in-place with zero reload: `AFBRealmSkyActor` shifts sun/moon/stars/fog, `FBHour:<hours>` actors toggle visibility & collision cleanly, and hour-gated `AFBGate` portals open/shut while skipping breached shortcuts. Added `fb.marks` and `fb.clearmarks` console commands.
+- **Breachable Timber Barricades & Persistent Marks (`FBGate.h/.cpp`, `FirebirdWeapons.cpp`).** Added `bBreachable` / `BreachHp` / `TakeBreachDamage(...)` to `AFBGate`: shooting a shut breachable wooden barricade triggers splinter bursts + hit confirms and smashes it open at `0 HP`, recording a persistent `BreachedGates` mark so the shortcut stays open across hour shifts for the rest of the match. Dawnheart lantern kills (`IgniteNearestLantern`) also record persistent `LitLanternNames` marks so relit streetlamps stay glowing across hours.
+- **Live Day ↔ Night `Twin Yards` (`tools/editor/build_twin_yards.py`, `ashgate-world.json`).** Added canonical `gate_twin_mid_breach` (`open_hours: ["dawn", "day"]`) to `ProductOS/GamesOS/engine/lila-foundation/data/ashgate/ashgate-world.json` and mirrored it into `Content/Firebird/Data/Ashgate/`. Upgraded `build_twin_yards.py` so both `L_TownTwinDay` and `L_TownTwinNight` contain all Day (`FBHour:dawn,day` market stalls + crates) AND Night (`FBHour:dusk,night` overturned wagon, flank barrels, central fire pit, `FBHour:night` rooftop plank bridge, and breachable `gate_twin_mid_breach`) pieces plus `AFBAshgateWorld`, with default-hour editor visibility preserved for clean offline shots.
+
+**Proof (validated + compiled + maps rebuilt + screenshots verified; not yet human-played).**
+- `python tools/validate_ashgate_world.py`: **PASS — 142 checks, 0 failed** (8 districts, 14 gates, 12 slices, byte-exact canonical/mirror parity).
+- `ue-build.ps1 -MaxParallelActions 4`: **`FB_BUILD ok`** (zero warnings/errors).
+- `ue-twin-yards.ps1`: rebuilt `L_TownTwinDay` (249 actors) and `L_TownTwinNight` (288 actors) with zero warnings, live `AFBRealmSkyActor` + `AFBAshgateWorld`, **440/440 RealmSky golden checks PASS** (`sun worst 0.0062 deg`, `moon worst 0.639 deg`), and visually verified 6 matched Day vs. Night shots in `captures/ue/twin-yards-20261217-065417/`.
+
+**Next.** Human-playtest `L_TownTwinDay` (`.\tools\ue-play.ps1 -Map /Game/Firebird/Maps/L_TownTwinDay`), press `H` to verify zero-reload Day ↔ Night geometry & sky swaps, and shoot the South-Mid timber barricade 3× at Night to verify persistent breaching; next build step is wiring `AFBGate` + `FBHour:` across the main surface town (`build_town.py`) and linking Surface Square down into Central Station (Steps 4–5).
+
+## 2026-12-16, late night: Track 4 / Step 2 — Canonical `ashgate-world.json`, 3D Slice Validator, Runtime `AFBGate` & `AFBAshgateWorld`
+
+**Did.**
+- Authored canonical engine-agnostic **`ashgate-world.json`** (`gamesos/ashgate-world/v1`) in `ProductOS/GamesOS/engine/lila-foundation/data/ashgate/ashgate-world.json` and mirrored it into `engine/Content/Firebird/Data/Ashgate/` (staged via `DefaultGame.ini`), defining 8 districts, 3 strata (`-1 / 0 / +1`), 13 named horizontal/vertical Portal Seams, and 12 curated slices including the `square_and_subway` 3D hybrid slice.
+- Built standalone engine-agnostic 3D Seam Solver & Slice Balance Validator (`tools/validate_ashgate_world.py`) verifying fractal topology laws, hour route/sightline deltas, BFS connectivity across open horizontal + vertical portals, perimeter sealing (zero leaks), and canonical/mirror SHA-256 parity.
+- Implemented runtime **`AFBGate`** (`FBGate.h/.cpp` — see-through iron portcullis or peek-slotted timber barricade + blocking collision, LAN-replicated `bShut` with gate audio & dust) and **`AFBAshgateWorld`** (`FBAshgateWorld.h/.cpp` — loads `ashgate-world.json`, solves every `AFBGate` for the active slice & hour, syncs `AFBRealmSkyActor`, replicates `ActiveSliceId`, and adds live `fb.slice`, `fb.gate`, `fb.gates` console commands).
+- Upgraded `L_TownSubwayDay` & `L_TownSubwayNight` (`tools/editor/build_subway.py`) to place 5 live runtime `AFBGate` portals (`gate_square_subway_n`, `gate_square_subway_s`, `gate_subway_vault`, `gate_subway_culvert_w`, `gate_subway_culvert_e`) and `AFBAshgateWorld`.
+
+**Proof (validated + compiled + maps rebuilt; not yet human-played).**
+- `python tools/validate_ashgate_world.py`: **PASS — 140 checks, 0 failed** (8 districts, 13 gates, 12 slices, byte-exact mirror).
+- `ue-build.ps1`: `FB_BUILD ok` (zero errors).
+- `ue-subway.ps1 -NoShots`: rebuilt `L_TownSubwayDay` (501 actors) and `L_TownSubwayNight` (527 actors) with live `AFBRealmSkyActor`, `AFBAshgateWorld`, and 5 named `AFBGate` portals.
+
+**Next.** Jump into `L_TownSubwayDay` or `L_TownSubwayNight`, run `fb.gates`, `fb.gate gate_square_subway_n open`, or `fb.slice square_and_subway` in console to see runtime gates + live `RealmSky` switch together; next build step is Step 3 (`AFBHourPiece` runtime prop sockets + persistent `FFBMatchMarks`).
+
+## 2026-12-16, late night: 1890s smoked-glass & brass HUD, Bell Engine Vault, Giant Bosses & Bruisers, Nix + 20 playable heroes
+
+**Phoenix said.** Asked to restyle the HUD/boxes to match the 1870–1910 Tartarian era, keep building out the levels, add Giants as bosses & bad guys for co-op, create a Nix character + ~20 selectable characters (animals, people, archetypes), and add more glass.
+
+**Did.**
+- **1870–1910 Smoked Optical Glass & Brass HUD (`FBHudStyle.h`, `FirebirdHUD.*`, `FBWeaponHud.cpp`, `FBWeapons.cpp`).** Replaced flat dev rectangles and Roboto with real Palatino Linotype + Georgia serif typography, double burnished-brass plaques with corner clasps/rivets/diamond finials, smoked translucent optical glass panes with diagonal specular reflections, sight-glass health/dash/boss/bell gauges, upright brass bullet cartridges (`6 / 50`) modeled on `golden-day.jpg`, period enamel weapon rarity colors (zero neon), gilded 3-card Blessing Triptych, and engraved menus.
+- **Levels (`tools/editor/town_kit.py`, `tools/editor/build_town.py`, `FBTownPlaces.cpp`, `DefaultGame.ini`, `tools/ue-town.ps1`, `tools/ue-capture.ps1`).**
+  - Built new 6th town level **`L_TownVault` (Inside: The Bell Engine)** inspired by `old-power-inside.jpg` without neon: towering central copper-and-brass Bell-Dynamo, two-story colonnaded galleries with four corner staircases, fiery east arched cathedral windows, Rebuilder bell-wagon, plus upgraded translucent glass conservatory dome & faceted dynamo containment cylinder in `build_town.py` (awaiting `ue-town.ps1 -Moments vault` once concurrent Unreal Editors close).
+  - Upgraded **`L_TownDusk`** with a southern timber-and-stone canal footbridge + warm canal street lanterns so the canal now has a true three-route loop; added hanging arcade lanterns, palace niche monuments, 1890s fire-brigade steam pumper wagon (`day`/`fire`), and Rebuilder bell-wagon (`ash`/`road`).
+  - Upgraded `FirebirdAutomationTown.cpp` walkability probe from 2D `(X, Y)` to 3D `(X, Y, height-layer)` so two-story galleries are properly verified.
+- **Giants as Bad Guys & Colossal Giant Bosses (`FBGiant.*`, `ForgeTitan.*`, `FBRoster.cpp`, `FBHall.*`, `FirebirdSession.*`).**
+  - Added **`AFBGiant`** (~3m towering bronze-and-iron Giant Brute with back-mounted bell trophy, 155 HP, twin-fire volley, and jumpable ground stomp) into Siege Waves 2–3, Horde Waves 3–5, Town Mission heavy legs, and Spark Rush.
+  - Expanded `AForgeTitan` into **3 distinct replicated Giant Bosses**: **Forge Titan** (`2.0x`), **Iron Colossus** (`2.35x`, brass shoulder pauldrons, 5-ember wide barrage, faster shockwaves — boss of Dusk & Vault), and **Belfry Giant** (`2.55x`, colossal back bell, split co-op firebolts, Phase II bell reinforcements — boss of Fire, Ash & Town Mission).
+  - Added **Giants' Gauntlet** (`town_giants` / `host_town_giants`, solo & 2–4 player LAN co-op) fighting Giant Bruisers and all 3 colossal Giant Bosses back-to-back with blessings between each boss.
+- **Nix + 20 Playable Characters (`FBHeroes.*`, `FirebirdCharacter.*`, `FirebirdSession.*`, `FirebirdHUD.cpp`).**
+  - Created 20 selectable heroes starting with **#1 NIX (The Firebird)**, plus Phoenix, Riley, Odo, Cinder, 8 Animal Kin (Bramble/Wolf, Aurelia/Lion, Vesper/Owl, Kodiak/Bear, Russet/Fox, Corvus/Raven, Sylvan/Stag, Drake/Wyrmling), 4 Ashgate People (Captain Vane, Ada Spark, Silas Reed, Mara Chime), and 3 Old-Earth Archetypes (Warden Sol, Clockwork, Solaris).
+  - Each hero applies dyed-cloth outfit colors, unique 3D bone-attached headgear/animal crest/wings/antlers/helmet, balanced archetype trait, LAN replication (`HeroIndex`), profile persistence (`settings.ini`), hero name on HUD roster (`P1 NIX`), and a brass **Hero Dossier** selection screen accessible from Town, Play LAN, and Settings.
+
+**Proof (checked / bot-played, editor build).**
+- `ue-build.ps1`: `FB_BUILD ok` (zero errors, zero warnings on our files).
+- `ue-capture.ps1 -Scenario frontend`: `all_ok: true` (21/21 proofs); verified visually (`01-title.png`, `03-settings.png`, `04-controls.png`).
+- `ue-capture.ps1 -Scenario town -Town dusk`: `all_ok: true` (4/4 proofs, 1,661 m² walkable, 11 clear enemy places, 4 clear starts).
+- `ue-capture.ps1 -Scenario town -Town vault`: `all_ok: true` (4/4 proofs, 1,590 m² walkable across both ground & upper gallery floors, 14 clear enemy places, 4 clear starts).
+- `ue-capture.ps1 -Scenario solo -Town vault`: `all_ok: true` (10/10 proofs — P1 NIX cleared all 3 waves with Giant Bruisers and freed the **Iron Colossus** Giant Boss, score=16, hits=130, replay reset passed).
+- Not yet tested: human playtest by Phoenix/family; multi-PC LAN with different heroes & Giants' Gauntlet; re-saving `L_TownVault` after the conservatory glass dome edit (blocked only by concurrent Unreal Editors open on the PC).
+
+**Phoenix said.** Requested the era-aligned HUD/boxes, more levels, Giant bosses & bad guys, Nix + 20 selectable characters, and more glass; has not played this build yet.
+**Next.** Close open Unreal Editors and run `.\tools\ue-town.ps1 -Moments vault` to bake the translucent conservatory glass dome & dynamo glass cylinder into `L_TownVault.umap`, then play **The Bell Engine** and **Giants' Gauntlet** as Nix and friends!
+
 ## 2026-12-16, night: fresh places to come back, friends lift you, Zombies has comebacks
 
 **Phoenix said.** "on mulitpleyer the respawn was the same place. cehck on the co=op mode, we cant p;layf or a few
@@ -40,6 +735,85 @@ PLAYER UP"; neither shows the comebacks left. The HUD is another tool's (Antigra
 
 **Next.** Play a Siege and a Zombies round with two people: is 2.5 s to lift right, is 10 s down too long?
 Build Solstice and try Free for All there.
+
+## 2026-12-16, late: Track 1 & Track 2 completion pass — Enemy audio tells, Resonant Bell, Lantern Ward, Vent momentum, Honors & 1-key Rematch/Day-Night flip
+
+**Did.**
+- **Signature Enemy Audio Tells (`Hollow.h/.cpp`, `FBHound.h/.cpp`, `FBBellkeeper.h/.cpp`):** Replaced the single shared windup sound with distinct 3D tells per enemy kind — Warden bolt-action clack, Torchman oil-rag flare, Clockwork Hound brass spring wind-up, and Bellkeeper deep bronze warning toll.
+- **Smooth Vent Momentum (`FBLaunchVent.cpp`):** Pneumatic vents now carry `55%` of incoming dash/slide horizontal speed cleanly into the launch arc with an air-whoosh + dust burst.
+- **Build-Mutating Blessings (`FirebirdBlessings.cpp`, `FirebirdCharacter.cpp`, `FirebirdWeapons.cpp`):**
+  - **Resonant Bell (Echo ≥ 1):** Ringing the Bell Blaster (`Q`) chains secondary resonance bursts through lit street lanterns within 14 m, cracking nearby intact Hollows.
+  - **Lantern Ward (Dawnheart ≥ 1):** Kills ignite the nearest unlit `FBLantern` streetlamp within 16 m, and standing in any lit streetlamp's warm pool (`4.4 m`) heals `+4.5 HP/s` per rank.
+- **Post-Match Honors & Instant Rematch / Day-Night Flip (`FirebirdHUD.cpp`, `FirebirdCharacter.h/.cpp`):** Round-end screen now shows an engraved brass Honors plaque (`SHARPEST SHOT`, `BRASS RICOCHET`, `LIGHT BEARER`, `BELL RINGER`, `SKY WALKER`) plus 1-key **`R` / `A` Instant Rematch** and **`N` / `Y` Flip Day ↔ Night** on paired maps (`Twin Yards`, `Central Station`, `Town`).
+- Updated [QUALITY_TRACKS.md](QUALITY_TRACKS.md) to reflect Track 1 & Track 2 nearly complete.
+
+**Proof (compiled cleanly, editor build; not yet human-played).**
+- `ue-build.ps1`: `FB_BUILD ok` (26/26 actions, zero errors).
+- Not tested yet: human playtest of audio tells, Resonant Bell/Lantern Ward, Honors plaque, and 1-key Rematch/Day-Night flip.
+
+**Next.** Track 4 Step 2 (`ashgate-world.json` canonical 3D graph + runtime named `AFBGate` portals physically connecting Ashgate Square down into Central Station) and human playtest by Phoenix/Nix/Sky!
+
+## 2026-12-16, late: 4.5-star combat juice, Brass Ricochet, Fan the Hammer, Pneumatic Dash & Co-op Ping/Salute
+
+**Did.**
+- **Layered hit-confirm, headshot brass ping & kill toll (`FirebirdWeapons.cpp`):** Weak-spot/headshot hits now trigger a layered brass chime + gold spark burst + subtle FOV punch; kills/breaks trigger a resonant bronze crack-toll and crisp `22 ms` solo micro-hitstop; body hits layer a tactile thud over the tick.
+- **Brass Ricochet (`FirebirdWeapons.cpp`, `FirebirdCharacter.h`):** Sixgun rounds (and any single-shot gun with Quicksilver rank ≥ 1) striking stone or brass walls bounce toward the nearest visible enemy or duel rival within 12 m (`65%` damage base, `100%` with Quicksilver), with a bright golden tracer, spark burst, and metallic ricochet ring.
+- **Fan the Hammer (`FirebirdWeapons.cpp`):** Holding fire on the sixgun without aiming down sights fans the hammer at `0.58×` cadence with western hip bloom; aiming down sights keeps steady precision timing.
+- **Pneumatic Shockwave Dash (`FirebirdCharacter.cpp`):** Ember Dash releases an 1870s concussive air-burst (`320 cm`, widened `+120 cm` per Echo rank) that destroys/deflects incoming `AEmberProjectile` fireballs and shoves nearby Hollows out of their windups.
+- **Co-op Ping (`G` / Middle-Mouse / Left Stick click) & Bell Salute (`T` / `B`) (`FirebirdCharacter.cpp`, `FirebirdHUD.h/.cpp`):** Context-aware 3D-projected brass world ping diamonds (`FOE SPOTTED`, `RIVAL HERE`, `WEAPON HERE`, `AIR VENT`, `PUSH HERE` + distance in metres, replicated across LAN) and a hand-bell salute with rotating Ashgate cheers plus **Bell Harmony** (`+12%` run speed for 5 s when a teammate rings back within 4 s).
+
+**Proof (compiled cleanly, editor build; not yet human-played).**
+- `ue-build.ps1`: `FB_BUILD ok` (zero errors).
+- Not tested yet: human playtest by Phoenix/Nix/Sky on Town, Twin Yards, and Central Station; two-PC LAN Ping & Bell Harmony test.
+
+**Next.** Jump in via `.\tools\ue-play.ps1` and try bouncing sixgun ricochets off Central Station's brass columns, fanning the hammer hip-fire, dashing through a Torchman's fireball, pinging (`G` / Middle-Mouse), and ringing the Bell Salute (`T` / `B`) with a teammate!
+
+## 2026-12-17: Firebird plays itself, and the Drill Yard is built (Claude)
+
+- The duel rival can now find you: it routes on the navmesh when it can't see you, and hops when stuck (`AFBHall::SteerDuelist`). Before this it walked straight at a spot and, in a test, never found a player standing still in 2.5 minutes. `-FBSelf` puts the same brain in the player's seat: the game plays itself.
+- Self-play results (first sight, time seeing each other, stuck time, score): Twin day 0.7 s, 22 s, 0 s, 3-0. Twin night 0.8 s, 16 s, 0 s, 3-1. Station day 1.4 s, 16 s, 0 s, 3-0. Station night 1.4 s, 19 s, 0 s, 3-2. No one stuck anywhere. In the station both stayed on the mezzanine; neither used the vents or went down to the track.
+- Fixed: the station's players spawned inside the ceiling (game mode still used the old height, -70; now -670). `ashgate-world.json` moved the station's gates and bounds to the new depth.
+- The Drill Yard (`L_TrainingYard`, docs/TRAINING_COURSE.md): built, and the training bot found the timings: 20.27 s with every man down; gold 22 s, par 30 s. The dash gap is now 10 m.
+
+## 2026-12-16, later: Underway and Twin Yards checked and fixed (Claude)
+
+- **Central Station moved deeper:** track -1240, platforms -1140, mezzanine -780, ceiling -60, so it fits under the town's street. At -520 the mezzanine had 200 cm of headroom for a 184 cm player, and the canal's floor reaches -480. The grand stairs now have 24 steps. The tunnels end in rock (the night tunnel was open into the void). At night the train is fully inside the west tunnel. The train roof is open where the bridge crosses it (about 150 cm clearance). A screen on each end gallery blocks the spawn-to-spawn sightline. Spawn and boss spots in `FBTownPlaces.cpp` are lowered to match.
+- **Launch vents:** the first numbers (820 and 940 up) fell short and dropped players back where they started. Now 1150 up / 530 across (platform to mezzanine) and 1300 up / 370 across (track to bridge at night). A simulated capsule lands on the mezzanine and bridge with no head bumps.
+- **Twin Yards:** both upstairs floors could only be reached by jumping by day, and not at all at night (the balcony slab and night plank bridge sat over the stairs). At night the open cellar hatch stood across the top step. Fixed in `build_twin_yards.py`; maps rebuilt (`captures/ue/twin-yards-20261216-224608`).
+- **Proof:** a script walks a 34 cm radius, 184 cm tall body over each builder's solids. It found a walking route to every floor, day and night, in both maps. `FB_BUILD ok`. Not yet played by a person.
+
+## 2026-12-16, late: The Ashgate Underway — Quake-inspired 1870s Pneumatic Subway (Day & Night)
+
+**Did.**
+- Added **The Ashgate Underway** (Stratum `-1` 1870s Beach Pneumatic Metro from `THE_OUTER_DOMES.md`, modeled on Quake arena spatial loops: Central Station / *Q3DM6*, Switchyard / *Aerowalk*, Canal Undercrossing / *DM4*) to [WORLD_PLAN.md](WORLD_PLAN.md).
+- Created physical 1870s pneumatic air-draft launch vent actor `AFBLaunchVent` (`FBLaunchVent.h/.cpp`, zero neon) that launches Firebird players cleanly from platforms/tracks up onto upper mezzanines and the central brass bridge.
+- Built playable **`L_TownSubwayDay`** and **`L_TownSubwayNight`** ("Central Station", `tools/editor/build_subway.py`, `tools/ue-subway.ps1`) at Stratum `-1` coordinates (`Track Z=-520`, `Platform Z=-420`, `Mezzanine Z=-180`, `Surface Street Grates Z=0`):
+  - **Day:** Parked 1870s brass-and-wood pneumatic train spans mid tracks (walk-through vestibule + ramped climbable copper roof), sunbeams slant down through overhead iron street grates, south under-platform culvert sealed by iron bars.
+  - **Night:** Train pulls west into the dark tunnel (amber-red tail lamp glowing down the bore), opening the full 30m sunken track trench, unbarring the lit south under-platform culvert, activating two extra track-to-bridge pneumatic vents, and showing live `RealmSky` vault stars through the street grates & grand surface-exit stair gates.
+- Wired both maps into `THE GOLDEN TOWN` menu (**SUBWAY: CENTRAL DAY** / **SUBWAY: CENTRAL NIGHT** — Duel vs AI when Alone, 1v1 LAN Duel when Friends), spawns, `FBTownPlaces.cpp`, and `DefaultGame.ini`.
+
+**Proof (compiled + visually inspected, editor build; not yet human-played).**
+- `ue-build.ps1`: `FB_BUILD ok` (zero errors).
+- Visual verification of 8 matched Day-vs-Night shots in `captures/ue/subway-20261216-223210/`: confirmed sunbeams + parked brass train vs. open sunken track trench + glowing departed train tail lamp, sealed iron culvert gate vs. open lit south culvert, overhead street-grate skylights showing day sky vs. night stars, sealed subterranean walls, and warm physical lantern contrast.
+- Not tested yet: human playtest by Phoenix/Nix/Sky, two-PC LAN match, packaged build.
+
+**Next.** Playtest Central Station Day & Night (`THE GOLDEN TOWN -> SUBWAY: CENTRAL DAY / NIGHT` or `.\tools\ue-play.ps1 -Map /Game/Firebird/Maps/L_TownSubwayDay` / `L_TownSubwayNight`), test the pneumatic vents and Day-vs-Night train swap, then move to Step 2 (`ashgate-world.json` + runtime named `AFBGate` actors linking surface districts directly down into Central Station).
+
+## 2026-12-16, late: True-Earth RealmSky in C++ and playable Twin Yards (Day & Night)
+
+**Did.**
+- Updated [WORLD_PLAN.md](WORLD_PLAN.md) with the sharpened blueprint: True-Earth `RealmSky` projection dome, organic fractal topology (no sterile checkerboard), focused 3-strata density (`-1 / 0 / +1`), 80/20 curated defaults + sandbox slices, persistent player marks, and Ashgate as a shared `Lila Foundation` world simulation.
+- Ported True-Earth's `RealmSky` into Firebird C++ (`FBRealmSky.h/.cpp`, `FBRealmSkyActor.h/.cpp`), reading `realm-core.json`, `world_laws.json`, and `firmament.json` under `engine/Content/Firebird/Data/Realm/`. Drives live sun/moon light, sky atmosphere, fog, lanterns (`FBLantern`), and overhead vault stars/wanderers, with LAN replication and live console commands (`fb.sky <dome> <hour>`, `fb.skyrate <rate>`, `fb.testsky`).
+- Built Step 0 gray-box Duel maps **`L_TownTwinDay`** and **`L_TownTwinNight`** (`tools/editor/build_twin_yards.py`, `tools/ue-twin-yards.ps1`) on `BAY=350` / `TIER=401` scales with real Day-vs-Night route and sightline swaps: Day opens mid courtyard with stalls cluttering South Alley and cellar hatches shut; Night seals mid with peek-slotted wagon barricades, clears South Alley into a long sightline, opens the lit Stratum `-1` buried cellar under mid, and adds a rooftop plank bridge between second-story balconies.
+- Wired both maps into `THE GOLDEN TOWN` menu (**TWIN YARDS: DAY DUEL** / **TWIN YARDS: NIGHT DUEL** — Duel vs AI when Alone, 1v1 LAN Duel when Friends), Duel spawns, `FBTownPlaces.cpp`, and `DefaultGame.ini`.
+
+**Proof (checked + visual screenshots, editor build; not yet human-played).**
+- `ue-build.ps1`: `FB_BUILD ok`.
+- True-Earth `RealmSky` C++ golden test: **440 checks, 0 failed** (`sun worst 0.0062 deg`, `moon worst 0.639 deg`), matching `true-earth` and Godot `realm_sky.gd`.
+- 8 matched Day-vs-Night screenshots inspected in `captures/ue/twin-yards-20261216-220723/` (`L_TownTwinDay_0..3.png`, `L_TownTwinNight_0..3.png`) confirming open vs. barricaded mid, stalls vs. clear south lane, sealed vs. open cellar stairs, rooftop plank bridge, warm gold lanterns, and vault stars with zero neon.
+- Not tested yet: human playtest by Phoenix/Nix/Sky (5 Duel rounds Day + 5 Night), two-PC LAN Duel, packaged build.
+
+**Next.** Play 5 Duel rounds on Day and 5 on Night (`THE GOLDEN TOWN -> TWIN YARDS` or `.\tools\ue-play.ps1 -Map /Game/Firebird/Maps/L_TownTwinDay` / `L_TownTwinNight`), try live dome switching (`fb.sky ogygia 23`, `fb.sky cimmerian 12`, `fb.skyrate 600`), then move to Step 2 (`ashgate-world.json` + runtime named `AFBGate` actors in the main town).
 
 ## 2026-12-16, late: a real old revolver
 

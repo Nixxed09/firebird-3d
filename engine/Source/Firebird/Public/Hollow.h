@@ -38,6 +38,10 @@ struct FFBBody
 UENUM()
 enum class EFBKit : uint8 { Torch, Rifle };
 
+// Cultural / underworld faction identity for 3-way turf wars & Underground Ant-Kin clashes (docs/CAMPAIGN_DESIGN.md).
+UENUM()
+enum class EFBFaction : uint8 { Rebuilder = 0, StreetCrew = 1, Syndicate = 2, AntKin = 3 };
+
 // What a Hollow makes of the player it is after, this frame (host).
 struct FFBSense
 {
@@ -82,9 +86,10 @@ public:
     UPROPERTY(EditAnywhere, Category = "Hollow") float Speed = 360.f;       // v2: 1.7 cells/s
     UPROPERTY(EditAnywhere, Category = "Hollow") float WakeRange = 2600.f;
     UPROPERTY(EditAnywhere, Category = "Hollow") float EmberSpeed = 1400.f; // v2: 7 cells/s
-    // The ash shell's tint (style guide: dark cracked ash, so the seams and the tell read
-    // against Ashgate's bright firelight). Each kind sets its own.
+    // The ash shell's tint (fallback for old stone bodies) and dyed leather/coat tint for Rebuilder crews (STYLE_GUIDE 2026-12-16).
     FLinearColor ShellTint = FLinearColor(.092f, .076f, .064f);
+    FLinearColor CoatTint = FLinearColor(1.f, 1.f, 1.f);
+    float CoatScorch = 0.f;   // 0 = clean weathered coat, >0 = ash-scorched Rebuilder crew (Horde)
     int32 Skill = 0;          // 0 = the first lesson, 1 = works as a team, 2 = leads its throws and pins you down
     float Aggression = 1.f;   // >1 throws more often; the 0.65 s tell never shortens (E4)
 
@@ -109,10 +114,14 @@ public:
     // host, right after spawning: a Warden aims longer and his shot flies faster
     void Arm(EFBKit With);
     UPROPERTY(Replicated) EFBKit Kit = EFBKit::Torch;
+    void SetFaction(EFBFaction NewFaction);
+    bool IsRivalOf(const AHollow* Other) const;
+    UPROPERTY(Replicated) EFBFaction Faction = EFBFaction::Rebuilder;
     static bool MenMade();   // the men are built on this PC, not kept in git (art/source/torch_men)
     // the drawn body
     virtual FFBBody Body() const;
     virtual EFBAct CurrentAct(float& Pinned) const;   // Pinned 0..1 holds the clip at that point, -1 lets it run
+    virtual void PlayWindupTell();                    // signature 3D audio tell per enemy kind (L4D2-style readability)
     virtual FVector2f LookAngles() const;
     bool HasSpot() const { return Tactic == EFBTactic::Cover || Tactic == EFBTactic::Flank || Tactic == EFBTactic::Guard; }
     bool IsCracked() const { return State == EHollowState::Cracked; }
@@ -131,19 +140,28 @@ public:
 
     // automation and the range: hold fire (so a fight can be staged beat by beat)
     bool bHoldFire = false;
+    // hired street-crew flanker from a mid-battle Syndicate Offer: hunts rival factions, never shoots players
+    bool bMercenaryAlly = false;
 
-    UFUNCTION(NetMulticast, Unreliable) void Multi_Hit(bool bMelee, FVector_NetQuantize At, FVector_NetQuantizeNormal Dir);
+    UFUNCTION(NetMulticast, Unreliable) void Multi_Hit(bool bMelee, FVector_NetQuantize At, FVector_NetQuantizeNormal Dir, FName Part = NAME_None);
     UFUNCTION(NetMulticast, Reliable) void Multi_Cracked();
-    UFUNCTION(NetMulticast, Reliable) void Multi_Break(bool bReleased);
+    UFUNCTION(NetMulticast, Reliable) void Multi_Break(bool bReleased, FVector_NetQuantizeNormal HitDir, float HitForce, FName Part = NAME_None);
 
 protected:
     void DrawHitZones() const;
     float ZoneBulk = 1.f;        // a stouter kind has thicker zones
     float LimpT = 0.f;           // host: seconds left of a leg wound
     FVector HitAt = FVector::ZeroVector;          // host: where the shot being counted landed
+    FName HitPart = NAME_None;                    // host: which hit-zone bone was struck (head/body/arm/leg/ember)
+    FVector LastHitDir = FVector::ForwardVector;  // host: direction of the killing blow for ragdoll impulse
+    float LastHitForce = 380.f;                   // host: impulse magnitude for ragdoll launch
+    bool bRagdolled = false;
     virtual void Think(float DeltaSeconds);       // host: the brain
     void Break(bool bReleased);
     bool Sees(const AFirebirdCharacter* P) const;
+    bool SeesActor(const AActor* Other) const;
+    AHollow* NearestRival(float& OutDist) const;
+    void ThrowAtActor(AActor* Target);
     AFirebirdCharacter* NearestPlayer(float& OutDist) const;
 
     // thinking, shared by every kind
@@ -173,6 +191,7 @@ protected:
     bool bDressedUndead = false;
     bool bMan = false;
     EFBKit DressedKit = EFBKit::Torch;
+    EFBFaction DressedFaction = EFBFaction::Rebuilder;
     float SmoulderT = 0.f;
     bool bReleasedLook = false;
     float ThrowT = 0.f;          // the follow-through still showing

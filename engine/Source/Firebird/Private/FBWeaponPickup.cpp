@@ -117,13 +117,27 @@ void UFBArmory::Place()
     static const FVector2D OnSkylark[] = { {-1350,480}, {-50,-520}, {1150,480}, {2250,0}, {-700,520}, {500,520} };
     UWorld* W = GetWorld();
     const bool bSkylark = W && W->GetMapName().Contains(TEXT("L_Skylark"));
+    const bool bSubway = W && W->GetMapName().Contains(TEXT("Subway"));
+    const bool bTwinNight = W && W->GetMapName().Contains(TEXT("TwinNight"));
     FCollisionQueryParams Q(SCENE_QUERY_STAT(Armory), false);
     for (TActorIterator<AFirebirdCharacter> It(W); It; ++It) Q.AddIgnoredActor(*It);
     for (const FVector2D& At : bSkylark ? MakeArrayView(OnSkylark) : AFBHall::IsTown(W) ? (AFBHall::TownPlace(W).Guns.Num() ? MakeArrayView(AFBHall::TownPlace(W).Guns) : MakeArrayView(InTown)) : MakeArrayView(Wanted))
     {
         if (Spots.Num() >= (AFBHall::TownPlace(W).Guns.Num() > 8 ? 9 : 4)) break;
         FHitResult Floor;
-        const FVector Top(At, At.X > 2935.f && AFBHall::IsTown(W) ? 444.f : 210.f);      // the palace floor is higher
+        // Stratum-aware floor probe (MAP_LOGIC_BIBLE 4.3: supports Stratum -1 Subway tracks/platforms/mezzanine & Twin Yards cellar!)
+        float TopZ = At.X > 2935.f && AFBHall::IsTown(W) ? 444.f : 210.f;      // palace terrace is higher
+        if (bSubway)
+        {
+            const float AbsX = FMath::Abs(At.X), AbsY = FMath::Abs(At.Y);
+            if (AbsX < 240.f && AbsY < 920.f) TopZ = -570.f;                   // Central Overpass bridge (Z=-780)
+            else if (AbsY < 340.f || (At.Y < -980.f && AbsX < 1000.f)) TopZ = -1030.f; // Track bed & Night culvert (Z=-1240)
+            else if (AbsY < 920.f && AbsX < 1620.f) TopZ = -930.f;             // North & South platforms (Z=-1140)
+            else TopZ = -570.f;                                                // Upper mezzanine gallery (Z=-780)
+        }
+        else if (bTwinNight && FMath::Abs(At.X) <= 360.f && FMath::Abs(At.Y) <= 180.f)
+            TopZ = -130.f;                                                     // Night cellar power weapon (Z=-340)
+        const FVector Top(At, TopZ);
         if (!W->LineTraceSingleByObjectType(Floor, Top, Top - FVector(0, 0, 330), FCollisionObjectQueryParams(ECC_WorldStatic), Q)) continue;
         if (Floor.ImpactNormal.Z < .9f || Floor.bStartPenetrating || FMath::Abs(Floor.ImpactPoint.Z - Top.Z + 210.f) > 60.f) continue;
         const FVector Stand = Floor.ImpactPoint + FVector(0, 0, 100);

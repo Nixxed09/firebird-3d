@@ -31,6 +31,7 @@ public:
 
 protected:
     virtual void Think(float DeltaSeconds) override;
+    virtual void PlayWindupTell() override;
     virtual FFBBody Body() const override { return { TEXT("SK_FB_ClockHound"), TEXT("ClockHound"), FLinearColor(1.f, .16f, .03f), 2.39f, .68f }; }
     virtual bool HoldsEmber() const override { return false; }
 

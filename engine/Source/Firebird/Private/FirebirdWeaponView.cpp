@@ -13,6 +13,18 @@
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/PackageName.h"
+
+static const TCHAR* HandMeshName()
+{
+    static const bool bLeather = FPackageName::DoesPackageExist(TEXT("/Game/Firebird/ArtKitV01/Meshes/SM_FB_LeatherHand"));
+    return bLeather ? TEXT("SM_FB_LeatherHand") : TEXT("SM_FB_EmberGauntlet");
+}
+static bool HasLeatherHand()
+{
+    static const bool bLeather = FPackageName::DoesPackageExist(TEXT("/Game/Firebird/ArtKitV01/Meshes/SM_FB_LeatherHand"));
+    return bLeather;
+}
 
 static constexpr float ViewFov = 72.f;              // degrees across, for the gun only
 static const FVector GripAt(37.f, 15.5f, -22.5f);   // where the pivot starts; PoseWeapon moves it every frame
@@ -55,10 +67,22 @@ void AFirebirdCharacter::BuildViewModel()
     MuzzleLight->AttachToComponent(MuzzlePoint, FAttachmentTransformRules::KeepRelativeTransform);
     MuzzleLight->SetRelativeLocation(FVector(3.f, 0.f, 0.f));
 
-    // A closed gauntlet wraps the grip and moves with the gun.
-    Parts.Add(FBArt::Attach(this, Sixgun, TEXT("SM_FB_EmberGauntlet"), FVector(-3.4f, .3f, -5.2f), FRotator(-70, -90, 0), FVector(.40f)));
-    Fist = FBArt::Attach(this, ViewRig, TEXT("SM_FB_EmberGauntlet"), FVector(22, -18, -22), FRotator(0, -90, 0), FVector(1.2f)); Parts.Add(Fist);
+    // A sculpted 1890s stitched leather glove wraps the grip and takes the active hero's sleeve/leather tint.
+    // SM_FB_LeatherHand has fingers along -Y and a 32 cm cuffed sleeve along +Y, so Yaw=+90 points fingers forward
+    // and sends the coat sleeve naturally back-down toward the shooter's right shoulder.
+    const bool bLeather = HasLeatherHand();
+    const float GripScale = bLeather ? 0.92f : .40f;
+    const FVector SixgunHandPos = bLeather ? FVector(-1.8f, 0.2f, -4.6f) : FVector(-3.4f, .3f, -5.2f);
+    const FRotator SixgunHandRot = bLeather ? FRotator(14.f, 90.f, -8.f) : FRotator(-70, -90, 0);
+    if (UStaticMeshComponent* GripHand = FBArt::Attach(this, Sixgun, HandMeshName(), SixgunHandPos, SixgunHandRot, FVector(GripScale)))
+    {
+        Parts.Add(GripHand);
+        ViewGloves.Add(GripHand);
+    }
+    Fist = FBArt::Attach(this, ViewRig, HandMeshName(), FVector(22, -18, -22), FRotator(0, bLeather ? 90.f : -90.f, 0), FVector(bLeather ? 1.8f : 1.2f));
+    if (Fist) { Parts.Add(Fist); ViewGloves.Add(Fist); }
     Fist->SetVisibility(false);
+    TintViewHands();
     InHandSlot = -1;   // TickWeapon loads it and brings it up
     TArray<UPrimitiveComponent*> Irons;
     BuildSights(uint8(EFBWeapon::Sixgun), Sixgun, Irons);
@@ -75,19 +99,21 @@ void AFirebirdCharacter::BuildViewModel()
     Fill->SetupAttachment(ViewRig);
     Fill->SetRelativeLocation(FVector(25.f, 0.f, 5.f));
     Fill->SetIntensityUnits(ELightUnits::Candelas);
-    Fill->SetIntensity(0.28f);
-    ViewFillFull = 0.28f;
+    Fill->SetIntensity(0.15f);
+    ViewFillFull = 0.15f;
     Fill->SetAttenuationRadius(90.f);
     Fill->SetLightColor(FLinearColor(1.f, 0.75f, 0.5f));
     Fill->SetCastShadows(false);
     Fill->RegisterComponent();
 }
 
-// The iron sights a weapon's numbers ask for: a leaf behind, folded flat until you aim, and a lit post in front.
+// The iron sights a weapon's numbers ask for: matte blued-steel rear leaf + blackened blade with an inlaid
+// burnished-gold front bead (1890s Lyman contrast sight: dark blade pops on white stone, gold bead pops in shadow).
 void AFirebirdCharacter::BuildSights(uint8 Kind, USceneComponent* Root, TArray<UPrimitiveComponent*>& Out)
 {
     const FFBWeaponDef& D = FBWeapons::Get(Kind);
-    UMaterialInterface* Dark = FB::MakeSurface(this, FLinearColor(.02f, .018f, .016f), 0.f, .6f, .6f);
+    UMaterialInterface* Dark = FB::MakeSurface(this, FLinearColor(.010f, .010f, .012f), 0.f, .78f, .45f);
+    UMaterialInterface* GoldBead = FB::MakeSurface(this, FLinearColor(0.95f, 0.70f, 0.20f), 1.4f, .24f, .92f);
     int32 N = 0;
     auto Bit = [&](USceneComponent* To, const FVector& Size, const FVector& At, float Roll, UMaterialInterface* Mat, UStaticMesh* Shape = nullptr)
     {
@@ -101,8 +127,16 @@ void AFirebirdCharacter::BuildSights(uint8 Kind, USceneComponent* Root, TArray<U
         Front->SetupAttachment(Root);
         Front->RegisterComponent();
         SightFronts.Add(Kind, Front);
-        Bit(Front, FVector(.6f, .2f, D.SightPost), D.Sight - FVector(0, 0, D.SightPost * .5f + .2f), 0, Dark);
-        Bit(Front, FVector(.42f), D.Sight, 0, FB::MakeSurface(this, D.Glow, .25f, .3f, .6f), FB::Sphere());
+        // Matte blackened blued-steel post + protective dark sight hood collar framing the burnished gold front bead
+        Bit(Front, FVector(.72f, .26f, D.SightPost), D.Sight - FVector(0, 0, D.SightPost * .5f + .18f), 0, Dark);
+        Bit(Front, FVector(.46f, .52f, .52f), D.Sight - FVector(.08f, 0, 0), 0, Dark, FB::Sphere());
+        Bit(Front, FVector(.36f), D.Sight + FVector(.04f, 0, 0), 0, GoldBead, FB::Sphere());
+    }
+    else if (Kind == uint8(EFBWeapon::Sixgun))
+    {
+        // Period Lyman inlaid gold front bead backed by matte blued-steel rim on the Sixgun's front blade
+        Bit(Root, FVector(.34f, .36f, .36f), D.Sight + FVector(-.06f, 0, -.02f), 0, Dark, FB::Sphere());
+        Bit(Root, FVector(.26f), D.Sight + FVector(.04f, 0, -.02f), 0, GoldBead, FB::Sphere());
     }
     if (D.SightRing == 0.f) return;
     const float Stem = 4.6f, R = FMath::Abs(D.SightRing);
@@ -147,21 +181,38 @@ USceneComponent* AFirebirdCharacter::ViewWeapon(uint8 Kind)
     // the gauntlets: one closed round the grip, one under the forend
     TArray<UPrimitiveComponent*> Mine;
     if (Model.Rig) Mine.Add(Model.Rig);
-    Mine.Add(FBArt::Attach(this, Model.Root, TEXT("SM_FB_EmberGauntlet"), FVector(-2.5f, .6f, -5.5f), FRotator(-58, -90, 0), FVector(.52f)));
+    const bool bLeather = HasLeatherHand();
+    const float RifleHandScale = bLeather ? 0.95f : .52f;
+    const FVector RifleGripPos = bLeather ? FVector(-2.0f, 0.5f, -4.8f) : FVector(-2.5f, .6f, -5.5f);
+    const FRotator RifleGripRot = bLeather ? FRotator(10.f, 90.f, -6.f) : FRotator(-58, -90, 0);
+    if (UStaticMeshComponent* Grip = FBArt::Attach(this, Model.Root, HandMeshName(), RifleGripPos, RifleGripRot, FVector(RifleHandScale)))
+    {
+        Mine.Add(Grip);
+        ViewGloves.Add(Grip);
+    }
     if (!D.Support.IsZero())
     {
-        UStaticMeshComponent* Hand = FBArt::Attach(this, Model.Root, TEXT("SM_FB_EmberGauntlet"), D.Support + FVector(-4.f, -1.f, -5.5f), FRotator(-24, -62, 0), FVector(.52f));
-        Mine.Add(Hand);
-        if (Hand && Hand->GetStaticMesh())
+        const FVector SupPos = bLeather ? (D.Support + FVector(-2.5f, -0.8f, -4.4f)) : (D.Support + FVector(-4.f, -1.f, -5.5f));
+        const FRotator SupRot = bLeather ? FRotator(12.f, 118.f, 16.f) : FRotator(-24, -62, 0);
+        const FVector SupScale = bLeather ? FVector(-RifleHandScale, RifleHandScale, RifleHandScale) : FVector(RifleHandScale);
+        UStaticMeshComponent* Hand = FBArt::Attach(this, Model.Root, HandMeshName(), SupPos, SupRot, SupScale);
+        if (Hand) { Mine.Add(Hand); ViewGloves.Add(Hand); }
+        if (!bLeather && Hand && Hand->GetStaticMesh())
         {
             // a sleeve behind the cuff (the glove's knuckles are its +Y end), or you look into an empty glove
             const FBox Box = Hand->GetStaticMesh()->GetBoundingBox();
             const FVector Mid = Box.GetCenter(), Half = Box.GetExtent();
             const float Wide = FMath::Min(Half.X, Half.Z) * 1.25f, Long = 70.f;
+            UStaticMeshComponent* Cuff = FB::AddPart(this, Hand, TEXT("SupportCuff"), FVector(Wide * 1.08f, Wide * 1.08f, 4.5f),
+                FVector(Mid.X, Box.Min.Y + Half.Y * 0.35f, Mid.Z), FB::MakeSurface(this, FB::Brass, 0.f, 0.30f, 0.88f), FB::Cylinder());
+            Cuff->SetRelativeRotation(FRotator(0, 0, 90));
+            Mine.Add(Cuff);
+            ViewCuffs.Add(Cuff);
             UStaticMeshComponent* Sleeve = FB::AddPart(this, Hand, TEXT("Sleeve"), FVector(Wide, Wide, Long),
                 FVector(Mid.X, Box.Min.Y - Long * .5f + Half.Y * .35f, Mid.Z), FB::MakeSurface(this, FLinearColor(.055f, .03f, .02f), 0.f, .85f), FB::Cylinder());
             Sleeve->SetRelativeRotation(FRotator(0, 0, 90));
             Mine.Add(Sleeve);
+            ViewSleeves.Add(Sleeve);
         }
     }
     BuildSights(Kind, Model.Root, Mine);
@@ -171,6 +222,7 @@ USceneComponent* AFirebirdCharacter::ViewWeapon(uint8 Kind)
         C->SetOnlyOwnerSee(true);
         C->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
     }
+    TintViewHands();
     return Model.Root;
 }
 
@@ -287,7 +339,7 @@ void AFirebirdCharacter::PoseWeapon(float Dt)
     }
     GunPivot->SetRelativeLocationAndRotation(At, Rot);
     // the fill light hangs where the gun rests; raised to the eye, brass would burn out white
-    if (ViewFill) ViewFill->SetIntensity(ViewFillFull * FMath::Lerp(1.f, bSixgun ? .45f : .1f, FMath::Max(A, bSixgun ? 0.f : Tip)));
+    if (ViewFill) ViewFill->SetIntensity(ViewFillFull * FMath::Lerp(1.f, bSixgun ? .35f : .03f, FMath::Max(A, bSixgun ? 0.f : Tip)));
 
     if (bSixgun) {}   // posed by PoseSixgun above
     else if (USkeletalMeshComponent** Rig = ViewRigs.Find(WeaponKind()))

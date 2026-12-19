@@ -615,8 +615,12 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             {
                 if (Guest && Hall->Countdown >= 10 && P->HallScore < Hall->TagGoal()) return;
                 Proof(TEXT("mode"), Hall->bDuel && !Hall->bRush && !Hall->Titan && Hall->bArena == Arena && (!Arena || GetWorld()->GetMapName().EndsWith(TEXT("L_CinderYard")) || GetWorld()->GetMapName().EndsWith(TEXT("L_Solstice"))), Arena ? TEXT("arena") : TEXT("duel"));
-                Proof(TEXT("round_finished"), Hall->Winner == 2,
+                const bool bSelf = FParse::Param(FCommandLine::Get(), TEXT("FBSelf"));
+                Proof(TEXT("round_finished"), bSelf ? Hall->Winner > 0 : Hall->Winner == 2,
                     FString::Printf(TEXT("winner=%d"),Hall->Winner));
+                if (bSelf) Proof(TEXT("self_play"), SelfFirstSight >= 0.f,
+                    FString::Printf(TEXT("first sight %.1f s, saw each other %.0f s, my stuck %.0f s, score %d-%d, %.0f s"),
+                        SelfFirstSight, SelfSeen, SelfStuck, P->HallScore, Hall->Rival ? Hall->Rival->HallScore : -1, TotalT - SelfLiveAt));
                 Proof(TEXT("player_joined"), GetWorld()->GetNetMode() == (Solo ? NM_Standalone : Guest ? NM_Client : NM_ListenServer),
                     FString::Printf(TEXT("P%d score=%d hits=%d"), P->PlayerIndex+1,P->HallScore,P->ConfirmedHits));
                 if (Rival) Proof(TEXT("ai_scores"), Hall->Rival && Hall->Rival->HallScore == AFBHall::DuelGoal, TEXT("AI wins by tags"));
@@ -624,6 +628,27 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                 Shot(TEXT("03-result"));
                 if (Solo) Next(99);
                 else Finish();
+                return;
+            }
+            // -FBSelf: the player's seat uses the rival's own head, so the game plays itself
+            if (!Guest && FParse::Param(FCommandLine::Get(), TEXT("FBSelf")) && Hall->DuelLive() && IsValid(Hall->Rival) && !P->bDead)
+            {
+                static AFBHall::FDuelMind Mind;
+                bool bSees = false;
+                AimAt(P, AFBHall::SteerDuelist(P, Hall->Rival, DeltaSeconds, 2, Mind, bSees));
+                SelfSeen += bSees ? DeltaSeconds : 0.f;
+                if (bSees && SelfFirstSight < 0.f) SelfFirstSight = TotalT - SelfLiveAt;
+                if (SelfLiveAt < 0.f) SelfLiveAt = TotalT;
+                if (Mind.Stuck > 1.5f) SelfStuck += DeltaSeconds;
+                SelfLogT += DeltaSeconds;
+                if (SelfLogT > 2.f)
+                {
+                    SelfLogT = 0.f;
+                    const FVector A = P->GetActorLocation(), B = Hall->Rival->GetActorLocation();
+                    UE_LOG(LogFirebird, Display, TEXT("FB_SELF t=%.0f me=(%.0f,%.0f,%.0f) rival=(%.0f,%.0f,%.0f) sees=%d score=%d-%d stuck=%.1f"),
+                        TotalT, A.X, A.Y, A.Z, B.X, B.Y, B.Z, bSees ? 1 : 0, P->HallScore, Hall->Rival->HallScore, Mind.Stuck);
+                }
+                if (FMath::Fmod(TotalT, 15.f) < DeltaSeconds) Shot(FString::Printf(TEXT("self-%03.0f"), TotalT));
                 return;
             }
             if (Guest && Hall->DuelLive())
@@ -846,7 +871,11 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         return;
     }
     if (Scenario == TEXT("town")) { TickTown(P, DeltaSeconds); return; }
+    if (Scenario == TEXT("ashgate")) { TickAshgate(P, DeltaSeconds); return; }
+    if (Scenario == TEXT("contract")) { TickContract(P, DeltaSeconds); return; }
+    if (Scenario == TEXT("underworld")) { TickUnderworld(P, DeltaSeconds); return; }
     if (Scenario == TEXT("arms")) { TickArms(P, DeltaSeconds); return; }
+    if (Scenario == TEXT("train")) { TickTrain(P, DeltaSeconds); return; }
     if (Scenario == TEXT("brains")) { TickBrains(P, DeltaSeconds); return; }
     if (Scenario == TEXT("kinds"))
     {

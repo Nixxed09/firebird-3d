@@ -1,0 +1,600 @@
+{
+  "schema": "gamesos/ashgate-factions/v1",
+  "about": "Canonical 1870-1906 World-in-One-City Faction, Grudge, Syndicate Deal, Noble House & Expandable 3-Ring Star-Fort Macro-Sector registry for Ashgate. Shared across Firebird (UE 5.8) and Realm network tools.",
+  "star_fort_scale": {
+    "total_diameter_m": 640,
+    "ring_1_radius_m": [0, 100],
+    "ring_2_radius_m": [110, 240],
+    "ring_3_radius_m": [250, 340],
+    "max_simultaneous_loaded_districts": 4,
+    "target_fps_1080p": 60
+  },
+  "civic_allies": [
+    { "id": "ashgate_watch",   "name": "Ashgate Marshal & Watch Deputies", "leader": "Marshal Phoenix", "hq_district": "square",      "role": "Law, assay bank escorts & neighborhood dispatch board" },
+    { "id": "fire_brigade",    "name": "Ashgate Steam Fire Brigade",       "leader": "Captain Vane",    "hq_district": "canal",       "role": "Steam fire-pumpers, canal water sluices & arson response" },
+    { "id": "harbor_customs",  "name": "Harbor Customs & Sky-Mooring Crew","leader": "Harbor Master",   "hq_district": "harbor_quay", "role": "Pier security, gold-barge clearance & dirigible tethers" },
+    { "id": "bellwrights",     "name": "Odo's Bellwrights & Guild Elders", "leader": "Odo & Elder Lin", "hq_district": "canton_row",  "role": "Old-world bell grid maintenance, tea/silk guilds & radio intel" }
+  ],
+  "subterranean_faction": {
+    "id": "ant_kin",
+    "name": "The Subterranean Ant-Kin",
+    "strata": [-1, -2],
+    "districts": ["central_station", "bell_vault"],
+    "coat_tint": [0.72, 0.50, 0.18],
+    "starting_mood": 10,
+    "tunnel_seal_state": "guarded",
+    "role": "Ancient buried-world keepers beneath Ashgate's pneumatic tunnels; remember how surface crews treat their seals",
+    "alliance_reward": "Unbars hidden subterranean bypasses & amber-lit refuge passages when the surface burns",
+    "hostility_trigger": "Surface syndicate smuggling digs or Rebuilder sappers drilling into geothermal/aether conduits"
+  },
+  "quarters": [
+    {
+      "id": "acropolis",
+      "name": "The Acropolis & Civic Forum",
+      "biome": "acropolis",
+      "ring": 1,
+      "sector": "center",
+      "districts": ["square", "palace"],
+      "macro_center_cm": [0, 0, 0],
+      "coat_tint": [0.76, 0.80, 0.88],
+      "street_gang": {
+        "id": "steps_runners",
+        "name": "The Steps Runners",
+        "racket": "noble_dispatch_theft_and_roof_scouting",
+        "weapons": ["sixgun", "coachgun"],
+        "grudge_against_syndicate": "Resents White Marble magistrates framing street kids for palace thefts."
+      },
+      "syndicate": {
+        "id": "white_marble_ring",
+        "name": "The White Marble Ring",
+        "racket": "forged_civic_charters_and_tariff_skimming",
+        "weapons": ["repeater", "sixgun"],
+        "rivals": ["levantine", "venetian"],
+        "secret_deals": ["bowery"]
+      },
+      "noble_house": {
+        "id": "house_valerius",
+        "name": "House Valerius",
+        "domain": "Great Copper Dome, Civic Bell Charter & City Archives",
+        "dynastic_rival": "house_sterling_hale"
+      },
+      "rebuilder_sabotage": "The Reckoner showed House Valerius a doctored ledger claiming the outer Trade Quarters were marching on the Palace, tricking them into locking the Great Dome gates."
+    },
+    {
+      "id": "canton",
+      "name": "Canton Lantern Quarter (Weavers' Row)",
+      "biome": "canton",
+      "ring": 2,
+      "sector": "north_east",
+      "districts": ["canton_row"],
+      "macro_center_cm": [12000, 11000, 0],
+      "coat_tint": [0.84, 0.22, 0.18],
+      "street_gang": {
+        "id": "red_tassel_alley_boys",
+        "name": "The Red-Tassel Alley Boys",
+        "racket": "moon_gate_turf_and_rooftop_tea_runs",
+        "weapons": ["coachgun", "sixgun"],
+        "grudge_against_syndicate": "Furious that Jade Lantern Tong elders pay Harbor customs bribes instead of defending street turf."
+      },
+      "syndicate": {
+        "id": "jade_lantern_tong",
+        "name": "The Jade Lantern Tong",
+        "racket": "silk_porcelain_and_tea_smuggling",
+        "weapons": ["repeater", "coil"],
+        "rivals": ["harbor"],
+        "secret_deals": ["underway", "levantine"]
+      },
+      "noble_house": {
+        "id": "elder_silk_guild",
+        "name": "The Elder Silk Guild & Star Conservatory",
+        "domain": "Astronomical Brass Spheres, Silk Dye-Works & Moon-Gate Treaties",
+        "dynastic_rival": "house_sterling_hale"
+      },
+      "rebuilder_sabotage": "Rebuilder Torchmen wearing stolen Harbor oilskins firebombed the Silk Dyers' Guildhouse, tricking the Jade Lantern Tong into raiding Harbor Quay."
+    },
+    {
+      "id": "hanseatic",
+      "name": "Hanseatic Guild Quarter (Twin Yards & Cooperage)",
+      "biome": "hanseatic",
+      "ring": 2,
+      "sector": "south_west",
+      "districts": ["twin_yards"],
+      "macro_center_cm": [-12000, -11000, 0],
+      "coat_tint": [0.24, 0.44, 0.28],
+      "street_gang": {
+        "id": "bung_hammer_coopers",
+        "name": "The Bung-Hammer Coopers",
+        "racket": "barrel_yard_brawls_and_cellar_ambushes",
+        "weapons": ["coachgun", "sixgun"],
+        "grudge_against_syndicate": "Suspects the Rhenish Cartel of selling Hanseatic clockwork patents to rival houses."
+      },
+      "syndicate": {
+        "id": "rhenish_cellar_cartel",
+        "name": "The Rhenish Cellar Cartel",
+        "racket": "buried_cellar_smuggling_and_clockwork_fencing",
+        "weapons": ["repeater", "coachgun"],
+        "rivals": ["venetian"],
+        "secret_deals": ["levantine", "underway"]
+      },
+      "noble_house": {
+        "id": "house_eisenwald",
+        "name": "House Eisenwald",
+        "domain": "Precision Horology, Guild Breweries & Copper Foundry Works",
+        "dynastic_rival": "house_bellini_doria"
+      },
+      "rebuilder_sabotage": "Rebuilders handed the Rhenish Cartel forged Venetian canal-seizure warrants stamped with House Bellini-Doria's wax seal, igniting a war at The Cooper's Lock."
+    },
+    {
+      "id": "venetian",
+      "name": "Venetian Adriatic Canal Quarter",
+      "biome": "venetian",
+      "ring": 2,
+      "sector": "west",
+      "districts": ["canal"],
+      "macro_center_cm": [-14500, 0, 0],
+      "coat_tint": [0.82, 0.44, 0.26],
+      "street_gang": {
+        "id": "sluice_rats",
+        "name": "The Sluice-Rats of the Towpath",
+        "racket": "barge_skimming_and_bridge_toll_ambushes",
+        "weapons": ["sixgun", "coachgun"],
+        "grudge_against_syndicate": "Resents Amber Hand bosses lounging in marble palazzos while street crews patrol flooded towpaths."
+      },
+      "syndicate": {
+        "id": "la_mano_dambra",
+        "name": "La Mano d'Ambra (The Amber Hand)",
+        "racket": "canal_toll_extortion_and_optical_glass_black_market",
+        "weapons": ["repeater", "longrifle"],
+        "rivals": ["hanseatic", "acropolis"],
+        "secret_deals": ["harbor"]
+      },
+      "noble_house": {
+        "id": "house_bellini_doria",
+        "name": "House Bellini-Doria",
+        "domain": "Canal Locks, Optical Conservatory Glass & Maritime Banking",
+        "dynastic_rival": "house_eisenwald"
+      },
+      "rebuilder_sabotage": "Rebuilder Sappers blew the canal flood-sluice gate and blamed Hanseatic saboteurs, cutting off fire-brigade water to Town Square."
+    },
+    {
+      "id": "levantine",
+      "name": "Levantine Grand Bazaar",
+      "biome": "levantine",
+      "ring": 2,
+      "sector": "north_west",
+      "districts": ["market", "gate_road"],
+      "macro_center_cm": [-12000, 11000, 0],
+      "coat_tint": [0.90, 0.66, 0.22],
+      "street_gang": {
+        "id": "carpet_cutters",
+        "name": "The Rooftop Carpet-Cutters",
+        "racket": "canopy_leaps_and_caravan_cart_raids",
+        "weapons": ["sixgun", "coil"],
+        "grudge_against_syndicate": "Robs overland carts the Saffron Consortium promised safe passage to."
+      },
+      "syndicate": {
+        "id": "saffron_ledger_consortium",
+        "name": "The Saffron Ledger Consortium",
+        "racket": "spice_copper_coil_and_rare_arms_brokerage",
+        "weapons": ["repeater", "longrifle"],
+        "rivals": ["acropolis"],
+        "secret_deals": ["hanseatic", "canton"]
+      },
+      "noble_house": {
+        "id": "grand_caravan_factorate",
+        "name": "The Grand Caravan Factorate",
+        "domain": "West Star-Gate Trade Charters & Copper Wire Trade",
+        "dynastic_rival": "house_valerius"
+      },
+      "rebuilder_sabotage": "Rebuilder Wardens sealed the West Town Gate at Dawn and framed the Bazaar Consortium for hoarding the city's fire-pump coal."
+    },
+    {
+      "id": "harbor",
+      "name": "Harbor Wharf & Dirigible Mooring Docks",
+      "biome": "harbor",
+      "ring": 3,
+      "sector": "north_waterfront",
+      "districts": ["harbor_quay"],
+      "macro_center_cm": [0, 24000, 0],
+      "coat_tint": [0.22, 0.30, 0.42],
+      "street_gang": {
+        "id": "iron_hook_dock_rats",
+        "name": "The Iron-Hook Dock Rats",
+        "racket": "pier_brawls_crane_raids_and_cargo_skimming",
+        "weapons": ["coachgun", "sixgun"],
+        "grudge_against_syndicate": "Angry at Black-Tar Mob wage-skims while House Sterling-Hale automates the dock cranes."
+      },
+      "syndicate": {
+        "id": "black_tar_stevedore_mob",
+        "name": "The Black-Tar Stevedore Mob",
+        "racket": "shipping_customs_extortion_and_airship_freight_rackets",
+        "weapons": ["coachgun", "repeater", "sunlance"],
+        "rivals": ["canton", "bowery"],
+        "secret_deals": ["venetian"]
+      },
+      "noble_house": {
+        "id": "house_sterling_hale",
+        "name": "House Sterling-Hale",
+        "domain": "Ocean Steamships, Brass Dirigible Mooring Spire & The Skylark",
+        "dynastic_rival": "trans_dome_rail_directorate"
+      },
+      "rebuilder_sabotage": "Rebuilders cut House Sterling-Hale's mooring winches and planted Canton silk banners on a burning cargo barge in the West Slip."
+    },
+    {
+      "id": "bowery",
+      "name": "The Iron Bowery & Foundry Ward",
+      "biome": "harbor",
+      "ring": 2,
+      "sector": "south_east",
+      "districts": [],
+      "planned_expansion_district": "iron_bowery",
+      "macro_center_cm": [12000, -11000, 0],
+      "coat_tint": [0.36, 0.38, 0.42],
+      "street_gang": {
+        "id": "cinder_cap_plug_uglies",
+        "name": "The Cinder-Cap Plug-Uglies",
+        "racket": "tenement_turf_wars_and_coal_yard_scraps",
+        "weapons": ["coachgun", "sixgun"],
+        "grudge_against_syndicate": "Splits into rival tenement crews whenever the Tammany Machine misses a ward payday."
+      },
+      "syndicate": {
+        "id": "tammany_coal_machine",
+        "name": "The Tammany Coal Machine",
+        "racket": "ward_boss_protection_and_surface_rail_extortion",
+        "weapons": ["repeater", "coil"],
+        "rivals": ["harbor"],
+        "secret_deals": ["acropolis", "underway"]
+      },
+      "noble_house": {
+        "id": "trans_dome_rail_directorate",
+        "name": "The Trans-Dome Rail Directorate",
+        "domain": "South Grand Rail Depot, Coal Foundries & Surface Freight Concessions",
+        "dynastic_rival": "house_sterling_hale"
+      },
+      "rebuilder_sabotage": "Rebuilder Foremen hired desperate Plug-Uglies to guard the Bell-Dynamo steam valves, locking Odo out of his own engine hall."
+    },
+    {
+      "id": "underway",
+      "name": "The 1870s Pneumatic Underway",
+      "biome": "underway",
+      "ring": 1,
+      "sector": "stratum_minus_1",
+      "districts": ["central_station", "bell_vault"],
+      "macro_center_cm": [0, 0, -1140],
+      "coat_tint": [0.22, 0.52, 0.42],
+      "street_gang": {
+        "id": "rail_ghosts",
+        "name": "The Rail-Ghosts",
+        "racket": "tunnel_scavenging_and_vent_ambushes",
+        "weapons": ["sixgun", "coachgun"],
+        "grudge_against_syndicate": "Wants the subway grates open for burning-city refugees while Brass-Key bosses weld them shut."
+      },
+      "syndicate": {
+        "id": "brass_key_exchange",
+        "name": "The Brass-Key Smugglers' Exchange",
+        "racket": "neutral_underground_contraband_clearinghouse",
+        "weapons": ["coil", "repeater"],
+        "rivals": [],
+        "secret_deals": ["canton", "hanseatic", "bowery"]
+      },
+      "noble_house": {
+        "id": "odos_bellwright_guild",
+        "name": "Odo's Bellwright Guild",
+        "domain": "1870 Pneumatic Transit Grid & Copper-Coil Bell-Dynamo Engine",
+        "dynastic_rival": "house_valerius"
+      },
+      "rebuilder_sabotage": "Rebuilder Aether Sentinels raided the Brass-Key Exchange wearing Acropolis Guard coats, shattering the underground's last neutral truce."
+    }
+  ],
+  "pairwise_relations": [
+    { "a": "harbor",    "b": "canton",    "score": -65, "status": "grudge",  "note": "Double-taxed tea & silk ships at the West Slip" },
+    { "a": "hanseatic", "b": "venetian",  "score": -60, "status": "grudge",  "note": "Canal toll feud & flooded brewery cellars at The Cooper's Lock" },
+    { "a": "harbor",    "b": "bowery",    "score": -55, "status": "grudge",  "note": "Airship/Steamship stevedores vs. Coal/Rail freight unions" },
+    { "a": "levantine", "b": "acropolis", "score": -45, "status": "grudge",  "note": "West Gate import tariffs & White Marble charter skims" },
+    { "a": "venetian",  "b": "acropolis", "score": -35, "status": "tension", "note": "Bridge customs jurisdiction dispute" },
+    { "a": "harbor",    "b": "venetian",  "score":  45, "status": "deal",    "note": "Quiet Dusk bullion & optical-glass barge transfers" },
+    { "a": "canton",    "b": "underway",  "score":  55, "status": "deal",    "note": "Subterranean silk-crate bypass into Central Station" },
+    { "a": "hanseatic", "b": "levantine", "score":  50, "status": "deal",    "note": "Hanseatic brass clockwork traded for Levantine copper coils" },
+    { "a": "bowery",    "b": "acropolis", "score":  35, "status": "deal",    "note": "Backroom magistrate protection & Tammany ward patronage" },
+    { "a": "underway",  "b": "ant_kin",   "score":  20, "status": "guarded", "note": "Fragile subterranean border treaty beneath Central Station" }
+  ],
+  "contract_links": [
+    { "contract": "C1_silk_and_smoke",     "id": "contract_canton", "quarter": "canton",    "map": "L_TownCantonDay", "factions": ["canton", "harbor", "rebuilder"] },
+    { "contract": "C2_assay_heist",        "id": "contract_bank",   "quarter": "acropolis", "map": "L_Town",          "factions": ["acropolis", "bowery", "rebuilder"] },
+    { "contract": "C3_save_water_line",    "id": "contract_fire",   "quarter": "venetian",  "map": "L_TownDusk",      "factions": ["venetian", "hanseatic", "rebuilder"] },
+    { "contract": "C4_harbor_gold_raid",   "id": "contract_harbor", "quarter": "harbor",    "map": "L_TownHarborDay", "factions": ["harbor", "canton", "rebuilder"] },
+    { "contract": "C5_neighborhood_watch", "id": "contract_twin",   "quarter": "hanseatic", "map": "L_TownTwinNight", "factions": ["hanseatic", "venetian", "rebuilder"] },
+    { "contract": "C6_midnight_train",     "id": "contract_subway", "quarter": "underway",  "map": "L_TownSubwayNight","factions": ["underway", "ant_kin", "rebuilder"] }
+  ],
+  "border_seams": [
+    { "id": "seam_opium_tea_slip", "between": ["harbor", "canton"], "tension": "Dock customs double-tax vs. secret underground tea tunnel" },
+    { "id": "seam_coopers_lock",   "between": ["hanseatic", "venetian"], "tension": "Canal barge tolls vs. flooded Hanseatic brewery cellars" },
+    { "id": "seam_spice_gate",     "between": ["levantine", "acropolis"], "tension": "West Gate import tariffs vs. Bazaar caravan protection" },
+    { "id": "seam_rail_quay",      "between": ["bowery", "harbor"], "tension": "Rail-yard coal unions vs. Airship & steamship stevedores" },
+    { "id": "seam_brass_grate",    "between": ["underway", "acropolis"], "tension": "Neutral subterranean clearinghouse vs. Acropolis magistrates" }
+  ],
+  "convoy_routes": [
+    {
+      "id": "convoy_canal_stone_bridge",
+      "map": "L_TownDusk",
+      "district": "canal",
+      "quarter": "venetian",
+      "kind": "cartel",
+      "faction_tier": "syndicate",
+      "faction_name": "La Mano d'Ambra",
+      "rival_gang_name": "The Sluice-Rats",
+      "route_name": "ARCHED CANAL BRIDGE",
+      "cargo": "GOLD BULLION & LENSES",
+      "speed_cm_s": 215,
+      "banner_tint": [0.84, 0.30, 0.24],
+      "waypoints": [[-7550, 0, 10], [-6750, 0, 130], [-5900, 0, 260], [-5050, 0, 130], [-4150, 0, 10]]
+    },
+    {
+      "id": "convoy_canal_south_footbridge",
+      "map": "L_TownDusk",
+      "district": "canal",
+      "quarter": "venetian",
+      "kind": "smuggler",
+      "faction_tier": "crew",
+      "faction_name": "The Sluice-Rats",
+      "rival_gang_name": "La Mano d'Ambra",
+      "route_name": "SOUTH TIMBER FOOTBRIDGE",
+      "cargo": "SMUGGLED GLASS & SPARKS",
+      "speed_cm_s": 240,
+      "banner_tint": [0.82, 0.50, 0.22],
+      "waypoints": [[-4150, -1350, 10], [-5900, -1350, 10], [-7550, -1350, 10]]
+    },
+    {
+      "id": "convoy_harbor_pier_bridges",
+      "map": "L_TownHarbor",
+      "district": "harbor_quay",
+      "quarter": "harbor",
+      "kind": "cartel",
+      "faction_tier": "syndicate",
+      "faction_name": "Black-Tar Stevedore Mob",
+      "rival_gang_name": "The Iron-Hook Dock Rats",
+      "route_name": "NORTH PIER BRIDGES",
+      "cargo": "HARBOR BULLION CRATES",
+      "speed_cm_s": 225,
+      "banner_tint": [0.26, 0.38, 0.54],
+      "waypoints": [[-1720, 10, 10], [-710, 10, 10], [0, 10, 10], [710, 10, 10], [1720, 10, 10]]
+    },
+    {
+      "id": "convoy_harbor_customs_quay",
+      "map": "L_TownHarbor",
+      "district": "harbor_quay",
+      "quarter": "harbor",
+      "kind": "smuggler",
+      "faction_tier": "crew",
+      "faction_name": "The Iron-Hook Dock Rats",
+      "rival_gang_name": "Black-Tar Stevedore Mob",
+      "route_name": "CUSTOMS SEAWALL QUAY",
+      "cargo": "AIRSHIP COIL FREIGHT",
+      "speed_cm_s": 245,
+      "banner_tint": [0.46, 0.56, 0.68],
+      "waypoints": [[1720, 300, 10], [0, 300, 10], [-1720, 300, 10]]
+    },
+    {
+      "id": "convoy_canton_silk_lane",
+      "map": "L_TownCanton",
+      "district": "canton_row",
+      "quarter": "canton",
+      "kind": "cartel",
+      "faction_tier": "syndicate",
+      "faction_name": "The Jade Lantern Tong",
+      "rival_gang_name": "The Red-Tassel Alley Boys",
+      "route_name": "MOON-GATE SILK LANE",
+      "cargo": "SILK & ASTROLABE CRATES",
+      "speed_cm_s": 225,
+      "banner_tint": [0.22, 0.54, 0.42],
+      "waypoints": [[-1680, -540, 10], [-620, -540, 10], [0, -860, 10], [620, -540, 10], [1680, -540, 10]]
+    },
+    {
+      "id": "convoy_canton_lantern_walk",
+      "map": "L_TownCanton",
+      "district": "canton_row",
+      "quarter": "canton",
+      "kind": "smuggler",
+      "faction_tier": "crew",
+      "faction_name": "The Red-Tassel Alley Boys",
+      "rival_gang_name": "The Jade Lantern Tong",
+      "route_name": "LANTERN WALK",
+      "cargo": "CONTRABAND TEA & COILS",
+      "speed_cm_s": 235,
+      "banner_tint": [0.84, 0.24, 0.18],
+      "waypoints": [[1680, 540, 10], [620, 540, 10], [0, 860, 10], [-620, 540, 10], [-1680, 540, 10]]
+    },
+    {
+      "id": "convoy_bazaar_spice_road",
+      "map": "L_TownDawn",
+      "district": "market",
+      "quarter": "levantine",
+      "kind": "smuggler",
+      "faction_tier": "syndicate",
+      "faction_name": "The Saffron Ledger Consortium",
+      "rival_gang_name": "The Rooftop Carpet-Cutters",
+      "route_name": "WEST GATE BAZAAR ROAD",
+      "cargo": "SPICE & COPPER COILS",
+      "speed_cm_s": 230,
+      "banner_tint": [0.88, 0.64, 0.20],
+      "waypoints": [[-11000, 0, 10], [-9400, 0, 10], [-7900, 0, 10]]
+    },
+    {
+      "id": "convoy_twin_north_guild",
+      "map": "L_TownTwin",
+      "district": "twin_yards",
+      "quarter": "hanseatic",
+      "kind": "cartel",
+      "faction_tier": "syndicate",
+      "faction_name": "The Rhenish Cellar Cartel",
+      "rival_gang_name": "The Bung-Hammer Coopers",
+      "route_name": "NORTH GUILD LANE",
+      "cargo": "CLOCKWORK & SPARK CASKS",
+      "speed_cm_s": 225,
+      "banner_tint": [0.26, 0.48, 0.30],
+      "waypoints": [[-1360, 860, 10], [0, 860, 10], [1360, 860, 10]]
+    },
+    {
+      "id": "convoy_twin_south_cooperage",
+      "map": "L_TownTwin",
+      "district": "twin_yards",
+      "quarter": "hanseatic",
+      "kind": "smuggler",
+      "faction_tier": "crew",
+      "faction_name": "The Bung-Hammer Coopers",
+      "rival_gang_name": "The Rhenish Cellar Cartel",
+      "route_name": "SOUTH COOPERAGE ALLEY",
+      "cargo": "BARRELLED SPARK CELLS",
+      "speed_cm_s": 235,
+      "banner_tint": [0.34, 0.56, 0.38],
+      "waypoints": [[1360, -880, 10], [0, -880, 10], [-1360, -880, 10]]
+    },
+    {
+      "id": "convoy_subway_north_platform",
+      "map": "L_TownSubway",
+      "district": "central_station",
+      "quarter": "underway",
+      "kind": "smuggler",
+      "faction_tier": "syndicate",
+      "faction_name": "The Brass-Key Exchange",
+      "rival_gang_name": "The Rail-Ghosts",
+      "route_name": "NORTH STATION PLATFORM",
+      "cargo": "PNEUMATIC SPARK CONDUITS",
+      "speed_cm_s": 230,
+      "banner_tint": [0.24, 0.56, 0.46],
+      "waypoints": [[-1620, 540, -1130], [0, 540, -1130], [1620, 540, -1130]]
+    },
+    {
+      "id": "convoy_subway_south_platform",
+      "map": "L_TownSubway",
+      "district": "central_station",
+      "quarter": "underway",
+      "kind": "smuggler",
+      "faction_tier": "crew",
+      "faction_name": "The Rail-Ghosts",
+      "rival_gang_name": "The Brass-Key Exchange",
+      "route_name": "SOUTH STATION PLATFORM",
+      "cargo": "UNDERWAY RELAY COILS",
+      "speed_cm_s": 235,
+      "banner_tint": [0.32, 0.62, 0.52],
+      "waypoints": [[1620, -540, -1130], [0, -540, -1130], [-1620, -540, -1130]]
+    },
+    {
+      "id": "convoy_townroad_canal_to_square",
+      "map": "L_TownRoad",
+      "district": "canal",
+      "quarter": "venetian",
+      "kind": "cartel",
+      "faction_tier": "syndicate",
+      "faction_name": "La Mano d'Ambra",
+      "rival_gang_name": "The Sluice-Rats",
+      "route_name": "CANAL BRIDGE TO SQUARE",
+      "cargo": "ASSAY GOLD BULLION",
+      "speed_cm_s": 220,
+      "banner_tint": [0.84, 0.30, 0.24],
+      "waypoints": [[-7550, 0, 10], [-5900, 0, 260], [-4150, 0, 10], [-1800, -450, 10], [950, -450, 10]]
+    },
+    {
+      "id": "convoy_acropolis_plaza",
+      "map": "L_Town",
+      "district": "square",
+      "quarter": "acropolis",
+      "kind": "cartel",
+      "faction_tier": "syndicate",
+      "faction_name": "The White Marble Ring",
+      "rival_gang_name": "The Steps Runners",
+      "route_name": "ACROPOLIS PLAZA AVENUE",
+      "cargo": "ASSAY EXCHANGE BULLION",
+      "speed_cm_s": 225,
+      "banner_tint": [0.76, 0.68, 0.50],
+      "waypoints": [[-1850, -520, 10], [-200, -520, 10], [1550, -240, 10], [1550, 920, 10], [-1200, 1150, 10]]
+    }
+  ],
+  "syndicate_offers": [
+    {
+      "id": "offer_safe_passage",
+      "kind": "safe_passage_bribe",
+      "broker_quarter": "venetian",
+      "broker_name": "La Mano d'Ambra",
+      "title": "BRIDGE SAFE-PASSAGE BRIBE",
+      "pitch": "Let our bridge wagon cross untouched — we'll drop contraband & +35 Sparks.",
+      "accept_tag": "+35 SPARKS & RARE GUN  •  WATCH -8",
+      "decline_tag": "MARSHAL BOUNTY (2x LOOT)  •  GRUDGE +10",
+      "spark_cost": 0,
+      "duration_sec": 16,
+      "grudge_delta_accept": -12,
+      "grudge_delta_decline": 10,
+      "watch_delta_accept": -8,
+      "watch_delta_decline": 8,
+      "antkin_delta_accept": 0
+    },
+    {
+      "id": "offer_mercenary_flank",
+      "kind": "mercenary_flank",
+      "broker_quarter": "canton",
+      "broker_name": "The Jade Lantern Tong",
+      "title": "HIRE STREET FLANKERS",
+      "pitch": "Pay 18 Sparks — our Red-Tassel crew will ambush rival Rebuilders mid-fight!",
+      "accept_tag": "-18 SPARKS  •  RIVAL CREW FLANKERS",
+      "decline_tag": "KEEP SPARKS  •  STAY INDEPENDENT",
+      "spark_cost": 18,
+      "duration_sec": 16,
+      "grudge_delta_accept": -6,
+      "grudge_delta_decline": 4,
+      "watch_delta_accept": -4,
+      "watch_delta_decline": 5,
+      "antkin_delta_accept": 0
+    },
+    {
+      "id": "offer_black_market_cache",
+      "kind": "black_market_drop",
+      "broker_quarter": "levantine",
+      "broker_name": "The Saffron Ledger Consortium",
+      "title": "CONTRABAND ARMS CACHE",
+      "pitch": "Look away from West Gate tariffs — we'll crack an Epic weapon cache at your feet.",
+      "accept_tag": "EPIC CONTRABAND GUN  •  GRUDGE -8",
+      "decline_tag": "REFUSE BRIBE  •  WATCH TRUST +10",
+      "spark_cost": 0,
+      "duration_sec": 16,
+      "grudge_delta_accept": -8,
+      "grudge_delta_decline": 6,
+      "watch_delta_accept": -10,
+      "watch_delta_decline": 10,
+      "antkin_delta_accept": 0
+    },
+    {
+      "id": "offer_antkin_truce",
+      "kind": "antkin_truce",
+      "broker_quarter": "underway",
+      "broker_name": "The Brass-Key Exchange",
+      "title": "UNDERWAY BELL OVERCHARGE",
+      "pitch": "Spare the tunnel scouts — we'll surge your Bell Blaster & mend the squad (+35 HP).",
+      "accept_tag": "BELL READY + 35 HP  •  ANT-KIN +15",
+      "decline_tag": "HOLD THE LINE  •  WATCH TRUST +6",
+      "spark_cost": 0,
+      "duration_sec": 16,
+      "grudge_delta_accept": 6,
+      "grudge_delta_decline": 0,
+      "watch_delta_accept": 0,
+      "watch_delta_decline": 6,
+      "antkin_delta_accept": 15
+    },
+    {
+      "id": "offer_grudge_ultimatum",
+      "kind": "grudge_ultimatum",
+      "broker_quarter": "harbor",
+      "broker_name": "The Black-Tar Stevedore Mob",
+      "title": "BLOOD-GRUDGE ULTIMATUM",
+      "pitch": "You wrecked our shipments! Pay 20 Sparks tribute now or face our Enforcers!",
+      "accept_tag": "-20 SPARKS  •  COOL GRUDGE -18",
+      "decline_tag": "DEFY MOB  •  ENFORCER AMBUSH (+45 BOUNTY)",
+      "spark_cost": 20,
+      "duration_sec": 16,
+      "grudge_delta_accept": -18,
+      "grudge_delta_decline": 14,
+      "watch_delta_accept": -6,
+      "watch_delta_decline": 15,
+      "antkin_delta_accept": 0
+    }
+  ]
+}

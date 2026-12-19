@@ -45,7 +45,8 @@ public:
 
 protected:
     virtual void Think(float DeltaSeconds) override;
-    virtual FFBBody Body() const override { return { TEXT("SK_FB_Keeper"), TEXT("Keeper"), FLinearColor(.9f, .04f, .06f), 1.44f, .89f }; }
+    virtual void PlayWindupTell() override;
+    virtual FFBBody Body() const override;
     virtual bool HoldsEmber() const override { return false; }
 
 private:

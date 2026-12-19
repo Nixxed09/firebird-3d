@@ -4,6 +4,8 @@
 #include "FBFx.h"
 #include "FBAudio.h"
 #include "Hollow.h"
+#include "Engine/PointLight.h"
+#include "Components/PointLightComponent.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
 
@@ -95,6 +97,33 @@ void AFirebirdCharacter::Server_RingBell_Implementation(FVector_NetQuantize Orig
         if (Power <= 0) continue;
         Pair.Key->TakeHit(Power,Aim.Vector(),false,this);
         ++BellHits;
+    }
+    // Resonant Bell (Echo >= 1): lit street lanterns within 14 m ring back, chaining the tone to nearby Hollows!
+    if (Rank(2) > 0 && GetWorld())
+    {
+        static const FName LanternTag(TEXT("FBLantern"));
+        for (TActorIterator<APointLight> LIt(GetWorld()); LIt; ++LIt)
+        {
+            const bool bIsLantern = LIt->ActorHasTag(LanternTag) || LIt->Tags.ContainsByPredicate([](const FName& N){ return N.ToString().StartsWith(TEXT("Relit")); });
+            if (!bIsLantern || !LIt->GetLightComponent() || !LIt->GetLightComponent()->IsVisible()) continue;
+            const FVector LPos = LIt->GetActorLocation();
+            if (FVector::Dist(LPos, FVector(Origin)) > 1400.f) continue;
+            bool bChained = false;
+            for (TActorIterator<AHollow> HIt(GetWorld()); HIt; ++HIt)
+            {
+                if (!HIt->IsAlive() || HIt->IsCracked() || Contacts.Contains(*HIt)) continue;
+                if (FVector::Dist(HIt->GetActorLocation(), LPos) <= 520.f)
+                {
+                    const float Power = FMath::Min(16.f + 4.f * Rank(2), HIt->Hp - 1.f);
+                    if (Power > 0.f) { HIt->TakeHit(Power, (HIt->GetActorLocation() - LPos).GetSafeNormal(), false, this); ++BellHits; bChained = true; }
+                }
+            }
+            if (bChained)
+            {
+                AFBFx::Burst(GetWorld(), LPos, 10, FB::Amber, 420.f, 0.35f, 3.2f, 240.f, 16.f);
+                FB::Sound(this, TEXT("release"), LPos, 0.7f, 1.48f);
+            }
+        }
     }
     if (Contacts.Num())
     {

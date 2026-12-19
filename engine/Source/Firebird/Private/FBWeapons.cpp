@@ -131,7 +131,8 @@ namespace FBWeapons
 
     FLinearColor RarityColor(uint8 Rarity)
     {
-        static const FColor C[] = { FColor(176, 180, 184), FColor(96, 190, 62), FColor(58, 150, 240), FColor(176, 92, 236), FColor(244, 172, 44) };
+        // Period enamel and precious-metal ladder: Pewter, Verdigris Moss, Prussian Slate, Imperial Plum, Burnished Gold.
+        static const FColor C[] = { FColor(178, 170, 158), FColor(124, 170, 96), FColor(102, 152, 184), FColor(168, 106, 172), FColor(234, 184, 72) };
         return FLinearColor::FromSRGBColor(C[FMath::Min<int32>(Rarity, UE_ARRAY_COUNT(C) - 1)]);
     }
 

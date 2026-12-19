@@ -31,6 +31,7 @@ private:
     void Proof(const FString& Key, bool bOk, const FString& Detail);
     void Next(int32 To);
     void AimAt(AFirebirdCharacter* P, const FVector& Target);
+    float SelfSeen = 0.f, SelfStuck = 0.f, SelfLogT = 0.f, SelfFirstSight = -1.f, SelfLiveAt = -1.f;   // -FBSelf duel numbers
     void Finish();
     AHollow* HollowAt(int32 Index) const;
 
@@ -65,8 +66,19 @@ private:
     void ProveCarry(AFirebirdCharacter* P);
     void TickArms(AFirebirdCharacter* P, float DeltaSeconds);  // -FBScenario=arms: every weapon in the table (FirebirdAutomationArms.cpp)
     void TickTown(AFirebirdCharacter* P, float DeltaSeconds);  // -FBScenario=town: pictures and safe places (FirebirdAutomationTown.cpp)
+    void TickAshgate(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=ashgate: live Day<->Night, breachable gates, marks & vents (FirebirdAutomationAshgate.cpp)
+    void TickContract(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=contract: Dispatch Board & Canton Hostage Rescue (FirebirdAutomationContract.cpp)
+    void TickUnderworld(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=underworld: Rolling Bridge Convoys, Timed Syndicate Offers & [U] Ledger
     void TickKinds(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=kinds: Hound and Bellkeeper answered (FirebirdAutomationKinds.cpp)
     void TickBrains(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=brains: the bad guys' bodies, hit zones and wits (FirebirdAutomationBrains.cpp)
+    // -FBScenario=train on L_TrainingYard: run the Drill Yard over a grid of jump and dash timings and keep the
+    // fastest (FirebirdAutomationTrain.cpp, docs/TRAINING_COURSE.md)
+    void TickTrain(AFirebirdCharacter* P, float DeltaSeconds);
+    struct FTrainRun { int32 Try = 0; float Lead = 0.f, DashDelay = 0.f; float JumpedAt = -1.f; int32 Dashes = 0; bool bLedge = false, bDitch = false, bGap = false;
+        float RunT = 0.f, WaitT = 0.f, LongT = 0.f, FireT = 0.f; bool bWaiting = true; };
+    FTrainRun Tr;
+    TArray<FString> TrainRows;
+    float TrainBest = -1.f;
     float FrontT = 0.f;
     float FrontValue = 0.f;
     int32 MouseFrames = 0;

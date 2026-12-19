@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "FBContract.h"
 #include "FBHall.generated.h"
 
 class AFirebirdCharacter;
@@ -47,19 +48,24 @@ public:
     UPROPERTY(Replicated) bool bMission = false;
     UPROPERTY(Replicated) bool bHorde = false;
     UPROPERTY(Replicated) bool bArena = false;
+    UPROPERTY(Replicated) bool bGiants = false;
     UPROPERTY(Replicated) int32 Charge = 0;
     static constexpr int32 HordeWaves = 5;
     int32 TagGoal() const { return bArena ? 8 : DuelGoal; }
     static const TArray<FFBStop>& Stops();          // the town mission, from the gate road to the burning palace
     UPROPERTY(Replicated) bool bMarch = false;
+    UPROPERTY(Replicated) bool bContract = false;
+    UPROPERTY(Replicated) int32 ContractIndex = 0;
     UPROPERTY(ReplicatedUsing = ShowStep) int32 Step = 0;
     UFUNCTION() void ShowStep();        // every place you take back lights up again (LILA_ALIGNMENT.md, Resonance)
     const FFBStop& Stop() const { return Stops()[FMath::Clamp(Step, 0, Stops().Num() - 1)]; }
+    const FFBContractDef& Contract() const;
+    const FFBContractStage& ContractStage() const;
     FVector LegStart(int32 Seat) const { return Stop().Back + FVector(0, (Seat - 1.5f) * 110.f, 0); }
     FVector BackFor(int32 Seat) const { return Seat >= 0 && Seat < 4 && !Backs[Seat].IsZero() ? Backs[Seat] : LegStart(Seat); }
     // where a fallen player returns: FBRespawn.cpp
     UFUNCTION(NetMulticast, Reliable) void Multi_Back(AFirebirdCharacter* Who, FVector_NetQuantize At, float Yaw);
-    FVector Beacon() const { if (bMarch) return Stop().At; return FVector(Wave == 1 ? 1000 : Wave == 2 ? -1000 : 0,0,8); }
+    FVector Beacon() const { if (bContract) return ContractStage().At; if (bMarch) return Stop().At; return FVector(Wave == 1 ? 1000 : Wave == 2 ? -1000 : 0,0,8); }
     bool Competitive() const { return bRush || bDuel; }
     // Together, a fallen player stays down until a friend lifts them or the wait runs out (FBRespawn.cpp)
     static constexpr float BleedOut = 10.f;
@@ -68,9 +74,13 @@ public:
     UPROPERTY(Replicated) int32 HeldSeats = 0;      // one bit per seat: stay down, a friend can still lift you
     UPROPERTY(Replicated) int32 LiftedSeats = 0;    // one bit per seat: you get up where you fell, keeping what you carry
     UPROPERTY(Replicated) int32 Lights = 0;         // Zombies: comebacks the team has left; none left and one more fall is the end
+    UPROPERTY(Replicated) uint32 LiftPack = 0;      // 4x uint8 (0..255): teammate revive progress per seat
+    UPROPERTY(Replicated) uint32 BleedPack = 0;     // 4x uint8 (0..255): bleed-out time remaining per seat
     bool Liftable() const { return !Competitive() && !bWaiting && Winner < 0; }
     bool Holding(int32 Seat) const { return Seat >= 0 && Seat < 31 && (HeldSeats >> Seat & 1); }
     bool Lifted(int32 Seat) const { return Seat >= 0 && Seat < 31 && (LiftedSeats >> Seat & 1); }
+    float LiftProgress(int32 Seat) const { return Seat >= 0 && Seat < 4 ? float((LiftPack >> (Seat * 8)) & 0xFFu) / 255.f : 0.f; }
+    float BleedRemaining(int32 Seat) const { return Seat >= 0 && Seat < 4 ? float((BleedPack >> (Seat * 8)) & 0xFFu) / 255.f : 0.f; }
     bool DuelLive() const { return bDuel && !bWaiting && !Countdown && Winner < 0 && Wave > 0; }
     UPROPERTY(Replicated) bool bDuel = false;
     static constexpr int32 Goal = 10;
@@ -91,6 +101,12 @@ public:
     UPROPERTY(Replicated) int32 ReleasedBy = 0;
     UFUNCTION(NetMulticast, Unreliable) void Multi_Flare(FVector_NetQuantize At, bool bVictory);
 
+    // One duelist's head, shared by the computer rival and the self-play test bot (-FBSelf): when it
+    // cannot see the other, it walks the walkable ground round walls and up stairs to them; when it
+    // can, it faces them, strafes and fires. Sets Me->Input and returns the point to look at.
+    struct FDuelMind { float Side = 0.f, Seen = 0.f, Stuck = 0.f, Since = 0.f; FVector Was = FVector::ZeroVector; };
+    static FVector SteerDuelist(AFirebirdCharacter* Me, AFirebirdCharacter* Foe, float Dt, int32 Skill, FDuelMind& Mind, bool& bSees);
+
 private:
     struct FFallen { float For = 0.f, Lift = 0.f, ClearIn = 0.f; bool bSent = false, bHeld = false; FVector DiedAt = FVector::ZeroVector, To = FVector::ZeroVector; };
     struct FUsed { TWeakObjectPtr<AFirebirdCharacter> Who; FVector At; double When; };
@@ -103,11 +119,13 @@ private:
     bool PickBack(AFirebirdCharacter* Who, const TArray<AFirebirdCharacter*>& Players, FVector& OutAt, float& OutYaw);
     void ForgetBacks();
     void DriveRival(float Dt);
+    FDuelMind RivalMind;
     TWeakObjectPtr<AHollow> Focus;
     float React = 0.f;
     float Sidestep = 0.f;
     void ResetField();
     void TickMarch(float Dt, const TArray<AFirebirdCharacter*>& Players);
+    void TickContract(float Dt, const TArray<AFirebirdCharacter*>& Players);
     bool SpawnOnMarch(const TArray<AFirebirdCharacter*>& Players);
     float LostFor = 0.f;
     void EndRound(int32 Result);

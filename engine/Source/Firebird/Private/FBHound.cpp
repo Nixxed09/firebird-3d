@@ -23,6 +23,15 @@ void AFBHound::BeginPlay()
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT spawn kind=hound"));
 }
 
+void AFBHound::PlayWindupTell()
+{
+    // Clockwork Hound: crisp brass spring wind-up before lunging
+    const FVector At = GetActorLocation();
+    FB::Sound(this, TEXT("caster_chamber"), At, 0.95f, 1.85f);
+    FB::Sound(this, TEXT("caster_open"), At, 0.75f, 2.15f);
+    FB::Sound(this, TEXT("hollow_windup"), At, 0.75f, 1.45f);
+}
+
 FVector AFBHound::Circle(const FFBSense& S, float Far) const
 {
     const FVector Centre = S.Known->At;

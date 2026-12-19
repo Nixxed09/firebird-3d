@@ -8,13 +8,20 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "FBFx.h"
+#include "FBMoment.h"
 #include "FBHall.h"
+#include "FBAshgateWorld.h"
+#include "FBUnderworldDirector.h"
+#include "FBLaunchVent.h"
+#include "FBWeaponPickup.h"
+#include "EmberProjectile.h"
 #include "Hollow.h"
 #include "FBAudio.h"
 #include "FirebirdHUD.h"
 #include "FirebirdSession.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Engine/PointLight.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "EngineUtils.h"
@@ -95,6 +102,7 @@ void AFirebirdCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME(AFirebirdCharacter, Health);
     DOREPLIFETIME(AFirebirdCharacter, bDead);
     DOREPLIFETIME(AFirebirdCharacter, PlayerIndex);
+    DOREPLIFETIME(AFirebirdCharacter, HeroIndex);
     DOREPLIFETIME_CONDITION(AFirebirdCharacter, Sparks, COND_OwnerOnly);
     DOREPLIFETIME(AFirebirdCharacter, HallScore);
     DOREPLIFETIME(AFirebirdCharacter, Blessings);
@@ -102,6 +110,8 @@ void AFirebirdCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME(AFirebirdCharacter, BellHits);
     DOREPLIFETIME(AFirebirdCharacter, Held);
     DOREPLIFETIME_CONDITION(AFirebirdCharacter, Slot, COND_SkipOwner);
+    DOREPLIFETIME(AFirebirdCharacter, VaultTakenT);
+    DOREPLIFETIME(AFirebirdCharacter, VaultRescueRemaining);
 }
 
 FLinearColor AFirebirdCharacter::PlayerColor(int32 Index)
@@ -117,6 +127,85 @@ void AFirebirdCharacter::BeginPlay()
     GetCharacterMovement()->AddTickPrerequisiteActor(this);
     Checkpoint = GetActorLocation();
     CheckpointYaw = GetActorRotation().Yaw;
+    if (IsLocallyControlled())
+    {
+        if (const UFirebirdSession* S = UFirebirdSession::Get(this))
+        {
+            const uint8 Wanted = uint8(FBHeroes::ClampIndex(S->HeroIndex));
+            HeroIndex = Wanted;
+            bHeroSynced = true;
+            ApplyHeroTraits(true);
+            if (!HasAuthority()) Server_SetHero(Wanted);
+        }
+    }
+    else
+    {
+        ApplyHeroTraits(false);
+    }
+}
+
+void AFirebirdCharacter::ApplyHeroTraits(bool bRestoreHealth)
+{
+    const FFBHeroDef& H = FBHeroes::Get(HeroIndex);
+    MaxHealth = FMath::Max(70.f, 100.f + H.BonusHp);
+    if (bRestoreHealth && HasAuthority())
+    {
+        Health = MaxHealth;
+        if (H.BonusSparks > 0 && Sparks < 50 + H.BonusSparks) Sparks = 50 + H.BonusSparks;
+    }
+    else if (HasAuthority())
+    {
+        Health = FMath::Min(Health, MaxHealth);
+    }
+    if (UCharacterMovementComponent* Move = GetCharacterMovement())
+        Move->MaxWalkSpeed = RunSpeed * H.SpeedMult;
+    DashRecharge = 1.1f / FMath::Max(0.5f, H.DashMult);
+    if (GetMesh() && GetMesh()->GetSkeletalMeshAsset())
+        FBHeroes::Dress(this, GetMesh(), HeroIndex, HeroProps);
+    TintViewHands();
+}
+
+void AFirebirdCharacter::TintViewHands()
+{
+    if (GetNetMode() == NM_DedicatedServer) return;
+    if (ViewGloves.IsEmpty() && ViewSleeves.IsEmpty() && ViewCuffs.IsEmpty()) return;
+    const FFBHeroDef& H = FBHeroes::Get(HeroIndex);
+    // If the sculpted 2K stitched leather hand is imported, keep its baked PBR textures and tint slot 1 (coat sleeve) per hero.
+    UMaterialInterface* GloveMat = FB::MakeSurface(this, FMath::Lerp(H.Coat * 0.14f, FLinearColor(0.032f, 0.022f, 0.016f), 0.72f), 0.f, 0.72f, 0.05f);
+    UMaterialInterface* SleeveMat = FB::MakeSurface(this, H.Coat * 0.28f, 0.f, 0.90f, 0.0f);
+    UMaterialInterface* CuffMat = FB::MakeSurface(this, H.Metal * 0.68f, 0.f, 0.34f, 0.88f);
+    for (UStaticMeshComponent* G : ViewGloves)
+    {
+        if (!IsValid(G)) continue;
+        if (G->GetStaticMesh() && G->GetStaticMesh()->GetName().Contains(TEXT("LeatherHand")))
+        {
+            if (G->GetNumMaterials() > 1)
+            {
+                if (UMaterialInstanceDynamic* SlMid = G->CreateAndSetMaterialInstanceDynamic(1))
+                    SlMid->SetVectorParameterValue(TEXT("Tint"), FMath::Lerp(H.Coat, FLinearColor::White, 0.28f));
+            }
+            continue;
+        }
+        for (int32 i = 0; i < G->GetNumMaterials(); ++i) G->SetMaterial(i, GloveMat);
+    }
+    for (UStaticMeshComponent* Sl : ViewSleeves)
+        if (IsValid(Sl)) Sl->SetMaterial(0, SleeveMat);
+    for (UStaticMeshComponent* Cf : ViewCuffs)
+        if (IsValid(Cf)) Cf->SetMaterial(0, CuffMat);
+}
+
+void AFirebirdCharacter::OnRep_HeroIndex()
+{
+    ApplyHeroTraits(false);
+}
+
+void AFirebirdCharacter::Server_SetHero_Implementation(uint8 Index)
+{
+    const uint8 Clean = uint8(FBHeroes::ClampIndex(Index));
+    const bool bChanged = HeroIndex != Clean;
+    HeroIndex = Clean;
+    ApplyHeroTraits(bChanged && Health >= MaxHealth - 1.f);
+    ForceNetUpdate();
 }
 
 // the Firebird as teammates see it: a figure in the player's colour, with ember wings
@@ -142,6 +231,8 @@ void AFirebirdCharacter::BuildBody()
     if (GlowSlot != INDEX_NONE) Visual->SetMaterial(GlowSlot, FB::MakeSurface(this, C, 0.f, .7f, 0.f));
     if (GetController() && !GetController()->IsPlayerController())
         FBEquipBotArmor(Visual, FB::MakeSurface(this, C, 0.f, .7f, 0.f));
+    else
+        FBHeroes::Dress(this, Visual, HeroIndex, HeroProps);
     BuildBodyGun();
 }
 
@@ -312,6 +403,9 @@ void AFirebirdCharacter::ReadInput()
     bFireWasHeld = I.bFireHeld;
     I.bReload = Pressed({ EKeys::R });
     I.bBell = Hall && !Hall->Competitive() && Pressed({ EKeys::Q, EKeys::Gamepad_DPad_Up });
+    I.bPing = Pressed({ EKeys::G, EKeys::MiddleMouseButton, EKeys::Gamepad_LeftThumbstick });
+    I.bSalute = Pressed({ EKeys::T, EKeys::B });
+    I.bThrow = Pressed({ EKeys::X, EKeys::Four, EKeys::Gamepad_DPad_Right });
     I.bFist = Pressed({ EKeys::F, EKeys::V, EKeys::ThumbMouseButton, EKeys::ThumbMouseButton2, EKeys::Gamepad_LeftShoulder });
     // E and X take the weapon in front of you. With none there, E still punches and X reloads.
     // A cracked Hollow within reach always comes first: a rescue is never lost to a pickup.
@@ -330,6 +424,55 @@ void AFirebirdCharacter::ReadInput()
     I.Look *= FMath::Lerp(1.f, AimZoom, AimBlend);
     if (S && S->bInvertLook) I.Look.Y = -I.Look.Y;
     Input = I;
+    // Post-round 1-key Instant Rematch (R) & Day/Night Flip (N)
+    if (Hall && Hall->Winner >= 0 && (GetNetMode() == NM_Standalone || HasAuthority()))
+    {
+        if (PC->WasInputKeyJustPressed(EKeys::R) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))
+        {
+            FB::Sound2D(this, TEXT("ui_tick"), 0.8f, 1.3f);
+            if (GetNetMode() == NM_Standalone) PC->RestartLevel();
+            else if (AFBHall* MutHall = AFBHall::Get(GetWorld())) MutHall->Countdown = 0;
+            return;
+        }
+        if (const TCHAR* PairMap = DayNightPairMap(GetWorld()))
+        {
+            if (PC->WasInputKeyJustPressed(EKeys::N) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top))
+            {
+                FB::Sound2D(this, TEXT("ui_tick"), 0.8f, 1.5f);
+                UGameplayStatics::OpenLevel(GetWorld(), PairMap, true, GetNetMode() == NM_ListenServer ? TEXT("listen") : TEXT(""));
+                return;
+            }
+        }
+    }
+    // H: live in-place Day <-> Night hour transformation on Ashgate maps (solo or host, zero reload!)
+    if (PC->WasInputKeyJustPressed(EKeys::H) && (GetNetMode() == NM_Standalone || HasAuthority()))
+    {
+        if (AFBAshgateWorld* W = AFBAshgateWorld::Get(GetWorld())) W->ToggleDayNight(true);
+    }
+    // U / View: toggle the clean in-match Underworld Ledger overlay without pausing combat
+    if (PC->WasInputKeyJustPressed(EKeys::U) || PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Left))
+    {
+        if (AFirebirdHUD* Hud = Cast<AFirebirdHUD>(PC->GetHUD()))
+        {
+            Hud->bShowUnderworldPanel = !Hud->bShowUnderworldPanel;
+            FB::Sound2D(this, TEXT("ui_tick"), 0.65f, Hud->bShowUnderworldPanel ? 1.15f : 0.92f);
+        }
+    }
+    // Y / N: answer a timed live Syndicate Offer mid-battle (never conflicts with post-round N Day/Night flip)
+    if (!bDead && (!Hall || Hall->Winner < 0))
+    {
+        if (const AFBUnderworldDirector* Dir = AFBUnderworldDirector::Get(GetWorld()); Dir && Dir->IsOfferActive())
+        {
+            const bool bAllowPad = !Hall || !Hall->OffersBlessing();
+            const bool bAccept = PC->WasInputKeyJustPressed(EKeys::Y) || (bAllowPad && PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down));
+            const bool bDecline = PC->WasInputKeyJustPressed(EKeys::N) || (bAllowPad && PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left));
+            if (bAccept || bDecline)
+            {
+                Server_RespondOffer(bAccept);
+                FB::Sound2D(this, TEXT("ui_tick"), 0.85f, bAccept ? 1.35f : 0.82f);
+            }
+        }
+    }
     // F5: run the course again (playing alone); Esc: leave
     if (PC->WasInputKeyJustPressed(EKeys::F5) && GetNetMode() == NM_Standalone) PC->RestartLevel();
     // Esc: back to the start menu (leaving a hosted or joined game); Esc there quits
@@ -400,6 +543,7 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
 
     // everything below is the player's own computer: input, movement, weapons, the view
     if (!IsLocallyControlled()) return;
+    FBMoment::Tick(this, DeltaSeconds);
     UCharacterMovementComponent* M = GetCharacterMovement();
 
     // hitstop runs on real time, since it is what slows the world down
@@ -413,12 +557,42 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
         }
     }
 
+    if (!M->IsMovingOnGround() && !bDead) AirTime += DeltaSeconds;
+    // Dawnheart Lantern Ward (Rank 3 >= 1): standing in a lit streetlamp's warm pool heals +4.5 HP/s
+    if (HasAuthority() && !bDead && Rank(3) > 0 && Health < MaxHealth)
+    {
+        LanternHealAccum += DeltaSeconds;
+        if (LanternHealAccum >= 0.5f)
+        {
+            LanternHealAccum = 0.f;
+            static const FName LanternTag(TEXT("FBLantern"));
+            for (TActorIterator<APointLight> LIt(GetWorld()); LIt; ++LIt)
+            {
+                if (!LIt->ActorHasTag(LanternTag) || !LIt->GetLightComponent() || !LIt->GetLightComponent()->IsVisible()) continue;
+                if (FVector::Dist(LIt->GetActorLocation(), GetActorLocation()) <= 440.f)
+                {
+                    Health = FMath::Min(MaxHealth, Health + 2.25f * Rank(3));
+                    break;
+                }
+            }
+        }
+    }
+
     if (!bAutoDriven) ReadInput();
     FFirebirdInput I = Input;
     // one-shot presses are consumed this frame
-    Input.bJump = Input.bDash = Input.bFist = Input.bCrouchPressed = Input.bFirePressed = Input.bReload = Input.bBell = Input.bUse = false;
+    Input.bJump = Input.bDash = Input.bFist = Input.bCrouchPressed = Input.bFirePressed = Input.bReload = Input.bBell = Input.bUse = Input.bPing = Input.bSalute = Input.bThrow = false;
     Input.Slot = Input.Cycle = 0;
     Input.Look = FVector2D::ZeroVector;
+    PingCooldown = FMath::Max(0.f, PingCooldown - DeltaSeconds);
+    SaluteCooldown = FMath::Max(0.f, SaluteCooldown - DeltaSeconds);
+    TinderCooldown = FMath::Max(0.f, TinderCooldown - DeltaSeconds);
+    if (!bDead)
+    {
+        if (I.bPing && PingCooldown <= 0.f) DoPing();
+        if (I.bSalute && SaluteCooldown <= 0.f) DoSalute();
+        if (I.bThrow && TinderCooldown <= 0.f) ThrowTinder();
+    }
 
     if (bDead)
     {
@@ -444,8 +618,9 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
     DeadT = 0.f;
     bRespawnSent = false;
 
-    // fell into the pit: back to the checkpoint
-    if (GetActorLocation().Z < -700.f)
+    // fell into the pit: back to the checkpoint (allow deep Stratum -1 subway & Stratum -2 Sunken Vault down to Z = -2040)
+    const bool bDeepStratum = GetWorld() && (GetWorld()->GetMapName().Contains(TEXT("Subway")) || GetWorld()->GetMapName().Contains(TEXT("Ashgate")));
+    if (GetActorLocation().Z < (bDeepStratum ? -3000.f : -700.f))
     {
         // where it happened, for the play record (tools/play-record.py): the pit spot and the checkpoint left behind
         UE_LOG(LogFirebird, Display, TEXT("FB_EVENT fell at (%.0f, %.0f) from (%.0f, %.0f)"),
@@ -453,6 +628,24 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
         TeleportOwned(Checkpoint, GetControlRotation().Yaw);
         Server_Fell();
         return;
+    }
+
+    // Stratum -2 Sunken Vault Taken grip: suppress voluntary movement and tilt camera during drag across wet marble
+    if (VaultTakenT > 0.02f)
+    {
+        I.Move = FVector2D::ZeroVector;
+        I.bJump = false;
+        I.bDash = false;
+        I.bCrouchHeld = false;
+        I.bCrouchPressed = false;
+        const float DragRoll = FMath::Sin(VaultTakenT * 18.f) * 14.f * VaultTakenT;
+        Camera->SetRelativeRotation(FRotator(-6.f * VaultTakenT, 0.f, DragRoll));
+    }
+    else if (Camera)
+    {
+        const FRotator CurCamR = Camera->GetRelativeRotation();
+        if (!CurCamR.IsNearlyZero(0.05f))
+            Camera->SetRelativeRotation(FMath::RInterpTo(CurCamR, FRotator::ZeroRotator, DeltaSeconds, 12.f));
     }
 
     // look
@@ -582,7 +775,173 @@ void AFirebirdCharacter::StartDash()
     if (M->IsMovingOnGround()) M->SetMovementMode(MOVE_Falling);   // lift off the floor so friction can't eat it
     FovKick += 10.f;
     FB::Sound(this, TEXT("dash"), GetActorLocation());
+    // Pneumatic Shockwave Dash: concussive air-burst shoves back nearby Hollows and deflects incoming fireballs
+    Server_DashPulse(GetActorLocation(), DashDir);
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT dash charges_left=%.2f"), DashCharge);
+}
+
+void AFirebirdCharacter::Server_DashPulse_Implementation(FVector_NetQuantize At, FVector_NetQuantizeNormal Dir)
+{
+    if (bDead || !GetWorld()) return;
+    const float Radius = 320.f + 120.f * Rank(2);   // Echo widens the pneumatic dash shockwave
+    bool bDeflected = false;
+    TArray<AEmberProjectile*> Bolts;
+    for (TActorIterator<AEmberProjectile> It(GetWorld()); It; ++It)
+        if (FVector::Dist(It->GetActorLocation(), FVector(At)) <= Radius) Bolts.Add(*It);
+    for (AEmberProjectile* B : Bolts)
+    {
+        AFBFx::Burst(GetWorld(), B->GetActorLocation(), 6, FB::Amber, 420.f, 0.25f, 3.f, 600.f, 12.f);
+        B->Destroy();
+        bDeflected = true;
+    }
+    for (TActorIterator<AHollow> It(GetWorld()); It; ++It)
+    {
+        if (!It->IsAlive()) continue;
+        const FVector Diff = It->GetActorLocation() - FVector(At);
+        const float D = Diff.Size();
+        if (D > Radius || D < 1.f) continue;
+        const FVector Push = (Diff.GetSafeNormal2D() * 0.7f + FVector(Dir).GetSafeNormal2D() * 0.3f).GetSafeNormal();
+        It->LaunchCharacter(Push * 620.f + FVector(0.f, 0.f, 180.f), true, true);
+        if (!It->IsCracked())
+            It->TakeHit(FMath::Min(8.f, FMath::Max(0.f, It->Hp - 1.f)), Push, false, this);
+        bDeflected = true;
+    }
+    if (bDeflected) Multi_DashPulse(At);
+}
+
+void AFirebirdCharacter::Multi_DashPulse_Implementation(FVector_NetQuantize At)
+{
+    AFBFx::Burst(GetWorld(), At, 10, FB::Limestone, 520.f, 0.24f, 3.2f, 200.f, 0.f);
+    FB::Sound(this, TEXT("caster_open"), At, 0.7f, 1.45f);
+}
+
+void AFirebirdCharacter::DoPing()
+{
+    PingCooldown = 0.6f;
+    if (!Camera || !GetWorld()) return;
+    const FVector Eye = Camera->GetComponentLocation();
+    const FVector End = Eye + GetControlRotation().Vector() * 6500.f;
+    FCollisionQueryParams Q(SCENE_QUERY_STAT(CoopPing), false, this);
+    FHitResult Hit;
+    FVector At = End;
+    FString Label = TEXT("PUSH HERE");
+    bool bDanger = false;
+    if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, End, ECC_Visibility, Q))
+    {
+        At = Hit.ImpactPoint + Hit.ImpactNormal * 14.f;
+        if (Cast<AHollow>(Hit.GetActor())) { Label = TEXT("FOE SPOTTED"); bDanger = true; }
+        else if (Cast<AFirebirdCharacter>(Hit.GetActor())) { Label = TEXT("RIVAL HERE"); bDanger = true; }
+        else if (Cast<AFBWeaponPickup>(Hit.GetActor())) { Label = TEXT("WEAPON HERE"); }
+        else if (Cast<AFBLaunchVent>(Hit.GetActor())) { Label = TEXT("AIR VENT"); }
+    }
+    else
+    {
+        At = Eye + GetControlRotation().Vector() * 1400.f;
+    }
+    Server_Ping(At, Label, bDanger);
+}
+
+void AFirebirdCharacter::Server_Ping_Implementation(FVector_NetQuantize At, const FString& Label, bool bDanger)
+{
+    Multi_Ping(At, Label.Left(24), bDanger, PlayerIndex);
+}
+
+void AFirebirdCharacter::Multi_Ping_Implementation(FVector_NetQuantize At, const FString& Label, bool bDanger, int32 BySeat)
+{
+    const FLinearColor Col = bDanger ? FB::Crimson : FB::Amber;
+    AFBFx::Burst(GetWorld(), At, 6, Col, 240.f, 0.35f, 3.f, 120.f, 12.f);
+    FB::Sound2D(this, TEXT("ui_tick"), 0.75f, bDanger ? 1.55f : 1.25f);
+    if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
+        if (AFirebirdHUD* Hud = Cast<AFirebirdHUD>(PC->GetHUD()))
+            Hud->ShowPing(At, Label, bDanger, BySeat);
+}
+
+void AFirebirdCharacter::DoSalute()
+{
+    SaluteCooldown = 1.6f;
+    Server_Salute();
+}
+
+void AFirebirdCharacter::Server_Salute_Implementation()
+{
+    static double LastAnySalute = -99.0;
+    static int32 LastSaluteSeat = -1;
+    static uint8 SaluteSerial = 0;
+    const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+    const bool bHarmony = LastSaluteSeat >= 0 && LastSaluteSeat != PlayerIndex && (Now - LastAnySalute) <= 4.0;
+    LastAnySalute = Now;
+    LastSaluteSeat = PlayerIndex;
+    Multi_Salute(PlayerIndex, SaluteSerial++, bHarmony);
+}
+
+void AFirebirdCharacter::Server_RespondOffer_Implementation(bool bAccept)
+{
+    if (bDead) return;
+    if (AFBUnderworldDirector* Dir = AFBUnderworldDirector::Get(GetWorld()))
+        Dir->ResolveOffer(this, bAccept);
+}
+
+void AFirebirdCharacter::Multi_Salute_Implementation(int32 BySeat, uint8 LineIndex, bool bHarmony)
+{
+    static const TCHAR* Lines[] = { TEXT("BURN BRIGHTER!"), TEXT("FOR ASHGATE!"), TEXT("RING THE BELLS!"), TEXT("LIGHT THE SQUARE!") };
+    if (IsLocallyControlled()) { BellAnim = FMath::Max(BellAnim, 0.72f); ++SaluteCount; }
+    const float Pitch = bHarmony ? 1.34f : 1.12f;
+    FB::Sound(this, TEXT("release"), GetActorLocation(), 0.75f, Pitch);
+    FB::Sound(this, TEXT("caster_close"), GetActorLocation(), 0.55f, Pitch * 1.48f);
+    if (bHarmony && GetWorld())
+    {
+        for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
+            It->HarmonyUntil = GetWorld()->GetTimeSeconds() + 5.0f;
+    }
+    if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
+    {
+        if (AFirebirdHUD* Hud = Cast<AFirebirdHUD>(PC->GetHUD()))
+        {
+            const FString Msg = bHarmony
+                ? FString::Printf(TEXT("P%d: BELL HARMONY!  (+12%% SPEED)"), BySeat + 1)
+                : FString::Printf(TEXT("P%d: %s"), BySeat + 1, Lines[LineIndex % UE_ARRAY_COUNT(Lines)]);
+            Hud->Say(Msg, 2.6f, bHarmony ? FBUI::Gold : FBUI::BrassBright);
+        }
+    }
+}
+
+void AFirebirdCharacter::IgniteNearestLantern(const FVector& Near)
+{
+    if (!GetWorld()) return;
+    static const FName LanternTag(TEXT("FBLantern"));
+    APointLight* Best = nullptr;
+    float BestD = 1600.f;
+    for (TActorIterator<APointLight> It(GetWorld()); It; ++It)
+    {
+        if (!It->ActorHasTag(LanternTag) || !It->GetLightComponent() || It->GetLightComponent()->IsVisible()) continue;
+        const float D = FVector::Dist(It->GetActorLocation(), Near);
+        if (D < BestD) { Best = *It; BestD = D; }
+    }
+    if (Best && Best->GetLightComponent())
+    {
+        Best->GetLightComponent()->SetVisibility(true);
+        if (AFBAshgateWorld* W = AFBAshgateWorld::Get(GetWorld()))
+            W->RecordLitLantern(Best->GetFName());
+        AFBFx::Burst(GetWorld(), Best->GetActorLocation(), 10, FB::Amber, 340.f, 0.4f, 3.2f, 180.f, 16.f);
+        FB::Sound(this, TEXT("release"), Best->GetActorLocation(), 0.7f, 1.32f);
+    }
+}
+
+const TCHAR* AFirebirdCharacter::DayNightPairMap(const UWorld* World)
+{
+    if (!World) return nullptr;
+    const FString Name = World->GetMapName();
+    if (Name.EndsWith(TEXT("L_TownTwinDay"))) return TEXT("/Game/Firebird/Maps/L_TownTwinNight");
+    if (Name.EndsWith(TEXT("L_TownTwinNight"))) return TEXT("/Game/Firebird/Maps/L_TownTwinDay");
+    if (Name.EndsWith(TEXT("L_TownSubwayDay"))) return TEXT("/Game/Firebird/Maps/L_TownSubwayNight");
+    if (Name.EndsWith(TEXT("L_TownSubwayNight"))) return TEXT("/Game/Firebird/Maps/L_TownSubwayDay");
+    if (Name.EndsWith(TEXT("L_TownCantonDay"))) return TEXT("/Game/Firebird/Maps/L_TownCantonNight");
+    if (Name.EndsWith(TEXT("L_TownCantonNight"))) return TEXT("/Game/Firebird/Maps/L_TownCantonDay");
+    if (Name.EndsWith(TEXT("L_TownHarborDay"))) return TEXT("/Game/Firebird/Maps/L_TownHarborNight");
+    if (Name.EndsWith(TEXT("L_TownHarborNight"))) return TEXT("/Game/Firebird/Maps/L_TownHarborDay");
+    if (Name.EndsWith(TEXT("L_Town"))) return TEXT("/Game/Firebird/Maps/L_TownFire");
+    if (Name.EndsWith(TEXT("L_TownFire"))) return TEXT("/Game/Firebird/Maps/L_Town");
+    return nullptr;
 }
 
 void AFirebirdCharacter::EndDash()

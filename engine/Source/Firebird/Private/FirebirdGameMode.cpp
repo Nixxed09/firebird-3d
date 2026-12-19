@@ -2,6 +2,9 @@
 #include "Firebird.h"
 #include "FBRange.h"
 #include "FBHall.h"
+#include "FBRealmSkyActor.h"
+#include "FBAshgateWorld.h"
+#include "FBUnderworldDirector.h"
 #include "FirebirdSession.h"
 #include "FirebirdArcadeLan.h"
 #include "Kismet/GameplayStatics.h"
@@ -10,6 +13,8 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 // A map made in the editor is one of ours under /Game/ and has PlayerStarts. The
 // code-built test course runs on the engine's empty map (/Engine/Maps/Entry), which
@@ -43,6 +48,9 @@ void AFirebirdGameMode::PreLogin(const FString& Options, const FString& Address,
 
 void AFirebirdGameMode::StartPlay()
 {
+    if (FParse::Param(FCommandLine::Get(), TEXT("FBTestRealmSky")))
+        AFBRealmSkyActor::RunGoldenSelfTest();
+
     // Hand-built maps bring their own level (docs/REBOOT_PLAN.md rule R4). Only the
     // empty startup map gets the code-built test course, and it exists before the
     // player is placed on it.
@@ -54,6 +62,12 @@ void AFirebirdGameMode::StartPlay()
         // F5 restarts an active solo run without going through the menu.
         if (GetWorld()->GetNetMode() == NM_ListenServer || (Session && Session->bSoloHall))
             GetWorld()->SpawnActor<AFBHall>();
+        if ((GetWorld()->GetMapName().Contains(TEXT("L_TownTwin")) || GetWorld()->GetMapName().Contains(TEXT("L_TownSubway"))) && !AFBRealmSkyActor::Get(GetWorld()))
+            GetWorld()->SpawnActor<AFBRealmSkyActor>();
+        if (AFBHall::IsTown(GetWorld()) && !AFBAshgateWorld::Get(GetWorld()))
+            GetWorld()->SpawnActor<AFBAshgateWorld>();
+        if (AFBHall::IsTown(GetWorld()) && !AFBUnderworldDirector::Get(GetWorld()))
+            GetWorld()->SpawnActor<AFBUnderworldDirector>();
     }
     Super::StartPlay();
 }
@@ -92,6 +106,24 @@ void AFirebirdGameMode::RestartPlayer(AController* NewPlayer)
             const auto* Hall = AFBHall::Get(GetWorld());         // a late friend joins the team where it is
             const FVector At = Hall ? Hall->LegStart(Seat) : AFBHall::Stops()[0].Back + FVector(0, (Seat - 1.5f) * 110.f, 0);
             RestartPlayerAtTransform(NewPlayer, FTransform(FRotator::ZeroRotator, At));
+            if (auto* P = Cast<AFirebirdCharacter>(NewPlayer->GetPawn())) P->PlayerIndex = Seat;
+            return;
+        }
+        if (GetWorld()->GetMapName().Contains(TEXT("L_TownSubway")))
+        {
+            const bool bEast = (Seat % 2) == 0;
+            const FVector At = bEast ? FVector(1840.f, Seat >= 2 ? -560.f : 560.f, -670.f) : FVector(-1840.f, Seat >= 2 ? 560.f : -560.f, -670.f);
+            const FRotator Rot(0.f, bEast ? 180.f : 0.f, 0.f);
+            RestartPlayerAtTransform(NewPlayer, FTransform(Rot, At));
+            if (auto* P = Cast<AFirebirdCharacter>(NewPlayer->GetPawn())) P->PlayerIndex = Seat;
+            return;
+        }
+        if (GetWorld()->GetMapName().Contains(TEXT("L_TownTwin")))
+        {
+            const bool bSunSide = (Seat % 2) == 0;
+            const FVector At = bSunSide ? FVector(1460.f, Seat >= 2 ? 220.f : -180.f, 110.f) : FVector(-1460.f, Seat >= 2 ? -220.f : 180.f, 110.f);
+            const FRotator Rot(0.f, bSunSide ? 180.f : 0.f, 0.f);
+            RestartPlayerAtTransform(NewPlayer, FTransform(Rot, At));
             if (auto* P = Cast<AFirebirdCharacter>(NewPlayer->GetPawn())) P->PlayerIndex = Seat;
             return;
         }

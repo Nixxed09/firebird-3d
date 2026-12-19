@@ -2,15 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
+#include "FBHudStyle.h"
+#include "FBHeroes.h"
 #include "FirebirdSession.h"
 #include "FirebirdHUD.generated.h"
 
-// The slice HUD, readable from the couch first: crosshair with hit and break markers,
-// health and dash bottom-left, the weapon's sparks bottom-right, the wave top-right, the
-// RELEASE prompt over a cracked Hollow, Riley's radio at the top, a controls card for
-// the first seconds, the knocked-down card and ARENA CLEAR, and the menus (the title
-// menu and the pause menu, drawn by DrawMenu). Soot and brass with the
-// cover's orange rim (STYLE_GUIDE). Text is drawn at its real size (no scaled bitmaps).
+// Turn-of-the-century Ashgate HUD & menus (1870-1910 Tartaria / Great Fires):
+// wrought iron, burnished brass frames with corner rivets, serif typography, upright brass
+// cartridges, and zero neon. Keeps the center of the screen clear for aiming.
 UCLASS()
 class FIREBIRD_API AFirebirdHUD : public AHUD
 {
@@ -18,16 +17,28 @@ class FIREBIRD_API AFirebirdHUD : public AHUD
 public:
     virtual void DrawHUD() override;
 
-    // a line at the top (Riley's radio, objectives), set by the game
+    // a line at the top (Riley's radio, Odo, Reckoner), set by the game
     FString Banner;
-    FLinearColor BannerColor = FLinearColor(0.44f, 0.88f, 0.93f);
+    FLinearColor BannerColor = FBUI::Aether;
     int32 SaidLeg = -1;         // the last mission line shown on this screen
     float BannerT = 0.f;
-    void Say(const FString& Text, float Seconds = 4.f, FLinearColor Color = FLinearColor(0.44f, 0.88f, 0.93f));
+    void Say(const FString& Text, float Seconds = 4.f, FLinearColor Color = FBUI::Aether);
+    // co-op world ping marker (3D projected brass diamond + callout tag)
+    struct FWorldPing
+    {
+        FVector At = FVector::ZeroVector;
+        FString Label;
+        bool bDanger = false;
+        int32 BySeat = 0;
+        float T = 0.f;
+    };
+    TArray<FWorldPing> WorldPings;
+    void ShowPing(const FVector& At, const FString& Label, bool bDanger, int32 BySeat);
     // a big centred moment (ARENA CLEAR): pride gets a proper moment (contract K4)
     void Celebrate(const FString& Text, float Seconds = 8.f) { BigText = Text; BigT = Seconds; }
     FString BigText;
     float BigT = 0.f;
+    bool bShowUnderworldPanel = false;   // toggled cleanly mid-match with [U] / View without pausing combat
 
     // The menus (the title menu and the pause menu): the items of the screen that is up, and where
     // each was drawn (for the mouse). Rebuilt every frame from UFirebirdSession::Screen and the rooms
@@ -52,20 +63,33 @@ public:
 private:
     friend class UFirebirdAutomation; // Headless LAN checks build the same menu without a canvas.
     // text at a real size (Slate points at 720p, scaled to the screen); Align 0 left, 1 centre, 2 right
-    void Txt(const FString& T, float Size, const FLinearColor& C, float X, float Y, int32 Align = 0, bool bBold = true, bool bShadow = true);
-    FVector2D Measure(const FString& T, float Size, bool bBold = true) const;
-    void Plate(float X, float Y, float W, float H, float Alpha = 0.82f, bool bRim = true);
-    void Key(const FString& Cap, float X, float Y, float Alpha = 1.f);   // a keycap
+    void Txt(const FString& T, float Size, const FLinearColor& C, float X, float Y, int32 Align = 0, bool bBold = true, bool bShadow = true, bool bDisplay = false);
+    FVector2D Measure(const FString& T, float Size, bool bBold = true, bool bDisplay = false) const;
+    void Diamond(float Cx, float Cy, float R, const FLinearColor& C);
+    void DrawHeroEmblem(float Cx, float Cy, float R, EFBHeroCrest Crest, const FLinearColor& Primary, const FLinearColor& Accent, float Alpha = 1.f);
+    void FiligreeRule(float Cx, float Y, float HalfW, const FLinearColor& C, float Alpha = 1.f);
+    void Plaque(float X, float Y, float W, float H, const FLinearColor& Accent = FBUI::Brass, float Alpha = 0.88f, bool bOrnate = true);
+    void BrassBar(float X, float Y, float W, float H, float Fill, float GhostFill, const FLinearColor& FillCol, float Alpha = 1.f, int32 Ticks = 4);
+    void Plate(float X, float Y, float W, float H, float Alpha = 0.86f, bool bRim = true);
+    void Key(const FString& Cap, float X, float Y, float Alpha = 1.f);   // a brass-rimmed parchment keycap
     void DrawControls(float X, float Y, float Alpha, bool bMouseRow = false);   // bMouseRow: the [ ] sensitivity keys too (in play)
-    void Spaced(const FString& T, float Size, const FLinearColor& C, float X, float Y, float Gap);   // small capitals set wide
+    void Spaced(const FString& T, float Size, const FLinearColor& C, float X, float Y, float Gap, bool bDisplay = true);   // small capitals set wide
     void FadeRight(const FLinearColor& C, float X, float Y, float W, float H, float A0, float A1);   // a band whose alpha runs A0 to A1
     void FadeDown(const FLinearColor& C, float X, float Y, float W, float H, float A0, float A1);
     float KeyHint(const FString& Cap, const FString& What, float X, float Y, float Alpha);         // a keycap and its word; returns the next X
     void BuildMenuItems(class UFirebirdSession* S);
     // FBWeaponHud.cpp
+    void DrawCartridge(float X, float Y, float W, float H, bool bLit, bool bReloading, float Alpha = 1.f);
     void DrawAim(class AFirebirdCharacter* P, bool bRescue);
     void DrawScope(class AFirebirdCharacter* P, float Alpha);
     void DrawArms(class AFirebirdCharacter* P, bool bPad, bool bRescue);
+    void DrawUnderworld(class AFirebirdCharacter* P, bool bPad, float Dt);
+    void UpdateHeroShowcase(bool bShow, int32 PreviewIdx);
+
+    UPROPERTY() TObjectPtr<AActor> ShowcaseActor;
+    UPROPERTY() TObjectPtr<class USkeletalMeshComponent> ShowcaseMesh;
+    UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> ShowcaseProps;
+    int32 ShowcaseHeroIdx = -1;
 
     TArray<float> ItemEase;      // each menu row's slide toward "chosen", 0..1
     float MenuClock = 0.f;       // real seconds the menus have been drawn (they move while the world is stopped)
@@ -81,5 +105,7 @@ private:
     float HpGhostHold = 0.f;     // seconds the pale part waits before it drains
     float PlayT = 0.f;           // seconds since the menu last closed (the controls card fades out)
     float CtlFade = 0.f;         // the controls card, eased in and out
+    float OfferEase = 0.f;       // timed mid-battle Syndicate Offer slide-in
+    float LedgerEase = 0.f;      // [U] Underworld Ledger slide-in
     bool bHidPawnForMenu = false;
 };

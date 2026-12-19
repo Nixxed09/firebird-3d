@@ -25,7 +25,7 @@ the same fight. A frame rate over the title menu cannot answer those questions.
 
 **The look, decided by Phoenix on December 16, 2026.** The golden town in `evidence/look-target/golden-day.jpg`
 is the whole game, seen at different moments. The torch men in that picture are the enemies; they replace
-the stone ones. Do not design new stone enemies. Levels: [LEVELS.md](LEVELS.md).
+the stone ones. Do not design new stone enemies. Levels: [LEVELS.md](LEVELS.md). Connected Ashgate world & subway blueprint: [WORLD_PLAN.md](WORLD_PLAN.md). Master Node Roadmap (`N0`–`N9`), Fire & Rebuilding Lifecycle, Cultural Biomes, Factions & Reusable Model Primitives: [MASTER_NODE_ROADMAP.md](MASTER_NODE_ROADMAP.md) · [PRIMITIVES_REFERENCE.md](PRIMITIVES_REFERENCE.md). The four 4.5-star quality tracks: [QUALITY_TRACKS.md](QUALITY_TRACKS.md).
 
 ### Build order and proof
 

@@ -8,11 +8,15 @@
 //           damage by distance, weak spot and rarity, and tells the shooter what it did
 //   others  Multi_ShotFx: draw the same pellets from the same seed
 #include "FirebirdCharacter.h"
+#include "FBTraining.h"
 #include "Firebird.h"
 #include "FBAudio.h"
 #include "FBFx.h"
 #include "FBHall.h"
+#include "FBGate.h"
+#include "FBConvoy.h"
 #include "FBSunBolt.h"
+#include "EmberProjectile.h"
 #include "FBWeaponPickup.h"
 #include "FirebirdSession.h"
 #include "Hollow.h"
@@ -158,7 +162,8 @@ void AFirebirdCharacter::TickWeapon(float Dt, const FFirebirdInput& I)
     DrawnFor += Dt;
     EquipT = FMath::Max(0.f, EquipT - Dt);
     AimBlend = FMath::FInterpConstantTo(AimBlend, IsAiming() ? 1.f : 0.f, Dt, 1.f / D.AimTime);
-    M->MaxWalkSpeed = RunSpeed * FMath::Lerp(1.f, D.AimMove, AimBlend);
+    const float HarmonyBoost = (GetWorld() && GetWorld()->GetTimeSeconds() < HarmonyUntil) ? 1.12f : 1.f;
+    M->MaxWalkSpeed = RunSpeed * HarmonyBoost * FMath::Lerp(1.f, D.AimMove, AimBlend);
 
     // the cone: rested and still is the gun's own accuracy; running, jumping and fast fire open it,
     // crouching and the sights close it. The crosshair draws exactly this number.
@@ -203,12 +208,18 @@ void AFirebirdCharacter::TickWeapon(float Dt, const FFirebirdInput& I)
     else if (I.bFist && FistCooldown <= 0.f && BellAnim < .4f) Punch();
     else if ((FireQueued > 0.f || I.bFireHeld) && ReloadT <= 0.f && FistAnim <= 0.3f && BellAnim < .4f && EquipT <= 0.f)
     {
+        const bool bFanning = Slot == 0 && I.bFireHeld && AimBlend < .25f && FireQueued <= 0.f;
         const float Since = D.Interval - SparkCooldown;   // seconds since the last shot
-        const bool bReady = FireQueued > 0.f ? Since >= D.ClickInterval : SparkCooldown <= 0.f;
+        const float HoldGap = bFanning ? (D.Interval * .58f) : D.Interval;
+        const bool bReady = FireQueued > 0.f ? Since >= D.ClickInterval : Since >= HoldGap;
         if (bReady)
         {
             FireQueued = 0.f;
-            if (Drum > 0) FireSpark();
+            if (Drum > 0)
+            {
+                if (bFanning) Bloom = FMath::Min(Bloom + .85f, D.BloomMax);
+                FireSpark();
+            }
             else if (Sparks >= D.SparkCost) StartReload();
             else { FB::Sound(this, TEXT("caster_dry"), GetActorLocation(), 0.6f); SparkCooldown = FMath::Max(.3f, D.Interval); }
         }
@@ -383,9 +394,79 @@ void AFirebirdCharacter::Server_Fire_Implementation(FVector_NetQuantize Eye, FRo
         const FVector Dir = FBWeapons::PelletAim(D, Aim, i, Seed).Vector();
         if (!SparkTrace(GetWorld(), this, Eye, Dir, D.Range, SparkRadius(D), Hit)) continue;
         AActor* A = Hit.GetActor();
+        if (AFBGate* Gate = Cast<AFBGate>(A))
+        {
+            if (Gate->bBreachable && Gate->IsShut())
+            {
+                const bool bSmashed = Gate->TakeBreachDamage(Power, Hit.ImpactPoint, this);
+                Client_HitConfirm(bSmashed);
+            }
+            continue;
+        }
+        if (AFBSmugglerConvoy* Convoy = Cast<AFBSmugglerConvoy>(A))
+        {
+            if (Convoy->IsActiveConvoy())
+            {
+                const float Dmg = Power * FBWeapons::Falloff(D, Hit.Distance);
+                const bool bSmashed = Convoy->TakeConvoyDamage(Dmg, Hit.ImpactPoint, this);
+                Client_HitConfirm(bSmashed);
+                Client_ShotHit(Convoy, Hit.ImpactPoint, Dmg, false, bSmashed);
+            }
+            continue;
+        }
         const AHollow* H = Cast<AHollow>(A);
         const AFirebirdCharacter* P = Cast<AFirebirdCharacter>(A);
-        if (!H && !P) continue;
+        if (!H && !P) UFBTraining::Struck(this, A);   // the Drill Yard's straw men
+        if (!H && !P)
+        {
+            // Brass Ricochet: Sixgun (or any single-shot gun with Quicksilver) bounces off stone/brass
+            // into the nearest visible foe within 12 m — iconic cowboy & arena skill shot!
+            if (D.Pellets == 1 && (FromSlot == 0 || Rank(1) > 0))
+            {
+                const FVector FromWall = Hit.ImpactPoint + Hit.ImpactNormal * 14.f;
+                const auto* Hall = AFBHall::Get(GetWorld());
+                const bool bDuel = Hall && Hall->DuelLive();
+                AActor* Best = nullptr;
+                FVector BestAt = FVector::ZeroVector;
+                float BestD = 1200.f;
+                FCollisionQueryParams RQ(SCENE_QUERY_STAT(BrassRicochet), false, this);
+                FCollisionObjectQueryParams WallObj(ECC_WorldStatic);
+                for (TActorIterator<AHollow> It(GetWorld()); It; ++It)
+                {
+                    if (!It->IsAlive()) continue;
+                    const FVector Pos = It->GetActorLocation() + FVector(0, 0, 35.f);
+                    const float Dist = FVector::Dist(FromWall, Pos);
+                    if (Dist >= BestD) continue;
+                    FHitResult Blk;
+                    if (!GetWorld()->LineTraceSingleByObjectType(Blk, FromWall, Pos, WallObj, RQ))
+                    { Best = *It; BestAt = Pos; BestD = Dist; }
+                }
+                if (bDuel)
+                {
+                    for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
+                    {
+                        if (*It == this || It->bDead) continue;
+                        const FVector Pos = It->GetActorLocation() + FVector(0, 0, 35.f);
+                        const float Dist = FVector::Dist(FromWall, Pos);
+                        if (Dist >= BestD) continue;
+                        FHitResult Blk;
+                        if (!GetWorld()->LineTraceSingleByObjectType(Blk, FromWall, Pos, WallObj, RQ))
+                        { Best = *It; BestAt = Pos; BestD = Dist; }
+                    }
+                }
+                if (Best)
+                {
+                    const float RicMul = Rank(1) > 0 ? 1.0f : 0.65f;
+                    FTally& T = Tally.FindOrAdd(Best);
+                    T.Hit = Hit;
+                    T.Hit.ImpactPoint = BestAt;
+                    T.Damage += Power * RicMul;
+                    ++RicochetHits;
+                    Multi_RicochetFx(FromWall, BestAt);
+                }
+            }
+            continue;
+        }
         const bool bWeak = H ? H->IsWeakSpot(Hit, Dir)
             : Hit.ImpactPoint.Z > P->GetActorLocation().Z + P->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() * .62f;
         FTally& T = Tally.FindOrAdd(A);
@@ -401,7 +482,11 @@ void AFirebirdCharacter::Server_Fire_Implementation(FVector_NetQuantize Eye, FRo
             const float Before = H->Hp;
             const float Amount = FBWeapons::CapForCrack(T.Damage, H->Hp, H->CrackBelow, H->IsCracked(), T.bWeak);
             const bool bBroke = H->TakeShot(Amount, T.Hit, Aim.Vector(), this);
-            if (bBroke) Sparks = FMath::Min(MaxSparks, Sparks + 2);
+            if (bBroke)
+            {
+                Sparks = FMath::Min(MaxSparks, Sparks + 2);
+                if (Rank(3) > 0) IgniteNearestLantern(H->GetActorLocation());
+            }
             Client_HitConfirm(bBroke);
             Client_ShotHit(H, T.Hit.ImpactPoint, FMath::Min(Before, bBroke ? Amount : Before - H->Hp), T.bWeak, bBroke);
         }
@@ -450,6 +535,16 @@ void AFirebirdCharacter::BlastAt(const FVector& At, const FFBWeaponDef& D, uint8
         Client_HitConfirm(bBroke);
         Client_ShotHit(H, H->GetActorLocation() + FVector(0, 0, 60), FMath::Min(Before, bBroke ? Amount : Before - H->Hp), false, bBroke);
     }
+    for (TActorIterator<AFBSmugglerConvoy> It(GetWorld()); It; ++It)
+    {
+        if (!It->IsActiveConvoy()) continue;
+        const float K = Share(It->GetActorLocation() + FVector(0, 0, 90));
+        if (K <= 0.f) continue;
+        const float Amount = Power * K * 1.25f;
+        const bool bSmashed = It->TakeConvoyDamage(Amount, It->GetActorLocation() + FVector(0, 0, 110), this);
+        Client_HitConfirm(bSmashed);
+        Client_ShotHit(*It, It->GetActorLocation() + FVector(0, 0, 120), Amount, false, bSmashed);
+    }
     for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
     {
         const float K = Share(It->GetActorLocation());
@@ -470,6 +565,15 @@ void AFirebirdCharacter::Multi_ShotFx_Implementation(FVector_NetQuantize Eye, FR
     ShotFx(Muzzle, Eye, Aim, FBWeapons::Get(Kind), Seed);
 }
 
+void AFirebirdCharacter::Multi_RicochetFx_Implementation(FVector_NetQuantize From, FVector_NetQuantize To)
+{
+    const FVector A = From, B = To, Span = B - A;
+    if (Span.SizeSquared() < 16.f) return;
+    AFBFx::Spawn(GetWorld(), A + Span * 0.5f, Span.Rotation(), FVector(Span.Size(), 1.3f, 1.3f), FB::Amber, 26.f, 0.09f);
+    AFBFx::Burst(GetWorld(), A, 9, FB::Amber, 480.f, 0.28f, 2.5f, 820.f, 16.f);
+    FB::Sound(this, TEXT("caster_close"), A, 0.85f, 1.95f);
+}
+
 void AFirebirdCharacter::Client_ShotHit_Implementation(AActor* Target, FVector_NetQuantize At, float Amount, bool bWeak, bool bBroke)
 {
     CountDamage(Target, At, Amount, bWeak, bBroke);
@@ -481,10 +585,26 @@ void AFirebirdCharacter::CountDamage(AActor* Target, const FVector& At, float Am
     if (bWeak)
     {
         ++WeakHits;
-        CritMarker = .22f;
-        FB::Sound2D(this, TEXT("ui_tick"), .9f, 1.7f);
+        CritMarker = .26f;
+        // Layered brass headshot ping + gold spark burst (ULTRAKILL / Hunt tactile confirm)
+        FB::Sound2D(this, TEXT("ui_tick"), .95f, 1.85f);
+        FB::Sound2D(this, TEXT("caster_close"), .48f, 2.15f);
+        FB::Sound2D(this, TEXT("release"), .42f, 1.92f);
+        AFBFx::Burst(GetWorld(), At, 7, FB::Amber, 380.f, 0.24f, 2.6f, 680.f, 14.f);
+        FovKick += 1.4f;
     }
-    else FB::Sound2D(this, TEXT("ui_tick"), .45f, 1.25f);
+    else
+    {
+        FB::Sound2D(this, TEXT("ui_tick"), .52f, 1.18f);
+        FB::Sound2D(this, TEXT("spark_hit_hollow"), .30f, 1.22f);
+    }
+    if (bBroke)
+    {
+        // Triumphant bronze crack-toll + subtle kill hitstop
+        FB::Sound2D(this, TEXT("hollow_break"), .45f, 1.15f);
+        FB::Sound2D(this, TEXT("release"), .40f, 1.16f);
+        if (GetNetMode() == NM_Standalone) Hitstop(0.022f);
+    }
     if (Amount < .5f) return;
     // quick hits on one target add up in one number, so fast guns stay readable
     for (FDamageNumber& N : DamageNumbers)
@@ -559,12 +679,29 @@ void AFirebirdCharacter::ShotFx(const FVector& Muzzle, const FVector& Eye, const
 
 void AFirebirdCharacter::ImpactFx(const FVector& Impact, const FVector& Normal, bool bBody, float Scale)
 {
-    // Scale sets how many pieces fly, not only how big: eight pellets cost about what one shot does
-    auto N = [Scale](int32 Full) { return FMath::Max(1, FMath::RoundToInt(Full * Scale)); };
     const float Size = FMath::Max(.75f, Scale);
-    if (bBody) { AFBFx::Burst(GetWorld(), Impact, N(7), FB::Ash, 260.f, 0.3f, 3.f * Size, 700.f, 0.f); return; }
-    AFBFx::Burst(GetWorld(), Impact + Normal * 4.f, N(5), FLinearColor(1.f, 0.6f, 0.2f), 380.f, 0.2f, 2.f * Size, 900.f, 14.f);   // ricochet sparks
+    if (bBody) { AFBFx::Impact(GetWorld(), Impact, Normal, EFBImpactSurface::Cloth, Size); return; }
+    AFBFx::Impact(GetWorld(), Impact, Normal, EFBImpactSurface::Stone, Size);
     if (Scale < .45f) return;
-    AFBFx::Burst(GetWorld(), Impact + Normal * 4.f, N(4), FB::Limestone, 220.f, 0.45f, 3.f * Size, 980.f, 0.f);                  // stone chips
     AFBFx::Spawn(GetWorld(), Impact + Normal * 6.f, FRotator::ZeroRotator, FVector(10.f * Size), FLinearColor(0.42f, 0.38f, 0.33f), 0.05f, 0.6f, 0.f, 0.f, Normal * 40.f + FVector(0, 0, 15.f), -20.f, true);   // dust
+}
+
+void AFirebirdCharacter::ThrowTinder()
+{
+    if (TinderCooldown > 0.f || bDead) return;
+    TinderCooldown = 4.2f;
+    const FVector Eye = Camera ? Camera->GetComponentLocation() : GetActorLocation() + FVector(0, 0, 64.f);
+    const FVector AimDir = GetBaseAimRotation().Vector().GetSafeNormal();
+    FistAnim = 0.45f;   // quick underhand/overhand throw follow-through in viewmodel
+    Server_ThrowTinder(Eye, AimDir);
+}
+
+void AFirebirdCharacter::Server_ThrowTinder_Implementation(FVector_NetQuantize Eye, FVector_NetQuantizeNormal AimDir)
+{
+    if (bDead) return;
+    const FVector Dir = FVector(AimDir).GetSafeNormal();
+    const FVector Origin = FVector(Eye) + Dir * 46.f + FVector(0.f, 0.f, -8.f);
+    // Natural 1890s grenade lob: strong forward throw + upward loft + inherits half player momentum
+    const FVector LaunchVel = Dir * 1280.f + FVector(0.f, 0.f, 240.f) + GetVelocity() * 0.35f;
+    AEmberProjectile::LaunchKind(GetWorld(), Origin, LaunchVel, this, 58.f, EFBProjectileKind::TinderBomb, true);
 }

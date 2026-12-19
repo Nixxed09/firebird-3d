@@ -30,6 +30,8 @@ node archive/browser/tests/levels.contract.test.js
 ## One town, five hours (2026-12-16)
 
 Where this is going (True-Earth `RealmSky` projection dome, fractal Ashgate cells, runtime gates, and hour-driven routes): [WORLD_PLAN.md](WORLD_PLAN.md).
+Living Port Campaign & playable Port Contracts (Hostage Rescue, Bank Heist, Fire Brigade Assist, Harbor Gold Raid): [CAMPAIGN_DESIGN.md](CAMPAIGN_DESIGN.md).
+Unified Master Roadmap, Fire & Rebuilding Lifecycle (`FBState:`), Cultural Biomes, Factions & Reusable Model Primitives: [MASTER_NODE_ROADMAP.md](MASTER_NODE_ROADMAP.md) · [PRIMITIVES_REFERENCE.md](PRIMITIVES_REFERENCE.md) · [MAP_LOGIC_BIBLE.md](MAP_LOGIC_BIBLE.md) · [ASHGATE_BIOMES_AND_CULTURES.md](ASHGATE_BIOMES_AND_CULTURES.md) · [ASHGATE_FACTIONS_AND_WORLD_SCALE.md](ASHGATE_FACTIONS_AND_WORLD_SCALE.md).
 
 Phoenix's words: "C is dope, thats tartaria, thats what i think we should model this game after largely" and
 "all the maps could connect to the same town in different parts of the day, different parts walled off at

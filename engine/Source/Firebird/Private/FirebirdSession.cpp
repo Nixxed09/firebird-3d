@@ -1,4 +1,8 @@
 #include "FirebirdSession.h"
+#include "FBHeroes.h"
+#include "FBContract.h"
+#include "FBWorldDrama.h"
+#include "FirebirdCharacter.h"
 #include "IPAddress.h"
 #include "Engine/NetDriver.h"
 #include "FBHall.h"
@@ -43,8 +47,22 @@ static FString SettingsPath()
 void UFirebirdSession::SaveSettings() const
 {
     if (!bPersist) return;
-    FFileHelper::SaveStringToFile(FString::Printf(TEXT("mouse_sensitivity=%.1f\r\ninvert_look=%d\r\nvolume=%d\r\nfullscreen=%d\r\nrender_scale=%d\r\n"),
-        MouseSensitivity, bInvertLook ? 1 : 0, Volume, bFullscreen ? 1 : 0, RenderScale), *SettingsPath());
+    FFileHelper::SaveStringToFile(FString::Printf(TEXT("mouse_sensitivity=%.1f\r\ninvert_look=%d\r\nvolume=%d\r\nfullscreen=%d\r\nrender_scale=%d\r\nhero=%d\r\n"),
+        MouseSensitivity, bInvertLook ? 1 : 0, Volume, bFullscreen ? 1 : 0, RenderScale, HeroIndex), *SettingsPath());
+}
+
+void UFirebirdSession::SetHero(int32 To)
+{
+    HeroIndex = FBHeroes::ClampIndex(To);
+    SaveSettings();
+    if (UWorld* W = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr)
+        if (APlayerController* PC = W->GetFirstPlayerController())
+            if (AFirebirdCharacter* P = Cast<AFirebirdCharacter>(PC->GetPawn()))
+            {
+                P->HeroIndex = uint8(HeroIndex);
+                P->ApplyHeroTraits(false);
+                if (!P->HasAuthority()) P->Server_SetHero(uint8(HeroIndex));
+            }
 }
 
 void UFirebirdSession::ApplyRenderScale() const
@@ -108,6 +126,8 @@ void UFirebirdSession::Back()
     case EFirebirdScreen::Pause: ClosePause(); break;
     case EFirebirdScreen::Leave: Go(EFirebirdScreen::Pause); break;
     case EFirebirdScreen::DuelAI: Go(EFirebirdScreen::Duel); break;
+    case EFirebirdScreen::Contracts: Go(EFirebirdScreen::Town); break;
+    case EFirebirdScreen::Characters: Go(CharacterParent); break;
     case EFirebirdScreen::HostSetup:
     case EFirebirdScreen::EnterCode:
         Status.Reset();
@@ -180,9 +200,18 @@ FString UFirebirdSession::HostDetails() const
 static const TCHAR* FBTownMap(const FString& Action, const TCHAR* Prefix)
 {
     static const TCHAR* Maps[][2] = {
-        { TEXT("march"), TEXT("/Game/Firebird/Maps/L_TownRoad") }, { TEXT("dawn"), TEXT("/Game/Firebird/Maps/L_TownDawn") },
-        { TEXT("day"), TEXT("/Game/Firebird/Maps/L_Town") },       { TEXT("dusk"), TEXT("/Game/Firebird/Maps/L_TownDusk") },
-        { TEXT("fire"), TEXT("/Game/Firebird/Maps/L_TownFire") },  { TEXT("ash"), TEXT("/Game/Firebird/Maps/L_TownAsh") },
+        { TEXT("march"), TEXT("/Game/Firebird/Maps/L_TownRoad") },  { TEXT("dawn"), TEXT("/Game/Firebird/Maps/L_TownDawn") },
+        { TEXT("day"), TEXT("/Game/Firebird/Maps/L_Town") },        { TEXT("dusk"), TEXT("/Game/Firebird/Maps/L_TownDusk") },
+        { TEXT("fire"), TEXT("/Game/Firebird/Maps/L_TownFire") },   { TEXT("ash"), TEXT("/Game/Firebird/Maps/L_TownAsh") },
+        { TEXT("vault"), TEXT("/Game/Firebird/Maps/L_TownVault") }, { TEXT("giants"), TEXT("/Game/Firebird/Maps/L_Town") },
+        { TEXT("twin_day"), TEXT("/Game/Firebird/Maps/L_TownTwinDay") },
+        { TEXT("twin_night"), TEXT("/Game/Firebird/Maps/L_TownTwinNight") },
+        { TEXT("subway_day"), TEXT("/Game/Firebird/Maps/L_TownSubwayDay") },
+        { TEXT("subway_night"), TEXT("/Game/Firebird/Maps/L_TownSubwayNight") },
+        { TEXT("canton_day"), TEXT("/Game/Firebird/Maps/L_TownCantonDay") },
+        { TEXT("canton_night"), TEXT("/Game/Firebird/Maps/L_TownCantonNight") },
+        { TEXT("harbor_day"), TEXT("/Game/Firebird/Maps/L_TownHarborDay") },
+        { TEXT("harbor_night"), TEXT("/Game/Firebird/Maps/L_TownHarborNight") },
         { TEXT("skylark"), TEXT("/Game/Firebird/Maps/L_Skylark") } };
     for (const auto& M : Maps) if (Action == FString(Prefix) + M[0]) return M[1];
     return nullptr;
@@ -223,6 +252,20 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         else if (bUsingPad && InviteCode.Len() < 8) TypeRoomChar(CodeChars[PadChar]);
         if (InviteCode.Len() == 8) SelectedItem = 1;
     }
+    else if (Action == "characters")
+    {
+        CharacterParent = Screen;
+        Go(EFirebirdScreen::Characters);
+        SelectedItem = FBHeroes::ClampIndex(HeroIndex);
+    }
+    else if (Action == "hero_cycle")
+    {
+        SetHero((HeroIndex + FBHeroes::Count + (Dir < 0 ? -1 : 1)) % FBHeroes::Count);
+    }
+    else if (Action.ToString().StartsWith(TEXT("hero_")))
+    {
+        SetHero(FCString::Atoi(*Action.ToString().Mid(5)));
+    }
     else if (Dir != 0) return;
     else if (Action == Play) PlayAlone();
     else if (Action == "foundry") Go(EFirebirdScreen::Foundry);
@@ -236,14 +279,49 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         UGameplayStatics::OpenLevel(GetGameInstance(), TEXT("/Game/Firebird/Maps/L_Furnace"));
     }
     else if (Action == "town") Go(EFirebirdScreen::Town);
+    else if (Action == "contracts") { FBWorldDrama::EnsureLoaded(); Go(EFirebirdScreen::Contracts); }
+    else if (Action == "roll_shift") { ++FBWorldDrama::State().ShiftNumber; FBWorldDrama::RollNextShift(0); }
     else if (Action == "town_who") bTownFriends = !bTownFriends;
     else if (Action == "town_lan") { bTownFriends = true; Go(EFirebirdScreen::Town); }
+    else if (Action.ToString().StartsWith(TEXT("contract_")))
+    {
+        const int32 Idx = FBContracts::FindById(Action.ToString().Mid(9));
+        if (Idx != INDEX_NONE)
+        {
+            ContractIndex = Idx;
+            Activity = EFirebirdActivity::Contract;
+            Mode = EFirebirdSessionMode::Solo;
+            bSoloHall = true;
+            RivalSkill = 0;
+            Status.Reset();
+            UGameplayStatics::OpenLevel(GetGameInstance(), FBContracts::Get(Idx).Map);
+        }
+    }
+    else if (Action.ToString().StartsWith(TEXT("host_contract_")))
+    {
+        const int32 Idx = FBContracts::FindById(Action.ToString().Mid(14));
+        if (Idx != INDEX_NONE)
+        {
+            ContractIndex = Idx;
+            Place = FBContracts::Get(Idx).Map;
+            PendingActivity = EFirebirdActivity::Contract;
+            RoomParent = Screen;
+            Go(EFirebirdScreen::HostSetup);
+            SelectedItem = 0;
+            SuggestedName = -1;
+            RoomName.Reset();
+            InviteCode.Reset();
+            Status.Reset();
+            bPrivate = false;
+        }
+    }
     else if (const TCHAR* Map = FBTownMap(Action.ToString(), TEXT("town_")))
     {
-        Activity = Action == "town_march" ? EFirebirdActivity::March : Action == "town_skylark" ? EFirebirdActivity::Duel : EFirebirdActivity::Siege;
+        const bool bDuelMap = Action == "town_twin_day" || Action == "town_twin_night" || Action == "town_subway_day" || Action == "town_subway_night" || Action == "town_canton_day" || Action == "town_canton_night" || Action == "town_harbor_day" || Action == "town_harbor_night" || Action == "town_skylark";
+        Activity = Action == "town_march" ? EFirebirdActivity::March : Action == "town_giants" ? EFirebirdActivity::Giants : bDuelMap ? EFirebirdActivity::Duel : EFirebirdActivity::Siege;
         Mode = EFirebirdSessionMode::Solo;
         bSoloHall = true;
-        RivalSkill = Action == "town_skylark" ? 2 : 0;
+        RivalSkill = bDuelMap ? 2 : 0;
         Status.Reset();
         UGameplayStatics::OpenLevel(GetGameInstance(), Map);
     }
@@ -269,13 +347,13 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         UWorld* W = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
         if (W) UKismetSystemLibrary::QuitGame(W, GetGameInstance()->GetFirstLocalPlayerController(), EQuitPreference::Quit, false);
     }
-    else if (Action == HostIt || Action == "rush" || Action == "host_course" || Action == "host_duel" || Action == "furnace" || Action == "horde" || Action == "arena" || FBTownMap(Action.ToString(), TEXT("host_town_")))
+    else if (Action == HostIt || Action == "rush" || Action == "host_course" || Action == "host_duel" || Action == "furnace" || Action == "horde" || Action == "arena" || Action == "giants" || FBTownMap(Action.ToString(), TEXT("host_town_")))
     {
         const TCHAR* Hosted = FBTownMap(Action.ToString(), TEXT("host_town_"));
-        Place = Hosted ? Hosted : TEXT("");
-        PendingActivity = Action == "host_town_march" ? EFirebirdActivity::March : Action == "furnace" ? EFirebirdActivity::Furnace :
+        Place = Hosted ? Hosted : Action == "giants" ? TEXT("/Game/Firebird/Maps/L_Town") : TEXT("");
+        PendingActivity = Action == "host_town_march" ? EFirebirdActivity::March : (Action == "host_town_giants" || Action == "giants") ? EFirebirdActivity::Giants : Action == "furnace" ? EFirebirdActivity::Furnace :
             Action == "horde" ? EFirebirdActivity::Horde : Action == "arena" ? EFirebirdActivity::Arena :
-            (Action == "host_duel" || Action == "host_town_skylark") ? EFirebirdActivity::Duel : Action == HostIt || !Place.IsEmpty() ? EFirebirdActivity::Siege : Action == "rush" ? EFirebirdActivity::Rush : EFirebirdActivity::Course;
+            (Action == "host_duel" || Action == "host_town_twin_day" || Action == "host_town_twin_night" || Action == "host_town_subway_day" || Action == "host_town_subway_night" || Action == "host_town_canton_day" || Action == "host_town_canton_night" || Action == "host_town_harbor_day" || Action == "host_town_harbor_night" || Action == "host_town_skylark") ? EFirebirdActivity::Duel : Action == HostIt || !Place.IsEmpty() ? EFirebirdActivity::Siege : Action == "rush" ? EFirebirdActivity::Rush : EFirebirdActivity::Course;
         RoomParent = Screen;
         Go(EFirebirdScreen::HostSetup);
         SelectedItem = 0;
@@ -353,6 +431,7 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         if (FParse::Value(*Saved, TEXT("volume="), Number)) Volume = FMath::Clamp(Number, 0, 10);
         if (FParse::Value(*Saved, TEXT("fullscreen="), Number)) bFullscreen = Number != 0;
         if (FParse::Value(*Saved, TEXT("render_scale="), Number) && (Number == 67 || Number == 83)) RenderScale = Number;
+        if (FParse::Value(*Saved, TEXT("hero="), Number)) HeroIndex = FBHeroes::ClampIndex(Number);
     }
 
     // which copy this is: the same string on two computers exactly when the copy is the same
@@ -362,6 +441,17 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
 
     // started for a test, or straight into a hosted or joined game from the command line: no menu
     const FString Cmd = FCommandLine::Get();
+    FString ContractOpt;
+    if (FParse::Value(*Cmd, TEXT("FBContract="), ContractOpt))
+    {
+        const int32 Idx = FBContracts::FindById(ContractOpt);
+        if (Idx != INDEX_NONE)
+        {
+            ContractIndex = Idx;
+            Activity = EFirebirdActivity::Contract;
+            bSoloHall = true;
+        }
+    }
     if (Cmd.Contains(TEXT("?listen")))
     {
         Mode = EFirebirdSessionMode::Hosting;
@@ -369,11 +459,26 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         else if (Cmd.Contains(TEXT("?horde"))) Activity = EFirebirdActivity::Horde;
         else if (Cmd.Contains(TEXT("L_Furnace"))) Activity = EFirebirdActivity::Furnace;
         else if (Cmd.Contains(TEXT("L_CinderYard"))) Activity = EFirebirdActivity::Arena;
-        else if (Cmd.Contains(TEXT("L_Skylark"))) Activity = EFirebirdActivity::Duel;
+        else if (Cmd.Contains(TEXT("L_TownTwin")) || Cmd.Contains(TEXT("L_TownSubway")) || Cmd.Contains(TEXT("L_Skylark"))) Activity = EFirebirdActivity::Duel;
         else if (Cmd.Contains(TEXT("?rush"))) Activity = EFirebirdActivity::Rush;
     }
+    else if ((Cmd.Contains(TEXT("FBMoment=")) || Cmd.Contains(TEXT("FBSpot="))) && !FParse::Param(*Cmd, TEXT("FBAuto")))
+    {
+        // Playtest Moment Spawner: skip menus and spawn solo directly into the exact moment without duel bots interfering!
+        Mode = EFirebirdSessionMode::Solo;
+        Activity = EFirebirdActivity::Siege;
+        bSoloHall = false;
+        RivalSkill = 0;
+    }
+    else if ((Cmd.Contains(TEXT("L_TownTwin")) || Cmd.Contains(TEXT("L_TownSubway")) || Cmd.Contains(TEXT("L_Skylark"))) && !FParse::Param(*Cmd, TEXT("FBAuto")))
+    {
+        Mode = EFirebirdSessionMode::Solo;
+        Activity = EFirebirdActivity::Duel;
+        bSoloHall = true;
+        RivalSkill = 2;
+    }
     else if (!FPlatformMisc::GetEnvironmentVariable(TEXT("ARCADE_JOIN")).IsEmpty()) Mode = EFirebirdSessionMode::Menu;   // joins at once (Tick)
-    else if (FParse::Param(*Cmd, TEXT("FBAuto")) && !Cmd.Contains(TEXT("FBScenario=menu")) && !Cmd.Contains(TEXT("FBScenario=frontend")) && !Cmd.Contains(TEXT("FBScenario=hall")) && !Cmd.Contains(TEXT("FBScenario=rival"))) Mode = EFirebirdSessionMode::Solo;
+    else if (FParse::Param(*Cmd, TEXT("FBAuto")) && !Cmd.Contains(TEXT("FBScenario=menu")) && !Cmd.Contains(TEXT("FBScenario=frontend")) && !Cmd.Contains(TEXT("FBScenario=hall")) && !Cmd.Contains(TEXT("FBScenario=rival")) && !Cmd.Contains(TEXT("FBScenario=contract"))) Mode = EFirebirdSessionMode::Solo;
     else
     {
         // a bare address to join (e.g. 192.168.1.20:27705) as the first word
@@ -533,7 +638,7 @@ bool UFirebirdSession::Tick(float DeltaTime)
         const int32 Players = W->GetGameState() ? W->GetGameState()->PlayerArray.Num() : 1;
         if (HostedRoom.IsEmpty())
         {
-            const TCHAR* Label = Activity == EFirebirdActivity::March ? TEXT("march") : Activity == EFirebirdActivity::Furnace ? TEXT("furnace") :
+            const TCHAR* Label = Activity == EFirebirdActivity::Contract ? TEXT("contract") : Activity == EFirebirdActivity::March ? TEXT("march") : Activity == EFirebirdActivity::Giants ? TEXT("giants") : Activity == EFirebirdActivity::Furnace ? TEXT("furnace") :
                 Activity == EFirebirdActivity::Horde ? TEXT("horde") : Activity == EFirebirdActivity::Arena ? TEXT("arena") :
                 Activity == EFirebirdActivity::Duel ? TEXT("duel") : Activity == EFirebirdActivity::Rush ? TEXT("rush") : Activity == EFirebirdActivity::Course ? TEXT("course") : TEXT("siege");
             // Another Firebird on this computer may hold the usual port, and the engine then takes the next one: say the real one.

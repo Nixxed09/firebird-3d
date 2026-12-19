@@ -1,0 +1,29 @@
+{
+  "schema": "true-earth/world-claim/v1",
+  "game_id": "firebird-ue",
+  "title": "Firebird",
+  "engine": "ue5",
+  "space": {
+    "primary_dome": "realm",
+    "sister_domes": ["ogygia", "muspell", "niflheim", "cimmerian"],
+    "region_name": "Ashgate (Harbor-Stone Quarter, Foundry & Rail Wards, Twin Yards, The Skylark)",
+    "cultural_biomes": ["harbor_stone", "foundry_rail"]
+  },
+  "time": {
+    "era_id": "great_fires",
+    "era_span": "1870-1910",
+    "historical_hook": "Historical root of the Reset: fighting Rebuilders street by street, relighting Ashgate's lanterns and bell grid, and witnessing the broken oaths that birthed the Grudge Web."
+  },
+  "scale": {
+    "scale_tier": "street_10m",
+    "playable_footprint": "1:1 city blocks, harbor docks, subway tunnels, and airship decks (50-200m)",
+    "perspective": "first_person",
+    "player_agency": "Solo or 1-4 LAN co-op fighter pushing through backlit chokes to break Overseer/Rebuilder control and relight the golden town."
+  },
+  "simulation": {
+    "uses_realm_sky": true,
+    "moon_hour_signal": "Bell Blaster tone, waystone chimes, and relit street lanterns carry farther through dark Ashgate streets.",
+    "underworld_layer": "historical_origin",
+    "connects_to": ["guildfront", "empire-flow", "radium-krush", "riftward"]
+  }
+}

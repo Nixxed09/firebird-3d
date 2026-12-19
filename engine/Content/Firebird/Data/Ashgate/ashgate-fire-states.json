@@ -1,0 +1,323 @@
+{
+  "schema": "gamesos/ashgate-fire-states/v1",
+  "about": "Canonical 4-Phase Fire, Forensic Wall-Story & Rebuilding State Registry for Ashgate. Drives zero-reload FBState:<node_id>:<phase> actor groups, live route/sightline evolution, True-Earth Stratum -1 burying under Rebuilder plain walls, and community Guild Restoration.",
+  "phases": [
+    "intact",
+    "burning",
+    "charred",
+    "rebuilt_plain",
+    "restored_guild"
+  ],
+  "tag_convention": "FBState:<node_id>:<phase>",
+  "console_command": "fb.firestate <node_id> <phase>",
+  "fire_causes": {
+    "cover_arson": {
+      "label": "Rebuilder Cover-Arson",
+      "description": "Rebuilder Torchmen ignite a landmark block to conceal Strippers prying out old-world resonance bells, brass astrolabes, or copper coils."
+    },
+    "grudge_arson": {
+      "label": "Syndicate Grudge / False-Flag Arson",
+      "description": "Rival street crews or Rebuilders wearing stolen rival coats torch a competitor's warehouse or guildhouse to spark a 3-way street war."
+    },
+    "sluice_sabotage": {
+      "label": "Water-Sluice Sabotage",
+      "description": "Rebuilder Sappers jam Captain Vane's canal water valves or hydrant mains so a contained storefront fire spreads roof-to-roof."
+    },
+    "industrial_spark": {
+      "label": "Combat / Industrial Spark",
+      "description": "An overturned dock lantern, coal-yard flare, or blown mercury cask ignites awnings and collapses timbers mid-shootout."
+    }
+  },
+  "wall_story_types": {
+    "scorch_v_origin": "Dark triangular soot V-plume pointing directly to the arson oil-flask or jammed shutter where ignition began.",
+    "pried_bell_niche": "Empty carved stone alcove with crowbar gouges proving Rebuilder Strippers pried out an old-world bell or resonance coil before the smoke cleared.",
+    "reckoner_survey_chalk": "Crisp white Rebuilder surveyor stencils (e.g., LOT 14 - CLEARED / GRADE +380) marking old-world masonry for plain over-building.",
+    "burned_banner_outline": "Pale stone silhouette where a cultural silk banner or guild crest burned away, telling players who owned the hall.",
+    "collapsed_timber_ramp": "Charred roof beam wedged from street cobbles up to a 2nd-story sill, creating a brand-new vertical breach route.",
+    "neighbor_rescue_mark": "Chalk water-bucket arrows and Fire Brigade brass tags showing where Captain Vane and neighbors held the firebreak."
+  },
+  "fire_nodes": [
+    {
+      "id": "canton_silk_guildhouse",
+      "name": "Canton Silk Dyers' Guildhouse & North Moon-Gate Annex",
+      "district": "canton_row",
+      "quarter": "canton",
+      "contract": "C1_silk_and_smoke",
+      "pilot_priority": 1,
+      "tag_prefix": "FBState:canton_silk_guildhouse:",
+      "story_cause": "grudge_arson",
+      "culprit_faction": "rebuilder",
+      "framed_faction": "harbor",
+      "extinguish_hook": "Unjam the Jade Courtyard cistern valve (3.0s hold) or clear the Rebuilder Torchmen before the silk-dyer roof collapses.",
+      "min_open_routes_during_fire": 2,
+      "phases": {
+        "intact": {
+          "route_change": "front_vermilion_doors_open_and_silk_slide_cut_clear",
+          "sightline_change": "lantern_lit_sbend_clean_to_tea_pavilion",
+          "wall_story": [],
+          "clue_text": "Intact vermilion lacquer doors, hanging crimson silk banners, and warm backlit rice-paper screens."
+        },
+        "burning": {
+          "route_change": "flame_curtain_seals_ground_arch_forces_120cm_dyer_slide_or_balcony_flank",
+          "sightline_change": "dense_smoke_cuts_long_sbend_into_12m_firelit_cqb",
+          "wall_story": ["scorch_v_origin"],
+          "clue_text": "Roaring blaze seals the Guildhouse ground doorway; a Harbor oilskin coat lies beside a smashed kerosene tin near the sill."
+        },
+        "charred": {
+          "route_change": "collapsed_eave_beam_forms_new_diagonal_ramp_to_2nd_floor_balcony",
+          "sightline_change": "burned_rice_paper_wall_opens_new_diagonal_window_peek_onto_pavilion",
+          "wall_story": ["scorch_v_origin", "burned_banner_outline", "collapsed_timber_ramp"],
+          "clue_text": "A clean pale dragon-banner silhouette remains on soot-blackened granite; the scorch-V proves ignition came from outside the Moon-Gate."
+        },
+        "rebuilt_plain": {
+          "route_change": "plain_concrete_overwall_buries_old_arch_and_adds_climbable_timber_scaffolding",
+          "sightline_change": "narrow_scaffolding_slats_replace_open_balcony_overwatch",
+          "wall_story": ["reckoner_survey_chalk", "pried_bell_niche"],
+          "buried_stratum_link": "Buried Canton dye-cellar arch beneath the raised concrete plinth opens a crouched Stratum -1 bypass under Silk Lane.",
+          "clue_text": "Stark gray Rebuilder masonry built over charred carved stone with 'LOT 04 - CLEARED' chalked beside an empty star-sphere niche."
+        },
+        "restored_guild": {
+          "route_change": "restored_vermilion_arch_with_brass_tie_braces_and_friendly_elder_lin_shortcut",
+          "sightline_change": "relit_jade_lanterns_and_reinforced_tea_stall_crouch_cover",
+          "wall_story": ["neighbor_rescue_mark"],
+          "clue_text": "Patched blue-grey granite braced with gleaming brass straps, fresh crimson silk banners, and Elder Lin's grateful shortcut unlocked."
+        }
+      }
+    },
+    {
+      "id": "hanseatic_sun_house",
+      "name": "Hanseatic Sun House & Cooperage Cellar",
+      "district": "twin_yards",
+      "quarter": "hanseatic",
+      "contract": "C5_neighborhood_watch",
+      "pilot_priority": 2,
+      "tag_prefix": "FBState:hanseatic_sun_house:",
+      "story_cause": "cover_arson",
+      "culprit_faction": "rebuilder",
+      "framed_faction": "venetian",
+      "extinguish_hook": "Hold the Courtyard Bell-Shrine pump valve while clearing Rebuilder Strippers from the North Fachwerk loft.",
+      "min_open_routes_during_fire": 2,
+      "phases": {
+        "intact": {
+          "route_change": "both_asymmetric_yard_doors_and_interior_stair_open",
+          "sightline_change": "clean_courtyard_split_by_angled_bell_shrine",
+          "wall_story": [],
+          "clue_text": "Rhenish red sandstone plinths, warm cream plaster, and hand-pegged dark-oak Fachwerk framing."
+        },
+        "burning": {
+          "route_change": "fire_seals_east_door_forcing_cellar_hatch_or_west_flank_entry",
+          "sightline_change": "ember_haze_backlights_2nd_floor_timber_windows",
+          "wall_story": ["scorch_v_origin"],
+          "clue_text": "Blazing cooperage barrels bar the East entry while muffled iron clanks echo from the bell-niche above."
+        },
+        "charred": {
+          "route_change": "burned_partition_wall_creates_mid_house_cross_cut_and_fallen_stair_ramp",
+          "sightline_change": "charred_gable_hole_opens_high_angle_to_north_arcade",
+          "wall_story": ["scorch_v_origin", "pried_bell_niche", "collapsed_timber_ramp"],
+          "clue_text": "Blackened Fachwerk beams frame a freshly chiseled empty clock-bell recess; a dropped Venetian wax seal sits suspiciously clean by the door."
+        },
+        "rebuilt_plain": {
+          "route_change": "plain_brick_facade_seals_upper_window_and_drops_exterior_plank_catwalk",
+          "sightline_change": "window_duel_removed_replaced_by_exposed_scaffold_lane",
+          "wall_story": ["reckoner_survey_chalk", "pried_bell_niche"],
+          "buried_stratum_link": "Rebuilder grade-fill buries the sandstone plinth, linking the Cooperage Cellar directly toward Stratum -1 Central Station.",
+          "clue_text": "Utilitarian flat brick laid straight over charred sandstone arches, erasing the old-world gable with chalked 'GRADE +360' surveyor marks."
+        },
+        "restored_guild": {
+          "route_change": "repaired_oak_beam_gallery_and_unlocked_coopers_cellar_shortcut",
+          "sightline_change": "restored_shuttered_windows_and_brass_reinforced_shrine_cover",
+          "wall_story": ["neighbor_rescue_mark"],
+          "clue_text": "Freshly adzed guild oak spliced into charred timbers with riveted brass plates and a chalked Fire Brigade crest by the door."
+        }
+      }
+    },
+    {
+      "id": "canal_sluice_bridge",
+      "name": "Venetian Sluice-Gate & Stone Canal Bridge",
+      "district": "canal",
+      "quarter": "venetian",
+      "contract": "C3_save_water_line",
+      "pilot_priority": 3,
+      "tag_prefix": "FBState:canal_sluice_bridge:",
+      "story_cause": "sluice_sabotage",
+      "culprit_faction": "rebuilder",
+      "framed_faction": "hanseatic",
+      "extinguish_hook": "Unjam both brass sluice wheels on the North and South towpaths so Captain Vane's pumper can flood the burning oil-slick.",
+      "min_open_routes_during_fire": 2,
+      "phases": {
+        "intact": {
+          "route_change": "bridge_crown_and_twin_towpath_stairs_open",
+          "sightline_change": "asymmetric_bridge_piers_break_long_bank_snipe",
+          "wall_story": [],
+          "clue_text": "Terracotta Venetian palazzos, moss-damp canal brick, and gleaming brass lock-wheels along the stone arch."
+        },
+        "burning": {
+          "route_change": "burning_oil_barge_seals_bridge_crown_forcing_low_towpath_crossings",
+          "sightline_change": "towering_waterline_smoke_hides_canal_flankers",
+          "wall_story": ["scorch_v_origin"],
+          "clue_text": "Sabotaged lock-gates leak burning lamp-oil across the arch while dry hydrants hiss uselessly on the Square edge."
+        },
+        "charred": {
+          "route_change": "beached_charred_barge_creates_second_low_canal_bridge_crossing",
+          "sightline_change": "shattered_parapet_stone_opens_low_crouch_peek_over_water",
+          "wall_story": ["scorch_v_origin", "neighbor_rescue_mark"],
+          "clue_text": "Scorched brick beneath the arch shows pry-marks on the brass lock pins; the grounded hull now forms a permanent low flank route."
+        },
+        "rebuilt_plain": {
+          "route_change": "rebuilder_iron_footbridge_and_walled_off_south_towpath_scaffolding",
+          "sightline_change": "enclosed_plain_culvert_walls_funnel_bridge_duels",
+          "wall_story": ["reckoner_survey_chalk"],
+          "buried_stratum_link": "Capped canal culvert beneath the plain Rebuilder decking turns the old towpath into a Stratum -1 smuggler conduit.",
+          "clue_text": "Cold riveted concrete spans bolted straight onto Venetian terracotta piers, sealing off the ornate canal arches below."
+        },
+        "restored_guild": {
+          "route_change": "restored_bridge_crown_plus_pressurized_hydrant_cover_on_both_banks",
+          "sightline_change": "warm_lantern_arches_and_clean_dual_height_overwatch",
+          "wall_story": ["neighbor_rescue_mark"],
+          "clue_text": "Patched ochre stone, gleaming replacement brass lock-wheels, and Captain Vane's pressurized steam standpipes guarding the Square."
+        }
+      }
+    },
+    {
+      "id": "harbor_west_customs",
+      "name": "Harbor West Customs Warehouse & Boat Slip",
+      "district": "harbor_quay",
+      "quarter": "harbor",
+      "contract": "C4_harbor_gold_raid",
+      "pilot_priority": 4,
+      "tag_prefix": "FBState:harbor_west_customs:",
+      "story_cause": "grudge_arson",
+      "culprit_faction": "rebuilder",
+      "framed_faction": "canton",
+      "extinguish_hook": "Trigger the Pier Steam-Hoist deluge valve and repel the disguised Rebuilder boarding crew from the West Slip.",
+      "min_open_routes_during_fire": 3,
+      "phases": {
+        "intact": {
+          "route_change": "three_exit_customs_warehouse_and_west_slip_barge_open",
+          "sightline_change": "clear_wharf_angles_to_dirigible_mooring_spire",
+          "wall_story": [],
+          "clue_text": "Weathered red customs brick, tarred wharf timbers, and brass-hooped cargo crates stacked under the airship spire."
+        },
+        "burning": {
+          "route_change": "burning_tar_barrels_seal_west_customs_door_forcing_crane_catwalk_or_cargo_slide",
+          "sightline_change": "black_tar_smoke_shields_spire_ascenders_from_east_wharf",
+          "wall_story": ["scorch_v_origin"],
+          "clue_text": "Pitch-soaked ropes blaze across the West Customs gate; torn red Canton silk has been deliberately snagged on the pier winch."
+        },
+        "charred": {
+          "route_change": "blown_brick_bay_opens_fourth_customs_flank_and_collapsed_derrick_ramp",
+          "sightline_change": "open_charred_roof_truss_allows_mooring_deck_vertical_shots",
+          "wall_story": ["scorch_v_origin", "burned_banner_outline", "collapsed_timber_ramp"],
+          "clue_text": "Blistered iron doors and a fallen wooden crane boom now bridge straight from the slip deck up to the customs loft."
+        },
+        "rebuilt_plain": {
+          "route_change": "corrugated_iron_rebuilder_shed_with_narrow_loading_scaffold",
+          "sightline_change": "high_plain_iron_wall_blocks_east_to_west_wharf_crossfire",
+          "wall_story": ["reckoner_survey_chalk", "pried_bell_niche"],
+          "buried_stratum_link": "Concrete wharf infill buries the old stone boat-arch, creating a damp Stratum -1 smugglers' sea-vault.",
+          "clue_text": "Stark corrugated Rebuilder iron bolted over charred customs brick; the harbor fog-bell bracket stands empty and chalk-numbered."
+        },
+        "restored_guild": {
+          "route_change": "reinforced_brick_customs_with_open_stevedore_hoist_and_steam_vent_boost",
+          "sightline_change": "clear_lantern_lit_wharf_and_brass_ricochet_baffles",
+          "wall_story": ["neighbor_rescue_mark"],
+          "clue_text": "House Sterling-Hale brickmasons and Canton silk-weavers jointly patched the bay, hanging twin harbor-and-lantern peace pennants."
+        }
+      }
+    },
+    {
+      "id": "market_red_bazaar",
+      "name": "Levantine Red-Canopy Spice Bazaar",
+      "district": "market",
+      "quarter": "levantine",
+      "contract": "C2_assay_heist",
+      "pilot_priority": 5,
+      "tag_prefix": "FBState:market_red_bazaar:",
+      "story_cause": "cover_arson",
+      "culprit_faction": "rebuilder",
+      "framed_faction": "acropolis",
+      "extinguish_hook": "Pull down the burning awning ropes and clear the Rebuilder Strippers looting the bazaar's copper-wire stall.",
+      "min_open_routes_during_fire": 2,
+      "phases": {
+        "intact": {
+          "route_change": "three_bazaar_lanes_carpet_slide_cut_and_merchant_balcony_open",
+          "sightline_change": "slatted_crimson_canopies_dapple_mid_lane_sightlines",
+          "wall_story": [],
+          "clue_text": "Warm ochre stucco, cobalt-and-emerald glazed tile friezes, and braided copper-wire coils under crimson shade cloth."
+        },
+        "burning": {
+          "route_change": "blazing_center_stalls_seal_mid_lane_forcing_side_colonnades_and_balcony",
+          "sightline_change": "burned_away_canopies_suddenly_expose_sunlit_vertical_balcony_sightlines",
+          "wall_story": ["scorch_v_origin"],
+          "clue_text": "Falling crimson awning cloth turns the center lane into a firebreak while Strippers pry brass finials from the Market Arch."
+        },
+        "charred": {
+          "route_change": "cleared_ash_plaza_with_collapsed_awning_poles_forming_low_106cm_cover",
+          "sightline_change": "unshaded_long_diagonal_sightlines_across_exposed_bazaar",
+          "wall_story": ["scorch_v_origin", "burned_banner_outline", "pried_bell_niche"],
+          "clue_text": "Charred carpet frames mark where stalls stood; emerald tile work survives in gleaming patches around an empty copper-coil alcove."
+        },
+        "rebuilt_plain": {
+          "route_change": "plain_timber_checkpoint_booths_and_rebuilder_overhead_walkway",
+          "sightline_change": "rigid_grid_lanes_replace_organic_bazaar_doglegs",
+          "wall_story": ["reckoner_survey_chalk"],
+          "buried_stratum_link": "Paved Rebuilder market slab covers the old cistern stair, opening a Stratum -1 spice-smuggler tunnel to the West Gate.",
+          "clue_text": "Numbered gray plank booths replace the woven canopies; white chalk stamps 'TARIFF ANNEX B' over scorched cobalt tiles."
+        },
+        "restored_guild": {
+          "route_change": "fresh_saffron_canopies_restored_carpet_slide_cut_and_open_balcony_flank",
+          "sightline_change": "warm_dappled_lanes_with_brass_lantern_chains",
+          "wall_story": ["neighbor_rescue_mark"],
+          "clue_text": "Re-glazed turquoise tiles and vibrant new saffron awnings stitched with brass rings by the Grand Caravan Factorate."
+        }
+      }
+    },
+    {
+      "id": "square_south_arcade",
+      "name": "Acropolis Town Square South Arcade & Assay Office",
+      "district": "square",
+      "quarter": "acropolis",
+      "contract": "C2_assay_heist",
+      "pilot_priority": 6,
+      "tag_prefix": "FBState:square_south_arcade:",
+      "story_cause": "industrial_spark",
+      "culprit_faction": "rebuilder",
+      "framed_faction": "bowery",
+      "extinguish_hook": "Contain the Assay Office vault-charge blaze before it leaps the South Arcade arches toward the Palace Terrace.",
+      "min_open_routes_during_fire": 3,
+      "phases": {
+        "intact": {
+          "route_change": "south_arcade_colonnade_and_twin_counter_balconies_open",
+          "sightline_change": "balanced_north_walkway_vs_south_balcony_crossfire",
+          "wall_story": [],
+          "clue_text": "Warm cream travertine pillars, carved marble reliefs, and gleaming brass assay-bank plaques facing the Fountain."
+        },
+        "burning": {
+          "route_change": "fire_seals_center_arcade_bay_forcing_east_west_balcony_stairs",
+          "sightline_change": "glowing_smoke_screen_splits_fountain_from_south_balconies",
+          "wall_story": ["scorch_v_origin"],
+          "clue_text": "Vault-breach flares ignite the Assay ledger room; flaming papers drift across the travertine plaza."
+        },
+        "charred": {
+          "route_change": "breached_assay_wall_opens_direct_interior_lane_to_east_balcony_stair",
+          "sightline_change": "cracked_arch_keystone_creates_new_angled_angle_onto_fountain",
+          "wall_story": ["scorch_v_origin", "pried_bell_niche", "collapsed_timber_ramp"],
+          "clue_text": "Soot trails up the fluted marble columns around a scorched vault door; chalk arrows mark Marshal Phoenix's evacuation path."
+        },
+        "rebuilt_plain": {
+          "route_change": "plain_limestone_infill_walls_close_arches_with_exterior_builder_hoist",
+          "sightline_change": "solid_flat_facade_removes_arcade_peek_gaps_and_lifts_fight_to_scaffold",
+          "wall_story": ["reckoner_survey_chalk"],
+          "buried_stratum_link": "Rebuilder street-leveling over the charred steps turns the old arcade colonnade into a Stratum -1 subway access vestibule.",
+          "clue_text": "Blank concrete infill bricks up the classic Roman arches, leaving only the tops of scorched capitals peeking above the new sidewalk."
+        },
+        "restored_guild": {
+          "route_change": "restored_travertine_arches_with_watch_barricade_cover_and_open_balconies",
+          "sightline_change": "clean_heroic_square_sightlines_lit_by_restored_gas_globes",
+          "wall_story": ["neighbor_rescue_mark"],
+          "clue_text": "Ashgate masons spliced fresh cream stone into the cracked arch, hanging Marshal Phoenix's brass Watch bell above the Assay door."
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,8499 @@
+{
+ "schema": "true-earth/realm-core/v1",
+ "source": {
+  "sim": "clients/true-earth/scripts/sim/model.js",
+  "terrarium": "clients/true-earth/scripts/terrarium/terrarium.js",
+  "preset": "Firmament Bench 2026-10-12: best fit with the lean aim",
+  "model_sha256": "58080fb18cb89f199508a2f703ae3d137a2e06eb7185109582595d406a47f555",
+  "terrarium_sha256": "9e627c97b45209ec7f7b024eb18920095e3d982e33f5f6047ab9b9157f9025f7"
+ },
+ "precession": {
+  "eps": 23.4393,
+  "rate_deg_per_year": 0.013969712777777777,
+  "note": "ecliptic-longitude drift only, tilt held; terrarium.js"
+ },
+ "params": {
+  "M": 69.1,
+  "sunH": 6000,
+  "moonH": 5556,
+  "starH": 5400,
+  "dome": "vault",
+  "light": "bend",
+  "g": 0.000145,
+  "airTop": 5,
+  "vanishD": 6532,
+  "L": 99999,
+  "Lmoon": 99999,
+  "eye": 0.001,
+  "aim": "lean",
+  "aimA": 5.72,
+  "aimB": 45.43
+ },
+ "pole_stars": [
+  {
+   "hip": 91262,
+   "name": "Vega",
+   "ra": 279.235,
+   "dec": 38.784,
+   "mag": 0.03
+  },
+  {
+   "hip": 11767,
+   "name": "Polaris",
+   "ra": 37.955,
+   "dec": 89.264,
+   "mag": 1.97
+  },
+  {
+   "hip": 105199,
+   "name": "Alderamin",
+   "ra": 319.645,
+   "dec": 62.586,
+   "mag": 2.45
+  },
+  {
+   "hip": 97165,
+   "name": "Fawaris",
+   "ra": 296.244,
+   "dec": 45.131,
+   "mag": 2.86
+  },
+  {
+   "hip": 116727,
+   "name": "Errai",
+   "ra": 354.837,
+   "dec": 77.632,
+   "mag": 3.21
+  },
+  {
+   "hip": 106032,
+   "name": "Alfirk",
+   "ra": 322.165,
+   "dec": 70.561,
+   "mag": 3.23
+  },
+  {
+   "hip": 75458,
+   "name": "Edasich",
+   "ra": 231.232,
+   "dec": 58.966,
+   "mag": 3.29
+  },
+  {
+   "hip": 109492,
+   "name": "ζ Cep",
+   "ra": 332.714,
+   "dec": 58.201,
+   "mag": 3.39
+  },
+  {
+   "hip": 102422,
+   "name": "Kabalfird",
+   "ra": 311.322,
+   "dec": 61.839,
+   "mag": 3.41
+  },
+  {
+   "hip": 112724,
+   "name": "ι Cep",
+   "ra": 342.42,
+   "dec": 66.2,
+   "mag": 3.5
+  },
+  {
+   "hip": 68756,
+   "name": "Thuban",
+   "ra": 211.097,
+   "dec": 64.376,
+   "mag": 3.67
+  },
+  {
+   "hip": 95853,
+   "name": "HIP 95853",
+   "ra": 292.427,
+   "dec": 51.73,
+   "mag": 3.76
+  },
+  {
+   "hip": 99675,
+   "name": "HIP 99675",
+   "ra": 303.408,
+   "dec": 46.741,
+   "mag": 3.8
+  }
+ ],
+ "ecliptic_step_deg": 0.1,
+ "ecliptic": [
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Ari",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Tau",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Gem",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Cnc",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Leo",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Vir",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Lib",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Sco",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Oph",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Sgr",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Cap",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Aqr",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc",
+  "Psc"
+ ],
+ "golden": {
+  "plane_xy": [
+   {
+    "name": "Fort Collins",
+    "lat": 40.585,
+    "lon": -105.084,
+    "x": -3296.928427019,
+    "y": 888.591931914
+   },
+   {
+    "name": "London",
+    "lat": 51.507,
+    "lon": -0.128,
+    "x": -5.942193406,
+    "y": -2659.859662503
+   },
+   {
+    "name": "Reykjavik",
+    "lat": 64.147,
+    "lon": -21.942,
+    "x": -667.536003013,
+    "y": -1657.037047235
+   },
+   {
+    "name": "Tokyo",
+    "lat": 35.68,
+    "lon": 139.69,
+    "x": 2428.23279463,
+    "y": 2862.260964557
+   },
+   {
+    "name": "Quito",
+    "lat": -0.18,
+    "lon": -78.47,
+    "x": -6105.688712124,
+    "y": -1245.546024233
+   },
+   {
+    "name": "Cape Town",
+    "lat": -33.92,
+    "lon": 18.42,
+    "x": 2705.698331854,
+    "y": -8124.159859664
+   },
+   {
+    "name": "Sydney",
+    "lat": -33.87,
+    "lon": 151.21,
+    "x": 4122.221410495,
+    "y": 7501.393871991
+   },
+   {
+    "name": "Buenos Aires",
+    "lat": -34.6,
+    "lon": -58.38,
+    "x": -7331.674422978,
+    "y": -4514.0048045
+   }
+  ],
+  "plane_sees": [
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 6000,
+    "alt": 73.718564801,
+    "az": 167.76859976,
+    "d": 1238.450720847
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5556,
+    "alt": 72.785376526,
+    "az": 167.76859976,
+    "d": 1238.450720847
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5046.698712962,
+    "alt": 71.527994712,
+    "az": 167.76859976,
+    "d": 1238.450720847
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 6000,
+    "alt": 5.866434056,
+    "az": 66.306279402,
+    "d": 7835.023938923
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 5556,
+    "alt": 3.475459259,
+    "az": 66.306279402,
+    "d": 7835.023938923
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 4734.974678612,
+    "alt": null,
+    "az": 66.306279402,
+    "d": 7835.023938923
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 317.007646518,
+    "d": 10528.298040375
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 317.007646518,
+    "d": 10528.298040375
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 4296.458136046,
+    "alt": null,
+    "az": 317.007646518,
+    "d": 10528.298040375
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 6000,
+    "alt": 19.580043457,
+    "az": 279.225413873,
+    "d": 6234.79904311
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 5556,
+    "alt": 17.194024053,
+    "az": 279.225413873,
+    "d": 6234.79904311
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 4882.064748958,
+    "alt": 13.243853941,
+    "az": 279.225413873,
+    "d": 6234.79904311
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 6000,
+    "alt": 28.824674067,
+    "az": 127.64092315,
+    "d": 5229.823437327
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 5556,
+    "alt": 26.486091321,
+    "az": 127.64092315,
+    "d": 5229.823437327
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 4528.004576388,
+    "alt": 20.272420227,
+    "az": 127.64092315,
+    "d": 5229.823437327
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 6000,
+    "alt": 30.095019982,
+    "az": 22.790721401,
+    "d": 5097.226731798
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5556,
+    "alt": 27.76773701,
+    "az": 22.790721401,
+    "d": 5097.226731798
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5330.207263086,
+    "alt": 26.507031885,
+    "az": 22.790721401,
+    "d": 5097.226731798
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 6000,
+    "alt": 50.111198739,
+    "az": 353.977004564,
+    "d": 3179.286053637
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5556,
+    "alt": 48.169878491,
+    "az": 353.977004564,
+    "d": 3179.286053637
+   },
+   {
+    "obs": [
+     40.585,
+     -105.084
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5398.073497574,
+    "alt": 47.423174437,
+    "az": 353.977004564,
+    "d": 3179.286053637
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 6000,
+    "alt": 24.451418798,
+    "az": 293.091821254,
+    "d": 5696.59373409
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5556,
+    "alt": 22.083427765,
+    "az": 293.091821254,
+    "d": 5696.59373409
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5046.698712962,
+    "alt": 19.137209281,
+    "az": 293.091821254,
+    "d": 5696.59373409
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 6000,
+    "alt": 45.884026588,
+    "az": 179.849285963,
+    "d": 3559.145297913
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 5556,
+    "alt": 43.825358752,
+    "az": 179.849285963,
+    "d": 3559.145297913
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 4734.974678612,
+    "alt": 39.358709046,
+    "az": 179.849285963,
+    "d": 3559.145297913
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 58.554521157,
+    "d": 9455.157008383
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 58.554521157,
+    "d": 9455.157008383
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 4296.458136046,
+    "alt": null,
+    "az": 58.554521157,
+    "d": 9455.157008383
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 6000,
+    "alt": 3.151933252,
+    "az": 8.742800872,
+    "d": 8161.233037702
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 5556,
+    "alt": 0.760863465,
+    "az": 8.742800872,
+    "d": 8161.233037702
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 4882.064748958,
+    "alt": null,
+    "az": 8.742800872,
+    "d": 8161.233037702
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 6000,
+    "alt": 20.256848808,
+    "az": 244.183542091,
+    "d": 6158.916118222
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 5556,
+    "alt": 17.872548264,
+    "az": 244.183542091,
+    "d": 6158.916118222
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 4528.004576388,
+    "alt": 11.672881084,
+    "az": 244.183542091,
+    "d": 6158.916118222
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 6000,
+    "alt": 72.227600685,
+    "az": 63.880916928,
+    "d": 1354.326351477
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5556,
+    "alt": 71.215496938,
+    "az": 63.880916928,
+    "d": 1354.326351477
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5330.207263086,
+    "alt": 70.641339269,
+    "az": 63.880916928,
+    "d": 1354.326351477
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 6000,
+    "alt": 52.569983661,
+    "az": 355.610338429,
+    "d": 2963.769327811
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5556,
+    "alt": 50.706271614,
+    "az": 355.610338429,
+    "d": 2963.769327811
+   },
+   {
+    "obs": [
+     51.507,
+     -0.128
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5398.073497574,
+    "alt": 49.987569663,
+    "az": 355.610338429,
+    "d": 2963.769327811
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 6000,
+    "alt": 35.1890033,
+    "az": 266.892141287,
+    "d": 4579.08290183
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5556,
+    "alt": 32.921168722,
+    "az": 266.892141287,
+    "d": 4579.08290183
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5046.698712962,
+    "alt": 30.048147022,
+    "az": 266.892141287,
+    "d": 4579.08290183
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 6000,
+    "alt": 34.873553327,
+    "az": 156.709767925,
+    "d": 4610.543384214
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 5556,
+    "alt": 32.601340785,
+    "az": 156.709767925,
+    "d": 4610.543384214
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 4734.974678612,
+    "alt": 27.805761925,
+    "az": 156.709767925,
+    "d": 4610.543384214
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 38.447903915,
+    "d": 9307.939494774
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 38.447903915,
+    "d": 9307.939494774
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 4296.458136046,
+    "alt": null,
+    "az": 38.447903915,
+    "d": 9307.939494774
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 6000,
+    "alt": 10.483086676,
+    "az": 348.800113502,
+    "d": 7285.163587176
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 5556,
+    "alt": 8.090426762,
+    "az": 348.800113502,
+    "d": 7285.163587176
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 4882.064748958,
+    "alt": 4.18313894,
+    "az": 348.800113502,
+    "d": 7285.163587176
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 6000,
+    "alt": 23.978083163,
+    "az": 218.646959867,
+    "d": 5748.060347703
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 5556,
+    "alt": 21.607717179,
+    "az": 218.646959867,
+    "d": 5748.060347703
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 4528.004576388,
+    "alt": 15.388728731,
+    "az": 218.646959867,
+    "d": 5748.060347703
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 6000,
+    "alt": 67.7098474,
+    "az": 85.905808245,
+    "d": 1709.633654275
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5556,
+    "alt": 66.469144902,
+    "az": 85.905808245,
+    "d": 1709.633654275
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5330.207263086,
+    "alt": 65.767759696,
+    "az": 85.905808245,
+    "d": 1709.633654275
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 6000,
+    "alt": 63.865193819,
+    "az": 350.392685832,
+    "d": 2017.850998248
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5556,
+    "alt": 62.444025977,
+    "az": 350.392685832,
+    "d": 2017.850998248
+   },
+   {
+    "obs": [
+     64.147,
+     -21.942
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5398.073497574,
+    "alt": 61.890073165,
+    "az": 350.392685832,
+    "d": 2017.850998248
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 6000,
+    "alt": 10.698661424,
+    "az": 45.646808348,
+    "d": 7259.705304781
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5556,
+    "alt": 8.305934309,
+    "az": 45.646808348,
+    "d": 7259.705304781
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5046.698712962,
+    "alt": 5.383927616,
+    "az": 45.646808348,
+    "d": 7259.705304781
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 324.919394864,
+    "d": 9400.298676707
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 324.919394864,
+    "d": 9400.298676707
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 4734.974678612,
+    "alt": null,
+    "az": 324.919394864,
+    "d": 9400.298676707
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 6000,
+    "alt": 36.148004543,
+    "az": 202.666120041,
+    "d": 4483.941291231
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 5556,
+    "alt": 33.894073327,
+    "az": 202.666120041,
+    "d": 4483.941291231
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 4296.458136046,
+    "alt": 26.204468916,
+    "az": 202.666120041,
+    "d": 4483.941291231
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 6000,
+    "alt": 52.49734266,
+    "az": 131.453018082,
+    "d": 2970.082001934
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 5556,
+    "alt": 50.631239259,
+    "az": 131.453018082,
+    "d": 2970.082001934
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 4882.064748958,
+    "alt": 47.325254967,
+    "az": 131.453018082,
+    "d": 2970.082001934
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 17.955741355,
+    "d": 10657.543899177
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 17.955741355,
+    "d": 10657.543899177
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 4528.004576388,
+    "alt": null,
+    "az": 17.955741355,
+    "d": 10657.543899177
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 6000,
+    "alt": 32.390879781,
+    "az": 327.189105615,
+    "d": 4861.02057437
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5556,
+    "alt": 30.087487482,
+    "az": 327.189105615,
+    "d": 4861.02057437
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5330.207263086,
+    "alt": 28.836373621,
+    "az": 327.189105615,
+    "d": 4861.02057437
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 6000,
+    "alt": 44.875437983,
+    "az": 7.146418967,
+    "d": 3651.620549258
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5556,
+    "alt": 42.791756445,
+    "az": 7.146418967,
+    "d": 3651.620549258
+   },
+   {
+    "obs": [
+     35.68,
+     139.69
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5398.073497574,
+    "alt": 41.994800442,
+    "az": 7.146418967,
+    "d": 3651.620549258
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 6000,
+    "alt": 57.054859585,
+    "az": 296.839742971,
+    "d": 2580.073644601
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5556,
+    "alt": 55.350293305,
+    "az": 296.839742971,
+    "d": 2580.073644601
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5046.698712962,
+    "alt": 53.105024232,
+    "az": 296.839742971,
+    "d": 2580.073644601
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 6000,
+    "alt": 5.533610314,
+    "az": 77.029086313,
+    "d": 7874.939942528
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 5556,
+    "alt": 3.14270269,
+    "az": 77.029086313,
+    "d": 7874.939942528
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 4734.974678612,
+    "alt": null,
+    "az": 77.029086313,
+    "d": 7874.939942528
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 343.627213139,
+    "d": 13887.429913306
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 343.627213139,
+    "d": 13887.429913306
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 4296.458136046,
+    "alt": null,
+    "az": 343.627213139,
+    "d": 13887.429913306
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 310.116979469,
+    "d": 9730.014598637
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 310.116979469,
+    "d": 9730.014598637
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 4882.064748958,
+    "alt": null,
+    "az": 310.116979469,
+    "d": 9730.014598637
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 6000,
+    "alt": 60.673171222,
+    "az": 134.83369004,
+    "d": 2278.554662047
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 5556,
+    "alt": 59.113126989,
+    "az": 134.83369004,
+    "d": 2278.554662047
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 4528.004576388,
+    "alt": 54.561647746,
+    "az": 134.83369004,
+    "d": 2278.554662047
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 6000,
+    "alt": 11.516677062,
+    "az": 25.279116731,
+    "d": 7163.313254145
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5556,
+    "alt": 9.123743198,
+    "az": 25.279116731,
+    "d": 7163.313254145
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5330.207263086,
+    "alt": 7.851270887,
+    "az": 25.279116731,
+    "d": 7163.313254145
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 6000,
+    "alt": 20.508899935,
+    "az": 355.124929277,
+    "d": 6130.745340194
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5556,
+    "alt": 18.125298621,
+    "az": 355.124929277,
+    "d": 6130.745340194
+   },
+   {
+    "obs": [
+     -0.18,
+     -78.47
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5398.073497574,
+    "alt": 17.236322982,
+    "az": 355.124929277,
+    "d": 6130.745340194
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 323.662862451,
+    "d": 11489.631648511
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 323.662862451,
+    "d": 11489.631648511
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5046.698712962,
+    "alt": null,
+    "az": 323.662862451,
+    "d": 11489.631648511
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 6000,
+    "alt": 48.650810005,
+    "az": 297.078217909,
+    "d": 3309.144535054
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 5556,
+    "alt": 46.666653752,
+    "az": 297.078217909,
+    "d": 3309.144535054
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 4734.974678612,
+    "alt": 42.331419443,
+    "az": 297.078217909,
+    "d": 3309.144535054
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 64.083755349,
+    "d": 12714.667037173
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 64.083755349,
+    "d": 12714.667037173
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 4296.458136046,
+    "alt": null,
+    "az": 64.083755349,
+    "d": 12714.667037173
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 19.678275529,
+    "d": 13680.027317834
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 19.678275529,
+    "d": 13680.027317834
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 4882.064748958,
+    "alt": null,
+    "az": 19.678275529,
+    "d": 13680.027317834
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 284.994979035,
+    "d": 9938.306208155
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 284.994979035,
+    "d": 9938.306208155
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 4528.004576388,
+    "alt": null,
+    "az": 284.994979035,
+    "d": 9938.306208155
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 6000,
+    "alt": 16.841337203,
+    "az": 6.490795549,
+    "d": 6545.308361476
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5556,
+    "alt": 14.450501965,
+    "az": 6.490795549,
+    "d": 6545.308361476
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5330.207263086,
+    "alt": 13.173298121,
+    "az": 6.490795549,
+    "d": 6545.308361476
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 359.214833101,
+    "d": 8901.609659418
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 359.214833101,
+    "d": 8901.609659418
+   },
+   {
+    "obs": [
+     -33.92,
+     18.42
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5398.073497574,
+    "alt": null,
+    "az": 359.214833101,
+    "d": 8901.609659418
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 41.215599224,
+    "d": 10946.152882951
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 41.215599224,
+    "d": 10946.152882951
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5046.698712962,
+    "alt": null,
+    "az": 41.215599224,
+    "d": 10946.152882951
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 338.615754619,
+    "d": 14326.266693026
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 338.615754619,
+    "d": 14326.266693026
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 4734.974678612,
+    "alt": null,
+    "az": 338.615754619,
+    "d": 14326.266693026
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 6000,
+    "alt": 36.338618381,
+    "az": 254.021833088,
+    "d": 4465.120252713
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 5556,
+    "alt": 34.087558276,
+    "az": 254.021833088,
+    "d": 4465.120252713
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 4296.458136046,
+    "alt": 26.402613738,
+    "az": 254.021833088,
+    "d": 4465.120252713
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 6000,
+    "alt": 43.567412968,
+    "az": 49.22101886,
+    "d": 3772.652073802
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 5556,
+    "alt": 41.452983154,
+    "az": 49.22101886,
+    "d": 3772.652073802
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 4882.064748958,
+    "alt": 37.778916981,
+    "az": 49.22101886,
+    "d": 3772.652073802
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 24.897427775,
+    "d": 15037.801980387
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 24.897427775,
+    "d": 15037.801980387
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 4528.004576388,
+    "alt": null,
+    "az": 24.897427775,
+    "d": 15037.801980387
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 341.506762882,
+    "d": 9795.389123542
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 341.506762882,
+    "d": 9795.389123542
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5330.207263086,
+    "alt": null,
+    "az": 341.506762882,
+    "d": 9795.389123542
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 6000,
+    "alt": 1.289070503,
+    "az": 3.600158941,
+    "d": 8385.595169472
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 3.600158941,
+    "d": 8385.595169472
+   },
+   {
+    "obs": [
+     -33.87,
+     151.21
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5398.073497574,
+    "alt": null,
+    "az": 3.600158941,
+    "d": 8385.595169472
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 6000,
+    "alt": 21.634227626,
+    "az": 306.591964516,
+    "d": 6005.569843934
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5556,
+    "alt": 19.25415949,
+    "az": 306.591964516,
+    "d": 6005.569843934
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     23.4,
+     -100
+    ],
+    "H": 5046.698712962,
+    "alt": 16.305638732,
+    "az": 306.591964516,
+    "d": 6005.569843934
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 6000,
+    "alt": 8.441530393,
+    "az": 76.258328962,
+    "d": 7527.31415986
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 5556,
+    "alt": 6.049656531,
+    "az": 76.258328962,
+    "d": 7527.31415986
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     0,
+     0
+    ],
+    "H": 4734.974678612,
+    "alt": 1.259208974,
+    "az": 76.258328962,
+    "d": 7527.31415986
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 1.384776783,
+    "d": 16444.160242317
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 1.384776783,
+    "d": 16444.160242317
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     -23.4,
+     120
+    ],
+    "H": 4296.458136046,
+    "alt": null,
+    "az": 1.384776783,
+    "d": 16444.160242317
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 327.112013699,
+    "d": 12958.119449195
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 327.112013699,
+    "d": 12958.119449195
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     10,
+     170
+    ],
+    "H": 4882.064748958,
+    "alt": null,
+    "az": 327.112013699,
+    "d": 12958.119449195
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 6000,
+    "alt": 69.384747623,
+    "az": 347.08593793,
+    "d": 1577.115033501
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 5556,
+    "alt": 68.226838215,
+    "az": 347.08593793,
+    "d": 1577.115033501
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     -12,
+     -60
+    ],
+    "H": 4528.004576388,
+    "alt": 64.77642729,
+    "az": 347.08593793,
+    "d": 1577.115033501
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 24.188757662,
+    "d": 8798.7418709
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 24.188757662,
+    "d": 8798.7418709
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     60,
+     30
+    ],
+    "H": 5330.207263086,
+    "alt": null,
+    "az": 24.188757662,
+    "d": 8798.7418709
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 6000,
+    "alt": null,
+    "az": 355.919513366,
+    "d": 8626.543499827
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5556,
+    "alt": null,
+    "az": 355.919513366,
+    "d": 8626.543499827
+   },
+   {
+    "obs": [
+     -34.6,
+     -58.38
+    ],
+    "ground": [
+     85,
+     -150
+    ],
+    "H": 5398.073497574,
+    "alt": null,
+    "az": 355.919513366,
+    "d": 8626.543499827
+   }
+  ],
+  "elevation": [
+   {
+    "light": "straight",
+    "d": 0,
+    "H": 3000,
+    "alt": 90
+   },
+   {
+    "light": "straight",
+    "d": 0,
+    "H": 5556,
+    "alt": 90
+   },
+   {
+    "light": "straight",
+    "d": 0,
+    "H": 6000,
+    "alt": 90
+   },
+   {
+    "light": "straight",
+    "d": 500,
+    "H": 3000,
+    "alt": 80.537677792
+   },
+   {
+    "light": "straight",
+    "d": 500,
+    "H": 5556,
+    "alt": 84.857644625
+   },
+   {
+    "light": "straight",
+    "d": 500,
+    "H": 6000,
+    "alt": 85.236358309
+   },
+   {
+    "light": "straight",
+    "d": 2000,
+    "H": 3000,
+    "alt": 56.309932474
+   },
+   {
+    "light": "straight",
+    "d": 2000,
+    "H": 5556,
+    "alt": 70.202584341
+   },
+   {
+    "light": "straight",
+    "d": 2000,
+    "H": 6000,
+    "alt": 71.565051177
+   },
+   {
+    "light": "straight",
+    "d": 5000,
+    "H": 3000,
+    "alt": 30.963756532
+   },
+   {
+    "light": "straight",
+    "d": 5000,
+    "H": 5556,
+    "alt": 48.015066573
+   },
+   {
+    "light": "straight",
+    "d": 5000,
+    "H": 6000,
+    "alt": 50.194428908
+   },
+   {
+    "light": "straight",
+    "d": 8000,
+    "H": 3000,
+    "alt": 20.55604522
+   },
+   {
+    "light": "straight",
+    "d": 8000,
+    "H": 5556,
+    "alt": 34.779978784
+   },
+   {
+    "light": "straight",
+    "d": 8000,
+    "H": 6000,
+    "alt": 36.869897646
+   },
+   {
+    "light": "straight",
+    "d": 12000,
+    "H": 3000,
+    "alt": 14.036243468
+   },
+   {
+    "light": "straight",
+    "d": 12000,
+    "H": 5556,
+    "alt": 24.844136594
+   },
+   {
+    "light": "straight",
+    "d": 12000,
+    "H": 6000,
+    "alt": 26.565051177
+   },
+   {
+    "light": "straight",
+    "d": 16000,
+    "H": 3000,
+    "alt": 10.619655276
+   },
+   {
+    "light": "straight",
+    "d": 16000,
+    "H": 5556,
+    "alt": 19.149557758
+   },
+   {
+    "light": "straight",
+    "d": 16000,
+    "H": 6000,
+    "alt": 20.55604522
+   },
+   {
+    "light": "vanish",
+    "d": 0,
+    "H": 3000,
+    "alt": 65.331750264
+   },
+   {
+    "light": "vanish",
+    "d": 0,
+    "H": 5556,
+    "alt": 49.616118097
+   },
+   {
+    "light": "vanish",
+    "d": 0,
+    "H": 6000,
+    "alt": 47.430822229
+   },
+   {
+    "light": "vanish",
+    "d": 500,
+    "H": 3000,
+    "alt": 55.869428056
+   },
+   {
+    "light": "vanish",
+    "d": 500,
+    "H": 5556,
+    "alt": 44.473762721
+   },
+   {
+    "light": "vanish",
+    "d": 500,
+    "H": 6000,
+    "alt": 42.667180538
+   },
+   {
+    "light": "vanish",
+    "d": 2000,
+    "H": 3000,
+    "alt": 31.641682738
+   },
+   {
+    "light": "vanish",
+    "d": 2000,
+    "H": 5556,
+    "alt": 29.818702438
+   },
+   {
+    "light": "vanish",
+    "d": 2000,
+    "H": 6000,
+    "alt": 28.995873406
+   },
+   {
+    "light": "vanish",
+    "d": 5000,
+    "H": 3000,
+    "alt": 6.295506796
+   },
+   {
+    "light": "vanish",
+    "d": 5000,
+    "H": 5556,
+    "alt": 7.631184669
+   },
+   {
+    "light": "vanish",
+    "d": 5000,
+    "H": 6000,
+    "alt": 7.625251137
+   },
+   {
+    "light": "vanish",
+    "d": 8000,
+    "H": 3000,
+    "alt": -4.112204517
+   },
+   {
+    "light": "vanish",
+    "d": 8000,
+    "H": 5556,
+    "alt": -5.60390312
+   },
+   {
+    "light": "vanish",
+    "d": 8000,
+    "H": 6000,
+    "alt": -5.699280125
+   },
+   {
+    "light": "vanish",
+    "d": 12000,
+    "H": 3000,
+    "alt": -10.632006269
+   },
+   {
+    "light": "vanish",
+    "d": 12000,
+    "H": 5556,
+    "alt": -15.539745309
+   },
+   {
+    "light": "vanish",
+    "d": 12000,
+    "H": 6000,
+    "alt": -16.004126594
+   },
+   {
+    "light": "vanish",
+    "d": 16000,
+    "H": 3000,
+    "alt": -14.04859446
+   },
+   {
+    "light": "vanish",
+    "d": 16000,
+    "H": 5556,
+    "alt": -21.234324146
+   },
+   {
+    "light": "vanish",
+    "d": 16000,
+    "H": 6000,
+    "alt": -22.013132552
+   },
+   {
+    "light": "bend",
+    "d": 0,
+    "H": 3000,
+    "alt": 89.999999943
+   },
+   {
+    "light": "bend",
+    "d": 0,
+    "H": 5556,
+    "alt": 89.999999943
+   },
+   {
+    "light": "bend",
+    "d": 0,
+    "H": 6000,
+    "alt": 89.999999943
+   },
+   {
+    "light": "bend",
+    "d": 500,
+    "H": 3000,
+    "alt": 78.58481259
+   },
+   {
+    "light": "bend",
+    "d": 500,
+    "H": 5556,
+    "alt": 82.983522788
+   },
+   {
+    "light": "bend",
+    "d": 500,
+    "H": 6000,
+    "alt": 83.374159576
+   },
+   {
+    "light": "bend",
+    "d": 2000,
+    "H": 3000,
+    "alt": 48.459247382
+   },
+   {
+    "light": "bend",
+    "d": 2000,
+    "H": 5556,
+    "alt": 62.67463684
+   },
+   {
+    "light": "bend",
+    "d": 2000,
+    "H": 6000,
+    "alt": 64.085827548
+   },
+   {
+    "light": "bend",
+    "d": 5000,
+    "H": 3000,
+    "alt": 10.728531313
+   },
+   {
+    "light": "bend",
+    "d": 5000,
+    "H": 5556,
+    "alt": 28.716797957
+   },
+   {
+    "light": "bend",
+    "d": 5000,
+    "H": 6000,
+    "alt": 31.034853633
+   },
+   {
+    "light": "bend",
+    "d": 8000,
+    "H": 3000,
+    "alt": null
+   },
+   {
+    "light": "bend",
+    "d": 8000,
+    "H": 5556,
+    "alt": 2.101396205
+   },
+   {
+    "light": "bend",
+    "d": 8000,
+    "H": 6000,
+    "alt": 4.492217323
+   },
+   {
+    "light": "bend",
+    "d": 12000,
+    "H": 3000,
+    "alt": null
+   },
+   {
+    "light": "bend",
+    "d": 12000,
+    "H": 5556,
+    "alt": null
+   },
+   {
+    "light": "bend",
+    "d": 12000,
+    "H": 6000,
+    "alt": null
+   },
+   {
+    "light": "bend",
+    "d": 16000,
+    "H": 3000,
+    "alt": null
+   },
+   {
+    "light": "bend",
+    "d": 16000,
+    "H": 5556,
+    "alt": null
+   },
+   {
+    "light": "bend",
+    "d": 16000,
+    "H": 6000,
+    "alt": null
+   },
+   {
+    "light": "lens",
+    "d": 0,
+    "H": 3000,
+    "alt": 89.999999943
+   },
+   {
+    "light": "lens",
+    "d": 0,
+    "H": 5556,
+    "alt": 89.999999943
+   },
+   {
+    "light": "lens",
+    "d": 0,
+    "H": 6000,
+    "alt": 89.999999943
+   },
+   {
+    "light": "lens",
+    "d": 500,
+    "H": 3000,
+    "alt": 78.591850228
+   },
+   {
+    "light": "lens",
+    "d": 500,
+    "H": 5556,
+    "alt": 82.987382914
+   },
+   {
+    "light": "lens",
+    "d": 500,
+    "H": 6000,
+    "alt": 83.377745919
+   },
+   {
+    "light": "lens",
+    "d": 2000,
+    "H": 3000,
+    "alt": 48.490552591
+   },
+   {
+    "light": "lens",
+    "d": 2000,
+    "H": 5556,
+    "alt": 62.691027539
+   },
+   {
+    "light": "lens",
+    "d": 2000,
+    "H": 6000,
+    "alt": 64.100994991
+   },
+   {
+    "light": "lens",
+    "d": 5000,
+    "H": 3000,
+    "alt": 10.928535681
+   },
+   {
+    "light": "lens",
+    "d": 5000,
+    "H": 5556,
+    "alt": 28.778826464
+   },
+   {
+    "light": "lens",
+    "d": 5000,
+    "H": 6000,
+    "alt": 31.090325099
+   },
+   {
+    "light": "lens",
+    "d": 8000,
+    "H": 3000,
+    "alt": 0.158781983
+   },
+   {
+    "light": "lens",
+    "d": 8000,
+    "H": 5556,
+    "alt": 2.896437468
+   },
+   {
+    "light": "lens",
+    "d": 8000,
+    "H": 6000,
+    "alt": 4.946807467
+   },
+   {
+    "light": "lens",
+    "d": 12000,
+    "H": 3000,
+    "alt": 0.049469002
+   },
+   {
+    "light": "lens",
+    "d": 12000,
+    "H": 5556,
+    "alt": 0.076197446
+   },
+   {
+    "light": "lens",
+    "d": 12000,
+    "H": 6000,
+    "alt": 0.082504774
+   },
+   {
+    "light": "lens",
+    "d": 16000,
+    "H": 3000,
+    "alt": 0.029266444
+   },
+   {
+    "light": "lens",
+    "d": 16000,
+    "H": 5556,
+    "alt": 0.036941351
+   },
+   {
+    "light": "lens",
+    "d": 16000,
+    "H": 6000,
+    "alt": 0.038366222
+   }
+  ],
+  "aim_turn": [
+   {
+    "ox": 0,
+    "oy": 0,
+    "az": 0,
+    "out": 0
+   },
+   {
+    "ox": 0,
+    "oy": 0,
+    "az": 30,
+    "out": 32.86
+   },
+   {
+    "ox": 0,
+    "oy": 0,
+    "az": 60,
+    "out": 64.95366531
+   },
+   {
+    "ox": 0,
+    "oy": 0,
+    "az": 90,
+    "out": 95.72
+   },
+   {
+    "ox": 0,
+    "oy": 0,
+    "az": 120,
+    "out": 124.95366531
+   },
+   {
+    "ox": 0,
+    "oy": 0,
+    "az": 150,
+    "out": 152.86
+   },
+   {
+    "ox": 0,
+    "oy": 0,
+    "az": 180,
+    "out": 180
+   },
+   {
+    "ox": 0,
+    "oy": 0,
+    "az": 210,
+    "out": 207.14
+   },
+   {
+    "ox": 0,
+    "oy": 0,
+    "az": 240,
+    "out": 235.04633469
+   },
+   {
+    "ox": 0,
+    "oy": 0,
+    "az": 270,
+    "out": 264.28
+   },
+   {
+    "ox": 0,
+    "oy": 0,
+    "az": 300,
+    "out": 295.04633469
+   },
+   {
+    "ox": 0,
+    "oy": 0,
+    "az": 330,
+    "out": 327.14
+   },
+   {
+    "ox": 3000,
+    "oy": -4000,
+    "az": 0,
+    "out": 0
+   },
+   {
+    "ox": 3000,
+    "oy": -4000,
+    "az": 30,
+    "out": 44.2175
+   },
+   {
+    "ox": 3000,
+    "oy": -4000,
+    "az": 60,
+    "out": 84.625432357
+   },
+   {
+    "ox": 3000,
+    "oy": -4000,
+    "az": 90,
+    "out": 118.435
+   },
+   {
+    "ox": 3000,
+    "oy": -4000,
+    "az": 120,
+    "out": 144.625432357
+   },
+   {
+    "ox": 3000,
+    "oy": -4000,
+    "az": 150,
+    "out": 164.2175
+   },
+   {
+    "ox": 3000,
+    "oy": -4000,
+    "az": 180,
+    "out": 180
+   },
+   {
+    "ox": 3000,
+    "oy": -4000,
+    "az": 210,
+    "out": 195.7825
+   },
+   {
+    "ox": 3000,
+    "oy": -4000,
+    "az": 240,
+    "out": 215.374567643
+   },
+   {
+    "ox": 3000,
+    "oy": -4000,
+    "az": 270,
+    "out": 241.565
+   },
+   {
+    "ox": 3000,
+    "oy": -4000,
+    "az": 300,
+    "out": 275.374567643
+   },
+   {
+    "ox": 3000,
+    "oy": -4000,
+    "az": 330,
+    "out": 315.7825
+   },
+   {
+    "ox": -7000,
+    "oy": 2500,
+    "az": 0,
+    "out": 0
+   },
+   {
+    "ox": -7000,
+    "oy": 2500,
+    "az": 30,
+    "out": 49.74413758
+   },
+   {
+    "ox": -7000,
+    "oy": 2500,
+    "az": 60,
+    "out": 94.19784944
+   },
+   {
+    "ox": -7000,
+    "oy": 2500,
+    "az": 90,
+    "out": 129.48827516
+   },
+   {
+    "ox": -7000,
+    "oy": 2500,
+    "az": 120,
+    "out": 154.19784944
+   },
+   {
+    "ox": -7000,
+    "oy": 2500,
+    "az": 150,
+    "out": 169.74413758
+   },
+   {
+    "ox": -7000,
+    "oy": 2500,
+    "az": 180,
+    "out": 180
+   },
+   {
+    "ox": -7000,
+    "oy": 2500,
+    "az": 210,
+    "out": 190.25586242
+   },
+   {
+    "ox": -7000,
+    "oy": 2500,
+    "az": 240,
+    "out": 205.80215056
+   },
+   {
+    "ox": -7000,
+    "oy": 2500,
+    "az": 270,
+    "out": 230.51172484
+   },
+   {
+    "ox": -7000,
+    "oy": 2500,
+    "az": 300,
+    "out": 265.80215056
+   },
+   {
+    "ox": -7000,
+    "oy": 2500,
+    "az": 330,
+    "out": 310.25586242
+   },
+   {
+    "ox": 9000,
+    "oy": 9000,
+    "az": 0,
+    "out": 0
+   },
+   {
+    "ox": 9000,
+    "oy": 9000,
+    "az": 30,
+    "out": 61.771474962
+   },
+   {
+    "ox": 9000,
+    "oy": 9000,
+    "az": 60,
+    "out": 115.029808866
+   },
+   {
+    "ox": 9000,
+    "oy": 9000,
+    "az": 90,
+    "out": 153.542949925
+   },
+   {
+    "ox": 9000,
+    "oy": 9000,
+    "az": 120,
+    "out": 175.029808866
+   },
+   {
+    "ox": 9000,
+    "oy": 9000,
+    "az": 150,
+    "out": 181.771474962
+   },
+   {
+    "ox": 9000,
+    "oy": 9000,
+    "az": 180,
+    "out": 180
+   },
+   {
+    "ox": 9000,
+    "oy": 9000,
+    "az": 210,
+    "out": 178.228525038
+   },
+   {
+    "ox": 9000,
+    "oy": 9000,
+    "az": 240,
+    "out": 184.970191134
+   },
+   {
+    "ox": 9000,
+    "oy": 9000,
+    "az": 270,
+    "out": 206.457050075
+   },
+   {
+    "ox": 9000,
+    "oy": 9000,
+    "az": 300,
+    "out": 244.970191134
+   },
+   {
+    "ox": 9000,
+    "oy": 9000,
+    "az": 330,
+    "out": 298.228525038
+   }
+  ],
+  "star_height": [
+   {
+    "lat": -80,
+    "H": 2261.038013703
+   },
+   {
+    "lat": -70,
+    "H": 2803.25254875
+   },
+   {
+    "lat": -60,
+    "H": 3230.748626308
+   },
+   {
+    "lat": -50,
+    "H": 3584.805211217
+   },
+   {
+    "lat": -40,
+    "H": 3885.550154097
+   },
+   {
+    "lat": -30,
+    "H": 4144.60510535
+   },
+   {
+    "lat": -20,
+    "H": 4369.391586965
+   },
+   {
+    "lat": -10,
+    "H": 4564.974707799
+   },
+   {
+    "lat": 0,
+    "H": 4734.974678612
+   },
+   {
+    "lat": 10,
+    "H": 4882.064748958
+   },
+   {
+    "lat": 20,
+    "H": 5008.263880886
+   },
+   {
+    "lat": 30,
+    "H": 5115.118558726
+   },
+   {
+    "lat": 40,
+    "H": 5203.820569611
+   },
+   {
+    "lat": 50,
+    "H": 5275.285684516
+   },
+   {
+    "lat": 60,
+    "H": 5330.207263086
+   },
+   {
+    "lat": 70,
+    "H": 5369.093011237
+   },
+   {
+    "lat": 80,
+    "H": 5392.289860609
+   },
+   {
+    "lat": 90,
+    "H": 5400
+   }
+  ],
+  "ground": [
+   {
+    "iso": "2026-03-20T12:00:00Z",
+    "body": "Sun",
+    "lat": -0.045397874,
+    "lon": 1.859409266
+   },
+   {
+    "iso": "2026-03-20T12:00:00Z",
+    "body": "Moon",
+    "lat": 10.504218743,
+    "lon": 18.070077354
+   },
+   {
+    "iso": "2026-06-21T06:00:00Z",
+    "body": "Sun",
+    "lat": 23.437977149,
+    "lon": 90.442837256
+   },
+   {
+    "iso": "2026-06-21T06:00:00Z",
+    "body": "Moon",
+    "lat": 1.578344561,
+    "lon": 172.479874798
+   },
+   {
+    "iso": "2026-09-23T18:00:00Z",
+    "body": "Sun",
+    "lat": -0.290278168,
+    "lon": -91.931625458
+   },
+   {
+    "iso": "2026-09-23T18:00:00Z",
+    "body": "Moon",
+    "lat": -13.564318699,
+    "lon": 54.870610611
+   },
+   {
+    "iso": "2026-12-21T00:00:00Z",
+    "body": "Sun",
+    "lat": -23.433655682,
+    "lon": 179.454236074
+   },
+   {
+    "iso": "2026-12-21T00:00:00Z",
+    "body": "Moon",
+    "lat": 21.565838296,
+    "lon": -47.349027966
+   },
+   {
+    "iso": "2027-02-14T15:30:00Z",
+    "body": "Sun",
+    "lat": -12.950478683,
+    "lon": -48.96664974
+   },
+   {
+    "iso": "2027-02-14T15:30:00Z",
+    "body": "Moon",
+    "lat": 25.191008534,
+    "lon": 39.371157433
+   },
+   {
+    "iso": "2027-08-01T09:00:00Z",
+    "body": "Sun",
+    "lat": 18.02777971,
+    "lon": 46.59680615
+   },
+   {
+    "iso": "2027-08-01T09:00:00Z",
+    "body": "Moon",
+    "lat": 22.862834944,
+    "lon": 31.491812364
+   }
+  ],
+  "pole_star": [
+   {
+    "year": -12000,
+    "name": "Vega",
+    "sep": 4.828857262
+   },
+   {
+    "year": -11750,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -11500,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -11250,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -11000,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -10750,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -10500,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -10250,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -10000,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -9750,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -9500,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -9250,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -9000,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -8750,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -8500,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -8250,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -8000,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -7750,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -7500,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -7250,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -7000,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -6750,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -6500,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -6250,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -6000,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -5750,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -5500,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -5250,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -5000,
+    "name": "Edasich",
+    "sep": 4.645891766
+   },
+   {
+    "year": -4750,
+    "name": "Edasich",
+    "sep": 4.538728678
+   },
+   {
+    "year": -4500,
+    "name": "Edasich",
+    "sep": 4.770978318
+   },
+   {
+    "year": -4250,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -4000,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -3750,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -3500,
+    "name": "Thuban",
+    "sep": 3.746878854
+   },
+   {
+    "year": -3250,
+    "name": "Thuban",
+    "sep": 2.357888088
+   },
+   {
+    "year": -3000,
+    "name": "Thuban",
+    "sep": 0.975994193
+   },
+   {
+    "year": -2750,
+    "name": "Thuban",
+    "sep": 0.481953399
+   },
+   {
+    "year": -2500,
+    "name": "Thuban",
+    "sep": 1.844187832
+   },
+   {
+    "year": -2250,
+    "name": "Thuban",
+    "sep": 3.232478399
+   },
+   {
+    "year": -2000,
+    "name": "Thuban",
+    "sep": 4.621029372
+   },
+   {
+    "year": -1750,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -1500,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -1250,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -1000,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -750,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -500,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": -250,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 0,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 250,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 500,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 750,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 1000,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 1250,
+    "name": "Polaris",
+    "sep": 4.795856063
+   },
+   {
+    "year": 1500,
+    "name": "Polaris",
+    "sep": 3.407602363
+   },
+   {
+    "year": 1750,
+    "name": "Polaris",
+    "sep": 2.029231476
+   },
+   {
+    "year": 2000,
+    "name": "Polaris",
+    "sep": 0.735999327
+   },
+   {
+    "year": 2250,
+    "name": "Polaris",
+    "sep": 0.945858681
+   },
+   {
+    "year": 2500,
+    "name": "Polaris",
+    "sep": 2.274980946
+   },
+   {
+    "year": 2750,
+    "name": "Polaris",
+    "sep": 3.656640329
+   },
+   {
+    "year": 3000,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 3250,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 3500,
+    "name": "Errai",
+    "sep": 4.146925831
+   },
+   {
+    "year": 3750,
+    "name": "Errai",
+    "sep": 2.940816915
+   },
+   {
+    "year": 4000,
+    "name": "Errai",
+    "sep": 2.057993169
+   },
+   {
+    "year": 4250,
+    "name": "Errai",
+    "sep": 1.992836937
+   },
+   {
+    "year": 4500,
+    "name": "Errai",
+    "sep": 2.803106731
+   },
+   {
+    "year": 4750,
+    "name": "Errai",
+    "sep": 3.985144568
+   },
+   {
+    "year": 5000,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 5250,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 5500,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 5750,
+    "name": "ι Cep",
+    "sep": 4.366157114
+   },
+   {
+    "year": 6000,
+    "name": "ι Cep",
+    "sep": 3.962866524
+   },
+   {
+    "year": 6250,
+    "name": "ι Cep",
+    "sep": 4.100048333
+   },
+   {
+    "year": 6500,
+    "name": "ι Cep",
+    "sep": 4.730563046
+   },
+   {
+    "year": 6750,
+    "name": "Alderamin",
+    "sep": 4.731963663
+   },
+   {
+    "year": 7000,
+    "name": "Alderamin",
+    "sep": 3.648060826
+   },
+   {
+    "year": 7250,
+    "name": "Alderamin",
+    "sep": 2.773360658
+   },
+   {
+    "year": 7500,
+    "name": "Alderamin",
+    "sep": 2.357735593
+   },
+   {
+    "year": 7750,
+    "name": "Alderamin",
+    "sep": 2.630076155
+   },
+   {
+    "year": 8000,
+    "name": "Alderamin",
+    "sep": 3.429629045
+   },
+   {
+    "year": 8250,
+    "name": "Alderamin",
+    "sep": 4.480920702
+   },
+   {
+    "year": 8500,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 8750,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 9000,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 9250,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 9500,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 9750,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 10000,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 10250,
+    "name": "HIP 99675",
+    "sep": 4.080920739
+   },
+   {
+    "year": 10500,
+    "name": "HIP 99675",
+    "sep": 3.249396039
+   },
+   {
+    "year": 10750,
+    "name": "HIP 99675",
+    "sep": 2.961890814
+   },
+   {
+    "year": 11000,
+    "name": "HIP 99675",
+    "sep": 3.361851105
+   },
+   {
+    "year": 11250,
+    "name": "Fawaris",
+    "sep": 2.851685763
+   },
+   {
+    "year": 11500,
+    "name": "Fawaris",
+    "sep": 2.189207062
+   },
+   {
+    "year": 11750,
+    "name": "Fawaris",
+    "sep": 2.375506055
+   },
+   {
+    "year": 12000,
+    "name": "Fawaris",
+    "sep": 3.268133934
+   },
+   {
+    "year": 12250,
+    "name": "Fawaris",
+    "sep": 4.459835323
+   },
+   {
+    "year": 12500,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 12750,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 13000,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 13250,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 13500,
+    "name": null,
+    "sep": null
+   },
+   {
+    "year": 13750,
+    "name": "Vega",
+    "sep": 4.833217266
+   },
+   {
+    "year": 14000,
+    "name": "Vega",
+    "sep": 4.995005178
+   }
+  ],
+  "age": [
+   {
+    "year": -10000,
+    "id": "Leo"
+   },
+   {
+    "year": -9900,
+    "id": "Leo"
+   },
+   {
+    "year": -9800,
+    "id": "Leo"
+   },
+   {
+    "year": -9700,
+    "id": "Leo"
+   },
+   {
+    "year": -9600,
+    "id": "Leo"
+   },
+   {
+    "year": -9500,
+    "id": "Leo"
+   },
+   {
+    "year": -9400,
+    "id": "Leo"
+   },
+   {
+    "year": -9300,
+    "id": "Leo"
+   },
+   {
+    "year": -9200,
+    "id": "Leo"
+   },
+   {
+    "year": -9100,
+    "id": "Leo"
+   },
+   {
+    "year": -9000,
+    "id": "Leo"
+   },
+   {
+    "year": -8900,
+    "id": "Leo"
+   },
+   {
+    "year": -8800,
+    "id": "Leo"
+   },
+   {
+    "year": -8700,
+    "id": "Leo"
+   },
+   {
+    "year": -8600,
+    "id": "Leo"
+   },
+   {
+    "year": -8500,
+    "id": "Leo"
+   },
+   {
+    "year": -8400,
+    "id": "Leo"
+   },
+   {
+    "year": -8300,
+    "id": "Leo"
+   },
+   {
+    "year": -8200,
+    "id": "Leo"
+   },
+   {
+    "year": -8100,
+    "id": "Leo"
+   },
+   {
+    "year": -8000,
+    "id": "Leo"
+   },
+   {
+    "year": -7900,
+    "id": "Leo"
+   },
+   {
+    "year": -7800,
+    "id": "Cnc"
+   },
+   {
+    "year": -7700,
+    "id": "Cnc"
+   },
+   {
+    "year": -7600,
+    "id": "Cnc"
+   },
+   {
+    "year": -7500,
+    "id": "Cnc"
+   },
+   {
+    "year": -7400,
+    "id": "Cnc"
+   },
+   {
+    "year": -7300,
+    "id": "Cnc"
+   },
+   {
+    "year": -7200,
+    "id": "Cnc"
+   },
+   {
+    "year": -7100,
+    "id": "Cnc"
+   },
+   {
+    "year": -7000,
+    "id": "Cnc"
+   },
+   {
+    "year": -6900,
+    "id": "Cnc"
+   },
+   {
+    "year": -6800,
+    "id": "Cnc"
+   },
+   {
+    "year": -6700,
+    "id": "Cnc"
+   },
+   {
+    "year": -6600,
+    "id": "Cnc"
+   },
+   {
+    "year": -6500,
+    "id": "Cnc"
+   },
+   {
+    "year": -6400,
+    "id": "Gem"
+   },
+   {
+    "year": -6300,
+    "id": "Gem"
+   },
+   {
+    "year": -6200,
+    "id": "Gem"
+   },
+   {
+    "year": -6100,
+    "id": "Gem"
+   },
+   {
+    "year": -6000,
+    "id": "Gem"
+   },
+   {
+    "year": -5900,
+    "id": "Gem"
+   },
+   {
+    "year": -5800,
+    "id": "Gem"
+   },
+   {
+    "year": -5700,
+    "id": "Gem"
+   },
+   {
+    "year": -5600,
+    "id": "Gem"
+   },
+   {
+    "year": -5500,
+    "id": "Gem"
+   },
+   {
+    "year": -5400,
+    "id": "Gem"
+   },
+   {
+    "year": -5300,
+    "id": "Gem"
+   },
+   {
+    "year": -5200,
+    "id": "Gem"
+   },
+   {
+    "year": -5100,
+    "id": "Gem"
+   },
+   {
+    "year": -5000,
+    "id": "Gem"
+   },
+   {
+    "year": -4900,
+    "id": "Gem"
+   },
+   {
+    "year": -4800,
+    "id": "Gem"
+   },
+   {
+    "year": -4700,
+    "id": "Gem"
+   },
+   {
+    "year": -4600,
+    "id": "Gem"
+   },
+   {
+    "year": -4500,
+    "id": "Gem"
+   },
+   {
+    "year": -4400,
+    "id": "Tau"
+   },
+   {
+    "year": -4300,
+    "id": "Tau"
+   },
+   {
+    "year": -4200,
+    "id": "Tau"
+   },
+   {
+    "year": -4100,
+    "id": "Tau"
+   },
+   {
+    "year": -4000,
+    "id": "Tau"
+   },
+   {
+    "year": -3900,
+    "id": "Tau"
+   },
+   {
+    "year": -3800,
+    "id": "Tau"
+   },
+   {
+    "year": -3700,
+    "id": "Tau"
+   },
+   {
+    "year": -3600,
+    "id": "Tau"
+   },
+   {
+    "year": -3500,
+    "id": "Tau"
+   },
+   {
+    "year": -3400,
+    "id": "Tau"
+   },
+   {
+    "year": -3300,
+    "id": "Tau"
+   },
+   {
+    "year": -3200,
+    "id": "Tau"
+   },
+   {
+    "year": -3100,
+    "id": "Tau"
+   },
+   {
+    "year": -3000,
+    "id": "Tau"
+   },
+   {
+    "year": -2900,
+    "id": "Tau"
+   },
+   {
+    "year": -2800,
+    "id": "Tau"
+   },
+   {
+    "year": -2700,
+    "id": "Tau"
+   },
+   {
+    "year": -2600,
+    "id": "Tau"
+   },
+   {
+    "year": -2500,
+    "id": "Tau"
+   },
+   {
+    "year": -2400,
+    "id": "Tau"
+   },
+   {
+    "year": -2300,
+    "id": "Tau"
+   },
+   {
+    "year": -2200,
+    "id": "Tau"
+   },
+   {
+    "year": -2100,
+    "id": "Tau"
+   },
+   {
+    "year": -2000,
+    "id": "Tau"
+   },
+   {
+    "year": -1900,
+    "id": "Tau"
+   },
+   {
+    "year": -1800,
+    "id": "Ari"
+   },
+   {
+    "year": -1700,
+    "id": "Ari"
+   },
+   {
+    "year": -1600,
+    "id": "Ari"
+   },
+   {
+    "year": -1500,
+    "id": "Ari"
+   },
+   {
+    "year": -1400,
+    "id": "Ari"
+   },
+   {
+    "year": -1300,
+    "id": "Ari"
+   },
+   {
+    "year": -1200,
+    "id": "Ari"
+   },
+   {
+    "year": -1100,
+    "id": "Ari"
+   },
+   {
+    "year": -1000,
+    "id": "Ari"
+   },
+   {
+    "year": -900,
+    "id": "Ari"
+   },
+   {
+    "year": -800,
+    "id": "Ari"
+   },
+   {
+    "year": -700,
+    "id": "Ari"
+   },
+   {
+    "year": -600,
+    "id": "Ari"
+   },
+   {
+    "year": -500,
+    "id": "Ari"
+   },
+   {
+    "year": -400,
+    "id": "Ari"
+   },
+   {
+    "year": -300,
+    "id": "Ari"
+   },
+   {
+    "year": -200,
+    "id": "Ari"
+   },
+   {
+    "year": -100,
+    "id": "Ari"
+   },
+   {
+    "year": 0,
+    "id": "Psc"
+   },
+   {
+    "year": 100,
+    "id": "Psc"
+   },
+   {
+    "year": 200,
+    "id": "Psc"
+   },
+   {
+    "year": 300,
+    "id": "Psc"
+   },
+   {
+    "year": 400,
+    "id": "Psc"
+   },
+   {
+    "year": 500,
+    "id": "Psc"
+   },
+   {
+    "year": 600,
+    "id": "Psc"
+   },
+   {
+    "year": 700,
+    "id": "Psc"
+   },
+   {
+    "year": 800,
+    "id": "Psc"
+   },
+   {
+    "year": 900,
+    "id": "Psc"
+   },
+   {
+    "year": 1000,
+    "id": "Psc"
+   },
+   {
+    "year": 1100,
+    "id": "Psc"
+   },
+   {
+    "year": 1200,
+    "id": "Psc"
+   },
+   {
+    "year": 1300,
+    "id": "Psc"
+   },
+   {
+    "year": 1400,
+    "id": "Psc"
+   },
+   {
+    "year": 1500,
+    "id": "Psc"
+   },
+   {
+    "year": 1600,
+    "id": "Psc"
+   },
+   {
+    "year": 1700,
+    "id": "Psc"
+   },
+   {
+    "year": 1800,
+    "id": "Psc"
+   },
+   {
+    "year": 1900,
+    "id": "Psc"
+   },
+   {
+    "year": 2000,
+    "id": "Psc"
+   },
+   {
+    "year": 2100,
+    "id": "Psc"
+   },
+   {
+    "year": 2200,
+    "id": "Psc"
+   },
+   {
+    "year": 2300,
+    "id": "Psc"
+   },
+   {
+    "year": 2400,
+    "id": "Psc"
+   },
+   {
+    "year": 2500,
+    "id": "Psc"
+   },
+   {
+    "year": 2600,
+    "id": "Aqr"
+   },
+   {
+    "year": 2700,
+    "id": "Aqr"
+   },
+   {
+    "year": 2800,
+    "id": "Aqr"
+   },
+   {
+    "year": 2900,
+    "id": "Aqr"
+   },
+   {
+    "year": 3000,
+    "id": "Aqr"
+   },
+   {
+    "year": 3100,
+    "id": "Aqr"
+   },
+   {
+    "year": 3200,
+    "id": "Aqr"
+   },
+   {
+    "year": 3300,
+    "id": "Aqr"
+   },
+   {
+    "year": 3400,
+    "id": "Aqr"
+   },
+   {
+    "year": 3500,
+    "id": "Aqr"
+   },
+   {
+    "year": 3600,
+    "id": "Aqr"
+   },
+   {
+    "year": 3700,
+    "id": "Aqr"
+   },
+   {
+    "year": 3800,
+    "id": "Aqr"
+   },
+   {
+    "year": 3900,
+    "id": "Aqr"
+   },
+   {
+    "year": 4000,
+    "id": "Aqr"
+   },
+   {
+    "year": 4100,
+    "id": "Aqr"
+   },
+   {
+    "year": 4200,
+    "id": "Aqr"
+   },
+   {
+    "year": 4300,
+    "id": "Aqr"
+   },
+   {
+    "year": 4400,
+    "id": "Cap"
+   },
+   {
+    "year": 4500,
+    "id": "Cap"
+   },
+   {
+    "year": 4600,
+    "id": "Cap"
+   },
+   {
+    "year": 4700,
+    "id": "Cap"
+   },
+   {
+    "year": 4800,
+    "id": "Cap"
+   },
+   {
+    "year": 4900,
+    "id": "Cap"
+   },
+   {
+    "year": 5000,
+    "id": "Cap"
+   },
+   {
+    "year": 5100,
+    "id": "Cap"
+   },
+   {
+    "year": 5200,
+    "id": "Cap"
+   },
+   {
+    "year": 5300,
+    "id": "Cap"
+   },
+   {
+    "year": 5400,
+    "id": "Cap"
+   },
+   {
+    "year": 5500,
+    "id": "Cap"
+   },
+   {
+    "year": 5600,
+    "id": "Cap"
+   },
+   {
+    "year": 5700,
+    "id": "Cap"
+   },
+   {
+    "year": 5800,
+    "id": "Cap"
+   },
+   {
+    "year": 5900,
+    "id": "Cap"
+   },
+   {
+    "year": 6000,
+    "id": "Cap"
+   },
+   {
+    "year": 6100,
+    "id": "Cap"
+   },
+   {
+    "year": 6200,
+    "id": "Cap"
+   },
+   {
+    "year": 6300,
+    "id": "Cap"
+   },
+   {
+    "year": 6400,
+    "id": "Sgr"
+   },
+   {
+    "year": 6500,
+    "id": "Sgr"
+   },
+   {
+    "year": 6600,
+    "id": "Sgr"
+   },
+   {
+    "year": 6700,
+    "id": "Sgr"
+   },
+   {
+    "year": 6800,
+    "id": "Sgr"
+   },
+   {
+    "year": 6900,
+    "id": "Sgr"
+   },
+   {
+    "year": 7000,
+    "id": "Sgr"
+   },
+   {
+    "year": 7100,
+    "id": "Sgr"
+   },
+   {
+    "year": 7200,
+    "id": "Sgr"
+   },
+   {
+    "year": 7300,
+    "id": "Sgr"
+   },
+   {
+    "year": 7400,
+    "id": "Sgr"
+   },
+   {
+    "year": 7500,
+    "id": "Sgr"
+   },
+   {
+    "year": 7600,
+    "id": "Sgr"
+   },
+   {
+    "year": 7700,
+    "id": "Sgr"
+   },
+   {
+    "year": 7800,
+    "id": "Sgr"
+   },
+   {
+    "year": 7900,
+    "id": "Sgr"
+   },
+   {
+    "year": 8000,
+    "id": "Sgr"
+   },
+   {
+    "year": 8100,
+    "id": "Sgr"
+   },
+   {
+    "year": 8200,
+    "id": "Sgr"
+   },
+   {
+    "year": 8300,
+    "id": "Sgr"
+   },
+   {
+    "year": 8400,
+    "id": "Sgr"
+   },
+   {
+    "year": 8500,
+    "id": "Sgr"
+   },
+   {
+    "year": 8600,
+    "id": "Sgr"
+   },
+   {
+    "year": 8700,
+    "id": "Sgr"
+   },
+   {
+    "year": 8800,
+    "id": "Oph"
+   },
+   {
+    "year": 8900,
+    "id": "Oph"
+   },
+   {
+    "year": 9000,
+    "id": "Oph"
+   },
+   {
+    "year": 9100,
+    "id": "Oph"
+   },
+   {
+    "year": 9200,
+    "id": "Oph"
+   },
+   {
+    "year": 9300,
+    "id": "Oph"
+   },
+   {
+    "year": 9400,
+    "id": "Oph"
+   },
+   {
+    "year": 9500,
+    "id": "Oph"
+   },
+   {
+    "year": 9600,
+    "id": "Oph"
+   },
+   {
+    "year": 9700,
+    "id": "Oph"
+   },
+   {
+    "year": 9800,
+    "id": "Oph"
+   },
+   {
+    "year": 9900,
+    "id": "Oph"
+   },
+   {
+    "year": 10000,
+    "id": "Oph"
+   },
+   {
+    "year": 10100,
+    "id": "Sco"
+   },
+   {
+    "year": 10200,
+    "id": "Sco"
+   },
+   {
+    "year": 10300,
+    "id": "Sco"
+   },
+   {
+    "year": 10400,
+    "id": "Sco"
+   },
+   {
+    "year": 10500,
+    "id": "Sco"
+   },
+   {
+    "year": 10600,
+    "id": "Lib"
+   },
+   {
+    "year": 10700,
+    "id": "Lib"
+   },
+   {
+    "year": 10800,
+    "id": "Lib"
+   },
+   {
+    "year": 10900,
+    "id": "Lib"
+   },
+   {
+    "year": 11000,
+    "id": "Lib"
+   },
+   {
+    "year": 11100,
+    "id": "Lib"
+   },
+   {
+    "year": 11200,
+    "id": "Lib"
+   },
+   {
+    "year": 11300,
+    "id": "Lib"
+   },
+   {
+    "year": 11400,
+    "id": "Lib"
+   },
+   {
+    "year": 11500,
+    "id": "Lib"
+   },
+   {
+    "year": 11600,
+    "id": "Lib"
+   },
+   {
+    "year": 11700,
+    "id": "Lib"
+   },
+   {
+    "year": 11800,
+    "id": "Lib"
+   },
+   {
+    "year": 11900,
+    "id": "Lib"
+   },
+   {
+    "year": 12000,
+    "id": "Lib"
+   }
+  ]
+ }
+}

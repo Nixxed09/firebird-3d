@@ -1,0 +1,246 @@
+{
+  "schema": "gamesos/ashgate-world/v1",
+  "about": "Canonical engine-agnostic 3D topological graph of Ashgate (Strata -1, 0, +1). Owned by Lila Foundation so Firebird (Unreal), Godot Realm games, and web slice tools share one city. Shared file owns the place (districts, strata, portal seams, bounds, landmarks, sockets); each game owns its own spawns, cover tuning, and combat rules.",
+  "units": "cm",
+  "module_scale": { "bay": 350, "tier": 401 },
+  "default_observer": { "dome": "realm", "lat": 40.585, "lon": -105.084 },
+  "strata": [
+    { "id": -1, "name": "The Ashgate Underway", "z_min": -1320, "z_max": -60, "role": "1870s pneumatic subway stations, buried storefronts, cistern & dynamo vault" },
+    { "id": 0,  "name": "Street Level",         "z_min": -60,  "z_max": 380,  "role": "Primary classic CoD/CS street lanes, squares, canal banks, and breathing plazas" },
+    { "id": 1,  "name": "Upper City",           "z_min": 380,  "z_max": 1100, "role": "Selective exposed 2nd-story windows, arcade roof walks, bridges, and bell perches" }
+  ],
+  "districts": [
+    {
+      "id": "gate_road",
+      "name": "Outer Gate Road",
+      "blueprint": "approach_corridor",
+      "rhythm": "open",
+      "strata": [0],
+      "bounds": { "min": [-14950, -900, -60], "max": [-11560, 900, 500] },
+      "center": [-13200, 0, 0],
+      "landmark": "West Town Gate",
+      "internal_loops": 2,
+      "vertical_tiers": 1,
+      "central_anchor": "Gatehouse Pillar",
+      "hour_changes": {
+        "dawn":  { "route": "misty_carts_narrow", "sightline": "short_fog" },
+        "day":   { "route": "open_road",          "sightline": "long_gate" },
+        "dusk":  { "route": "wagon_choke",        "sightline": "angled_barricade" },
+        "night": { "route": "lantern_flank",      "sightline": "fire_pools" }
+      }
+    },
+    {
+      "id": "market",
+      "name": "The Grand Market",
+      "blueprint": "cs_three_lane_bazaar",
+      "rhythm": "tight_cqb",
+      "strata": [0, 1],
+      "bounds": { "min": [-11560, -1420, -60], "max": [-7420, 1860, 820] },
+      "center": [-9400, 120, 0],
+      "landmark": "Covered Market Arch",
+      "internal_loops": 3,
+      "vertical_tiers": 2,
+      "central_anchor": "Market Pavilion",
+      "hour_changes": {
+        "dawn":  { "route": "stalls_cqb_lanes",   "sightline": "short_awning" },
+        "day":   { "route": "main_lane_clear",    "sightline": "mid_arch" },
+        "dusk":  { "route": "cart_blocks_arch",   "sightline": "side_shutter" },
+        "night": { "route": "cellar_flank_open",  "sightline": "long_cleared_street" }
+      }
+    },
+    {
+      "id": "twin_yards",
+      "name": "Twin Yards",
+      "blueprint": "cod_mirrored_duel_houses",
+      "rhythm": "tight_duel",
+      "strata": [-1, 0, 1],
+      "bounds": { "min": [-1650, -1300, -380], "max": [1650, 1300, 860] },
+      "center": [0, 0, 0],
+      "landmark": "Courtyard Monument Plinth",
+      "internal_loops": 3,
+      "vertical_tiers": 3,
+      "central_anchor": "Monument Plinth",
+      "hour_changes": {
+        "dawn":  { "route": "mid_open_stalls_south", "sightline": "open_courtyard" },
+        "day":   { "route": "mid_open_stalls_south", "sightline": "open_courtyard" },
+        "dusk":  { "route": "carts_pinch_mid",       "sightline": "upper_windows" },
+        "night": { "route": "cellar_and_roof_bridge","sightline": "long_south_alley_mid_sealed" }
+      }
+    },
+    {
+      "id": "canal",
+      "name": "The Canal & Bridges",
+      "blueprint": "cs_dual_height_overpass",
+      "rhythm": "split_vertical",
+      "strata": [0, 1],
+      "bounds": { "min": [-7970, -3220, -240], "max": [-3420, 3220, 620] },
+      "center": [-5700, 0, 0],
+      "landmark": "Stone Canal Bridge",
+      "internal_loops": 3,
+      "vertical_tiers": 2,
+      "central_anchor": "Bridge Pier",
+      "hour_changes": {
+        "dawn":  { "route": "bridge_and_towpaths", "sightline": "river_mist" },
+        "day":   { "route": "bridge_open",         "sightline": "long_bank_to_bank" },
+        "dusk":  { "route": "wagons_pinch_bridge", "sightline": "alley_unbarred" },
+        "night": { "route": "drifted_barge_cross", "sightline": "lantern_banks" }
+      }
+    },
+    {
+      "id": "square",
+      "name": "Ashgate Town Square",
+      "blueprint": "cod_town_square_arcades",
+      "rhythm": "open_mixed",
+      "strata": [0, 1],
+      "bounds": { "min": [-3440, -3150, -60], "max": [2960, 2500, 920] },
+      "center": [-200, 0, 0],
+      "landmark": "Square Fountain & North Walkway",
+      "internal_loops": 4,
+      "vertical_tiers": 2,
+      "central_anchor": "Central Fountain",
+      "hour_changes": {
+        "dawn":  { "route": "supply_carts_mid",    "sightline": "short_cart_cover" },
+        "day":   { "route": "wide_square_arcades", "sightline": "long_crossfire" },
+        "dusk":  { "route": "arcade_cover_tight",  "sightline": "walkway_overwatch" },
+        "night": { "route": "fire_seals_s_arcade", "sightline": "bonfire_islands" }
+      }
+    },
+    {
+      "id": "palace",
+      "name": "Palace Terrace & Great Dome",
+      "blueprint": "cod_grand_landmark_wings",
+      "rhythm": "elevated_finale",
+      "strata": [0, 1],
+      "bounds": { "min": [1640, -2600, 0], "max": [6750, 2500, 2600] },
+      "center": [4200, 0, 234],
+      "landmark": "The Great Copper Dome",
+      "internal_loops": 3,
+      "vertical_tiers": 2,
+      "central_anchor": "Great Hall Rotunda",
+      "hour_changes": {
+        "dawn":  { "route": "terrace_steps_open",  "sightline": "grand_steps" },
+        "day":   { "route": "terrace_and_wings",   "sightline": "dome_axis" },
+        "dusk":  { "route": "side_steps_flank",    "sightline": "burning_arches" },
+        "night": { "route": "rotunda_breached",    "sightline": "firelit_dome" }
+      }
+    },
+    {
+      "id": "central_station",
+      "name": "Central Station (Underway)",
+      "blueprint": "quake_cathedral_concourse",
+      "rhythm": "vertical_quake",
+      "strata": [-1],
+      "bounds": { "min": [-2100, -1450, -1300], "max": [2100, 1450, 90] },
+      "center": [0, 0, -1140],
+      "landmark": "Central Brass Overpass & Street Grates",
+      "internal_loops": 4,
+      "vertical_tiers": 2,
+      "central_anchor": "Central Brass Overpass",
+      "hour_changes": {
+        "dawn":  { "route": "train_parked_mid",       "sightline": "angled_sunbeams" },
+        "day":   { "route": "train_vestibule_roof",   "sightline": "short_train_mid" },
+        "dusk":  { "route": "train_boarding_lanes",   "sightline": "amber_grates" },
+        "night": { "route": "open_track_and_culvert", "sightline": "long_track_trench" }
+      }
+    },
+    {
+      "id": "canton_row",
+      "name": "Canton Lantern Quarter (Weavers' Row)",
+      "blueprint": "cs_inferno_dogleg_silk_alley",
+      "rhythm": "tight_cqb_dogleg",
+      "strata": [0, 1],
+      "bounds": { "min": [-10200, 2100, -60], "max": [-6000, 4700, 920] },
+      "center": [-8100, 3400, 0],
+      "landmark": "Octagonal Jade Tea Pavilion & Stone Moon-Gate",
+      "internal_loops": 3,
+      "vertical_tiers": 2,
+      "central_anchor": "Octagonal Jade Tea Pavilion",
+      "hour_changes": {
+        "dawn":  { "route": "silk_stalls_cqb_dogleg",   "sightline": "short_banner_alleys" },
+        "day":   { "route": "silk_stalls_cqb_dogleg",   "sightline": "short_banner_alleys" },
+        "dusk":  { "route": "lanterns_lit_stalls_pack", "sightline": "amber_moon_gate" },
+        "night": { "route": "moon_gate_barricade_and_high_catwalk", "sightline": "cleared_lantern_sbend" }
+      }
+    },
+    {
+      "id": "harbor_quay",
+      "name": "Harbor Wharf & Dirigible Mooring Docks",
+      "blueprint": "cod_wetwork_rust_wharf_spire",
+      "rhythm": "open_vertical_piers",
+      "strata": [0, 1],
+      "bounds": { "min": [-14600, 2100, -280], "max": [-10200, 4900, 2600] },
+      "center": [-12400, 3500, 0],
+      "landmark": "Brass Dirigible Mooring Spire & Tethered Trade Airship",
+      "internal_loops": 4,
+      "vertical_tiers": 2,
+      "central_anchor": "Brass Dirigible Mooring Spire",
+      "hour_changes": {
+        "dawn":  { "route": "steam_barge_and_cargo_stacks",   "sightline": "misty_pier_crates" },
+        "day":   { "route": "steam_barge_and_cargo_stacks",   "sightline": "sunlit_wharf_crates" },
+        "dusk":  { "route": "customs_crates_shift_lanterns",  "sightline": "amber_water_piers" },
+        "night": { "route": "dash_slips_crane_catwalk_vents", "sightline": "long_firelit_piers" }
+      }
+    },
+    {
+      "id": "bell_vault",
+      "name": "The Bell-Dynamo Vault",
+      "blueprint": "quake_tight_dynamo_hall",
+      "rhythm": "tight_vertical",
+      "strata": [-1],
+      "bounds": { "min": [-2200, -1700, -580], "max": [2200, 1700, 520] },
+      "center": [0, 0, -420],
+      "landmark": "Copper-Coil Dynamo Core",
+      "internal_loops": 3,
+      "vertical_tiers": 2,
+      "central_anchor": "Dynamo Core",
+      "hour_changes": {
+        "dawn":  { "route": "coil_galleries",       "sightline": "mid_pillars" },
+        "day":   { "route": "coil_galleries",       "sightline": "mid_pillars" },
+        "dusk":  { "route": "upper_catwalk_open",   "sightline": "high_cross" },
+        "night": { "route": "lower_conduit_open",   "sightline": "lantern_vault" }
+      }
+    }
+  ],
+  "gates": [
+    { "id": "gate_road_market",     "from": "gate_road",       "to": "market",          "stratum": 0,  "vertical": false, "style": "barricade",   "pos": [-11560, 0, 0],     "yaw": 0 },
+    { "id": "gate_market_canal_n",  "from": "market",          "to": "canal",           "stratum": 0,  "vertical": false, "style": "barricade",   "pos": [-7420, 1400, 0],   "yaw": 0 },
+    { "id": "gate_market_canal_m",  "from": "market",          "to": "canal",           "stratum": 0,  "vertical": false, "style": "barricade",   "pos": [-7420, 0, 0],      "yaw": 0 },
+    { "id": "gate_market_twin",     "from": "market",          "to": "twin_yards",      "stratum": 0,  "vertical": false, "style": "portcullis",  "pos": [-8800, -1420, 0],  "yaw": 90 },
+    { "id": "gate_canal_square",    "from": "canal",           "to": "square",          "stratum": 0,  "vertical": false, "style": "barricade",   "pos": [-3440, 0, 0],      "yaw": 0 },
+    { "id": "gate_square_palace_m", "from": "square",          "to": "palace",          "stratum": 0,  "vertical": false, "style": "barricade",   "pos": [1640, 0, 0],       "yaw": 0 },
+    { "id": "gate_square_palace_s", "from": "square",          "to": "palace",          "stratum": 0,  "vertical": false, "style": "barricade",   "pos": [1640, -2770, 0],   "yaw": 0 },
+    { "id": "gate_square_subway_n", "from": "square",          "to": "central_station", "stratum": 0,  "vertical": true,  "style": "portcullis",  "pos": [0, 2410, 0],       "yaw": 90 },
+    { "id": "gate_square_subway_s", "from": "square",          "to": "central_station", "stratum": 0,  "vertical": true,  "style": "portcullis",  "pos": [0, -2410, 0],      "yaw": 90 },
+    { "id": "gate_subway_vault",    "from": "central_station", "to": "bell_vault",      "stratum": -1, "vertical": false, "style": "portcullis",  "pos": [2060, 0, -1240],   "yaw": 0 },
+    { "id": "gate_twin_subway",     "from": "twin_yards",      "to": "central_station", "stratum": -1, "vertical": true,  "style": "cellar_hatch","pos": [0, 0, -340],       "yaw": 0 },
+    { "id": "gate_twin_mid_breach", "from": "twin_yards",      "to": "twin_yards",      "stratum": 0,  "vertical": false, "style": "barricade",   "pos": [0, -320, 0],       "yaw": 0, "open_hours": ["dawn", "day"] },
+    { "id": "gate_subway_culvert_w","from": "central_station", "to": "central_station", "stratum": -1, "vertical": false, "style": "portcullis",  "pos": [-1210, -1170, -1240],"yaw": 0, "open_hours": ["night"] },
+    { "id": "gate_subway_culvert_e","from": "central_station", "to": "central_station", "stratum": -1, "vertical": false, "style": "portcullis",  "pos": [1210, -1170, -1240], "yaw": 0, "open_hours": ["night"] },
+    { "id": "gate_market_canton",   "from": "market",          "to": "canton_row",      "stratum": 0,  "vertical": false, "style": "portcullis",  "pos": [-9200, 1860, 0],     "yaw": 90 },
+    { "id": "gate_canton_canal",    "from": "canton_row",      "to": "canal",           "stratum": 0,  "vertical": false, "style": "barricade",   "pos": [-6800, 2400, 0],     "yaw": 90 },
+    { "id": "gate_canton_mid_breach","from": "canton_row",     "to": "canton_row",      "stratum": 0,  "vertical": false, "style": "barricade",   "pos": [0, -540, 0],         "yaw": 0, "open_hours": ["dawn", "day"] },
+    { "id": "gate_harbor_canton",   "from": "harbor_quay",     "to": "canton_row",      "stratum": 0,  "vertical": false, "style": "portcullis",  "pos": [-10200, 3400, 0],    "yaw": 0 },
+    { "id": "gate_harbor_market",   "from": "harbor_quay",     "to": "market",          "stratum": 0,  "vertical": false, "style": "barricade",   "pos": [-10800, 1860, 0],    "yaw": 90 },
+    { "id": "gate_harbor_mid_breach","from": "harbor_quay",    "to": "harbor_quay",     "stratum": 0,  "vertical": false, "style": "barricade",   "pos": [0, 720, 0],          "yaw": 90, "open_hours": ["dawn", "day"] }
+  ],
+  "slices": [
+    { "id": "first_torches",         "name": "First Torches",           "mode": "siege",   "dome": "realm", "hour": "dawn",  "districts": ["market"],                                          "strata": [0, 1] },
+    { "id": "hold_the_square",       "name": "Hold the Square",         "mode": "siege",   "dome": "realm", "hour": "day",   "districts": ["square", "palace"],                                "strata": [0, 1] },
+    { "id": "last_bridge",           "name": "The Last Bridge",         "mode": "siege",   "dome": "realm", "hour": "dusk",  "districts": ["canal"],                                           "strata": [0, 1] },
+    { "id": "under_the_dome",        "name": "Under the Dome",          "mode": "siege",   "dome": "realm", "hour": "night", "districts": ["palace"],                                          "strata": [0, 1] },
+    { "id": "take_back_the_town",    "name": "Take Back the Town",      "mode": "mission", "dome": "realm", "hour": "day",   "districts": ["gate_road", "market", "canal", "square", "palace"],"strata": [0, 1] },
+    { "id": "twin_yards_day",        "name": "Twin Yards (Day)",        "mode": "duel",    "dome": "realm", "hour": "day",   "districts": ["twin_yards"],                                      "strata": [0, 1] },
+    { "id": "twin_yards_night",      "name": "Twin Yards (Night)",      "mode": "duel",    "dome": "realm", "hour": "night", "districts": ["twin_yards"],                                      "strata": [-1, 0, 1] },
+    { "id": "central_station_day",   "name": "Central Station (Day)",   "mode": "duel",    "dome": "realm", "hour": "day",   "districts": ["central_station"],                                 "strata": [-1] },
+    { "id": "central_station_night", "name": "Central Station (Night)", "mode": "duel",    "dome": "realm", "hour": "night", "districts": ["central_station"],                                 "strata": [-1] },
+    { "id": "square_and_subway",     "name": "Square & Central Underway","mode": "two_goals","dome": "realm","hour": "night","districts": ["square", "central_station"],                       "strata": [-1, 0, 1] },
+    { "id": "market_and_canal",      "name": "Market & Canal Bridge",   "mode": "rush",    "dome": "realm", "hour": "dusk",  "districts": ["market", "canal"],                                 "strata": [0, 1] },
+    { "id": "underway_full",         "name": "Central Station & Vault", "mode": "siege",   "dome": "realm", "hour": "night", "districts": ["central_station", "bell_vault"],                   "strata": [-1] },
+    { "id": "canton_row_day",        "name": "Canton Lantern Quarter (Day)",   "mode": "duel", "dome": "realm", "hour": "day",   "districts": ["canton_row"], "strata": [0, 1] },
+    { "id": "canton_row_night",      "name": "Canton Lantern Quarter (Night)", "mode": "duel", "dome": "realm", "hour": "night", "districts": ["canton_row"], "strata": [0, 1] },
+    { "id": "silk_trade_triangle",   "name": "Market, Canton & Canal",         "mode": "two_goals", "dome": "realm", "hour": "dusk", "districts": ["market", "canton_row", "canal"], "strata": [0, 1] },
+    { "id": "harbor_quay_day",       "name": "Harbor Mooring Docks (Day)",     "mode": "duel",      "dome": "realm", "hour": "day",   "districts": ["harbor_quay"], "strata": [0, 1] },
+    { "id": "harbor_quay_night",     "name": "Harbor Mooring Docks (Night)",   "mode": "duel",      "dome": "realm", "hour": "night", "districts": ["harbor_quay"], "strata": [0, 1] },
+    { "id": "free_port_waterfront",  "name": "Harbor, Canton & Market Port",   "mode": "two_goals", "dome": "realm", "hour": "night", "districts": ["harbor_quay", "canton_row", "market"], "strata": [0, 1] }
+  ]
+}

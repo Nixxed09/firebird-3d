@@ -149,6 +149,8 @@ void AFBHall::TickFallen(float Dt, const TArray<AFirebirdCharacter*>& Players)
 {
     for (auto It = Fallen.CreateIterator(); It; ++It) if (!It.Key().IsValid()) It.RemoveCurrent();
     const int32 WasHeld = HeldSeats, WasLifted = LiftedSeats, WasLights = Lights;
+    const uint32 WasLiftPack = LiftPack, WasBleedPack = BleedPack;
+    uint32 NewLiftPack = 0, NewBleedPack = 0;
     for (AFirebirdCharacter* P : Players)
     {
         const int32 Bit = P->PlayerIndex >= 0 && P->PlayerIndex < 31 ? 1 << P->PlayerIndex : 0;
@@ -200,7 +202,17 @@ void AFBHall::TickFallen(float Dt, const TArray<AFirebirdCharacter*>& Players)
                 continue;
             }
             const bool bAnyUp = Players.ContainsByPredicate([P](const AFirebirdCharacter* Q) { return Q != P && !Q->bDead; });
-            if (F.For < BleedOut && bAnyUp && Liftable()) continue;      // still waiting for a friend
+            if (F.For < BleedOut && bAnyUp && Liftable())
+            {
+                if (P->PlayerIndex >= 0 && P->PlayerIndex < 4)
+                {
+                    const uint32 LP = uint32(FMath::Clamp(FMath::RoundToInt((F.Lift / LiftTime) * 255.f), 0, 255));
+                    const uint32 BP = uint32(FMath::Clamp(FMath::RoundToInt(((BleedOut - F.For) / BleedOut) * 255.f), 0, 255));
+                    NewLiftPack |= (LP << (P->PlayerIndex * 8));
+                    NewBleedPack |= (BP << (P->PlayerIndex * 8));
+                }
+                continue;      // still waiting for a friend
+            }
         }
         else if (F.For < ChooseAfter) continue;
 
@@ -222,7 +234,9 @@ void AFBHall::TickFallen(float Dt, const TArray<AFirebirdCharacter*>& Players)
         F.To = P->Checkpoint;
         if (PickBack(P, Players, F.To, Yaw)) Multi_Back(P, F.To, Yaw);
     }
-    if (HeldSeats != WasHeld || LiftedSeats != WasLifted || Lights != WasLights) ForceNetUpdate();
+    LiftPack = NewLiftPack;
+    BleedPack = NewBleedPack;
+    if (HeldSeats != WasHeld || LiftedSeats != WasLifted || Lights != WasLights || LiftPack != WasLiftPack || BleedPack != WasBleedPack) ForceNetUpdate();
 
     // test only (-FBAuto -FBDie=6): somebody falls every few seconds, so a short run shows many returns
     static const float Every = [] { float V = 0.f; if (FParse::Param(FCommandLine::Get(), TEXT("FBAuto"))) FParse::Value(FCommandLine::Get(), TEXT("FBDie="), V); return V; }();

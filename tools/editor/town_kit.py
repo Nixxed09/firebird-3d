@@ -1,6 +1,7 @@
 # The building blocks of the golden town: materials, placing, and pieces such as houses, arcades,
 # steps, wagons and the fountain. build_town.py says where they go. Centimetres everywhere.
 import math
+import os
 import random
 import unreal as u
 
@@ -69,9 +70,21 @@ def finish(m):
     return m
 
 
+def _reuse_mat(name):
+    if os.environ.get("FB_REBUILD_MATS") == "1":
+        return None
+    path = MATS + "/" + name
+    if E.does_asset_exist(path):
+        return u.load_asset(path)
+    return None
+
+
 def world_stone(name, piece, size, tint, rough=1.0, grime=.45, wet=0.0):
     """A scanned surface laid over any shape by its place in the world, so joints run on from piece to piece.
     `grime` darkens and browns it in broad stains; `wet` leaves that share of it in shallow, shining puddles."""
+    cached = _reuse_mat(name)
+    if cached is not None:
+        return cached
     m, tex = new_material(name), textures(piece)
     m.set_editor_property("tangent_space_normal", False)
     fn = "/Engine/Functions/Engine_MaterialFunctions01/Texturing/"
@@ -163,7 +176,10 @@ def world_stone(name, piece, size, tint, rough=1.0, grime=.45, wet=0.0):
     return finish(m)
 
 
-def plain(name, colour, rough, glow=0.0, two_sided=False):
+def plain(name, colour, rough, glow=0.0, two_sided=False, metal=0.0):
+    cached = _reuse_mat(name)
+    if cached is not None:
+        return cached
     m = new_material(name)
     k = glow or 1.0
     c = L.create_material_expression(m, u.MaterialExpressionConstant3Vector, -300, 0)
@@ -176,12 +192,19 @@ def plain(name, colour, rough, glow=0.0, two_sided=False):
         e = L.create_material_expression(m, u.MaterialExpressionConstant, -300, 150)
         e.set_editor_property("r", rough)
         L.connect_material_property(e, "", u.MaterialProperty.MP_ROUGHNESS)
+        if metal > 0.0:
+            mt = L.create_material_expression(m, u.MaterialExpressionConstant, -300, 260)
+            mt.set_editor_property("r", metal)
+            L.connect_material_property(mt, "", u.MaterialProperty.MP_METALLIC)
     m.set_editor_property("two_sided", two_sided)
     return finish(m)
 
 
 def burning(name):
     """What you see through the window of a burning room: patches of deep orange, never one flat colour."""
+    cached = _reuse_mat(name)
+    if cached is not None:
+        return cached
     m = new_material(name)
     m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
 
@@ -214,6 +237,9 @@ def burning(name):
 
 def falling(name, light):
     """Thin streaks of falling water, for the sheets that hang between the fountain's bowls."""
+    cached = _reuse_mat(name)
+    if cached is not None:
+        return cached
     m = new_material(name)
     m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
     m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
@@ -247,6 +273,30 @@ def falling(name, light):
     return finish(m)
 
 
+def glass(name, colour, opacity=0.34, rough=0.06, spec=0.95):
+    """Real translucent 1890s conservatory & leaded window glass with glossy reflections (zero neon)."""
+    cached = _reuse_mat(name)
+    if cached is not None:
+        return cached
+    m = new_material(name)
+    m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE)
+    m.set_editor_property("two_sided", True)
+    c = L.create_material_expression(m, u.MaterialExpressionConstant3Vector, -300, 0)
+    c.set_editor_property("constant", u.LinearColor(*colour, 1))
+    L.connect_material_property(c, "", u.MaterialProperty.MP_BASE_COLOR)
+    op = L.create_material_expression(m, u.MaterialExpressionConstant, -300, 140)
+    op.set_editor_property("r", opacity)
+    L.connect_material_property(op, "", u.MaterialProperty.MP_OPACITY)
+    rg = L.create_material_expression(m, u.MaterialExpressionConstant, -300, 240)
+    rg.set_editor_property("r", rough)
+    L.connect_material_property(rg, "", u.MaterialProperty.MP_ROUGHNESS)
+    sp = L.create_material_expression(m, u.MaterialExpressionConstant, -300, 340)
+    sp.set_editor_property("r", spec)
+    L.connect_material_property(sp, "", u.MaterialProperty.MP_SPECULAR)
+    return finish(m)
+
+
 def make_materials():
     M["wall"] = world_stone("M_TW_Wall", "wall_stone_rough_02", 330, (1.95, 1.5, 1.05))
     M["smooth"] = world_stone("M_TW_Smooth", "texture_stone_smooth_01", 300, (2.7, 2.05, 1.5))
@@ -269,6 +319,15 @@ def make_materials():
     M["leaf"] = plain("M_TW_Leaf", (.05, .13, .025), .75, two_sided=True)
     M["flower"] = plain("M_TW_Flower", (.62, .02, .13), .75, two_sided=True)
     M["cypress"] = plain("M_TW_Cypress", (.018, .055, .016), .8, two_sided=True)
+    # Period metallic surfaces (sunlit brass, hammered copper coils, wrought iron — zero emissive neon)
+    M["brass"] = plain("M_TW_Brass", (.72, .52, .22), .30, metal=.88)
+    M["copper_coil"] = plain("M_TW_CopperCoil", (.64, .30, .14), .34, metal=.86)
+    M["iron"] = plain("M_TW_Iron", (.10, .09, .085), .52, metal=.78)
+    # Real translucent architectural glass (conservatory dome, dynamo cylinder, leaded shop/cathedral panes)
+    M["glass_dome"] = glass("M_TW_GlassDome", (.48, .66, .72), opacity=.36, rough=.06)
+    M["glass_lens"] = glass("M_TW_GlassLens", (.68, .78, .76), opacity=.30, rough=.04)
+    M["glass_pane"] = glass("M_TW_GlassPane", (.78, .68, .54), opacity=.26, rough=.05)
+    M["vault_glass"] = M["glass_dome"]
 
 
 _kit, _gilded, _plants = {}, {}, {}
@@ -294,6 +353,9 @@ def gilded(mesh):
     name = "MI_TW_" + src.get_name().replace("MI_", "")
     if name not in _gilded:
         path = MATS + "/" + name
+        if E.does_asset_exist(path) and os.environ.get("FB_REBUILD_MATS") != "1":
+            _gilded[name] = u.load_asset(path)
+            return _gilded[name]
         mi = u.load_asset(path) if E.does_asset_exist(path) else tools.create_asset(
             name, MATS, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
         L.set_material_instance_parent(mi, src)
@@ -643,6 +705,245 @@ def barrels(x, y, n=3, seed=0):
         prop("His_Med_Storage_Barrel_Wood_Worn_0%d" % (2 if i % 2 == 0 else 1), x + dx, y + dy, 0, r.randint(0, 359), (1.25,) * 3)
 
 
+def street_lamp(x, y, z=0, lit=True, strength=44, radius=1150, post=True):
+    """A period 1890s stone-and-iron street lantern with warm flame light (zero neon)."""
+    if post:
+        stone("column_stone_01", x, y, z, 0, "Lanterns", (.68, .68, 1.32))
+        z += 248
+    m = u.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_Lantern")
+    a = put(m, x, y, z, 0, "Lanterns", (1.45, 1.45, 1.45), solid=False)
+    if not lit:
+        for i, slot in enumerate(m.static_materials):
+            if "Amber" in str(slot.material_slot_name) or "Glow" in str(slot.material_slot_name):
+                a.static_mesh_component.set_material(i, M["dark"])
+    else:
+        lamp(x, y, z + 60, (1.0, .68, .32), strength, radius)
+
+
+def bell_wagon(x, y, yaw):
+    """A Rebuilder cart hauling a giant bronze Tartarian bell (morning-after.jpg & Odo's bells)."""
+    f, p = Face(x, y, yaw), plank()
+    for i in range(8):
+        many(p, *f.at(0, -88 + i * 25), 88, yaw, scale=(1.32, 1.15, 1.6))
+    for h in (102, 127):
+        for side in (1, -1):
+            many(p, *f.at(0, side * 98), h, yaw, roll=90, scale=(1.32, 1.1, 1))
+            many(p, *f.at(side * 198, 0), h, yaw + 90, roll=90, scale=(.66, 1.1, 1))
+    for a in (-130, 130):
+        prop("Ind_Sup_Beam_Wood_Old_04", *f.at(a, 0), 72, yaw + 90, (.68, .4, .5), solid=False)
+        for side in (1, -1):
+            prop("His_Wil_Cart_Wheel_Wood_Old_01", *f.at(a, side * 112), 72, yaw, roll=90 * side, solid=False)
+        solid(*f.at(a, 0), 0, 120, 250, 130, yaw)
+    bell = u.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_Bell")
+    put(bell, *f.at(0, 0), 104, yaw + 15, "Props", (2.6, 2.6, 2.6), mat=M["brass"], solid=False)
+    solid(x, y, 60, 400, 210, 220, yaw)
+
+
+def pump_wagon(x, y, yaw):
+    """An 1890s crimson-and-brass fire-brigade steam pumper wagon (night-fire.jpg)."""
+    f, p = Face(x, y, yaw), plank()
+    for i in range(7):
+        many(p, *f.at(0, -75 + i * 25), 82, yaw, scale=(1.25, 1.1, 1.6))
+    box_w = 340
+    # Crimson carriage body
+    put(shape["Cube"], *f.at(0, 0), 112, yaw, "Props", (box_w / 100, 1.65, .56), mat=M["red"], solid=False)
+    for a in (-125, 125):
+        prop("Ind_Sup_Beam_Wood_Old_04", *f.at(a, 0), 68, yaw + 90, (.62, .4, .5), solid=False)
+        for side in (1, -1):
+            prop("His_Wil_Cart_Wheel_Wood_Old_01", *f.at(a, side * 102), 68, yaw, roll=90 * side, solid=False)
+        solid(*f.at(a, 0), 0, 120, 240, 125, yaw)
+    # Upright polished brass steam boiler + copper dome + flue stack
+    bx, by = f.at(75, 0)
+    disc(bx, by, 136, 62, 135, "brass", "Props", solid=False)
+    put(shape["Sphere"], bx, by, 272, yaw, "Props", (1.22, 1.22, .95), mat=M["copper_coil"], solid=False)
+    disc(bx, by, 305, 18, 70, "iron", "Props", solid=False)
+    # Brass pump lever beam & front hose reel
+    hx, hy = f.at(-85, 0)
+    disc(hx, hy, 138, 46, 52, "copper_coil", "Props", solid=False)
+    put(shape["Cube"], *f.at(0, 0), 215, yaw, "Props", (2.6, .12, .12), pitch=-8, mat=M["iron"], solid=False)
+    solid(x, y, 56, 370, 190, 200, yaw)
+
+
+def niche_monument(f, a, o, z):
+    """Carved stone pedestal & classical urn monument inside a palace niche (golden-day.jpg)."""
+    x, y = f.at(a, o)
+    sculpted = u.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_FirebirdMonument")
+    if sculpted:
+        put(sculpted, x, y, z, f.yaw, "Palace", (1.05, 1.05, 1.05), solid=False)
+        return
+    f.stone("pillar_stone_modular_01", a, o, z, scale=(.85, .85, 1.15), folder="Palace", solid=False)
+    disc(x, y, z + 150, 32, 95, "smooth", "Palace", solid=False)
+    put(shape["Sphere"], x, y, z + 265, 0, "Palace", (.62, .62, .85), mat=M["brass"], solid=False)
+
+
+def footbridge(x0, x1, y, z=0, width=440):
+    """A period timber-and-stone footbridge spanning the canal so Dusk has two clean lanes."""
+    span = x1 - x0
+    mid = (x0 + x1) / 2
+    p = plank()
+    # Two stone bridge piers rising out of the canal water
+    for px in (x0 + span * .30, x0 + span * .70):
+        box(px - 110, px + 110, y - width * .55, y + width * .55, -460, z - 12, "cut", "Canal")
+    # Solid walkable deck + visible timber planks
+    box(x0 - 40, x1 + 40, y - width / 2, y + width / 2, z - 24, z, "brick", "Canal")
+    n_planks = max(8, int(span / 48))
+    for i in range(n_planks):
+        px = x0 + (i + .5) * span / n_planks
+        many(p, px, y, z + 2, 90, scale=(width / 300, 1.9, 1.1))
+    # Stone balustrades along both sides of the footbridge
+    for side in (-1, 1):
+        rail(Face(x0, y + side * (width / 2 - 18), 0), 20, span - 20, 0, z)
+    # Waist-high cover crate near the center of the footbridge
+    crate(mid - 160, y + 70, z, 105, 12, 1.3)
+    crate(mid + 220, y - 80, z, 100, 82, 1.2)
+
+
+def dynamo_coil(x, y, z=0, r=125, h=420, folder="Vault"):
+    """Sculpted 1890s Tartarian wound-copper induction coil: uses 2K-baked SM_FB_DynamoCoil if imported,
+    else stacks 18 wound-copper coil rings, forged-iron tie-rods, brass flanges & insulator crown."""
+    sculpted = u.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_DynamoCoil")
+    if sculpted:
+        sxy, sz = r / 82.0, h / 435.0
+        put(sculpted, x, y, z, math.degrees(math.atan2(-y, -x)), folder, (sxy, sxy, sz))
+        return
+    # Stepped cast-iron plinth + brass base flange
+    disc(x, y, z, r * 1.24, 24, "iron", folder)
+    disc(x, y, z + 24, r * 1.14, 20, "brass", folder)
+    # 18 stacked wound-copper coil rings with deep shadowed grooves between windings (never a smooth can)
+    z0, body_h = z + 44, h - 88
+    turns = 18
+    step = body_h / turns
+    disc(x, y, z0, r * .86, body_h, "iron", folder)   # dark iron core cylinder inside the grooves
+    for i in range(turns):
+        tz = z0 + i * step + step * .5
+        tr = r * (1.03 if i % 2 == 0 else .98)
+        many(shape["Cylinder"], x, y, tz, 0, scale=(tr / 50, tr / 50, (step * .74) / 100), mat=M["copper_coil"])
+    # Three heavy forged-iron & brass clamp bands + four vertical tie-rods with brass nuts
+    for k in (1, 2, 3):
+        bz = z0 + body_h * k / 4
+        disc(x, y, bz - 7, r * 1.09, 14, "brass", folder, solid=False)
+    for j in range(4):
+        a = j * math.pi / 2 + math.pi / 4
+        rx, ry = x + r * 1.07 * math.cos(a), y + r * 1.07 * math.sin(a)
+        many(shape["Cylinder"], rx, ry, z0 + body_h * .5, 0, scale=(.16, .16, (body_h + 24) / 100), mat=M["iron"])
+        many(shape["Sphere"], rx, ry, z + h - 20, 0, scale=(.22, .22, .22), mat=M["brass"])
+    # Upper brass clamping flange + stepped iron insulator crown & brass terminal sphere
+    disc(x, y, z + h - 44, r * 1.16, 22, "brass", folder)
+    disc(x, y, z + h - 22, r * .72, 22, "iron", folder, solid=False)
+    disc(x, y, z + h, r * .46, 36, "brass", folder, solid=False)
+    put(shape["Sphere"], x, y, z + h + 46, 0, folder, (r * .0055, r * .0055, r * .0055), mat=M["copper_coil"], solid=False)
+
+
+def skylight_beam(x, y, z, yaw, pitch, color=(.56, .76, 1.0), strength=420, radius=2600, outer=34):
+    """Angled volumetric skylight god-ray pouring down through the glass conservatory dome."""
+    sp = spawn(u.SpotLight, x, y, z, "Lights", yaw, pitch).light_component
+    sp.set_mobility(u.ComponentMobility.MOVABLE)
+    sp.set_intensity_units(u.LightUnits.CANDELAS)
+    sp.set_intensity(strength)
+    sp.set_light_color(u.LinearColor(*color))
+    sp.set_attenuation_radius(radius)
+    sp.set_outer_cone_angle(outer)
+    sp.set_inner_cone_angle(outer * .45)
+    setp(sp, "volumetric_scattering_intensity", 4.5)
+    sp.set_cast_shadows(False)
+    return sp
+
+
+# ------------------------------------------------------------------ Tartarian Terrain Design System Kits (docs/DESIGN_SYSTEM.md)
+def conservatory_dome(cx, cy, z_base, radius=960, tall=0.82, ribs=16, folder="Vault"):
+    """5-layer Tartarian glass conservatory skylight dome: iron clerestory drum -> glazed glass panes ->
+    ribbed translucent glass dome shell -> 3 horizontal iron purlin rings -> brass crown lantern cupola."""
+    # Layer 1-2: clerestory glazed drum with iron mullions
+    for i in range(24):
+        t = 2 * math.pi * i / 24
+        c, s = math.cos(t), math.sin(t)
+        put(shape["Cube"], cx + (radius + 20) * c, cy + (radius + 20) * s, z_base + 140, math.degrees(t), folder, (.32, .45, 2.8), mat=M["iron"])
+        put(shape["Cube"], cx + (radius + 25) * c, cy + (radius + 25) * s, z_base + 140, math.degrees(t), folder, (.08, 2.4, 2.4), mat=M["glass_dome"], solid=False)
+    # Layer 3: translucent conservatory glass dome shell
+    shell(cx, cy, z_base + 260, radius - 5, tall, "glass_dome", around=32, up=10, folder=folder)
+    # Layer 4: wrought-iron structural ribs + 3 horizontal purlin rings
+    for i in range(ribs):
+        t = 2 * math.pi * i / ribs
+        for k in range(10):
+            e0, e1 = math.pi / 2 * k / 10, math.pi / 2 * (k + 1) / 10
+            em, dr, dz = (e0 + e1) / 2, radius * (math.cos(e0) - math.cos(e1)), radius * tall * (math.sin(e1) - math.sin(e0))
+            many(shape["Cube"], cx + radius * math.cos(em) * math.cos(t), cy + radius * math.cos(em) * math.sin(t),
+                 z_base + 260 + radius * tall * math.sin(em), math.degrees(t), pitch=math.degrees(math.atan2(dz, -dr)),
+                 scale=(math.hypot(dr, dz) / 96, .48, .55), mat=M["iron"])
+    for el_deg in (22, 46, 68):
+        el = math.radians(el_deg)
+        rr = (radius - 2) * math.cos(el)
+        rz = z_base + 260 + (radius - 2) * tall * math.sin(el)
+        for i in range(32):
+            t = 2 * math.pi * i / 32
+            many(shape["Cube"], cx + rr * math.cos(t), cy + rr * math.sin(t), rz, math.degrees(t),
+                 scale=(.28, 2 * math.pi * rr / 32 / 96, .28), mat=M["iron"])
+    # Layer 5: brass oculus ring & decorative crown finial at apex
+    apex = z_base + 260 + radius * tall
+    disc(cx, cy, apex - 28, radius * .16, 36, "brass", folder, solid=False)
+    put(shape["Sphere"], cx, cy, apex + 22, 0, folder, (1.1, 1.1, 1.5), mat=M["brass"], solid=False)
+
+
+def tartarian_arch_bay(f, a, z=0, width=BAY, height=TIER, glazed=True, lantern=False, folder="Vault"):
+    """Reusable multi-order Tartarian stone & leaded-glass architectural bay (docs/DESIGN_SYSTEM.md)."""
+    f.stone("column_stone_02", a, 0, z, scale=(1.15, 1.15, height / 200.0), folder=folder)
+    f.stone("arch_stone_modular_03", a, 0, z + height * .56, scale=(width / float(BAY), 1.15, 1.35), folder=folder)
+    if glazed:
+        f.box(a + 28, a + width - 28, -4, 4, z + 36, z + height - 30, "glass_pane", solid=False)
+        for frac in (.28, .50, .72):
+            f.box(a + width * frac - 5, a + width * frac + 5, -6, 6, z + 36, z + height - 30, "iron", solid=False)
+        for rz in (.38, .66):
+            f.box(a + 28, a + width - 28, -6, 6, z + height * rz - 5, z + height * rz + 5, "iron", solid=False)
+    if lantern:
+        lx, ly = f.at(a + width * .5, -45)
+        street_lamp(lx, ly, z + height * .68, lit=True, strength=40, radius=1100, post=False)
+
+
+def tartarian_pedestal(x, y, z=0, radius=110, height=160, crown="urn", folder="Props"):
+    """Layered octagonal/stepped Tartarian stone plinth with brass frieze & finial ('urn', 'bell', or 'coil')."""
+    disc(x, y, z, radius * 1.25, 22, "cut", folder)
+    disc(x, y, z + 22, radius, height - 44, "smooth", folder)
+    disc(x, y, z + height - 22, radius * 1.15, 22, "brass", folder)
+    if crown == "bell":
+        bell = u.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_Bell")
+        if bell:
+            put(bell, x, y, z + height + 55, 0, folder, (1.45, 1.45, 1.45), mat=M["brass"], solid=False)
+    elif crown == "coil":
+        dynamo_coil(x, y, z + height, radius * .68, 220, folder)
+    else:
+        disc(x, y, z + height, radius * .32, 48, "brass", folder, solid=False)
+        put(shape["Sphere"], x, y, z + height + 72, 0, folder, (.68, .68, .92), mat=M["brass"], solid=False)
+
+
+def terrain_vignette(kind, x, y, yaw=0, z=0):
+    """One-call Tartarian storytelling terrain cluster: 'salvage', 'brigade', 'garden', or 'foundry'."""
+    f = Face(x, y, yaw)
+    if kind == "salvage":
+        bell_wagon(x, y, yaw)
+        cx, cy = f.at(240, 130)
+        crate(cx, cy, z, 108, yaw + 14, 1.4)
+        bx, by = f.at(-220, -140)
+        barrels(bx, by, 3, int(abs(x + y)) % 17)
+    elif kind == "brigade":
+        pump_wagon(x, y, yaw)
+        bx, by = f.at(210, -130)
+        barrels(bx, by, 3, int(abs(x)) % 13)
+        lx, ly = f.at(-230, 110)
+        street_lamp(lx, ly, z, lit=True, strength=44, radius=1100, post=True)
+    elif kind == "garden":
+        tartarian_pedestal(x, y, z, 95, 135, crown="urn", folder="Plants")
+        for s in (-1, 1):
+            tx, ty = f.at(s * 185, 0)
+            cypress(tx, ty, 820, z)
+            disc(tx, ty, z, 65, 42, "smooth", "Plants")
+    else:  # foundry
+        dynamo_coil(x, y, z, 88, 310, "Props")
+        cx, cy = f.at(190, 95)
+        crate(cx, cy, z, 105, yaw - 18, 1.5)
+        bx, by = f.at(-185, -100)
+        barrels(bx, by, 2, int(abs(y)) % 19)
+
+
 def ring(piece, x, y, z, radius, n, turn=0, scale=None, nth=0, folder="Stone"):
     for i in range(n):
         t = 2 * math.pi * i / n
@@ -659,6 +960,14 @@ def curtain(x, y, radius, z0, z1, mat):
 
 
 def fountain(x, y, wet=None):
+    sculpted = u.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_TartarianFountain")
+    if sculpted:
+        put(sculpted, x, y, 0, 0, "Fountain", (1.65, 1.65, 1.55))
+        if wet:
+            curtain(x, y, 212, 110, 275, wet)
+            curtain(x, y, 142, 278, 435, wet)
+            disc(x, y, 42, 330, 48, "water", "Fountain")
+        return
     disc(x, y, 0, 470, 22, "smooth", "Fountain")
     n, rad = 16, 400
     w = 2 * math.pi * rad / n

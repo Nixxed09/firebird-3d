@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "FBWeapons.h"
+#include "FBHeroes.h"
 #include "FirebirdCharacter.generated.h"
 
 class UCameraComponent;
@@ -30,6 +31,9 @@ struct FFirebirdInput
     bool bBell = false;
     bool bFist = false;        // pressed this frame
     bool bUse = false;         // pressed this frame: take the weapon in front of you
+    bool bPing = false;        // pressed this frame: co-op world ping (G / Middle-Mouse)
+    bool bSalute = false;      // pressed this frame: ring hand-bell salute (T / B)
+    bool bThrow = false;       // pressed this frame: throw 1890s Brass Tinder-Bomb (X / 4 / DPad-Right)
     int32 Slot = 0;            // 1..3: switch to that weapon slot
     int32 Cycle = 0;           // +1 / -1: the next or previous weapon
 };
@@ -105,9 +109,9 @@ public:
     UPROPERTY(Replicated) int32 BellHits = 0;
     int32 Choice(int32 Wave) const { return Wave >= 1 && Wave <= 3 ? (Blessings >> (2*(Wave-1))) & 3 : 0; }
     int32 Rank(int32 Kind) const { return (Choice(1)==Kind)+(Choice(2)==Kind)+(Choice(3)==Kind); }
-    float LoadDuration() const { return FMath::Max(.35f, Weapon().Reload * FBWeapons::RarityReload(Held[Slot].Rarity) - .2f*Rank(1)); }
-    float BellDuration() const { return 7.5f - 1.5f*Rank(2); }
-    float RescueHealth() const { return ReleaseHeal + 10.f*Rank(3); }
+    float LoadDuration() const { return FMath::Max(.35f, Weapon().Reload * FBWeapons::RarityReload(Held[Slot].Rarity) * FBHeroes::Get(HeroIndex).ReloadMult - .2f * Rank(1)); }
+    float BellDuration() const { return FMath::Max(2.5f, 7.5f - FBHeroes::Get(HeroIndex).BellBonus - 1.5f * Rank(2)); }
+    float RescueHealth() const { return ReleaseHeal + FBHeroes::Get(HeroIndex).HealBonus + 10.f * Rank(3); }
     float BellRemaining() const;
     void GrantBlessing(int32 Wave, int32 Kind);
     UFUNCTION(Server, Reliable) void Server_Blessing(int32 Wave, int32 Kind);
@@ -118,6 +122,12 @@ public:
     float BellAnim = 0.f;
     float LoadLength = 1.05f;
     UPROPERTY(Replicated) int32 PlayerIndex = 0;   // 0..3: colour and name (P1..P4)
+    UPROPERTY(ReplicatedUsing = OnRep_HeroIndex) uint8 HeroIndex = 0;  // 0..19: Nix, animals, people, archetypes (FBHeroes)
+    UFUNCTION() void OnRep_HeroIndex();
+    UFUNCTION(Server, Reliable) void Server_SetHero(uint8 Index);
+    void ApplyHeroTraits(bool bRestoreHealth = false);
+    FLinearColor HeroColor() const { return FBHeroes::Get(HeroIndex).Coat; }
+    const TCHAR* HeroName() const { return FBHeroes::Get(HeroIndex).Name; }
     float MaxHealth = 100.f;
     int32 MaxSparks = 200;
 
@@ -136,7 +146,13 @@ public:
     float DrawnFor = 10.f;                       // seconds since this weapon came to hand
     float CritMarker = 0.f;                      // >0: that one hit a weak spot
     int32 WeakHits = 0;
+    int32 RicochetHits = 0;
+    int32 SaluteCount = 0;
+    float AirTime = 0.f;
+    float LanternHealAccum = 0.f;
     float DamageDealt = 0.f;
+    void IgniteNearestLantern(const FVector& Near);   // Dawnheart Lantern Ward: lights nearest unlit streetlamp
+    static const TCHAR* DayNightPairMap(const UWorld* World);
     class USkeletalMeshComponent* HeldRig() const { USkeletalMeshComponent* const* R = ViewRigs.Find(WeaponKind()); return R ? *R : nullptr; }
     FVector2D SightError() const;   // how far the rear and front sights are from the crosshair, in degrees
     float ViewClimb() const { return RecoilOwed.X; }
@@ -158,6 +174,11 @@ public:
     float LastReleaseHeal = 0.f;
     FVector LastHurtFrom = FVector::ZeroVector;
     float HurtDirT = 0.f;
+
+    // Stratum -2 ("The Sunken Vault") voluntary dread & Buried Stalker grab-and-drag state
+    float VaultDread = 0.f;                        // 0..1 depth + Stalker proximity dread gradient
+    UPROPERTY(Replicated) float VaultTakenT = 0.f; // 0..1 active drag blackout progress
+    UPROPERTY(Replicated) float VaultRescueRemaining = 0.f; // >0 in co-op while pinned in Taken Alcove (20 s)
 
     // automation: when true, ReadInput is skipped and Input is what the driver set
     bool bAutoDriven = false;
@@ -217,7 +238,20 @@ public:
     UFUNCTION(Client, Reliable) void Client_SharedLight(float Heal);
     UFUNCTION(Client, Reliable) void Client_Hurt(float Amount, FVector_NetQuantize From);
     UFUNCTION(NetMulticast, Unreliable) void Multi_ShotFx(FVector_NetQuantize Eye, FRotator Aim, uint8 Kind, uint8 Seed);
+    UFUNCTION(NetMulticast, Unreliable) void Multi_RicochetFx(FVector_NetQuantize From, FVector_NetQuantize To);
+    UFUNCTION(Server, Unreliable) void Server_DashPulse(FVector_NetQuantize At, FVector_NetQuantizeNormal Dir);
+    UFUNCTION(NetMulticast, Unreliable) void Multi_DashPulse(FVector_NetQuantize At);
+    UFUNCTION(Server, Unreliable) void Server_Ping(FVector_NetQuantize At, const FString& Label, bool bDanger);
+    UFUNCTION(NetMulticast, Unreliable) void Multi_Ping(FVector_NetQuantize At, const FString& Label, bool bDanger, int32 BySeat);
+    UFUNCTION(Server, Unreliable) void Server_Salute();
+    UFUNCTION(NetMulticast, Unreliable) void Multi_Salute(int32 BySeat, uint8 LineIndex, bool bHarmony);
+    UFUNCTION(Server, Reliable) void Server_RespondOffer(bool bAccept);
+    UFUNCTION(Server, Reliable) void Server_ThrowTinder(FVector_NetQuantize Eye, FVector_NetQuantizeNormal AimDir);
     UFUNCTION(NetMulticast, Unreliable) void Multi_Punch();
+    float HarmonyUntil = 0.f;
+    float PingCooldown = 0.f;
+    float SaluteCooldown = 0.f;
+    float TinderCooldown = 0.f;
 
 private:
     friend class AFBSunBolt;
@@ -250,6 +284,9 @@ private:
     void DropCase();
     FVector2D PoseSixgun(float DeltaSeconds);
     void Punch();
+    void ThrowTinder();
+    void DoPing();
+    void DoSalute();
     void UpdateView(float DeltaSeconds);
     void UpdateBody(float DeltaSeconds);
     void Hitstop(float RealSeconds);
@@ -261,6 +298,7 @@ private:
     void PoseWeapon(float DeltaSeconds);
     void BuildViewModel();
     void BuildBody();
+    void TintViewHands();
 
     UPROPERTY() UStaticMeshComponent* GunBody;     // the frame (non-null once the viewmodel is built)
     UPROPERTY() USceneComponent* GunPivot;          // the grip: recoil and sway turn around it
@@ -285,6 +323,11 @@ private:
     UPROPERTY() USceneComponent* ViewRig;
     // the figure other players see
     UPROPERTY() USceneComponent* Body;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> HeroProps;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ViewGloves;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ViewSleeves;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ViewCuffs;
+    bool bHeroSynced = false;
     // the revolver in the figure's right hand (teammates see it; hidden while down)
     UPROPERTY() USceneComponent* BodyGun;
     UPROPERTY() USceneComponent* BodyMuzzle;

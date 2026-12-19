@@ -10,18 +10,39 @@
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/PackageName.h"
 #include "Net/UnrealNetwork.h"
+
+FFBBody AFBBellkeeper::Body() const
+{
+    // Rebuilder Foreman (SETTING_BRIEF.md §2, STYLE_GUIDE 2026-12-16): real person in dyed crimson-oxblood greatcoat & goggles, never a metal robot.
+    if (MenMade())
+    {
+        FFBBody B;
+        B.Mesh = TEXT("SK_FB_Torchman");
+        B.Clips = TEXT("Torchman");
+        B.Glow = FLinearColor(1.f, .86f, .62f);
+        B.FwdMetres = 2.27f;
+        B.SideMetres = 2.13f;
+        B.Folder = TEXT("/Game/FirebirdMen");
+        B.bMan = true;
+        return B;
+    }
+    return FFBBody{ TEXT("SK_FB_Keeper"), TEXT("Keeper"), FLinearColor(.9f, .04f, .06f), 1.44f, .89f };
+}
 
 AFBBellkeeper::AFBBellkeeper()
 {
-    ShellTint = FLinearColor(.066f, .072f, .098f);   // cool slate
+    ShellTint = FLinearColor(.066f, .072f, .098f);
+    CoatTint = FLinearColor(1.75f, 0.52f, 0.42f);   // deep oxblood-crimson Rebuilder Foreman greatcoat
     MaxHp = 64.f;
     CrackBelow = 22.f;
     CrackTime = 3.f;
     WindupTime = .8f;
     Speed = 260.f;
     WakeRange = 3200.f;
-    GetCapsuleComponent()->InitCapsuleSize(52.f, 128.f);
+    GetCapsuleComponent()->InitCapsuleSize(44.f, 92.f);
+    SetActorScale3D(FVector(1.16f));                 // taller, unmistakable Foreman silhouette; boots stay flush on ground
 }
 
 void AFBBellkeeper::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -80,6 +101,14 @@ bool AFBBellkeeper::HasSomethingToWard() const
         if (*It != this && It->IsAlive() && !It->IsA<AFBBellkeeper>() && !Warded.Contains(*It)
             && FVector::Dist(It->GetActorLocation(), GetActorLocation()) < WardRange) return true;
     return false;
+}
+
+void AFBBellkeeper::PlayWindupTell()
+{
+    // Bellkeeper: deep resonant bronze warning toll before warding nearby Hollows
+    const FVector At = GetActorLocation();
+    FB::Sound(this, TEXT("release"), At, 0.95f, 0.56f);
+    FB::Sound(this, TEXT("hollow_windup"), At, 0.7f, 0.68f);
 }
 
 void AFBBellkeeper::Toll()

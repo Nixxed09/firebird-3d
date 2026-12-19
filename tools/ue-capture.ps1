@@ -8,12 +8,12 @@
 # kinds answers the Hound (dodge the locked lunge, free it) and the Bellkeeper (ward, spark, fist).
 # brains shows the bad guys side by side, checks where shots count on them, then their pathfinding, cover, flanks and turns.
 param(
-  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'timber', 'town')][string]$Scenario = 'feel',
+  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'timber', 'town', 'ashgate', 'contract', 'underworld')][string]$Scenario = 'feel',
   [switch]$Video,
   [switch]$Visible,
   [switch]$Packaged,
   [switch]$Portraits,   # with -Scenario brains: only clean close-ups of each enemy, for the Game Studio
-  [ValidateSet('', 'day', 'fire', 'ash', 'march', 'dawn', 'dusk')][string]$Town = '',   # town: pictures of that moment; solo: the round played there
+  [ValidateSet('', 'day', 'fire', 'ash', 'march', 'dawn', 'dusk', 'vault')][string]$Town = '',   # town: pictures of that moment; solo: the round played there
   [string]$Views = '',    # with -Scenario town: your own camera places, x,y,z,yaw,pitch;...
   [switch]$Men,           # with -Views: a Torchman and a Warden stand in front of each camera
   [string]$Map = '',      # with -Scenario town: any other map, /Game/...
@@ -29,16 +29,17 @@ $log = Join-Path $out "game.log"
 $argList = @(
   "`"$FBProject`"", "-game", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-NoSplash", "-nosound",
   "-BENCHMARK", "-FPS=30", "-unattended", "-abslog=`"$log`"",
-  "-ExecCmds=`"DisableAllScreenMessages`"", "-FBAuto", "-FBScenario=$Scenario", "-FBOut=`"$out`""
+  "-ExecCmds=`"DisableAllScreenMessages, r.Streaming.FullyLoadUsedTextures 1`"", "-FBAuto", "-FBScenario=$Scenario", "-FBOut=`"$out`""
 )
-if ($Scenario -eq 'town') {
+if ($Scenario -eq 'town' -or $Scenario -eq 'ashgate' -or $Scenario -eq 'underworld') {
   if ($Views) { $argList += "-FBViews=$Views" }
   if ($Men) { $argList += "-FBMen" }
-  $level = @{ day = 'L_Town'; fire = 'L_TownFire'; ash = 'L_TownAsh'; march = 'L_TownRoad'; dawn = 'L_TownDawn'; dusk = 'L_TownDusk' }[$(if ($Town) { $Town } else { 'day' })]
+  $defaultTown = if ($Scenario -eq 'underworld') { 'dusk' } else { 'day' }
+  $level = @{ day = 'L_Town'; fire = 'L_TownFire'; ash = 'L_TownAsh'; march = 'L_TownRoad'; dawn = 'L_TownDawn'; dusk = 'L_TownDusk'; vault = 'L_TownVault' }[$(if ($Town) { $Town } else { $defaultTown })]
   $argList = @($argList[0], $(if ($Map) { $Map } else { "/Game/Firebird/Maps/$level" })) + $argList[1..($argList.Count-1)]
 }
 elseif ($Town) { $argList += "-FBTown=$Town" }
-if ($Scenario -notin @('frontend','solo','rival','timber','town')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
+if ($Scenario -notin @('frontend','solo','rival','timber','town','ashgate','contract','underworld')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
 $captureExe = $FBEditor
 if ($Packaged) {
   $captureExe = Join-Path $FBRoot 'builds\windows\Firebird.exe'
@@ -48,8 +49,16 @@ if ($Packaged) {
 if ($Video) { $argList += "-FBFrames" }
 if ($Portraits) { $argList += "-FBPortraits" }
 $style = if ($Visible) { "Normal" } else { "Hidden" }
-$p = Start-Process -FilePath $captureExe -ArgumentList $argList -PassThru -WindowStyle $style
-if (!$p.WaitForExit(600000)) { Stop-Process -Id $p.Id -Force; throw "The run did not finish in 10 minutes; see $log" }
+Enter-FBLock
+$p = $null
+try {
+  $p = Start-Process -FilePath $captureExe -ArgumentList $argList -PassThru -WindowStyle $style
+  $null = $p.Handle
+  if (!$p.WaitForExit(600000)) { Stop-FBProcessTree $p; throw "The run did not finish in 10 minutes; see $log" }
+} finally {
+  Stop-FBProcessTree $p
+  Exit-FBLock
+}
 
 $summary = Join-Path $out "summary.json"
 if ($Video) {
@@ -65,6 +74,13 @@ if ($Video) {
   }
 }
 if (!(Test-Path $summary)) { throw "No summary.json; the run failed early. See $log" }
+$styleGate = Join-Path $PSScriptRoot 'check_style_regression.py'
+if (Test-Path -LiteralPath $styleGate) {
+  $gateOut = & python $styleGate --log-only --log $log --shots-dir $out 2>&1
+  if ($LASTEXITCODE -ne 0) {
+    throw "Style/texture/pixel regression detected in capture ($out):`n$($gateOut -join "`n")"
+  }
+}
 if ($Scenario -eq 'timber' -and (Select-String -Path $log -Pattern 'Ember(Beam|Plank).*([Ff]ailed to compile|default material)' -Quiet)) {
   throw "Burning wood fell back to a default material. See $log"
 }

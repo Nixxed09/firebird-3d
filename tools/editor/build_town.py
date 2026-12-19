@@ -64,6 +64,13 @@ def south_side(burn):
     for n, floors in ((4, 2), (3, 3), (4, 2), (3, 3)):          # the far side of the back street
         house(x + n * BAY, -D - 1190, 180, n, floors, burning=burn * .6)
         x += n * BAY + 40
+    # MAP_LOGIC_BIBLE 4.1 (Contract M4): Two walkable South Arcade counter-balconies (Z=360) facing North High Walkway!
+    for bx0, bx1, sx_start, syaw in ((-1150, -450, -1580, 0), (450, 1150, 1580, 180)):
+        box(bx0, bx1, -D - 20, -D + 210, 336, 360, "smooth", "Arcade")
+        box(bx0, bx1, -D + 190, -D + 214, 360, 464, "cut", "Arcade")      # 104 cm vaultable crouch rail!
+        steps(sx_start, -D + 100, syaw, 175, 360, 430)
+        for col_x in (bx0 + 35, bx1 - 35):
+            stone("column_stone_02", col_x, -D + 190, 0, 0, "Arcade", (.85, .85, .86))
 
 
 def north_side(burn):
@@ -82,6 +89,9 @@ def north_side(burn):
     steps(-W - 660, D + 280, 0, 420, HIGH, 660)                 # up, at the west end
     box(-W - 700, -W, D + 500, D + 560, 0, 500)
     steps(2960, D + 280, 180, 420, HIGH - TERRACE, 390, TERRACE)    # down to the palace terrace
+    # MAP_LOGIC_BIBLE 4.1 (Contract M4): Mid-walkway flank staircase so North High Walkway has 3 storm vectors!
+    steps(-880, D - 95, 0, 175, HIGH, 490)
+    box(-390, -200, D - 180, D + 45, HIGH - 24, HIGH, "smooth", "Arcade")
 
 
 def west_side(burn):
@@ -136,6 +146,8 @@ def palace(burn):
                 f.box(a + 30, a + w - 30, -150, -110, z, z + 500, "glow" if hot else "cut")
                 if not tier:
                     f.stone("wall_stone_niche_01", a + w / 2, -106, z + 60, scale=(2.2, 1.6, 2.6), folder="Palace", solid=False)
+                    if i % 2 == 0:
+                        niche_monument(f, a + w / 2, -78, z + 10)
                 elif hot:
                     fire("Big_Simple", *f.at(a + w / 2, -20), z + 30, 3.0)
             f.box(a0 - 20, a1 + 20, -160, 30, z + 520, z + 560, "smooth")
@@ -251,23 +263,48 @@ MARKET = -11500                                                 # the town wall 
 
 
 def canal(burn):
-    """Two low stone paths beside the water, a bridge over the top and a barge to cross by."""
+    """Biome #3: Venetian Adriatic Canal Quarter (docs/ASHGATE_BIOMES_AND_CULTURES.md).
+    Terracotta-rose & ochre canal facades, moss-darkened waterline brick, twin North & South towpath stairs,
+    two bridges with mid-span cover piers, moored barges, and a quay sightline breaker into Square."""
     box(WEST - 60, EAST + 60, -9000, 9000, -480, -440, "street", "Canal")
     box(WEST + 750, EAST - 750, -9000, 9000, -440, -412, "water", "Canal", solid=False)
     for x0, x1 in ((WEST, WEST + 750), (EAST - 750, EAST)):
         box(x0, x1, -4200, 4200, -440, LOW, "street", "Canal")
     for x0, x1 in ((WEST - 60, WEST), (EAST, EAST + 60)):
-        box(x0, x1, -9000, 9000, -460, 0, "brick", "Canal")
+        box(x0, x1, -9000, 9000, -460, 0, "ven_mossbrick", "Canal")
+        box(x0 - 8, x1 + 8, -4200, 4200, -18, 8, "ven_istrian", "Canal", solid=False)
     bridge = u.load_asset("/Game/Gothic_props_1/Static_meshes/SM_Bridge1")
-    put(bridge, (WEST + EAST) / 2, 0, -700, 90, "Canal", mat=M["cut"])
-    for x, yaw, o in ((WEST, 90, -14), (EAST, -90, -14)):      # rails, with gaps at the bridge and the stairs
+    put(bridge, (WEST + EAST) / 2, 0, -700, 90, "Canal", mat=M["ven_istrian"])
+    # Second crossing: southern timber-and-stone footbridge so Dusk has a true two-lane bridge loop + low barges
+    footbridge(WEST, EAST, -1350, 0, 440)
+    # MAP_LOGIC_BIBLE 4.1 (Contract M6): Asymmetric mid-bridge cover piers & supply carts on BOTH canal crossings!
+    # Stone bridge approaches (1/3 & 2/3 span, clear of center site (-5900, 0, 262)):
+    for bx_p, by_p in ((-6560, 130), (-5240, -130)):
+        box(bx_p - 68, bx_p + 68, by_p - 55, by_p + 55, 0, 225, "ven_istrian", "Canal")
+        box(bx_p - 76, bx_p + 76, by_p - 62, by_p + 62, 218, 236, "brass", "Canal", solid=False)
+    # South timber footbridge asymmetric 106 cm crouch-cover piers (clear of center site (-5900, -1350, 118)):
+    for fx_p, fy_p in ((-6420, -1240), (-5380, -1460)):
+        box(fx_p - 75, fx_p + 75, fy_p - 42, fy_p + 42, 0, 104, "ven_istrian", "Canal")
+    # S-Bend Canal->Square Sightline Breaker (breaks straight Y=0 bowling-alley snipe through the Inner Gate!):
+    box(-3790, -3640, 110, 310, 0, 235, "ven_terracotta", "Canal")
+    box(-3802, -3628, 100, 320, 228, 250, "ven_istrian", "Canal", solid=False)
+    for x, yaw, o in ((WEST, 90, -14), (EAST, -90, -14)):      # rails, with gaps at both bridges AND North & South stairs
         f = Face(x, 0, yaw)
-        for a0, a1 in ((-3200, -540), (540, 1180), (1620, 3200)):
+        for a0, a1 in ((-3200, -2840), (-1960, -1580), (-1120, -540), (540, 1180), (1620, 3200)):
             rail(f, *((a0, a1) if yaw == 90 else (-a1, -a0)), o, 0)
-    for x in (WEST + 210, EAST - 210):                          # stairs down to the water, both sides
-        steps(x, 2000, -90, 400, -LOW, 820, LOW)                # they climb towards the bridge
-        for i in range(1, 10):                                  # solid stone under them, so nobody walks beneath
-            box(x - 200, x + 200, 1180, 2000 - i * 82, LOW + (i - 1) * 40 - 20, LOW + i * 40 - 32, "brick", "Canal")
+    # Warm 1890s Venetian iron quay lanterns flanking both canal crossings
+    lit_canal = LIGHT in ("dusk", "fire", "dawn")
+    for x in (WEST - 80, EAST + 80):
+        for y in (-560, 560, -1620, -1080):
+            street_lamp(x, y, 0, lit=lit_canal, strength=56 if LIGHT == "dusk" else 38, radius=1350)
+    for x in (WEST + 210, EAST - 210):                          # North & South stairs down to the water, both sides!
+        steps(x, 2000, -90, 400, -LOW, 820, LOW)                # North stairs climb towards the stone bridge
+        for i in range(1, 10):
+            box(x - 200, x + 200, 1180, 2000 - i * 82, LOW + (i - 1) * 40 - 20, LOW + i * 40 - 32, "ven_mossbrick", "Canal")
+        # MAP_LOGIC_BIBLE 4.1: Twin South-Bank Towpath Stairs (eliminates 40 m South dead-run!)
+        steps(x, -2820, 90, 400, -LOW, 820, LOW)
+        for i in range(1, 10):
+            box(x - 200, x + 200, -2820 + i * 82, -2000, LOW + (i - 1) * 40 - 20, LOW + i * 40 - 32, "ven_mossbrick", "Canal")
     for x, yaw in ((-6350, 3), (-5450, -2)):                    # two moored barges make the low crossing
         for i in range(12):
             many(plank(), *Face(x, 2650, yaw).at(0, -165 + i * 30), LOW + 2, yaw, scale=(3.15, 1.3, 2.5))
@@ -280,13 +317,27 @@ def canal(burn):
     wagon(-3800 - 250, -2850, 12, True)
     house(-7900, -3200, 90, 4, 3, burning=burn)
     house(-7900, 1880, 90, 4, 2, burning=burn)
-    box(-8000, -7900, -1800, -1400, 0, 700)
+    # Grounded Venetian terracotta & ochre waterfront corner pier & canal mooring poles (pali da casada)
+    box(-8000, -7900, -1800, -1400, 0, 700, "ven_terracotta", "Canal")
+    for px_m, py_m, m_key in (
+        (-6920, 2120, "ven_terracotta"), (-6920, 2980, "ven_ochre"),
+        (-4880, 2120, "ven_ochre"), (-4880, 2980, "ven_terracotta"),
+        (-6840, -960, "ven_terracotta"), (-4960, -960, "ven_ochre"),
+        (-6840, -1740, "ven_ochre"), (-4960, -1740, "ven_terracotta"),
+    ):
+        box(px_m - 16, px_m + 16, py_m - 16, py_m + 16, -440, -60, m_key, "Canal", solid=False)
+        box(px_m - 20, px_m + 20, py_m - 20, py_m + 20, -60, -40, "brass", "Canal", solid=False)
+    for qx, qy, m_key in ((-7460, -520, "ven_terracotta"), (-7460, 520, "ven_ochre"), (-4340, -520, "ven_ochre"), (-4340, 520, "ven_terracotta")):
+        box(qx - 48, qx + 48, qy - 48, qy + 48, 0, 104, m_key, "Canal")
+        box(qx - 54, qx + 54, qy - 54, qy + 54, 96, 110, "ven_istrian", "Canal", solid=False)
     house(-2470, -D - 1190, 180, 5, 3, burning=burn)
     house(-4400, D + 560, 0, 4, 3, burning=burn)
 
 
 def market(burn):
-    """A narrow street of stalls between the town gate and the canal. Two shops let you go round the fight."""
+    """Biome #5: Levantine / Ottoman Grand Spice Bazaar (docs/ASHGATE_BIOMES_AND_CULTURES.md).
+    Cobalt & emerald ceramic tile friezes, overhead slatted saffron/crimson/indigo souk canopies,
+    an overhanging 2nd-story merchant balcony, two walk-through shops, and a 120 cm bazaar slide-under cut."""
     x0, x1 = MARKET, -7900
     house(x0 + 20, 550, 0, 2, 3, burning=burn)                  # north side: house, shop, house, shop
     shop(x0 + 720 + 20, 550, 0, 2, 850, "red")
@@ -298,7 +349,29 @@ def market(burn):
     house(x0 + 1400, -550, 180, 4, 2, burning=burn)             # south side
     shop(x0 + 2450, -550, 180, 2, 850, "blue")
     house(x0 + 3500, -550, 180, 3, 3, burning=burn)
-    for x, y, yaw, cloth in ((-10900, 250, 4, "blue"), (-10250, -300, 176, "red"), (-9500, 290, -3, "canvas"), (-8900, -280, 183, "blue"), (-8350, 260, 2, "red")):
+    # Levantine Cobalt-Blue & Emerald Glazed Tile Frieze Bands lining both bazaar facades!
+    for sy in (-542, 542):
+        box(x0 + 60, x1 - 40, sy - 8, sy + 8, 345, 398, "cobalt_tile", "Market", solid=False)
+        box(x0 + 60, x1 - 40, sy - 10, sy + 10, 398, 418, "emerald_tile", "Market", solid=False)
+    # Overhead Slatted Saffron, Crimson & Indigo Woven Silk Souk Canopies filtering midday sun across Market Street!
+    lit_mkt = LIGHT in ("dawn", "dusk", "fire")
+    for idx_c, cx in enumerate((-11050, -10400, -9750, -9100, -8450)):
+        c_mat = ("saffron_cloth", "red", "blue")[idx_c % 3]
+        box(cx - 210, cx + 210, -545, 545, 422, 434, c_mat, "Market", solid=False)
+        box(cx - 220, cx - 204, -550, 550, 412, 428, "brass", "Market", solid=False)
+        box(cx + 204, cx + 220, -550, 550, 412, 428, "brass", "Market", solid=False)
+        if idx_c % 2 == 0:
+            street_lamp(cx, 0, 355, lit=lit_mkt, strength=44 if lit_mkt else 18, radius=1150, post=False)
+    # MAP_LOGIC_BIBLE 4.1: Overhanging 2nd-story Levantine Timber Merchant Balcony overlooking Market stalls!
+    box(-10760, -10060, 330, 560, 340, 362, "smooth", "Market")
+    box(-10760, -10060, 330, 354, 362, 466, "cobalt_tile", "Market")      # 104 cm crouch balustrade!
+    steps(-10060, 1520, 180, 175, 362, 420)                               # climbs from North Back Lane up to gallery!
+    box(-10500, -10060, 550, 1440, 340, 362, "smooth", "Market")          # catwalk across roof of red shop!
+    # Draped-Carpet Bazaar Slide-Under Cut (120 cm clearance between Market Street & North Shop alley!)
+    box(-9240, -9200, 480, 550, 0, 220, "brass", "Market")
+    box(-9240, -9200, 740, 810, 0, 220, "brass", "Market")
+    box(-9245, -9195, 480, 810, 120, 178, "saffron_cloth", "Market")
+    for x, y, yaw, cloth in ((-10900, 250, 4, "blue"), (-10250, -300, 176, "red"), (-9500, 290, -3, "saffron_cloth"), (-8900, -280, 183, "blue"), (-8350, 260, 2, "red")):
         stall(x, y, yaw, cloth)
     wagon(-9950, 60, 78, False)
     for x, y, size, yaw, long in ((-10600, 60, 110, 20, 1.2), (-9150, 20, 115, 70, 1.4), (-8200, -150, 110, 12, 1.5), (-9600, 1620, 110, 10, 1.3), (-8500, 1580, 115, 80, 1.3)):
@@ -357,6 +430,18 @@ def cover():
     fountain(150, 0, {"day": "fall_day", "fire": "fall_fire"}.get(MOMENT))
     for x, y, yaw, covered in ((-1150, -820, 22, True), (1250, 900, -158, True), (-900, 1050, 95, False)):
         wagon(x, y, yaw, covered)
+    # Period storytelling props: fire-brigade steam pumper in Day/Fire; Rebuilder bell-wagon in Ash & Mission
+    if MOMENT in ("day", "fire"):
+        pump_wagon(-1680, -780, 18)
+    if MOMENT == "ash":
+        bell_wagon(-960, -560, 26)
+    elif LIGHT == "day" and MOMENT == "day":
+        bell_wagon(-2950, -340, 8)
+    # Warm hanging arcade lanterns along both covered galleries during Dusk & Night (night-fire.jpg)
+    if LIGHT in ("fire", "dusk"):
+        for x in range(-1900, 2100, 700):
+            for y in (-D - 220, D + 220):
+                street_lamp(x, y, 275, lit=True, strength=44 if LIGHT == "fire" else 30, radius=1100, post=False)
     for x, y, size, yaw, long in ((-1500, -300, 115, 12, 1), (-1490, -175, 95, 40, 1), (-620, -1300, 120, 5, 1.5), (-350, 1250, 110, -20, 1.5),
                                   (900, -850, 120, 30, 1.6), (1040, -1000, 100, 12, 1), (1500, 60, 115, 90, 1.7), (-1900, 900, 115, 8, 1.4),
                                   (1650, -1400, 115, 0, 1.3), (350, -1500, 105, 60, 1.4), (500, 1450, 115, 15, 1.4), (1900, 1500, 120, 35, 1),
@@ -533,13 +618,183 @@ def build(moment, name):
     log("saved %s with %d pieces" % (path, len(actors.get_all_level_actors())))
 
 
+def build_vault(name="L_TownVault"):
+    """Inside the Old Machine (docs/LEVELS.md #6, old-power-inside.jpg): Ashgate's vaulted
+    Tartarian Bell-Dynamo hall, lit by warm burning-city firelight through tall east windows,
+    hanging brass lanterns, and storm-blue daylight through the ribbed dome. Zero neon."""
+    global MOMENT, LIGHT
+    MOMENT, LIGHT = "fire", "dusk"
+    path = MAPS + name
+    if E.does_asset_exist(path):
+        levels.load_level(path)
+        for a in actors.get_all_level_actors():
+            if TAG in a.get_editor_property("tags"):
+                actors.destroy_actor(a)
+    elif not levels.new_level(path):
+        raise RuntimeError(path)
+    random.seed(19)
+
+    HX, HY, CEIL, GAL = 2200, 1700, 1180, 360
+    CX = 150  # central Bell-Dynamo X
+
+    # Wet polished limestone floor & outer perimeter walls (east wall leaves 3 cathedral window bays open to the burning skyline!)
+    box(-HX - 120, HX + 120, -HY - 120, HY + 120, -60, 0, "floor", "Vault")
+    box(-HX - 120, -HX, -HY - 120, HY + 120, 0, CEIL + 120, "cut", "Vault")
+    # East wall masonry piers between the 3 tall arched cathedral windows + upper spandrel wall
+    for y0, y1 in ((-HY - 120, -1195), (-605, -295), (295, 605), (1195, HY + 120)):
+        box(HX, HX + 120, y0, y1, 0, CEIL + 120, "cut", "Vault")
+    box(HX, HX + 120, -HY - 120, HY + 120, 955, CEIL + 120, "cut", "Vault")
+    box(HX, HX + 120, -HY - 120, HY + 120, 0, 72, "cut", "Vault")
+    for s in (-1, 1):
+        box(-HX - 120, HX + 120, s * HY, s * (HY + 120), 0, CEIL + 120, "cut", "Vault")
+
+    # Side colonnades + raised north & south galleries (two-level arena loop, Contract C1 & S3)
+    for s in (-1, 1):
+        gy0, gy1 = (1180, HY) if s > 0 else (-HY, -1180)
+        box(-1400, 1400, gy0, gy1, GAL - 28, GAL, "smooth", "Vault")
+        # Colonnade arches supporting each gallery
+        f = Face(-1400, s * 1180, 0) if s > 0 else Face(1400, s * 1180, 180)
+        arcade(f, 8)
+        course(f, 0, 8 * BAY, GAL - 10, out=38)
+        # Balustrades along gallery edge with a central drop-down gap
+        rail(f, 20, 1200, 20, GAL)
+        rail(f, 1600, 2780, 20, GAL)
+        # Tall upper arches rising from gallery to ceiling vault
+        for b in range(8):
+            f.stone("column_stone_02", b * BAY, 0, GAL, scale=(1.1, 1.1, 2.05), folder="Vault")
+            f.stone("arch_stone_modular_03", b * BAY, 0, GAL + 410, scale=(1.0, 1.1, 1.35), folder="Vault")
+        f.stone("column_stone_02", 8 * BAY, 0, GAL, scale=(1.1, 1.1, 2.05), folder="Vault")
+        # Four wide stone staircases (west & east ends on both sides — never a dead end)
+        steps(-2020, s * 1440, 0, 420, GAL, 620)
+        steps(2020, s * 1440, 180, 420, GAL, 620)
+        # Gallery cover crates & warm lanterns
+        crate(-750, s * 1420, GAL, 100, 10 * s, 1.3)
+        crate(780, s * 1420, GAL, 100, -14 * s, 1.3)
+        for lx in (-1050, 0, 1050):
+            street_lamp(lx, s * 1420, GAL + 260, lit=True, strength=42, radius=1150, post=False)
+
+    # Tall arched east cathedral windows looking out onto burning Ashgate's real domes & bell towers (old-power-inside.jpg!)
+    ef = Face(HX - 8, HY, -90)
+    for wy in (-900, 0, 900):
+        a = HY - wy
+        ef.stone("column_stone_02", a - 320, 10, 0, scale=(1.6, 1.6, 2.4), folder="Vault")
+        ef.stone("column_stone_02", a + 320, 10, 0, scale=(1.6, 1.6, 2.4), folder="Vault")
+        ef.stone("arch_stone_modular_03", a - 320, 0, 520, scale=(1.82, 1.5, 1.75), folder="Vault")
+        # Glossy translucent leaded-glass panes + iron cathedral mullions framing the burning city outside
+        ef.box(a - 295, a + 295, -5, -1, 70, 960, "glass_pane", solid=False)
+        for bar in (-180, -60, 60, 180):
+            ef.box(a + bar - 7, a + bar + 7, -8, 6, 70, 960, "iron", solid=False)
+        for rung in (280, 500, 720):
+            ef.box(a - 295, a + 295, -8, 6, rung - 7, rung + 7, "iron", solid=False)
+        fire("Big_Simple", HX + 180, wy, 120, 2.8, 140, 2800)
+
+    # Burning Tartarian Ashgate skyline directly OUTSIDE the east cathedral windows (never reached, purely scenic!)
+    box(HX + 120, HX + 3600, -3600, 3600, -180, -120, "street", "Skyline")
+    # Silhouetted sandstone palace wings with burning upper windows + weathered copper Tartarian domes + bell tower
+    house(HX + 1450, 950, -90, 5, 4, deep=800, burning=0.85, door=False)
+    house(HX + 1650, -900, -90, 5, 4, deep=800, burning=0.85, door=False)
+    disc(HX + 1950, 420, 920, 540, 280, "cut", "Skyline", solid=False)
+    dome(HX + 1950, 420, 1200, 520, 1.05, 16, 8, "Skyline")
+    disc(HX + 2250, -620, 780, 420, 240, "cut", "Skyline", solid=False)
+    dome(HX + 2250, -620, 1020, 400, 1.05, 14, 8, "Skyline")
+    tower(HX + 1750, -1280, 1180)
+    for fx, fy, fz, sc_f in ((HX + 920, -450, 140, 3.6), (HX + 1120, 520, 180, 3.8), (HX + 1380, 0, 260, 4.2), (HX + 1550, -820, 420, 3.5)):
+        fire("Big_Simple", fx, fy, fz, sc_f, 180, 3200)
+        fire("Medium_Smoke", fx + 120, fy, fz + 240, sc_f * 0.85, 0, 0)
+
+    # Vaulted coffered ceiling with a grand RIBBED GLASS-AND-IRON CONSERVATORY DOME (old-power-inside.jpg!)
+    for x in range(-HX, HX, 220):
+        for y in range(-HY, HY, 220):
+            if math.hypot(x + 110 - CX, y + 110) > 960:
+                box(x, x + 220, y, y + 220, CEIL - 30, CEIL + 40, "cut", "Vault")
+    # Real AbandonedPowerPlant steel trusses spanning the ceiling bays
+    beam = u.load_asset("/Game/AbandonedPowerPlant/Assets/Platforms/SM_SteelBeam_01")
+    if beam:
+        for bx in (-1700, -1100, 1450, 1900):
+            put(beam, bx, 0, CEIL - 70, 90, "Vault", (1.2, 6.2, 1.4), mat=M["iron"], solid=False)
+    # Skylight drum + soaring 5-layer ribbed translucent glass conservatory dome + brass oculus finial (town_kit Design System)
+    conservatory_dome(CX, 0, CEIL, radius=960, tall=.82, ribs=16, folder="Vault")
+
+    # THE CENTRAL BELL-DYNAMO ENGINE wrapped in a faceted brass-and-glass containment cylinder!
+    disc(CX, 0, 0, 420, 44, "smooth", "Vault")
+    disc(CX, 0, 44, 340, 32, "brass", "Vault")
+    # Central iron-and-brass core shaft + giant suspended Tartarian brass bell + crowning rings
+    disc(CX, 0, 76, 138, 760, "iron", "Vault")
+    # Faceted translucent optical glass cylinder enclosing the central dynamo shaft (old-power-inside.jpg!)
+    for i in range(16):
+        t = 2 * math.pi * i / 16
+        c, s = math.cos(t), math.sin(t)
+        put(shape["Cube"], CX + 178 * c, 178 * s, 456, math.degrees(t), "Vault", (.08, .72, 7.2), mat=M["glass_lens"], solid=False)
+        if i % 2 == 0:
+            put(shape["Cube"], CX + 184 * c, 184 * s, 456, math.degrees(t), "Vault", (.14, .14, 7.4), mat=M["brass"], solid=False)
+    for rz in (180, 360, 540, 720):
+        disc(CX, 0, rz, 196, 26, "brass", "Vault", solid=False)
+    bell = u.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_Bell")
+    put(bell, CX, 0, 840, 0, "Vault", (3.6, 3.6, 3.6), mat=M["brass"], solid=False)
+    # Four massive wound-copper induction coils flanking the dynamo core + overhead brass conduit pipes
+    for dx, dy in ((-255, -255), (-255, 255), (255, -255), (255, 255)):
+        dynamo_coil(CX + dx, dy, 44, 92, 460, "Vault")
+        yaw_p = math.degrees(math.atan2(-dy, -dx))
+        put(shape["Cylinder"], CX + dx * .52, dy * .52, 495, yaw_p, "Vault", (.22, .22, 2.6), pitch=78, mat=M["brass"], solid=False)
+    # Four stone & brass corner piers framing the dynamo island (natural sightline cover)
+    for dx, dy in ((-560, -560), (-560, 560), (560, -560), (560, 560)):
+        stone("column_stone_02", CX + dx, dy, 0, 0, "Vault", (1.35, 1.35, 2.95))
+        street_lamp(CX + dx, dy, 380, lit=True, strength=48, radius=1200, post=False)
+
+    # Environmental storytelling: Rebuilder Strippers dismantling the hall (Contract T4)
+    bell_wagon(-1150, 560, 16)
+    # Felled copper coil resting on planks near the southwest entrance
+    put(shape["Cylinder"], -940, -560, 96, 22, "Vault", (1.6, 1.6, 3.1), pitch=90, mat=M["copper_coil"])
+    crate(-920, -280, 0, 110, 14, 1.5)
+    crate(-580, 110, 0, 108, -22, 1.4)
+    crate(1050, -540, 0, 115, 35, 1.5)
+    crate(1080, 520, 0, 115, -30, 1.5)
+    crate(1520, 0, 0, 112, 90, 1.7)
+    crate(-1450, -180, 0, 105, 8, 1.3)
+    for i, (bx, by, n) in enumerate(((-1520, 480, 3), (-320, -880, 3), (380, 880, 3), (1480, -760, 3), (1460, 780, 2))):
+        barrels(bx, by, n, 40 + i)
+
+    # Atmospheric lighting: cool storm-blue volumetric god-rays through the glass dome vs warm burning-city firelight from the east
+    air()
+    lamp(CX, 0, CEIL + 580, (.52, .72, .94), 380, 4200)   # cool sky bounce from the glass conservatory dome
+    skylight_beam(CX - 340, -180, CEIL + 540, 18, -62, (.54, .76, 1.0), 680, 2900, 32)
+    skylight_beam(CX + 180,  260, CEIL + 540, -142, -64, (.58, .78, 1.0), 560, 2800, 30)
+    lamp(HX - 240, 0, 540, (1.0, .58, .22), 440, 3600)   # warm burning-city bounce through the east glass windows
+    lamp(-1550, 0, 460, (1.0, .74, .44), 140, 2400)      # warm entry vestibule bounce
+
+    # Invisible safety bounds & 4 safe PlayerStarts in the west vestibule facing the dynamo
+    for x0, x1, y0, y1 in ((-HX - 60, -HX, -HY, HY), (HX, HX + 60, -HY, HY), (-HX, HX, -HY - 60, -HY), (-HX, HX, HY, HY + 60)):
+        solid((x0 + x1) / 2, (y0 + y1) / 2, -200, x1 - x0, y1 - y0, 3000)
+    for x, y, yaw in ((-1880, -240, 6), (-1880, 0, 0), (-1880, 240, -6), (-1740, -480, 12)):
+        spawn(u.PlayerStart, x, y, 110, "Starts", yaw)
+
+    flush()
+    if not levels.save_current_level():
+        raise RuntimeError("could not save " + path)
+    log("saved %s with %d pieces" % (path, len(actors.get_all_level_actors())))
+
+
 try:
     make_materials()
+    # Load Venetian Canal & Levantine Grand Bazaar cultural biome PBR materials into M
+    sys.modules.pop("biome_kit", None)
+    import biome_kit
+    _ven = biome_kit.load_biome("venetian")
+    _lev = biome_kit.load_biome("levantine")
+    M["ven_terracotta"] = _ven["stone"]
+    M["ven_ochre"] = _ven["ochre"]
+    M["ven_istrian"] = _ven["cut"]
+    M["ven_mossbrick"] = _ven["brick"]
+    M["cobalt_tile"] = _lev["cobalt_tile"]
+    M["emerald_tile"] = _lev["emerald_tile"]
+    M["saffron_cloth"] = _lev["saffron_cloth"]
     make_plants()
-    want = os.environ.get("FB_TOWN", "road,dawn,day,dusk,fire,ash").split(",")
+    want = os.environ.get("FB_TOWN", "road,dawn,day,dusk,fire,ash,vault").split(",")
     for moment, name in (("day", "L_Town"), ("road", "L_TownRoad"), ("dawn", "L_TownDawn"), ("dusk", "L_TownDusk"), ("fire", "L_TownFire"), ("ash", "L_TownAsh")):
         if moment in want:
             build(moment, name)
+    if "vault" in want:
+        build_vault("L_TownVault")
     log("DONE")
 except Exception:
     u.log_error("FB_TOWN " + traceback.format_exc())

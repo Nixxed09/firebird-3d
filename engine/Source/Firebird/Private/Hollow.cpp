@@ -54,6 +54,7 @@ void AHollow::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AHollow, bUndead);
     DOREPLIFETIME(AHollow, Kit);
+    DOREPLIFETIME(AHollow, Faction);
     DOREPLIFETIME(AHollow, State);
     DOREPLIFETIME(AHollow, WindupT);
     DOREPLIFETIME(AHollow, Tactic);
@@ -86,16 +87,77 @@ void AHollow::Alert()
 // ---------------------------------------------------------------- the body
 FFBBody AHollow::Body() const
 {
-    if (bUndead) return { TEXT("SK_FB_Risen"), TEXT("Risen"), FLinearColor(1.f, .27f, .05f), 1.6f, .99f };
-    if (!MenMade()) return {};
+    if (!MenMade())
+    {
+        if (bUndead) return { TEXT("SK_FB_Risen"), TEXT("Risen"), FLinearColor(1.f, .27f, .05f), 1.6f, .99f };
+        return {};
+    }
+    // Practical 1870-1910 human Rebuilder crews in weathered leather, wool, hats, aprons & goggles (zero robots).
     FFBBody B;
-    B.Mesh = Kit == EFBKit::Rifle ? TEXT("SK_FB_Warden") : TEXT("SK_FB_Torchman");
-    B.Clips = Kit == EFBKit::Rifle ? TEXT("Warden") : TEXT("Torchman");
     B.Glow = FLinearColor(1.f, .86f, .62f);   // only ever sunlight, caught in his goggles
-    B.FwdMetres = Kit == EFBKit::Rifle ? 2.07f : 2.27f;
-    B.SideMetres = Kit == EFBKit::Rifle ? 1.95f : 2.13f;
     B.Folder = TEXT("/Game/FirebirdMen");
     B.bMan = true;
+
+    const uint32 Pick = GetTypeHash(GetFName());
+    if (!bUndead && Kit == EFBKit::Rifle)
+    {
+        static const bool bSurveyor = FPackageName::DoesPackageExist(TEXT("/Game/FirebirdMen/SK_FB_Surveyor"));
+        const bool bUseSurveyor = bSurveyor && (Pick % 2 == 1);
+        B.Mesh = bUseSurveyor ? TEXT("SK_FB_Surveyor") : TEXT("SK_FB_Warden");
+        B.Clips = bUseSurveyor ? TEXT("Surveyor") : TEXT("Warden");
+        B.FwdMetres = 2.07f;
+        B.SideMetres = 1.95f;
+        return B;
+    }
+    if (!bUndead)
+    {
+        static const bool bSapper = FPackageName::DoesPackageExist(TEXT("/Game/FirebirdMen/SK_FB_Sapper"));
+        static const bool bForeman = FPackageName::DoesPackageExist(TEXT("/Game/FirebirdMen/SK_FB_Foreman"));
+        static const bool bCaptain = FPackageName::DoesPackageExist(TEXT("/Game/FirebirdMen/SK_FB_BrigadeCaptain"));
+        static const bool bLamp = FPackageName::DoesPackageExist(TEXT("/Game/FirebirdMen/SK_FB_Lamplighter"));
+        static const bool bAlch = FPackageName::DoesPackageExist(TEXT("/Game/FirebirdMen/SK_FB_Alchemist"));
+
+        const FString MapName = GetWorld() ? GetWorld()->GetMapName() : FString();
+        auto PickCrew = [&](const TCHAR* MeshA, const TCHAR* ClipsA, bool bA,
+                            const TCHAR* MeshB, const TCHAR* ClipsB, bool bB,
+                            const TCHAR* MeshC, const TCHAR* ClipsC, bool bC)
+        {
+            const uint32 S = Pick % 3;
+            if (S == 0 && bA) { B.Mesh = MeshA; B.Clips = ClipsA; return; }
+            if (S == 1 && bB) { B.Mesh = MeshB; B.Clips = ClipsB; return; }
+            if (S == 2 && bC) { B.Mesh = MeshC; B.Clips = ClipsC; return; }
+            if (bA) { B.Mesh = MeshA; B.Clips = ClipsA; return; }
+            if (bB) { B.Mesh = MeshB; B.Clips = ClipsB; return; }
+            if (bC) { B.Mesh = MeshC; B.Clips = ClipsC; return; }
+        };
+
+        // Match each cultural quarter's Rebuilder stripping crew (docs/ASHGATE_BIOMES_AND_CULTURES.md)
+        if (MapName.Contains(TEXT("Canton")))
+            PickCrew(TEXT("SK_FB_Alchemist"), TEXT("Alchemist"), bAlch, TEXT("SK_FB_Lamplighter"), TEXT("Lamplighter"), bLamp, TEXT("SK_FB_Torchman"), TEXT("Torchman"), true);
+        else if (MapName.Contains(TEXT("Subway")) || MapName.Contains(TEXT("Vault")))
+            PickCrew(TEXT("SK_FB_Sapper"), TEXT("Sapper"), bSapper, TEXT("SK_FB_Alchemist"), TEXT("Alchemist"), bAlch, TEXT("SK_FB_Foreman"), TEXT("Foreman"), bForeman);
+        else if (MapName.Contains(TEXT("Twin")))
+            PickCrew(TEXT("SK_FB_Foreman"), TEXT("Foreman"), bForeman, TEXT("SK_FB_Sapper"), TEXT("Sapper"), bSapper, TEXT("SK_FB_BrigadeCaptain"), TEXT("BrigadeCaptain"), bCaptain);
+        else if (MapName.Contains(TEXT("Dusk")))
+            PickCrew(TEXT("SK_FB_Lamplighter"), TEXT("Lamplighter"), bLamp, TEXT("SK_FB_Sapper"), TEXT("Sapper"), bSapper, TEXT("SK_FB_Alchemist"), TEXT("Alchemist"), bAlch);
+        else if (MapName.Contains(TEXT("Fire")))
+            PickCrew(TEXT("SK_FB_BrigadeCaptain"), TEXT("BrigadeCaptain"), bCaptain, TEXT("SK_FB_Foreman"), TEXT("Foreman"), bForeman, TEXT("SK_FB_Torchman"), TEXT("Torchman"), true);
+        else
+            PickCrew(TEXT("SK_FB_Torchman"), TEXT("Torchman"), true, TEXT("SK_FB_Sapper"), TEXT("Sapper"), bSapper, TEXT("SK_FB_Foreman"), TEXT("Foreman"), bForeman);
+        if (!B.Mesh || FCString::Strcmp(B.Mesh, TEXT("SK_FB_Husk")) == 0)
+        {
+            B.Mesh = TEXT("SK_FB_Torchman");
+            B.Clips = TEXT("Torchman");
+        }
+    }
+    else
+    {
+        static const bool bRisenMan = FPackageName::DoesPackageExist(TEXT("/Game/FirebirdMen/SK_FB_Risen"));
+        B.Mesh = bRisenMan ? TEXT("SK_FB_Risen") : TEXT("SK_FB_Torchman");
+        B.Clips = bRisenMan ? TEXT("Risen") : TEXT("Torchman");
+    }
+    B.FwdMetres = 2.27f;
+    B.SideMetres = 2.13f;
     return B;
 }
 
@@ -113,12 +175,40 @@ void AHollow::Arm(EFBKit With)
     BuildShell();
 }
 
+void AHollow::SetFaction(EFBFaction NewFaction)
+{
+    Faction = NewFaction;
+    switch (Faction)
+    {
+    case EFBFaction::StreetCrew:
+        CoatTint = FLinearColor(0.42f, 0.56f, 0.74f);   // weathered indigo-slate alley crew coat
+        break;
+    case EFBFaction::Syndicate:
+        CoatTint = FLinearColor(0.84f, 0.30f, 0.28f);   // tailored oxblood-burgundy syndicate coat
+        break;
+    case EFBFaction::AntKin:
+        CoatTint = FLinearColor(0.92f, 0.62f, 0.20f);   // subterranean amber-bronze chitin & cloak
+        ShellTint = FLinearColor(0.16f, 0.12f, 0.05f);
+        break;
+    default:
+        CoatTint = FLinearColor(1.f, 1.f, 1.f);
+        break;
+    }
+    BuildShell();
+}
+
+bool AHollow::IsRivalOf(const AHollow* Other) const
+{
+    return Other && Other != this && Other->IsAlive() && Other->Faction != Faction;
+}
+
 // cracked stone plates over sinew, an eye slit and a burning heart (concepts/firebird-art-direction-v01.png)
 void AHollow::BuildShell()
 {
     const FFBBody B = Body();
     bDressedUndead = bUndead;
     DressedKit = Kit;
+    DressedFaction = Faction;
     bMan = B.bMan;
     if (bMan && Kit == EFBKit::Rifle) WindupTime = .85f;   // his shot is quick, so his aim is slow
     USkeletalMeshComponent* Visual = GetMesh();
@@ -145,7 +235,12 @@ void AHollow::BuildShell()
         Visual->SetMaterial(I, M);
         M->SetVectorParameterValue(TEXT("GlowColor"), B.Glow);
         if (Slots[I] == TEXT("M_BG_Stone")) M->SetVectorParameterValue(TEXT("Tint"), ShellTint * Shade);
-        if (Slots[I] == TEXT("M_BG_Man")) M->SetVectorParameterValue(TEXT("Tint"), FLinearColor(Shade, Shade, Shade));
+        if (Slots[I] == TEXT("M_BG_Man"))
+        {
+            const FLinearColor Dyed = bUndead ? FLinearColor(0.36f, 0.30f, 0.28f) : CoatTint;
+            M->SetVectorParameterValue(TEXT("Tint"), Dyed * Shade);
+            if (bUndead || CoatScorch > 0.f) M->SetScalarParameterValue(TEXT("Damage"), bUndead ? 0.68f : CoatScorch);
+        }
         if (Slots[I] == TEXT("M_BG_Glow")) GlowCoat = M;
         Coats.Add(M);
     }
@@ -208,18 +303,41 @@ AFirebirdCharacter* AHollow::NearestPlayer(float& OutDist) const
 
 bool AHollow::Sees(const AFirebirdCharacter* P) const
 {
-    if (!P) return false;
+    return SeesActor(P);
+}
+
+bool AHollow::SeesActor(const AActor* Other) const
+{
+    if (!Other) return false;
     FHitResult Hit;
     FCollisionQueryParams Q(SCENE_QUERY_STAT(HollowSight), false, this);
+    Q.AddIgnoredActor(Other);
     for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It) Q.AddIgnoredActor(*It);
     const FVector Eye = GetActorLocation() + FVector(0, 0, 60);
-    return !GetWorld()->LineTraceSingleByChannel(Hit, Eye, P->GetActorLocation() + FVector(0, 0, 50), ECC_WorldStatic, Q);
+    return !GetWorld()->LineTraceSingleByChannel(Hit, Eye, Other->GetActorLocation() + FVector(0, 0, 50), ECC_WorldStatic, Q);
+}
+
+AHollow* AHollow::NearestRival(float& OutDist) const
+{
+    AHollow* Best = nullptr;
+    OutDist = BIG_NUMBER;
+    for (TActorIterator<AHollow> It(GetWorld()); It; ++It)
+    {
+        if (!IsRivalOf(*It)) continue;
+        const float D = FVector::Dist2D(It->GetActorLocation(), GetActorLocation());
+        if (D < OutDist && D < 1600.f && FMath::Abs(It->GetActorLocation().Z - GetActorLocation().Z) < 350.f && SeesActor(*It))
+        {
+            OutDist = D;
+            Best = *It;
+        }
+    }
+    return Best;
 }
 
 void AHollow::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    if (bUndead != bDressedUndead || Kit != DressedKit) BuildShell();   // told what it is just after it is spawned
+    if (bUndead != bDressedUndead || Kit != DressedKit || Faction != DressedFaction) SetFaction(Faction);   // told what it is just after it is spawned
     Bob += DeltaSeconds;
     ThrowT = FMath::Max(0.f, ThrowT - DeltaSeconds);
     if (State == EHollowState::Gone)
@@ -509,15 +627,46 @@ void AHollow::Think(float Dt)
         break;
 
     case EHollowState::Chase:
+        if (!bUndead)
+        {
+            float RivalD = BIG_NUMBER;
+            if (AHollow* Rival = NearestRival(RivalD); Rival && (bMercenaryAlly || RivalD < S.Dist * 0.90f))
+            {
+                const FVector RDir = (Rival->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
+                if (RivalD > 850.f) Go(Rival->GetActorLocation(), Dt);
+                Face(RDir.Rotation().Yaw, Dt, 8.f);
+                AttackCooldown -= Dt;
+                if (AttackCooldown <= 0.f && !bHoldFire && RivalD < 1700.f)
+                {
+                    BeginWindup();
+                    UE_LOG(LogFirebird, Verbose, TEXT("FB_FACTION_CLASH %d_vs_%d dist=%.0f"), (int32)Faction, (int32)Rival->Faction, RivalD);
+                }
+                break;
+            }
+            if (bMercenaryAlly)
+            {
+                // No rival in sight yet: shadow near the player peacefully
+                if (S.Dist > 520.f) Go(S.Known->At, Dt, 0.75f);
+                Face(S.Dir.Rotation().Yaw, Dt, 5.f);
+                break;
+            }
+        }
         if (bUndead) Swarm(S, Dt); else Fight(S, Dt);
         break;
 
     case EHollowState::Windup:
-        Face(S.Dir.Rotation().Yaw, Dt, 8.f);
+    {
+        float RivalD = BIG_NUMBER;
+        AHollow* Rival = !bUndead ? NearestRival(RivalD) : nullptr;
+        const bool bHitRival = Rival && (bMercenaryAlly || RivalD < S.Dist * 0.95f);
+        const FVector AimDir = bHitRival ? (Rival->GetActorLocation() - GetActorLocation()).GetSafeNormal2D() : S.Dir;
+        Face(AimDir.Rotation().Yaw, Dt, 8.f);
         WindupT += Dt;
         if (WindupT >= WindupTime)
         {
-            if (!bUndead) Throw(S.P);
+            if (bHitRival) ThrowAtActor(Rival);
+            else if (bMercenaryAlly) {} // never fires on players
+            else if (!bUndead) Throw(S.P);
             else if (S.bSees && S.Dist < 195.f && FMath::Abs(S.To.Z) < 125.f) S.P->Hurt(14.f, GetActorLocation());
             AttackCooldown = FMath::FRandRange(1.8f, 2.8f) / Aggression;
             State = EHollowState::Chase;
@@ -525,6 +674,7 @@ void AHollow::Think(float Dt)
             bBlind = false;
         }
         break;
+    }
 
     case EHollowState::Cracked:
         Face(S.Dir.Rotation().Yaw, Dt, 1.f);
@@ -539,6 +689,19 @@ void AHollow::Think(float Dt)
         break;
     default: break;
     }
+}
+
+void AHollow::ThrowAtActor(AActor* Target)
+{
+    if (!Target) return;
+    UFBTactics* T = UFBTactics::Get(this);
+    const FVector Chest = GetActorLocation() + FVector(0, 0, 60.f);
+    FVector From = EmberHand();
+    if (T && T->Blocked(Chest, From)) From = Chest + GetActorForwardVector() * 50.f;
+    const FVector Aim = Target->GetActorLocation() + FVector(0, 0, 35.f);
+    const EFBProjectileKind ProjKind = (Kit == EFBKit::Rifle) ? EFBProjectileKind::Bullet : (Faction == EFBFaction::AntKin ? EFBProjectileKind::ArcCharge : EFBProjectileKind::Brand);
+    const FVector LaunchVel = AEmberProjectile::BallisticVelocity(From, Aim, EmberSpeed, ProjKind);
+    AEmberProjectile::LaunchKind(GetWorld(), From, LaunchVel, this, FMath::FRandRange(10.f, 18.f), ProjKind, false);
 }
 
 void AHollow::Throw(AFirebirdCharacter* Target)
@@ -564,13 +727,26 @@ void AHollow::Throw(AFirebirdCharacter* Target)
         Aim += Run;
         LastLead = Run.Size();
     }
-    AEmberProjectile::Launch(GetWorld(), From, (Aim - From).GetSafeNormal() * EmberSpeed, this, FMath::FRandRange(8.f, 20.f), Kit == EFBKit::Rifle);
+    const FString MapName = GetWorld() ? GetWorld()->GetMapName() : FString();
+    EFBProjectileKind ProjKind = EFBProjectileKind::Brand;
+    if (Kit == EFBKit::Rifle) ProjKind = EFBProjectileKind::Bullet;
+    else if ((MapName.Contains(TEXT("Subway")) || MapName.Contains(TEXT("Vault")) || MapName.Contains(TEXT("Twin"))) && FMath::FRand() < 0.45f)
+        ProjKind = EFBProjectileKind::ArcCharge;
+    else if ((MapName.Contains(TEXT("Canton")) || MapName.Contains(TEXT("Dusk"))) && FMath::FRand() < 0.45f)
+        ProjKind = EFBProjectileKind::AetherFlask;
+    else if (Skill >= 2 && FMath::FRand() < 0.35f) ProjKind = EFBProjectileKind::ArcCharge;
+    else if (Skill >= 1 && FMath::FRand() < 0.30f) ProjKind = EFBProjectileKind::AetherFlask;
+    const FVector LaunchVel = AEmberProjectile::BallisticVelocity(From, Aim, EmberSpeed, ProjKind);
+    AEmberProjectile::LaunchKind(GetWorld(), From, LaunchVel, this, FMath::FRandRange(8.f, 20.f), ProjKind, false);
 }
 
 bool AHollow::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebirdCharacter* By)
 {
     if (!HasAuthority() || State == EHollowState::Gone) return false;
     bAwake = true;
+    const FVector DirNorm = FromDir.IsNearlyZero() ? -GetActorForwardVector() : FromDir.GetSafeNormal();
+    LastHitDir = DirNorm;
+    LastHitForce = bMelee ? 1050.f : FMath::Clamp(320.f + Damage * 14.f, 340.f, 880.f);
     if (UFBTactics* T = UFBTactics::Get(this); T && By)
     {
         // being hit tells it, and so the others, where you are
@@ -593,9 +769,10 @@ bool AHollow::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFirebi
     }
     Hp -= Damage;
     Worn = uint8(FMath::Clamp(1.f - Hp / FMath::Max(1.f, MaxHp), 0.f, 1.f) * 255.f);
-    Multi_Hit(bMelee, HitAt.IsZero() ? GetActorLocation() + FVector(0, 0, 30) - FromDir.GetSafeNormal2D() * 30.f : HitAt, FromDir.GetSafeNormal());
-    // knockback: the fist shoves hard, sparks barely nudge
-    LaunchCharacter(FromDir.GetSafeNormal2D() * (bMelee ? 650.f : 140.f) + FVector(0, 0, bMelee ? 160.f : 0.f), true, false);
+    Multi_Hit(bMelee, HitAt.IsZero() ? GetActorLocation() + FVector(0, 0, 30) - DirNorm.GetSafeNormal2D() * 30.f : HitAt, DirNorm, HitPart);
+    // knockback: the fist shoves hard, sparks nudge based on damage/zone
+    const float Shove = bMelee ? 680.f : (HitPart == TEXT("head") ? 220.f : 140.f);
+    LaunchCharacter(DirNorm.GetSafeNormal2D() * Shove + FVector(0, 0, bMelee ? 175.f : 0.f), true, false);
     if (Hp <= 0.f)
     {
         Break(false);
@@ -637,17 +814,36 @@ bool AHollow::TakeShot(float Damage, const FHitResult& Hit, const FVector& Dir, 
     else if (Hit.BoneName == TEXT("arm")) Damage *= .7f;
     else if (Hit.BoneName == TEXT("leg")) { Damage *= .75f; LimpT = 1.4f; }
     HitAt = Hit.ImpactPoint;
+    HitPart = Hit.BoneName;
     const bool bBroke = TakeHit(Damage, Dir, false, By);
     HitAt = FVector::ZeroVector;
+    HitPart = NAME_None;
     return bBroke;
+}
+
+void AHollow::PlayWindupTell()
+{
+    const FVector At = GetActorLocation();
+    if (bMan && Kit == EFBKit::Rifle)
+    {
+        // Warden rifleman: sharp metallic bolt-action clack before his fast shot
+        FB::Sound(this, TEXT("caster_open"), At, 0.9f, 1.45f);
+        FB::Sound(this, TEXT("caster_close"), At, 0.95f, 1.78f);
+    }
+    else
+    {
+        // Torchman: roaring oil-rag flare + rising rasp
+        FB::Sound(this, TEXT("hollow_windup"), At, 0.9f, 1.0f);
+        FB::Sound(this, TEXT("dash"), At, 0.55f, 0.68f);
+    }
 }
 
 // ---------------------------------------------------------------- drawing
 // everyone: the body, its glow and its cracks read straight from the replicated state
 void AHollow::Draw(float Dt)
 {
-    // the tell has a sound too: a rising rasp you can hear across the arena
-    if (State == EHollowState::Windup && LastDrawnState != EHollowState::Windup) FB::Sound(this, TEXT("hollow_windup"), GetActorLocation());
+    // signature audio tell per enemy kind so you can read threats by ear (contract E4)
+    if (State == EHollowState::Windup && LastDrawnState != EHollowState::Windup) PlayWindupTell();
     if (State == EHollowState::Chase && LastDrawnState == EHollowState::Windup && LastWindupT > WindupTime * .7f) ThrowT = Anim ? Anim->Length(EFBAct::Throw) : 0.f;
     if (State == EHollowState::Windup) LastWindupT = WindupT;
     LastDrawnState = State;
@@ -689,12 +885,22 @@ void AHollow::Draw(float Dt)
     }
 }
 
-void AHollow::Multi_Hit_Implementation(bool bMelee, FVector_NetQuantize At, FVector_NetQuantizeNormal Dir)
+void AHollow::Multi_Hit_Implementation(bool bMelee, FVector_NetQuantize At, FVector_NetQuantizeNormal Dir, FName Part)
 {
-    if (Anim) Anim->Kick(Dir, (bMelee ? 22.f : 7.f) / FMath::Max(1.f, float(GetActorScale3D().Z)));
+    const float InvScale = 1.f / FMath::Max(1.f, float(GetActorScale3D().Z));
+    if (Anim)
+    {
+        const float SideSign = FVector::DotProduct(FVector(At) - GetActorLocation(), GetActorRightVector()) >= 0.f ? 1.f : -1.f;
+        const float Deg = (bMelee ? 26.f : (Part == TEXT("head") ? 18.f : 11.f)) * InvScale;
+        Anim->KickZone(Dir, Part, Deg, SideSign);
+    }
     if (bMelee) FB::Sound(this, TEXT("fist_hit"), GetActorLocation());
-    // where it was hit: dust and threads off a coat, chips off stone
-    AFBFx::Burst(GetWorld(), At - Dir * 6.f, bMan ? 7 : 5, bMan ? FLinearColor(.16f, .105f, .06f) : FB::Ash * 3.f, bMan ? 190.f : 350.f, .5f, bMan ? 4.f : 8.f, bMan ? 350.f : 900.f, 0.f);
+    // Material-aware impact spray: brass helmet/goggle spark clang on human headshots, leather dust on coats, stone chips on old shells
+    const EFBImpactSurface Surf = !bMan ? EFBImpactSurface::Stone
+        : (Part == TEXT("head") ? EFBImpactSurface::Brass : EFBImpactSurface::Cloth);
+    AFBFx::Impact(GetWorld(), FVector(At) - FVector(Dir) * 5.f, -FVector(Dir), Surf, bMelee ? 1.35f : 1.0f);
+    if (bMan && Part == TEXT("head"))
+        FB::Sound(this, TEXT("caster_close"), At, 0.75f, 1.65f);   // crisp brass helmet/goggle ricochet ping
 }
 
 void AHollow::Multi_Cracked_Implementation()
@@ -705,23 +911,50 @@ void AHollow::Multi_Cracked_Implementation()
 
 void AHollow::Break(bool bReleased)
 {
-    Multi_Break(bReleased);
+    Multi_Break(bReleased, LastHitDir, LastHitForce, HitPart);
     State = EHollowState::Gone;
-    SetActorEnableCollision(false);
+    GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     if (UFBTactics* T = UFBTactics::Get(this)) T->Leave(this);
     const FVector At = GetActorLocation();
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT hollow_%s at (%.0f, %.0f)"), bReleased ? TEXT("released") : TEXT("broken"), At.X, At.Y);
 }
 
-void AHollow::Multi_Break_Implementation(bool bReleased)
+void AHollow::Multi_Break_Implementation(bool bReleased, FVector_NetQuantizeNormal HitDir, float HitForce, FName Part)
 {
     const FVector At = GetActorLocation();
     bReleasedLook = bReleased;
     GetCharacterMovement()->StopMovementImmediately();
-    GetCharacterMovement()->DisableMovement();   // its collision is off: it must not sink through the floor
+    GetCharacterMovement()->DisableMovement();
+    GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     FB::Sound(this, bReleased ? TEXT("release") : TEXT("hollow_break"), At);
     if (bReleased)   // let go, not killed: a few warm motes go up from him
         AFBFx::Burst(GetWorld(), At + FVector(0, 0, 20), 12, FB::Amber, 160.f, 1.6f, 2.6f, -260.f, 6.f);
     if (!bMan) AFBFx::Burst(GetWorld(), At, 18, FB::Ash * 3.f, 420.f, 0.9f, 12.f, 900.f, 0.f);   // an old shell crumbles
     SetSeams(FLinearColor::Black, 0.f);
+
+    // Hybrid Bone-Targeted Ragdoll KO: if the skeletal mesh has a valid PhysicsAsset, let UE physics
+    // tumble the body naturally across stairs/crates from the exact killing blow!
+    USkeletalMeshComponent* M = GetMesh();
+    if (M && M->GetSkeletalMeshAsset() && M->GetPhysicsAsset() && !bReleased)
+    {
+        bRagdolled = true;
+        M->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+        M->SetCollisionResponseToAllChannels(ECR_Ignore);
+        M->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+        M->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
+        M->SetAllBodiesSimulatePhysics(true);
+        M->SetSimulatePhysics(true);
+        M->WakeAllRigidBodies();
+
+        const FName TargetBone = (Part == TEXT("head") && M->GetBoneIndex(TEXT("head")) != INDEX_NONE) ? FName(TEXT("head"))
+            : (M->GetBoneIndex(TEXT("chest")) != INDEX_NONE ? FName(TEXT("chest")) : FName(TEXT("pelvis")));
+        const FVector ImpulseDir = (FVector(HitDir).GetSafeNormal2D() + FVector(0.f, 0.f, 0.34f)).GetSafeNormal();
+        const float ClampedVel = FMath::Clamp(HitForce, 320.f, 980.f) / FMath::Max(1.f, float(GetActorScale3D().Z));
+        M->AddImpulse(ImpulseDir * ClampedVel, TargetBone, true);   // bVelChange=true -> consistent punchy tumble regardless of mass
+    }
+    else if (Anim)
+    {
+        // Clean animated knockback fallback when a mesh has no PhysicsAsset
+        Anim->KickZone(HitDir, Part, 28.f / FMath::Max(1.f, float(GetActorScale3D().Z)));
+    }
 }
