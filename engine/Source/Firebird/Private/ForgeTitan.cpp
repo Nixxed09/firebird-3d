@@ -29,6 +29,8 @@ FFBBody AForgeTitan::Body() const
         B.bMan = true;
         return B;
     }
+    // the stoker in riveted boiler plate, coals behind his chest grate (art/source/people)
+    if (BossKind == EFBGiantBoss::ForgeTitan && PeopleMade()) return { TEXT("SK_FB_Titan"), TEXT("Titan"), FLinearColor(1.f, .2f, .03f), 2.25f, 2.3f, TEXT("/Game/FirebirdMen"), true, 1.1f };
     if (FPackageName::DoesPackageExist(TEXT("/Game/FirebirdMen/SK_FB_HeavyGiant")))
     {
         FFBBody B;

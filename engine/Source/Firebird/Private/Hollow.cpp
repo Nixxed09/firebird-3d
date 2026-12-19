@@ -167,6 +167,17 @@ bool AHollow::MenMade()
     return bMade;
 }
 
+bool AHollow::PeopleMade()
+{
+    static const bool bMade = []
+    {
+        for (const TCHAR* Who : { TEXT("Firebird"), TEXT("Titan"), TEXT("Officer"), TEXT("Risen") })
+            if (!FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/FirebirdMen/SK_FB_%s"), Who))) return false;
+        return true;
+    }();
+    return bMade;
+}
+
 void AHollow::Arm(EFBKit With)
 {
     if (!HasAuthority() || bUndead || !MenMade()) return;
@@ -852,12 +863,13 @@ void AHollow::Draw(float Dt)
     const float K = State == EHollowState::Windup ? FMath::Clamp(WindupT / WindupTime, 0.f, 1.f) : 0.f;
     // No light comes out of a body. A man's goggles catch the sun when his rifle is on you; the old-world
     // things have a dull coal behind the mask that draws air before they strike.
-    if (bMan) SetSeams(Own, Kit == EFBKit::Rifle ? 14.f * FMath::SmoothStep(.55f, .8f, K) : 0.f);
+    const float Coals = Body().Coals;
+    if (bMan) SetSeams(Own, Coals > 0.f ? Coals * (State == EHollowState::Cracked ? .25f : 1.f + 2.f * K) : Kit == EFBKit::Rifle ? 14.f * FMath::SmoothStep(.55f, .8f, K) : 0.f);
     else SetSeams(FLinearColor(1.f, .27f, .05f), State == EHollowState::Cracked ? .1f : .35f + 1.6f * K);
     for (UMaterialInstanceDynamic* M : Coats) M->SetScalarParameterValue(TEXT("Damage"), State == EHollowState::Cracked ? 1.f : .7f * Worn / 255.f);   // scorched and torn, not lit
 
     // fire is the tell: the torch roars up as the arm goes back, and gutters when he is beaten
-    const bool bTorch = bMan && Kit == EFBKit::Torch, bBurns = bTorch || (K > .1f && FireInHand());
+    const bool bTorch = bMan && Kit == EFBKit::Torch && HoldsEmber(), bBurns = bTorch || (K > .1f && FireInHand());
     const float Size = GetActorScale3D().Z, Roar = State == EHollowState::Cracked ? .35f : 1.f + 1.2f * K * K;
     if (Flame)
     {

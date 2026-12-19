@@ -32,6 +32,7 @@ struct FFBBody
     float FwdMetres = 2.f, SideMetres = 1.24f;
     const TCHAR* Folder = TEXT("/Game/Firebird/BadGuys");
     bool bMan = false;       // a Rebuilder: cloth and leather, and no light in him but his torch's
+    float Coals = 0.f;       // how hot the fire he carries behind a grate burns
 };
 
 // What a Rebuilder carries. The first is the Torchman, who throws fire; the Warden shoots.
@@ -118,6 +119,7 @@ public:
     bool IsRivalOf(const AHollow* Other) const;
     UPROPERTY(Replicated) EFBFaction Faction = EFBFaction::Rebuilder;
     static bool MenMade();   // the men are built on this PC, not kept in git (art/source/torch_men)
+    static bool PeopleMade();   // the Titan, the bell officer, the buried and the Firebird, dressed like the torch men
     // the drawn body
     virtual FFBBody Body() const;
     virtual EFBAct CurrentAct(float& Pinned) const;   // Pinned 0..1 holds the clip at that point, -1 lets it run

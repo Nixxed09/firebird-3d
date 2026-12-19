@@ -213,8 +213,9 @@ void AFirebirdCharacter::BuildBody()
 {
     const FLinearColor C = PlayerColor(PlayerIndex);
     USkeletalMeshComponent* Visual = GetMesh();
-    USkeletalMesh* Armor = LoadObject<USkeletalMesh>(nullptr,
-        TEXT("/Game/Firebird/ArtKitV01/Meshes/SK_FB_Firebird.SK_FB_Firebird"));
+    const bool bDressed = AHollow::PeopleMade();   // the oxblood coat, feather mantle and brass hawk mask
+    USkeletalMesh* Armor = LoadObject<USkeletalMesh>(nullptr, bDressed ? TEXT("/Game/FirebirdMen/SK_FB_Firebird.SK_FB_Firebird")
+        : TEXT("/Game/Firebird/ArtKitV01/Meshes/SK_FB_Firebird.SK_FB_Firebird"));
     if (!Armor) UE_LOG(LogFirebird, Error, TEXT("FB_ART_MISSING articulated Firebird"));
     Visual->SetSkeletalMesh(Armor);
     Visual->SetRelativeLocation(FVector(0, 0, -92));
@@ -224,6 +225,20 @@ void AFirebirdCharacter::BuildBody()
     Visual->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::WorldSpaceRepresentation);
     Visual->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
     Visual->SetAnimInstanceClass(UFBPlayerAnimInstance::StaticClass());
+    if (bDressed)
+    {
+        Visual->SetBoundsScale(1.5f);
+        const int32 Coat = Visual->GetMaterialIndex(TEXT("M_BG_Man"));
+        UMaterialInstanceDynamic* Cloth = Coat == INDEX_NONE || !Armor ? nullptr : UMaterialInstanceDynamic::Create(Armor->GetMaterials()[Coat].MaterialInterface, this);
+        if (Cloth)
+        {
+            Visual->SetMaterial(Coat, Cloth);
+            Cloth->SetVectorParameterValue(TEXT("Dye"), C);
+            Cloth->SetScalarParameterValue(TEXT("Dyed"), PlayerIndex ? .85f : 0.f);   // the first Firebird is red; the others dye their feathers
+        }
+        BuildBodyGun();
+        return;
+    }
     const int32 SuitSlot = Visual->GetMaterialIndex(TEXT("M_FB_Bronze"));
     if (SuitSlot != INDEX_NONE) Visual->SetMaterial(SuitSlot,
         FBArt::Surface(this, TEXT("M_FB_Bronze"), C * .65f + FLinearColor(.2f, .2f, .2f)));

@@ -15,6 +15,8 @@
 
 FFBBody AFBBellkeeper::Body() const
 {
+    // the bell officer: greatcoat, brass fire helmet, a bell on a staff (art/source/people)
+    if (PeopleMade()) return { TEXT("SK_FB_Officer"), TEXT("Officer"), FLinearColor::Black, 2.29f, 2.13f, TEXT("/Game/FirebirdMen"), true };
     // Rebuilder Foreman (SETTING_BRIEF.md §2, STYLE_GUIDE 2026-12-16): real person in dyed crimson-oxblood greatcoat & goggles, never a metal robot.
     if (MenMade())
     {
@@ -53,6 +55,7 @@ void AFBBellkeeper::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 
 void AFBBellkeeper::BeginPlay()
 {
+    if (PeopleMade()) GetCapsuleComponent()->SetCapsuleSize(42.f, 96.f);   // a man, not the old robed giant
     Super::BeginPlay();
     AttackCooldown = 2.5f;   // the first toll comes after the wave has arrived
     USceneComponent* Root = GetCapsuleComponent();

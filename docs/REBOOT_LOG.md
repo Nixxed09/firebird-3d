@@ -921,6 +921,25 @@ Build Solstice and try Free for All there.
 
 **Next.** Play 5 Duel rounds on Day and 5 on Night (`THE GOLDEN TOWN -> TWIN YARDS` or `.\tools\ue-play.ps1 -Map /Game/Firebird/Maps/L_TownTwinDay` / `L_TownTwinNight`), try live dome switching (`fb.sky ogygia 23`, `fb.sky cimmerian 12`, `fb.skyrate 600`), then move to Step 2 (`ashgate-world.json` + runtime named `AFBGate` actors in the main town).
 
+## 2026-12-16 night: world textures at 2K, tried and taken back
+
+Taken back the same night: the user wants the highest quality possible ("i reallyw ant this high quality as possibl etho", relayed by the packaging session), so the world, the torch men and the hound stay at 4K. Room is to come from stronger lossless packing or a bigger download route instead. The measurements below stay as a record.
+
+
+The shipped ZIP was 2,121,625,271 bytes, 26 MB under GitHub's 2 GB limit; the four new bodies cook to 69.0 MB (Firebird 17.7, Titan 17.8, Officer 17.2, Risen 16.3).
+- `engine/Config/DefaultDeviceProfiles.ini` caps the World, WorldNormalMap and WorldSpecular texture groups at 2048. The Megascans 4K maps were 1,924 MB of the 2.9 GB cooked content; a 4K normal map cooks to 5.3 MB instead of 21.3 MB (measured with a single-package cook). Expected saving: about 1.4 GB.
+- Look: `docs/evidence/look-target/textures-4k-vs-2k.jpg`, the back street at 1280x720, 4K left and 2K right. Mean pixel difference 0.4 to 1.7 out of 255, mostly the flickering fire. Proof kind: pictures and numbers; a person has not compared them in play.
+- This also caps the torch men's and the clockwork hound's 4K atlases at 2K.
+
+## 2026-12-16 late: the Firebird, Titan, bell officer and the buried in golden-town clothes
+
+User: "turn it all on probvely yessssssss" (yes to the four drawings in `docs/evidence/look-target/four-people-drawn.jpg`).
+- Four new bodies from the torch man's wardrobe: the Firebird (oxblood coat, feather mantle, brass hawk mask; players 2 to 4 dye the red), the Titan (riveted boiler iron, coals behind a chest grate, no crown), the bell officer (greatcoat, brass helmet, bell on a staff) and the buried (ash coat, wound linen, empty eyes). Recipe: `art/source/people/README.md`. The bodies live in the git-ignored `/Game/FirebirdMen`.
+- They switch on only when all four are imported (`AHollow::PeopleMade`); without them the old bodies are used.
+- Built and tested in a side copy (C:\fb-people, branch `claude/people`) while the next version was packaged. Proof kind: automated checks only, no person has played it. `brains` 16/16, `kinds` passed, `solo -Town day` passed, `motion` passed after the crouch was made deeper (head 93.7 cm, limit 125). Movement lock: ok.
+- Not measured yet: the cooked size (the package limit leaves about 60 MB) and the frame rate with the new bodies in a wave.
+Pictures: `firebird-in-game.jpg`, `family-in-game.png`.
+
 ## 2026-12-16, late: a real old revolver
 
 **Did.** The block-built sixgun is gone, with its crest, feathers and enamel. In its place is our own model of an 1870s
