@@ -1,5 +1,10 @@
 # Shipping Firebird to the family PCs
 
+For the [RIVET viewer download](RIVET_LEAGUE.md#the-invitation), this command
+updates the managed playtest. Public access is a separate delivery path.
+See [R2](RIVET_LEAGUE.md#build-sequence-for-the-next-models) for the test
+from the video link through installation to a playable challenge.
+
 Any session can ship. There is one command, and it is safe to run while 30 other windows are working.
 
 ```powershell

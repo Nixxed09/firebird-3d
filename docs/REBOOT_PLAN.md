@@ -30,6 +30,16 @@ on 2026-12-18 a monochrome grade (saturation 0.42) and white Carrara Twin Yards 
 strength against the picture's 131; on 2026-12-19 both were put back (grade in `sky-lighting.v1.json`, stone in
 `build_twin_yards.py`). Compare any new map with the picture before committing it. Levels: [LEVELS.md](LEVELS.md). Connected Ashgate world & subway blueprint: [WORLD_PLAN.md](WORLD_PLAN.md). Master Node Roadmap (`N0`–`N9`), Fire & Rebuilding Lifecycle, Cultural Biomes, Factions & Reusable Model Primitives: [MASTER_NODE_ROADMAP.md](MASTER_NODE_ROADMAP.md) · [PRIMITIVES_REFERENCE.md](PRIMITIVES_REFERENCE.md). The four 4.5-star quality tracks: [QUALITY_TRACKS.md](QUALITY_TRACKS.md).
 
+### RIVET and the playable broadcast
+
+An agent match gives viewers a challenge they can try in Firebird. Watch a
+club, download the game, play that matchup, then come back with a better
+tactic. Start with Champion in Twin Yards and make Foundry the first playable
+club opponent. Follow the [RIVET build sequence](RIVET_LEAGUE.md#build-sequence-for-the-next-models)
+for the packaged game, download, agent strategies and show. This work shares
+Firebird's combat and Teneo Play distribution. Keep solo and LAN play available
+independently of the show.
+
 ### Build order and proof
 
 Weapons, aiming and loot have their own numbered roadmap: [WEAPONS.md](WEAPONS.md).

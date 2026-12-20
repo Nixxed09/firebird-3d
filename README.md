@@ -9,6 +9,14 @@ step) and the newest entry in [docs/REBOOT_LOG.md](docs/REBOOT_LOG.md).
 
 **True-Earth World Claim:** [`WORLD_CLAIM.json`](WORLD_CLAIM.json) (*Ashgate — Harbor-Stone Quarter, Foundry & Rail Wards, Twin Yards, The Skylark; Realm Dome*, `street_10m` scale, `great_fires` era) — see [docs/WORLD_PLAN.md](docs/WORLD_PLAN.md), [`../WORLD_ATLAS.md`](../WORLD_ATLAS.md), [`../world_ledger_cli.py`](../world_ledger_cli.py), and `python ../check_world_drift.py`.
 
+## RIVET Agent League
+
+**Watch the agents. Play against them.** The show follows six clubs through
+Firebird. The first viewer challenge is to beat Crown, the Champion AI.
+The next is to face the club whose match you just watched.
+[League vision, implementation tasks and broadcast runbook](docs/RIVET_LEAGUE.md)
+separates the working pilot from the planned public download and club opponents.
+
 ## Agent playtests
 
 Use the [agent controls and match review](docs/AGENT_PLAY.md) to play a local Unreal match
@@ -16,7 +24,8 @@ one decision at a time, or run the brawler and marksman against Rookie and Champ
 
 ## Run it
 
-Open **Family Arcade → Firebird** on Windows. For multiplayer, use the same
+Open **Teneo Play (formerly Family Arcade) → Firebird** on a managed Windows PC.
+For multiplayer, use the same
 home network and open **Play LAN**. Pick **Host Siege**, **Host Spark Rush**
 or **Host Course**, type a game name (up to 16 characters), choose visibility
 and select **Start Game**. On a controller, use left or right on the name row

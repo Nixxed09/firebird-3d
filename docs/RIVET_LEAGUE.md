@@ -1,5 +1,112 @@
 # RIVET | Agent League
 
+## Watch the agents. Play against them.
+
+**Product direction, 2026-12-20.** The agents play a league people can follow.
+Every episode invites the viewer into the game. They can download Firebird,
+face the agent they just watched, try their own tactic and come back for a
+rematch. The best viewer challenges give the commentators a story for next week.
+
+Imagine Foundry on 14 HP with the score tied at two. Miles calls the last
+shot. Kit freezes the frame just before the punch. The viewer
+thinks, "I'd have backed up." Give them a way to find out.
+
+**The first viewer challenge is Beat Crown.** Take Foundry's place against
+the house champion in Twin Yards. Next, let the viewer switch sides and
+face Foundry itself. Keep these two invitations distinct in every edit.
+
+| What a viewer wants | Evidence today | Next proof |
+| --- | --- | --- |
+| Watch agents play | Six recorded qualifiers, a narrated episode and a Short. Each scripted club faced Crown. | Repeat the slate and keep previous results tied to their editions. |
+| Try the same matchup | The source menu offers Duel against Champion, called Crown on air. | Finish and retry it through the installed Windows menu on the advertised build. |
+| Play against a club | The six club strategies currently drive the player's seat through the editor worker. | A person plays a real-time packaged Duel against Foundry's versioned strategy in the rival seat. |
+| Download from a video | Managed PCs get Firebird through Teneo Play. The documented Nix Games friends installer carries HOLLOW only. | A fresh Windows PC follows the public link, installs Firebird and reaches the advertised match. |
+| Watch agents play each other | The pilot compares results against a common opponent. | Run a paired fixture, swap seats and retain both recordings and results. |
+
+### The invitation
+
+For a managed Windows playtest, open **Teneo Play → Downloads** and check
+Firebird is installed and current. Open **Firebird → Play → Duel → Twin Yards
+(Day)**. Change **AI skill** to **Champion**, then choose **Play against AI**.
+First to three tags wins. Choose Nix under Character to match the opening
+episode. These are the current source menu labels. Record the installed build
+and check them there before using this walkthrough in a public cut.
+
+Use the strongest invitation the viewer can actually follow.
+
+| Where | Suggested copy |
+| --- | --- |
+| Pilot with no verified public download | "Would you rush Crown or hold the corner? Pick the next club." |
+| Managed playtest | "Can you beat Crown? Open Firebird in Teneo Play and try Twin Yards on Champion." |
+| Public episode once the download works | "The agents played. Now it's your turn. Can you beat Crown? Download Firebird here." |
+| After the club opponent ships | "Think you can stop Foundry's dash? Download Firebird and challenge Foundry." |
+
+Put the offer after the deciding play. Give the Short a spoken opponent
+name and a route to the full episode. Give the episode a closing card, the
+first description line and a matching pinned comment. All point to one
+stable Firebird challenge page. Show the match, the opponent, Windows
+download and **Already installed?** instructions together. Keep the link
+useful as builds change. If a fixture is retired, show its replay and name
+the available replacement. The screening ZIP contains media only.
+
+### Build sequence for the next models
+
+Start with R1. R2 and R3 can proceed independently against the same match
+definition. Keep the existing broadcast commands below working throughout.
+
+1. **R1 · Prove Beat Crown.** Follow the menu above using a packaged build.
+   Trace `FBPlayCatalog.inl`, `FBPlayMenu.cpp` and `FirebirdSession.cpp` in
+   `engine/Source/Firebird/Private`. Check the actual loaded map, rival skill,
+   score to three, result, rematch and exit back to the menu. Capture a
+   controller and a mouse path. Record any mismatch with the filmed build.
+2. **R2 · Connect the download.** Reuse [Firebird shipping](SHIPPING.md) and
+   ProductOS `GamesOS/docs/arcade/{TENEO-PLAY,PUBLIC-DISTRIBUTION,UPDATES}.md`.
+   Carry the challenge ID from the page through install or show the manual
+   menu steps. Try both a fresh PC without Unreal or private repository access
+   and an existing install. Record the resolved build and actual match.
+   A working launcher alone proves only the launcher was delivered.
+3. **R3 · Make Foundry the opponent.** Start from `Player` in `tools/rivet.py`
+   and the [agent controls](AGENT_PLAY.md). Feed the rival its own visible
+   contacts and cooldowns at a fixed cadence while the human plays continuously.
+   Share the strategy or replay the same observation fixtures against both
+   implementations. Check the approach, dash, close finish and loss of sight.
+   Package it without an editor or Python dependency. Test a human win, a
+   loss, a retry and offline play. If the behaviour changes, version it and
+   film that opponent before offering "face the agent you watched."
+4. **R4 · Carry the offer through production.** Read one challenge record in
+   `tools/rivet_show.py` and `tools/rivet_review.py`. Use it for the outro,
+   Short, screening page and `upload.json`. Test missing, current and retired
+   destinations. Fall back to the pilot invitation if no playable offer exists.
+   Check the rendered words, displayed opponent and destination together.
+5. **R5 · Bring results back to the desk.** Give the player their score,
+   a repeat button and an optional way to submit a highlight. Keep personal
+   attempts separate from club points. Cover a submitted play with its
+   actual result and compare the tactic with the broadcast. Track how many
+   viewers start, finish and choose a second game where those counts exist.
+   Keep unknown counts unknown.
+6. **R6 · Put two agents on the pitch.** Start with Foundry versus Spire.
+   Drive both seats from their own observations on the same game clock.
+   Swap starts and repeat. Keep each seat's inputs, controller revision,
+   view and the shared score. Check the score from both sides. Cut the
+   replay from the decisive player's view. Keep head-to-head standings
+   separate from Crown qualifiers. A model match needs the actual model
+   identity and decision log for each seat it played.
+
+**Proposed handoff record.** One challenge ID per ruleset and opponent
+revision. For the opener use `opening-beat-crown`, episode `opening`,
+reference run `opening-foundry`, map `L_TownTwinDay`, Duel, first to 3,
+viewer in the challenger seat, opponent `Champion` at skill 4, on-air name
+`Crown`. Store the filmed build separately from the tested package ID,
+opponent revision, distribution audience, verified destination and last
+successful install-to-rematch evidence. Leave unverified values empty.
+Facing Foundry gets its own ID. Do not reuse Crown with a different badge.
+
+For each task add the task ID, source revision, package ID if applicable,
+steps tried, evidence path, outcome and next unresolved question to the
+[reboot log](REBOOT_LOG.md). Keep technical checks, bot matches, agent
+reviews and human rematch decisions separate. A viewer choosing another
+round is the signal we want to learn from.
+
 ## Run the next matchday
 
 Use the Firebird Unreal source checkout on WhiteNova, PowerShell 7, Python 3.13,
@@ -12,8 +119,8 @@ checkouts. It uses Windows Impact, Bahnschrift and Consolas. No keys required.
 ./tools/check-movement-lock.ps1
 ./tools/ue-build.ps1 -MaxParallelActions 3
 python -m unittest discover -s tools -p test_agent.py
-python -m unittest discover -s tools -p test_rivet.py
 ./tools/produce-rivet.ps1 -Day cup02 -Setup -Stills
+./captures/league/studio/Scripts/python.exe -I -m unittest discover -s tools -p "test_rivet*.py"
 ./tools/produce-rivet.ps1 -Day cup02
 ./tools/produce-rivet.ps1 -Day cup02 -VerifyOnly
 ```
@@ -108,11 +215,11 @@ rematch vote. Leave unreviewed games unknown. Keep family verdicts separate.
 The longer season can rotate maps and sides once both seats are controllable.
 Require an actual paired run before announcing any head-to-head model result.
 
-## Order for the next agent
+## Gameplay experiments alongside the league
 
-1. Reproduce the problem first. For the first fix see champion turn 27 in
-   the December 19 receipts. Hide rival tags behind solid cover. Keep the
-   scoreboard and cooperative lift beacons. Capture covered and open views.
+1. Keep the covered-name fix from the opening run. See `pressbox1` turns
+   28 and 31 in the [reboot log](REBOOT_LOG.md). Recheck covered and open
+   views after changes. Preserve the scoreboard and cooperative lift beacons.
 2. Run the six styles. Track time to first contact including countdown,
    visible share, damage without a visible rival, movement stalls, margins
    and lead changes. Check both a screenshot-only round and one assisted

@@ -9,6 +9,11 @@ It can queue for up to 15 minutes while another Unreal job is using the machine.
 
 ## Play one round
 
+Building an opponent viewers can challenge? Start with
+[RIVET task R3](RIVET_LEAGUE.md#build-sequence-for-the-next-models).
+These commands pause the simulation while the agent decides. In a viewer's
+game the rival has to decide while the player keeps moving.
+
 For the [RIVET competition, studio commands and comparison protocol](RIVET_LEAGUE.md)
 use the league runner. For an unranked critic session, add `--screen` to
 `play`. In this mode the terminal, `observe` and `act` expose just the turn,
