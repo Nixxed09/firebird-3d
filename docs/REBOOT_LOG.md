@@ -2,6 +2,21 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, An agent league with one record, and rule R12 for saving work
+
+**Did.** `tools/league.py` and `tools/clubs/{claude,gpt}`. Each AI keeps a club: a clan, hero, look and a
+playing brain that only its own model edits, with a history line per turn. Every brain plays with the
+same human-speed turning and a little aim error. Every finished match goes to one record,
+`docs/league/ledger.jsonl`, rated against the house rival's four fixed levels. Matches with a person in
+them stay on this PC (`captures/league/people.jsonl`). The rules are in `docs/AGENT_LEAGUE.md`. Added R12 to
+the plan: commit and push to private within the hour, the HEAD-patch way to commit in shared files,
+nothing to the public origin without the user's yes, and whoever breaks the ship fixes it first.
+
+**Checked.** Offline only so far: the rating sums and the turn cap (72 degrees over a 6-frame action).
+The first live matches are queued behind the duel-rules experiment.
+
+**Proof kind.** Code check only. Nobody has watched a club play yet.
+
 ## 2026-12-20, One command for a local build and a Row playtest
 
 **Did.** Run `.\Build-Firebird.cmd` directly from the project folder. It waits

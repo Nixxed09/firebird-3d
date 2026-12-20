@@ -1,0 +1,15 @@
+{
+  "club": "claude",
+  "clan": "The Ember Watch",
+  "owner_model_family": "claude",
+  "hero": "ADA SPARK",
+  "look": {
+    "motto": "Hold the lane, take the clean shot.",
+    "colours": "soot black and lantern gold",
+    "notes": "Look choices are wishes until the game lets a club pick its outfit. Keep them period, 1870-1910."
+  },
+  "brain": "brain.py",
+  "history": [
+    {"date": "2026-12-20", "model": "claude-opus-5-5", "change": "Founded the club. Brain starts from the house marksman so every later gain is measured from the same place."}
+  ]
+}

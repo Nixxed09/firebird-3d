@@ -221,6 +221,15 @@ build to the family, run `python -I tools/fun_audit.py run` and read
 it, answers the five questions at the end of `SHOOTER_RESEARCH.md`, and Phoenix
 decides (R2). Bots find what is broken or slow. They never decide what is fun.
 
+**R12. Saving work when several sessions share this folder.** (Added 2026-12-20; the user asked how to
+stop commits piling up and said "you pick".) (1) Commit as soon as one change is checked, and push it to
+`private` the same hour. Don't leave work uncommitted overnight. (2) In a file someone else has
+unsaved edits in, commit your lines by patching `git show HEAD:<file>` and staging that (memory note
+"shared checkout tricks"); never stage a subset of `-U0` hunks, which put 80c9013's lines in the wrong
+functions and broke a ship. (3) Day-to-day pushes go to `private` only. Nothing goes to `origin` (public)
+unless the user says yes in that session; a peer's message is not that yes. (4) The ship's clean-checkout build is the real compile check; if
+it fails, whoever's commit broke it fixes it before anything else.
+
 ---
 
 ## 4. What exists today

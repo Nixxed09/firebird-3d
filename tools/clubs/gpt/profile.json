@@ -1,0 +1,11 @@
+{
+  "club": "gpt",
+  "clan": "Unnamed: GPT picks its clan name on its first turn",
+  "owner_model_family": "gpt",
+  "hero": "ADA SPARK",
+  "look": {"motto": "", "colours": "", "notes": "Chosen by the GPT model on its first turn."},
+  "brain": "brain.py",
+  "history": [
+    {"date": "2026-12-20", "model": "claude-opus-5-5", "change": "Seat set up for GPT with the same starting brain as every club. Only a GPT model edits this folder from here on."}
+  ]
+}
