@@ -11,6 +11,7 @@
 param(
   [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'row')][string]$Scenario = 'feel',
   [switch]$Video,
+  [switch]$KeepFrames,   # retain the PNG sequence after a verified encode
   [switch]$Visible,
   [int]$SoftwareAdapter = -1, # Microsoft Basic Render Driver index on this PC
   [switch]$Packaged,
@@ -24,6 +25,15 @@ param(
   [ValidateRange(0,86400)][int]$WaitSeconds = 5400
 )
 . "$PSScriptRoot\ue-common.ps1"
+if ($KeepFrames -and !$Video) { throw 'Use -KeepFrames with -Video.' }
+if ($Video) {
+  foreach ($tool in 'python','ffmpeg','ffprobe') {
+    if (!(Get-Command $tool -CommandType Application -ErrorAction SilentlyContinue)) {
+      throw "Install $tool or capture without -Video."
+    }
+  }
+  if ($ResX % 2 -or $ResY % 2) { throw 'Use even ResX and ResY for H.264 video.' }
+}
 
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss-fff"
 $out = Join-Path $FBRoot "captures\ue\$Scenario-$stamp-$PID"
@@ -71,19 +81,18 @@ try {
 }
 
 $summary = Join-Path $out "summary.json"
+if (!(Test-Path -LiteralPath $summary)) { throw "No summary.json. See $log" }
 if ($Video) {
-  $frames = Join-Path $out "frames"
-  $mp4 = Join-Path $out "$Scenario.mp4"
-  & ffmpeg -y -loglevel error -framerate 30 -i (Join-Path $frames "f_%05d.png") -c:v libx264 -pix_fmt yuv420p -crf 20 $mp4
-  if (Test-Path $mp4) {
+  & python "$PSScriptRoot\encode_capture.py" $out
+  if ($LASTEXITCODE -ne 0) { throw "Retry with python tools/encode_capture.py `"$out`"" }
+  if (!$KeepFrames) {
+    $frames = Join-Path $out "frames"
     $resolvedFrames = (Resolve-Path -LiteralPath $frames).Path
     $expectedCapture = [IO.Path]::GetFullPath($out)
     if ((Split-Path $resolvedFrames -Parent) -ne $expectedCapture -or (Split-Path $resolvedFrames -Leaf) -ne 'frames') { throw "Unexpected frames path: $resolvedFrames" }
     Remove-Item -LiteralPath $resolvedFrames -Recurse -Force
-    Write-Output "FB_VIDEO $mp4"
   }
 }
-if (!(Test-Path $summary)) { throw "No summary.json; the run failed early. See $log" }
 $styleGate = Join-Path $PSScriptRoot 'check_style_regression.py'
 if (Test-Path -LiteralPath $styleGate) {
   $gateOut = & python $styleGate --log-only --log $log --shots-dir $out 2>&1
