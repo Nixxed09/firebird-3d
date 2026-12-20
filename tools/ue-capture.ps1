@@ -14,6 +14,7 @@ param(
   [switch]$LogicOnly,   # Editor checks without rendering. No visual or audio verdict.
   [switch]$Video,
   [switch]$MarketPass,  # solo march: open the story, take a leg shot, dodge and clear the gate
+  [switch]$KeepFrames,   # retain the PNG sequence after a verified encode
   [switch]$Visible,
   [int]$SoftwareAdapter = -1, # Microsoft Basic Render Driver index on this PC
   [switch]$Packaged,
@@ -23,12 +24,22 @@ param(
   [switch]$Men,           # with -Views: a Torchman and a Warden stand in front of each camera
   [string]$Map = '',      # with -Scenario town: any other map, /Game/...
   [int]$ResX = 1280,
-  [int]$ResY = 720
+  [int]$ResY = 720,
+  [ValidateRange(0,86400)][int]$WaitSeconds = 5400
 )
 . "$PSScriptRoot\ue-common.ps1"
 if ($MarketPass) { $Scenario = 'solo'; $Town = 'march' }
 if ($LogicOnly -and ($Packaged -or $Visible -or $Video -or $SoftwareAdapter -ge 0)) {
   throw 'LogicOnly runs in the headless editor. Omit render and packaged options.'
+}
+if ($KeepFrames -and !$Video) { throw 'Use -KeepFrames with -Video.' }
+if ($Video) {
+  foreach ($tool in 'python','ffmpeg','ffprobe') {
+    if (!(Get-Command $tool -CommandType Application -ErrorAction SilentlyContinue)) {
+      throw "Install $tool or capture without -Video."
+    }
+  }
+  if ($ResX % 2 -or $ResY % 2) { throw 'Use even ResX and ResY for H.264 video.' }
 }
 
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss-fff"
@@ -80,11 +91,13 @@ if ($SoftwareAdapter -ge 0) {
 }
 if ($Portraits) { $argList += "-FBPortraits" }
 $style = if ($Visible) { "Normal" } else { "Hidden" }
-Enter-FBLock -WaitSeconds 5400
+Enter-FBLock -WaitSeconds $WaitSeconds
 $p = $null
 try {
+  Write-Output "ue-capture: $Scenario at ${ResX}x${ResY}. Log: $log"
   $p = Start-Process -FilePath $captureExe -ArgumentList $argList -PassThru -WindowStyle $style
   $null = $p.Handle
+  if (!$p.HasExited) { $p.PriorityClass = 'BelowNormal' }
   $minutes = if ($SoftwareAdapter -ge 0 -and $Scenario -eq 'market') { 45 } else { 10 }
   if (!$p.WaitForExit($minutes * 60000)) { Stop-FBProcessTree $p; throw "The run did not finish in $minutes minutes. See $log" }
   if ($p.ExitCode -ne 0) { throw "Unreal exited with $($p.ExitCode). See $log" }
@@ -94,19 +107,18 @@ try {
 }
 
 $summary = Join-Path $out "summary.json"
+if (!(Test-Path -LiteralPath $summary)) { throw "No summary.json. See $log" }
 if ($Video) {
-  $frames = Join-Path $out "frames"
-  $mp4 = Join-Path $out "$Scenario.mp4"
-  & ffmpeg -y -loglevel error -framerate 30 -i (Join-Path $frames "f_%05d.png") -c:v libx264 -pix_fmt yuv420p -crf 20 $mp4
-  if (Test-Path $mp4) {
+  & python "$PSScriptRoot\encode_capture.py" $out
+  if ($LASTEXITCODE -ne 0) { throw "Retry with python tools/encode_capture.py `"$out`"" }
+  if (!$KeepFrames) {
+    $frames = Join-Path $out "frames"
     $resolvedFrames = (Resolve-Path -LiteralPath $frames).Path
     $expectedCapture = [IO.Path]::GetFullPath($out)
     if ((Split-Path $resolvedFrames -Parent) -ne $expectedCapture -or (Split-Path $resolvedFrames -Leaf) -ne 'frames') { throw "Unexpected frames path: $resolvedFrames" }
     Remove-Item -LiteralPath $resolvedFrames -Recurse -Force
-    Write-Output "FB_VIDEO $mp4"
   }
 }
-if (!(Test-Path $summary)) { throw "No summary.json; the run failed early. See $log" }
 $styleGate = Join-Path $PSScriptRoot 'check_style_regression.py'
 if (!$LogicOnly -and (Test-Path -LiteralPath $styleGate)) {
   $gateOut = & python $styleGate --log-only --log $log --shots-dir $out 2>&1
@@ -117,7 +129,9 @@ if (!$LogicOnly -and (Test-Path -LiteralPath $styleGate)) {
 if ($Scenario -eq 'timber' -and (Select-String -Path $log -Pattern 'Ember(Beam|Plank).*([Ff]ailed to compile|default material)' -Quiet)) {
   throw "Burning wood fell back to a default material. See $log"
 }
-Get-Content $summary
-if ($LogicOnly) { Write-Output "FB_LOGIC $out" }
-else { Write-Output "FB_CAPTURE $out" }
-if (-not (Get-Content -LiteralPath $summary -Raw | ConvertFrom-Json).all_ok) { throw "Capture checks failed; see $summary" }
+$json = Get-Content -LiteralPath $summary -Raw
+Write-Output $json
+$result = $json | ConvertFrom-Json
+if (-not $result.all_ok) { throw "Capture checks failed. See $summary" }
+if ($Scenario -eq 'row') { Assert-FBRowResult -Summary $summary -Result $result -Rendered:(!$LogicOnly) }
+if ($LogicOnly) { Write-Output "FB_LOGIC $out" } else { Write-Output "FB_CAPTURE $out" }

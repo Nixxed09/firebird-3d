@@ -1,26 +1,133 @@
 # Compiles the Firebird C++ module (editor target, which -game runs use too).
-#   .\tools\ue-build.ps1 [-Configuration Development]
-param([string]$Configuration = "Development", [int]$MaxParallelActions = 8)
+#   .\tools\ue-build.ps1 -Check kinds
+#   .\tools\ue-build.ps1 -Check market -Map /Game/Firebird/Maps/L_TownDawn -CheckOnly -ProjectRoot captures/FirstTorches
+param(
+  [string]$Configuration = "Development",
+  [int]$MaxParallelActions = 8,
+  [ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$Check,
+  [ValidatePattern('^/(Engine|Game)/[a-zA-Z0-9_/]+$')][string]$Map = '/Engine/Maps/Entry',
+  [switch]$CheckOnly,
+  [string]$ProjectRoot,
+  [ValidateRange(0,86400)][int]$WaitSeconds = 5400,
+  [switch]$Quick,
+  [switch]$Help,
+  [switch]$Status,
+  [switch]$RebuildRow,
+  [switch]$Render,
+  [int]$SoftwareAdapter = -1
+)
+if ($Help) {
+  Write-Output @'
+Build-Firebird.cmd   Incremental build, then play Bellfounders' Row headlessly.
+  -Status            Show the shared Unreal slot, playtest hold and local build.
+  -CheckOnly         Test the current binary and saved map without rebuilding.
+  -Check kinds       Run another headless scenario instead of Row.
+  -Render            Capture seven Row screenshots at 960x540.
+  -SoftwareAdapter 1 Render using the software adapter on WhiteNova.
+  -RebuildRow        Regenerate and save L_TownRow before testing it.
+  -WaitSeconds 0     Exit immediately if busy. Default wait is 90 minutes.
+Run tools\ue-build.ps1 directly without switches to compile only.
+'@
+  return
+}
 . "$PSScriptRoot\ue-common.ps1"
-
-# An agent panel (tools/agent.py panel) frees the UE lock between its four matches; wait for the
-# whole panel so a rebuild doesn't split it across two game builds. Up to 60 minutes.
-$hold = Join-Path $FBRoot 'captures\agent\.build-hold'
-for ($i = 0; (Test-Path $hold) -and $i -lt 720; $i++) {
-  $holder = [int](Get-Content $hold -Raw -ErrorAction SilentlyContinue)
-  if (-not $holder -or -not (Get-Process -Id $holder -ErrorAction SilentlyContinue)) { break }
-  if ($i -eq 0) { Write-Output "ue-build: waiting for agent panel (PID $holder) to finish its matches..." }
-  Start-Sleep -Seconds 5
+if ($Status) {
+  Write-Output "Unreal slot: $(Get-FBSlotStatus)"
+  $panel = Get-FBPanelPid
+  if ($panel) { Write-Output "Playtest PID $panel holds this build. -CheckOnly can run between matches." }
+  else { Write-Output 'No active playtest hold in this checkout.' }
+  $dll = Get-Item -LiteralPath "$FBRoot\engine\Binaries\Win64\UnrealEditor-Firebird.dll" -ErrorAction SilentlyContinue
+  if ($dll) { Write-Output "Editor module built $($dll.LastWriteTime)" }
+  else { Write-Output 'No local editor module yet.' }
+  foreach ($folder in 'checks','ue') {
+    $last = Get-ChildItem -LiteralPath "$FBRoot\captures\$folder" -Directory -Filter 'row-*' -ErrorAction SilentlyContinue |
+      Sort-Object Name -Descending | Select-Object -First 1
+    if ($last) { Write-Output "Latest Row run ($folder): $($last.FullName)" }
+  }
+  return
+}
+if ($Quick) {
+  if (!$Check) { $Check = 'row' }
+  if (!$PSBoundParameters.ContainsKey('MaxParallelActions')) { $MaxParallelActions = 3 }
+  (Get-Process -Id $PID).PriorityClass = 'BelowNormal'
+}
+if ($SoftwareAdapter -ge 0) { $Render = $true }
+if ($RebuildRow -and $CheckOnly) { throw '-CheckOnly uses the saved level. Remove it to regenerate the map with -RebuildRow.' }
+if (($Render -or $RebuildRow) -and ($Check -ne 'row' -or $ProjectRoot -or $PSBoundParameters.ContainsKey('Map'))) {
+  throw 'Use -Check row on this checkout for -Render or -RebuildRow. For other rendered scenarios use ue-capture.ps1.'
+}
+if ($Check -eq 'row' -and !$PSBoundParameters.ContainsKey('Map')) {
+  $Map = '/Game/Firebird/Maps/L_LookRoom' # exercise the menu and level travel
+}
+if (!$Check -and ($CheckOnly -or $PSBoundParameters.ContainsKey('Map'))) { throw 'Supply -Check <scenario>.' }
+if ($ProjectRoot) {
+  if (!$CheckOnly) { throw 'Use -CheckOnly to test a separate playable copy.' }
+  $FBRoot = (Resolve-Path -LiteralPath $ProjectRoot).Path
+  $FBProject = Join-Path $FBRoot 'engine\Firebird.uproject'
+}
+if (!(Test-Path -LiteralPath $FBProject -PathType Leaf)) { throw "No Firebird project at $FBProject" }
+if ($Check -eq 'row' -and !$RebuildRow -and !(Test-Path -LiteralPath "$FBRoot\engine\Content\Firebird\Maps\L_TownRow.umap")) {
+  throw "Bellfounders' Row is missing under $FBRoot. Run Build-Firebird.cmd -RebuildRow in that checkout."
+}
+if ($Check -and $Map.StartsWith('/Game/')) {
+  $level = Join-Path $FBRoot ('engine/Content/' + $Map.Substring(6) + '.umap')
+  if (!(Test-Path -LiteralPath $level -PathType Leaf)) { throw "Missing map: $level" }
+}
+if ($CheckOnly -and !(Test-Path -LiteralPath (Join-Path $FBRoot 'engine/Binaries/Win64/UnrealEditor-Firebird.dll'))) {
+  throw "No editor build under $FBRoot. Build it first with tools/ue-build.ps1."
 }
 
-Enter-FBLock -MinFreeCommitGB 6.0
+# Take one slot for the whole run. A read-only check can share the panel's
+# existing binary between matches. Compiling or rewriting a level must wait.
+$timer = [Diagnostics.Stopwatch]::StartNew()
+Enter-FBLock -WaitSeconds $WaitSeconds -ForBuild:(!$CheckOnly) -MinFreeCommitGB 6.0
 try {
-  $open = Get-FBProcesses
-  if ($open.Count -gt 0) { throw "Close the Firebird editor/game before building (PID $($open.ProcessId -join ', '))." }
-  $buildBat = Join-Path $FBEngineRoot "Engine\Build\BatchFiles\Build.bat"
-  & $buildBat FirebirdEditor Win64 $Configuration "-Project=$FBProject" -WaitMutex -NoHotReloadFromIDE "-MaxParallelActions=$MaxParallelActions"
-  if ($LASTEXITCODE -ne 0) { throw "Build failed (exit $LASTEXITCODE)" }
-  Write-Output "FB_BUILD ok"
+  $wait = [int]$timer.Elapsed.TotalSeconds
+  if (!$CheckOnly) {
+    $open = Get-FBProcesses
+    if ($open.Count -gt 0) { throw "Close the Firebird editor/game before building (PID $($open.ProcessId -join ', '))." }
+    $buildBat = Join-Path $FBEngineRoot "Engine\Build\BatchFiles\Build.bat"
+    & $buildBat FirebirdEditor Win64 $Configuration "-Project=$FBProject" -WaitMutex -NoHotReloadFromIDE "-MaxParallelActions=$MaxParallelActions"
+    if ($LASTEXITCODE -ne 0) { throw "Build failed (exit $LASTEXITCODE)" }
+    Write-Output "FB_BUILD ok"
+  }
+  if ($RebuildRow) {
+    & "$PSScriptRoot\ue-town.ps1" -Moments row -NullRHI -NoShots
+  }
+  if ($Render) {
+    & "$PSScriptRoot\ue-capture.ps1" -Scenario row -SoftwareAdapter $SoftwareAdapter -ResX 960 -ResY 540
+  } elseif ($Check) {
+    Assert-FBMemoryHeadroom
+    $start = [int]$timer.Elapsed.TotalSeconds
+    $out = Join-Path $FBRoot ("captures\checks\$Check-" + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + "-$PID")
+    New-Item -ItemType Directory -Path $out | Out-Null
+    $log = Join-Path $out 'game.log'
+    Write-Output "ue-build: headless $Check on $Map (queue ${wait}s, build $($start-$wait)s). Log: $log"
+    $launch = @("`"$FBProject`"", $Map, '-game', '-NullRHI', '-nosound', '-nosplash', '-unattended',
+      '-DisablePlugins=NiagaraToolsets', '-BENCHMARK', '-FPS=30', '-FBAuto', "-FBScenario=$Check",
+      "-FBOut=`"$out`"", "-abslog=`"$log`"")
+    $p = Start-Process -FilePath $FBEditor -ArgumentList $launch -WindowStyle Hidden -PassThru
+    try {
+      $null = $p.Handle
+      if (!$p.HasExited) { $p.PriorityClass = 'BelowNormal' }
+      if (!$p.WaitForExit(300000)) { throw "Check timed out. See $log" }
+      if ($p.ExitCode -ne 0) { throw "Game exited $($p.ExitCode). See $log" }
+    } finally { Stop-FBProcessTree $p }
+    $summary = Join-Path $out 'summary.json'
+    if (!(Test-Path -LiteralPath $summary)) { throw "No gameplay summary. See $log" }
+    $result = Get-Content -LiteralPath $summary -Raw | ConvertFrom-Json
+    $proofs = @($result.proofs.PSObject.Properties | Where-Object MemberType -eq NoteProperty)
+    $failed = @($proofs | Where-Object { $true -ne $_.Value.ok -or $_.Value.ok -isnot [bool] })
+    if ($result.scenario -cne $Check -or $result.all_ok -isnot [bool] -or !$result.all_ok -or !$proofs.Count -or $failed.Count) {
+      foreach ($f in $failed) { Write-Output "FAIL $($f.Name) $($f.Value.detail)" }
+      throw "Missing or failed gameplay checks for $Check. See $summary"
+    }
+    if ($Check -eq 'row') { Assert-FBRowResult -Summary $summary -Result $result }
+    Write-Output "FB_CHECK $Check PASS $($proofs.Count) checks in $([int]$timer.Elapsed.TotalSeconds-$start)s. $summary"
+  }
+  if ($Quick -and $Check -eq 'row') {
+    Write-Output "Play Bellfounders' Row: .\Play-Firebird.cmd row"
+  }
 } finally {
   Exit-FBLock
 }

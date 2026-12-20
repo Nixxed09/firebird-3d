@@ -27,7 +27,9 @@ try {
     try {
       $p = Start-Process $FBEditorCmd -PassThru -WindowStyle Hidden -ArgumentList (@("`"$FBProject`"", "-ExecCmds=`"py $py`"", '-unattended', '-nosplash', '-RenderOffscreen', '-ResX=1600', '-ResY=900', "-abslog=`"$Log`"") + $More)
       $null = $p.Handle
-      if (-not $p.WaitForExit(3000000)) { Stop-FBProcessTree $p; Write-Output "$Name ran out of time." }
+      if (!$p.HasExited) { $p.PriorityClass = 'BelowNormal' }
+      if (-not $p.WaitForExit(3000000)) { throw "$Name ran out of time. See $Log" }
+      if ($p.ExitCode -ne 0) { throw "$Name exited with code $($p.ExitCode). See $Log" }
     } finally {
       Stop-FBProcessTree $p
     }
