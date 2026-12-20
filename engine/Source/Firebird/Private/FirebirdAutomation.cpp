@@ -4,6 +4,7 @@
 #include "Firebird.h"
 #include "FBRange.h"
 #include "FBHall.h"
+#include "FBHound.h"
 #include "ForgeTitan.h"
 #include "FirebirdCharacter.h"
 #include "Hollow.h"
@@ -675,6 +676,17 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         }
         if (!Hall || Hall->bWaiting) return;
         P->Input = FFirebirdInput();
+        if (Solo && Hall->bMarch && Hall->Step == 1 && !Shots.Contains(TEXT("market-approach")))
+        {
+            for (TActorIterator<AFBHound> It(GetWorld()); It; ++It)
+            {
+                if (!It->IsAlive()) continue;
+                Proof(TEXT("market_opener"), Hall->Left == 1 && P->WeaponKind() == 0,
+                    FString::Printf(TEXT("hound, left=%d weapon=%d"), Hall->Left, P->WeaponKind()));
+                Shot(TEXT("market-approach"));
+                break;
+            }
+        }
         TickCarry(P, Hall);
         if ((Mission || Horde || Arena) && Hall->Wave == 1 && Stage == 0 && Hall->Countdown == 0)
         {
@@ -889,6 +901,9 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                 *P->GetActorLocation().ToCompactString(), Best ? *Best->GetActorLocation().ToCompactString() : TEXT("none"), Near, P->Sparks, P->bDead, P->GetControlRotation().Yaw);
         if (Best)
         {
+            if (Solo && Hall->bMarch && Hall->Step == 1 && Best->IsA<AFBHound>()
+                && Near < 850.f && !Shots.Contains(TEXT("market-charge")))
+                Shot(TEXT("market-charge"));
             AimAt(P,Best->GetActorLocation()+FVector(0,0,22));
             if (!Rush && P->BellRemaining() <= 0 && Near < 920 && !Best->IsCracked())
                 P->Input.bBell = true;

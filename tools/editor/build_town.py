@@ -340,7 +340,7 @@ def market(burn):
     an overhanging 2nd-story merchant balcony, two walk-through shops, and a 120 cm bazaar slide-under cut."""
     x0, x1 = MARKET, -7900
     house(x0 + 20, 550, 0, 2, 3, burning=burn)                  # north side: house, shop, house, shop
-    shop(x0 + 720 + 20, 550, 0, 2, 850, "red")
+    shop(x0 + 720 + 20, 550, 0, 2, 850, "red", gallery=True)
     house(x0 + 1790 + 20, 550, 0, 1, 3, deep=850, burning=burn, door=False)
     shop(x0 + 2140 + 20, 550, 0, 3, 850, "blue")
     house(x0 + 3210 + 20, 550, 0, 1, 2, deep=850, burning=burn, door=False)
@@ -357,26 +357,40 @@ def market(burn):
     lit_mkt = LIGHT in ("dawn", "dusk", "fire")
     for idx_c, cx in enumerate((-11050, -10400, -9750, -9100, -8450)):
         c_mat = ("saffron_cloth", "red", "blue")[idx_c % 3]
-        box(cx - 210, cx + 210, -545, 545, 422, 434, c_mat, "Market", solid=False)
-        box(cx - 220, cx - 204, -550, 550, 412, 428, "brass", "Market", solid=False)
-        box(cx + 204, cx + 220, -550, 550, 412, 428, "brass", "Market", solid=False)
+        high = 300 if idx_c < 3 else 0
+        box(cx - 210, cx + 210, -545, 545, 422 + high, 434 + high, c_mat, "Market", solid=False)
+        for edge in (-212, 212):
+            box(cx + edge - 8, cx + edge + 8, -550, 550, 412 + high, 428 + high, "brass", "Market", solid=False)
         if idx_c % 2 == 0:
-            street_lamp(cx, 0, 355, lit=lit_mkt, strength=44 if lit_mkt else 18, radius=1150, post=False)
+            street_lamp(cx, 0, 355 + high, lit=lit_mkt, strength=44 if lit_mkt else 18, radius=1150, post=False)
     # MAP_LOGIC_BIBLE 4.1: Overhanging 2nd-story Levantine Timber Merchant Balcony overlooking Market stalls!
-    box(-10760, -10060, 330, 560, 340, 362, "smooth", "Market")
-    box(-10760, -10060, 330, 354, 362, 466, "cobalt_tile", "Market")      # 104 cm crouch balustrade!
-    steps(-10060, 1520, 180, 175, 362, 420)                               # climbs from North Back Lane up to gallery!
-    box(-10500, -10060, 550, 1440, 340, 362, "smooth", "Market")          # catwalk across roof of red shop!
-    # Draped-Carpet Bazaar Slide-Under Cut (120 cm clearance between Market Street & North Shop alley!)
-    box(-9240, -9200, 480, 550, 0, 220, "brass", "Market")
-    box(-9240, -9200, 740, 810, 0, 220, "brass", "Market")
-    box(-9245, -9195, 480, 810, 120, 178, "saffron_cloth", "Market")
-    for x, y, yaw, cloth in ((-10900, 250, 4, "blue"), (-10250, -300, 176, "red"), (-9500, 290, -3, "saffron_cloth"), (-8900, -280, 183, "blue"), (-8350, 260, 2, "red")):
+    # The east end is a drop onto the wagon flank. Keep the rear doorway
+    # west of the stair foot accessible even with a standing capsule.
+    box(-10760, -10060, 250, 580, TIER - 24, TIER, "smooth", "Market")
+    box(-10760, -10210, 250, 274, TIER, TIER + 96, "cobalt_tile", "Market")
+    box(-10410, -10060, 1400, 1610, TIER - 24, TIER, "smooth", "Market")
+    steps(-9460, 1510, 180, 186, TIER, 600)
+    street_lamp(-10470, 1495, 0, lit=True, strength=46, radius=710)
+    street_lamp(-10222, 960, 700, lit=True, strength=28, radius=720, post=False)
+    # Two side-by-side choices in the blue arch. Duck under the hanging
+    # carpet on the left or stay upright on the right.
+    box(-8840, -8824, 548, 564, 0, 240, "brass", "Market")
+    box(-8990, -8824, 548, 564, 120, 240, "saffron_cloth", "Market")
+    for x, y, yaw, cloth in ((-10900, 250, 4, "blue"), (-10250, -365, 176, "red"), (-9500, 290, -3, "saffron_cloth"), (-8900, -280, 183, "blue"), (-8350, 260, 2, "red")):
         stall(x, y, yaw, cloth)
-    wagon(-9950, 60, 78, False)
-    for x, y, size, yaw, long in ((-10600, 60, 110, 20, 1.2), (-9150, 20, 115, 70, 1.4), (-8200, -150, 110, 12, 1.5), (-9600, 1620, 110, 10, 1.3), (-8500, 1580, 115, 80, 1.3)):
+    # Goods laid out for the morning trade. A spilled pair on the ground
+    # points toward the open arch and leaves the full dodge lane intact.
+    book = "Res_Book_Hardback_Paper_Brown_01"
+    for x, y, turn, count in ((-10972, 248, 8, 4), (-10925, 228, -6, 2), (-10867, 255, 20, 3)):
+        top = 94
+        for i in range(count):
+            top = resting_prop(book, x + 2 * i, y - i, top, 39 - 2 * i, turn + 6 * i)
+    resting_prop(book, -10812, 157, 0, 34, 38)
+    resting_prop(book, -10749, 129, 0, 30, -31)
+    wagon(-9950, 135, 78, False)
+    for x, y, size, yaw, long in ((-10600, 60, 110, 20, 1.2), (-9150, 20, 115, 70, 1.4), (-8200, -150, 110, 12, 1.5), (-8500, 1580, 115, 80, 1.3)):
         crate(x, y, 0, size, yaw, long)
-    for i, (x, y, n) in enumerate(((-11200, -380, 3), (-9700, -420, 4), (-8050, 420, 3), (-10400, 1650, 3))):
+    for i, (x, y, n) in enumerate(((-11200, -380, 3), (-9700, -420, 4), (-8050, 420, 3), (-10900, 1630, 3))):
         barrels(x, y, n, 20 + i)
 
 

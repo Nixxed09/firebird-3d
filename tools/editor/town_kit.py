@@ -477,6 +477,44 @@ def prop(name, x, y, z=0, yaw=0, scale=None, folder="Props", **kw):
     log("WARN missing " + name)
 
 
+def resting_prop(name, x, y, surface, span, yaw, roll=0):
+    """Set a scanned detail down by its rotated bounds. Return its top for stacking."""
+    mesh = u.load_asset(SAL + name + "/SM_" + name)
+    if not mesh:
+        raise RuntimeError("Missing market prop " + name)
+    half = mesh.get_bounds().box_extent
+    scale = span / (2 * max(half.x, half.y, half.z))
+    # The book scan stands on end with its thickness on X.
+    pitch = 90 if name == "Res_Book_Hardback_Paper_Brown_01" else 0
+    a = put(mesh, x, y, surface, yaw, "Workshop", (scale,) * 3, pitch=pitch, roll=roll, solid=False)
+    centre, extent = a.get_actor_bounds(False)
+    a.set_actor_location(a.get_actor_location() + u.Vector(x - centre.x, y - centre.y,
+                         surface + extent.z - centre.z), False, False)
+    return surface + 2 * extent.z
+
+
+def wheelwright(f):
+    """A job left on the bench. Reuse the shop counter and the stall's solid cover."""
+    def lay(name, a, o, base, size, turn=0, roll=0):
+        return resting_prop(name, *f.at(a, o), base, size, f.yaw + turn, roll)
+
+    # Packing ledger, ink flask and a pair of fittings awaiting collection.
+    book = "Res_Book_Hardback_Paper_Brown_01"
+    shoe = "His_Wil_Equipment_Horseshoe_Metal_Rusted_01"
+    h = lay(book, 215, -407, 107, 36, 6)
+    lay(book, 217, -408, h, 28, -12)
+    lay("Res_Sto_Flask_Ceramic_Worn_01", 254, -446, 107, 24, 14)
+    lay(shoe, 332, -409, 107, 27, -17)
+    lay(shoe, 362, -432, 107, 24, 29)
+    lay("Res_Fur_Stool_Wood_Armless_01", 252, -548, 0, 62, 12)
+    lay("Res_Rur_Storage_Bucket_Metal_Worn_03", 88, -515, 0, 43, 31, 90)
+    # A matching wheel inside and outside ties the shop to the stranded wagon.
+    wheel = "His_Wil_Cart_Wheel_Wood_Old_01"
+    lay(wheel, 137, -251, 0, 132, 86, 81)
+    lay(wheel, 122, 154, 0, 126, -7, 78)
+    lamp(*f.at(246, -375), 235, (1., .58, .26), 30, 510, shadows=True)
+
+
 def solid(x, y, z, sx, sy, sz, yaw=0):
     """An unseen block that stops people and shots, for things made of many small pieces."""
     a = put(shape["Cube"], x, y, z + sz / 2, yaw, "Solid", (sx / 100, sy / 100, sz / 100), mat=M["dark"])
@@ -639,7 +677,7 @@ def rail(f, a0, a1, o, z):
         put(m, x, y, z, f.yaw, "Rails", (k, 1.3, .85), mat=M["step"])
 
 
-def shop(x, y, yaw, floors=2, deep=850, awning="red"):
+def shop(x, y, yaw, floors=2, deep=850, awning="red", *, gallery=False):
     """A three-bay house you can walk through: an arch in front, a doorway behind, shelves and a lamp inside."""
     f, w = Face(x, y, yaw), 3 * BAY
     window_bay(f, 0, 0, see=True)
@@ -653,12 +691,23 @@ def shop(x, y, yaw, floors=2, deep=850, awning="red"):
     f.box(w * .55 + 230, w, -deep, -deep + 40, 0, TIER, "brick")
     f.box(w * .55, w * .55 + 230, -deep, -deep + 40, 270, TIER, "brick")
     f.box(0, w, -deep, -30, TIER - 20, TIER, "canvas")
-    f.box(0, w, -deep, -62, TIER, TIER * floors)
+    if gallery:
+        # Carry the middle bay through to the rear stair. Leave a real opening
+        # between the upper windows, including the trim at the threshold.
+        for a in (0, 2 * BAY):
+            f.box(a, a + BAY, -deep, -62, TIER, 2 * TIER)
+            course(f, a, a + BAY, TIER - 12, out=34)
+        f.box(BAY, 2 * BAY, -deep, -30, 2 * TIER - 24, 2 * TIER, "smooth")
+        lamp(*f.at(w / 2, -deep / 2), 2 * TIER - 80, (1., .67, .36), 65, 860)
+    else:
+        f.box(0, w, -deep, -62, TIER, TIER * floors)
     for k in range(1, floors):
         for b in range(3):
-            window_bay(f, b * BAY, k * TIER)
+            if not (gallery and k == 1 and b == 1):
+                window_bay(f, b * BAY, k * TIER)
     for k in range(1, floors + 1):
-        course(f, 0, w, k * TIER - 12, out=34 if k < floors else 46)
+        if not (gallery and k == 1):
+            course(f, 0, w, k * TIER - 12, out=34 if k < floors else 46)
     roof(f, -30, w + 30, 70, -deep - 30, TIER * floors + 10)
     crate(*f.at(w * .28, -deep * .5), 0, 105, yaw, 2.2)         # the counter
     for a, o in ((90, -250), (90, -420), (w - 100, -300)):
@@ -666,6 +715,8 @@ def shop(x, y, yaw, floors=2, deep=850, awning="red"):
     barrels(*f.at(w - 160, -deep + 180), 2, int(abs(x) + abs(y)))
     lamp(*f.at(w / 2, -deep / 2), 300, (1.0, .66, .36), 95, 1300)
     stall(*f.at(w * .14, 150), yaw, awning, table=False)
+    if gallery:
+        wheelwright(f)
 
 
 def stall(x, y, yaw, cloth="red", table=True):

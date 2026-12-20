@@ -333,6 +333,14 @@ void AFirebirdCharacter::PoseWeapon(float Dt)
         Sway.X * 0.9f, -Strafe * 3.f * (1.f - AimBlend));
     if (bSixgun)
     {
+        // The barrel sits above the wrist. Rotate about the grip, let the
+        // wrist roll outward and ease back as the thumb catches the hammer.
+        // All parts, the hand and the muzzle socket follow the same pivot.
+        const float Lift = KickPitch * .35f * (1.f - Tip);
+        const float Roll = -Lift * FMath::Lerp(.31f, .09f, A);
+        const FVector Wrist(-3.f, 0.f, -8.f);
+        At += Wrist - FRotator(Lift, 0, Roll).RotateVector(Wrist);
+        Rot.Roll += Roll;
         // rolled so the loading gate faces you; muzzle up while the cases drop out, level to load
         At += FVector(6.f, -7.f, 2.5f) * Tip + FVector(0.f, 0.f, -4.5f) * Loading.Y;   // at chest height, a forearm away: closer, the hands filled the view
         Rot += FRotator(6.f * Tip + 30.f * Loading.Y, -16.f * Tip, -48.f * Tip);

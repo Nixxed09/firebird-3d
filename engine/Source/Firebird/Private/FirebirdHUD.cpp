@@ -969,13 +969,18 @@ void AFirebirdHUD::DrawHUD()
             }
             if (Hall->Left) Goal += FString::Printf(TEXT("   •   %d LEFT"), Hall->Left);
             if (Hall->Countdown) Goal += FString::Printf(TEXT("   •   BLESSING  %d"), Hall->Countdown);
-            if (Delta.X > 300.f)        // which way, until you are there
+            // Arrival is a line across the road. Once across it the player
+            // needs the remaining count, even when they took the high route.
+            if (Delta.X > 150.f && Hall->Winner < 0)
             {
                 const FVector Marker = Project(Site + FVector(0, 0, 230));
                 const bool RightSide = FVector::DotProduct(Delta, FRotationMatrix(P->GetControlRotation()).GetScaledAxis(EAxis::Y)) > 0;
-                const float X = Marker.Z > 0 ? FMath::Clamp(float(Marker.X), 70 * S, W - 70 * S) : RightSide ? W - 70 * S : 70 * S;
-                const float My = Marker.Z > 0 ? FMath::Clamp(float(Marker.Y), 105 * S, Cy - 60 * S) : Cy - 60 * S;      // above the middle, clear of your aim
-                const FString Far = FString::Printf(TEXT("%s%dm"), Marker.Z > 0 ? TEXT("") : RightSide ? TEXT(">> ") : TEXT("<< "), FMath::CeilToInt(Delta.Size2D() / 100));
+                const bool OnScreen = Marker.Z > 0 && Marker.X >= 70 * S && Marker.X <= W - 70 * S;
+                const float X = OnScreen ? Marker.X : RightSide ? W - 70 * S : 70 * S;
+                const float Top = (BannerT > 0.f ? 132.f : 90.f) * S;
+                const float Bottom = Cy - (90.f + 36.f * P->AimBlend) * S;
+                const float My = OnScreen ? FMath::Clamp(float(Marker.Y), Top, Bottom) : Bottom;
+                const FString Far = FString::Printf(TEXT("%s%dm"), OnScreen ? TEXT("") : RightSide ? TEXT(">> ") : TEXT("<< "), FMath::CeilToInt(Delta.Size2D() / 100));
                 const float Box = Measure(Far, 13.f).X + 24 * S;
                 Plaque(X - Box * 0.5f, My, Box, 26 * S, FBUI::Gold, 0.80f, false);
                 Txt(Far, 13.f, FBUI::Gold, X, My + 5 * S, 1);
@@ -1102,10 +1107,17 @@ void AFirebirdHUD::DrawHUD()
         const float Pa = FMath::Min(1.f, Wp.T * 1.6f);
         const FLinearColor Col = Wp.bDanger ? FB::Crimson : FBUI::Gold;
         const float Pulse = 1.f + 0.16f * FMath::Sin(Wp.T * 8.f);
-        Diamond(ScPos.X, ScPos.Y, 9.5f * S * Pulse, FBUI::A(FBUI::IronDeep, 0.85f * Pa));
-        Diamond(ScPos.X, ScPos.Y, 6.5f * S * Pulse, FBUI::A(Col, Pa));
         const int32 DistM = FMath::Max(1, FMath::RoundToInt(FVector::Dist(P->GetActorLocation(), Wp.At) / 100.f));
         const FString Tag = FString::Printf(TEXT("P%d  %s  %dm"), Wp.BySeat + 1, *Wp.Label, DistM);
+        const float Margin = Measure(Tag, 11.5f, true, true).X * .5f + 12.f * S;
+        ScPos.X = FMath::Clamp(double(ScPos.X), double(Margin), double(W - Margin));
+        // Keep the tagged target visible through irons, below the radio and
+        // above the sights. Never put a solid diamond on a head or a joint.
+        if (FMath::Abs(ScPos.X - Cx) < Margin + 36.f * S && FMath::Abs(ScPos.Y - Cy) < 92.f * S)
+            ScPos.Y = Cy - 66.f * S;
+        ScPos.Y = FMath::Max(double(ScPos.Y), double((BannerT > 0.f ? 160.f : 104.f) * S));
+        Diamond(ScPos.X, ScPos.Y, 9.5f * S * Pulse, FBUI::A(FBUI::IronDeep, 0.85f * Pa));
+        Diamond(ScPos.X, ScPos.Y, 6.5f * S * Pulse, FBUI::A(Col, Pa));
         Txt(Tag, 11.5f, FBUI::A(Col, Pa), ScPos.X, ScPos.Y - 26.f * S, 1, true, true, true);
     }
 
@@ -1124,7 +1136,8 @@ void AFirebirdHUD::DrawHUD()
             Txt(Who, 14.f, FBUI::A(BannerColor, A), Px + 22 * S, Py + 14 * S, 0, true, true, true);
             DrawRect(FBUI::A(FBUI::BrassDark, 0.8f * A), Px + 16 * S + Tag - 10 * S, Py + 11 * S, 1.5f * S, 24 * S);
         }
-        Txt(Line, 17.f, FBUI::A(FBUI::Cream, A), Px + 22 * S + Tag, Py + 12 * S, 0, false);
+        const float Font = 17.f * FMath::Min(1.f, (Pw - Tag - 44 * S) / FMath::Max(1.f, Lw));
+        Txt(Line, Font, FBUI::A(FBUI::Cream, A), Px + 22 * S + Tag, Py + (20.5f - Font * .5f) * S, 0, false);
     }
 
     // Live Underworld Map Drama: 3D convoy markers over bridges, timed mid-battle Syndicate Offers, & [U] Ledger
