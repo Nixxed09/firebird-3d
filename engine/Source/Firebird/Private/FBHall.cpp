@@ -27,7 +27,7 @@ static FVector FBTwinKickoff(UWorld* W, const FVector& Far)
     const FVector Porch(FMath::Sign(Far.X) * 720.f, FMath::Sign(Far.Y) * 640.f, Far.Z);
     if (W)
         for (TActorIterator<AActor> It(W); It; ++It)
-            if (It->ActorHasTag(TEXT("FBBack")) && FVector::Dist2D(It->GetActorLocation(), Porch) < 60.f)
+            if (It->ActorHasTag(TEXT("FBBack")) && FVector::Dist2D(It->GetActorLocation(), Porch) < 150.f)
                 return FVector(It->GetActorLocation().X, It->GetActorLocation().Y, Far.Z);
     return Far;
 }
