@@ -27,11 +27,7 @@ param(
 . "$PSScriptRoot\ue-common.ps1"
 if ($KeepFrames -and !$Video) { throw 'Use -KeepFrames with -Video.' }
 if ($Video) {
-  foreach ($tool in 'python','ffmpeg','ffprobe') {
-    if (!(Get-Command $tool -CommandType Application -ErrorAction SilentlyContinue)) {
-      throw "Install $tool or capture without -Video."
-    }
-  }
+  Assert-FBVideoTools
   if ($ResX % 2 -or $ResY % 2) { throw 'Use even ResX and ResY for H.264 video.' }
 }
 

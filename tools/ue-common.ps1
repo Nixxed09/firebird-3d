@@ -50,10 +50,30 @@ function Get-FBSlotStatus {
     if ($available) { return 'free' }
     $owner = Get-Content -LiteralPath $script:FBOwnerFile -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($owner) { return "busy ($owner)" }
+    # Older checkouts take the same mutex without publishing an owner.
+    # Show active jobs as context only. The mutex still decides admission.
+    $filter = "Name='UnrealEditor.exe' OR Name='UnrealEditor-Cmd.exe' OR Name='dotnet.exe'"
+    $jobs = foreach ($job in Get-CimInstance Win32_Process -Filter $filter -ErrorAction SilentlyContinue) {
+      if ($job.CommandLine -notmatch '[\\/]Firebird\.uproject\b') { continue }
+      $task = if ($job.CommandLine -match '-FBScenario=([\w-]+)') { $Matches[1] }
+              elseif ($job.CommandLine -match 'UnrealBuildTool\.dll') { 'compile' }
+              elseif ($job.CommandLine -match '[\\/]([\w-]+\.py)\b') { $Matches[1] }
+              else { $job.Name }
+      "$task PID $($job.ProcessId)"
+    }
+    if ($jobs) { return "busy (active Firebird jobs: $($jobs -join ', '))" }
     return 'busy (owner unavailable)'
   } finally {
     if ($available) { $probe.ReleaseMutex() }
     $probe.Dispose()
+  }
+}
+
+function Assert-FBVideoTools {
+  foreach ($tool in 'python','ffmpeg','ffprobe') {
+    if (!(Get-Command $tool -CommandType Application -ErrorAction SilentlyContinue)) {
+      throw "Install $tool or capture without -Video."
+    }
   }
 }
 

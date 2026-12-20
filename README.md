@@ -109,7 +109,8 @@ damage, an interruption and the release. Play it yourself with `.\Play-Firebird.
 |---|---|
 | `-Status` | See who has Unreal, the build time and the latest Row run folders. |
 | `-CheckOnly` | Test the existing build between matches. Uncompiled edits won't be included. |
-| `-Render` | Check the encounter and save seven 960×540 screenshots. Combine with `-CheckOnly` to skip compilation. On WhiteNova, `-SoftwareAdapter 1` selects software rendering and implies `-Render`. |
+| `-Render` | Save 960×540 screenshots for the selected scenario. Combine with `-CheckOnly` to skip compilation. On WhiteNova, `-SoftwareAdapter 1` selects software rendering and implies `-Render`. |
+| `-Check impacts -Video` | Compile, record the coat and Clockhound taking damage, and verify the 30 fps MP4. Use `-Check gun -Video` for the Sixgun. Requires Python 3, ffmpeg and ffprobe on PATH. |
 | `-RebuildRow` | After changing the town generator, regenerate and save `L_TownRow` before the test. Ordinary builds reuse the saved map. |
 | `-Check kinds` | Exercise another headless scenario. |
 | `-WaitSeconds 0` | Return immediately if busy. The default queue limit is 90 minutes. |
@@ -117,6 +118,24 @@ damage, an interruption and the release. Play it yourself with `.\Play-Firebird.
 The command manages its own Unreal lock. Call it directly so a waiting build
 leaves the slot open for active playtests. Use `-Help` for options. For a quick
 check of the queue itself run `pwsh -NoProfile -File tools/test-ue-queue.ps1`.
+
+**Check a separate playable copy.** For example, from this checkout on WhiteNova,
+`.\Build-Firebird.cmd -CheckOnly -ProjectRoot captures/FirstTorches -Check market -Map /Game/Firebird/Maps/L_TownDawn`
+plays the saved First Torches build headlessly. Read the named checks in the
+printed `summary.json` to see what happened. Use the matching checkout to record video.
+
+**Review a hit.** Open the MP4 in the printed `FB_CAPTURE` folder. Named stills
+stay beside the movie. Each occupies its original tick, including the instant of
+contact. If encoding fails, run `python tools/encode_capture.py "<capture folder>"`
+after fixing the error. This reuses the PNGs without playing the encounter again.
+To keep every PNG even on success use `.\tools\ue-capture.ps1 -Scenario impacts -Video -KeepFrames`.
+
+**Add a scenario.** Register its name in the `Scenario` list in `tools/ue-capture.ps1`.
+In `UFirebirdAutomation::Tick`, dispatch it before the unknown-scenario check.
+Use `Proof` for gameplay assertions, `Shot` for one uniquely named still per
+tick and `Finish` to write the summary. The common recorder handles frame numbers
+and level travel. Run `python -m pytest -q tools/test_encode_capture.py` to test
+the encoding path without launching Unreal.
 
 | Do | Command |
 |---|---|
