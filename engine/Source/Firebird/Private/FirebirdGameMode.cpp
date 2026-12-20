@@ -131,7 +131,8 @@ void AFirebirdGameMode::RestartPlayer(AController* NewPlayer)
         if (Session && Session->Activity == EFirebirdActivity::March && AFBHall::IsTown(GetWorld()))
         {
             const auto* Hall = AFBHall::Get(GetWorld());         // a late friend joins the team where it is
-            const FVector At = Hall ? Hall->LegStart(Seat) : AFBHall::Stops()[0].Back + FVector(0, (Seat - 1.5f) * 110.f, 0);
+            const bool bShop = GetNetMode() == NM_Standalone && FParse::Param(FCommandLine::Get(), TEXT("FBBookseller"));
+            const FVector At = Hall ? Hall->LegStart(Seat) : AFBHall::Stops()[bShop ? 1 : 0].Back + FVector(0, (Seat - 1.5f) * 110.f, 0);
             RestartPlayerAtTransform(NewPlayer, FTransform(FRotator::ZeroRotator, At));
             if (auto* P = Cast<AFirebirdCharacter>(NewPlayer->GetPawn())) P->PlayerIndex = Seat;
             return;

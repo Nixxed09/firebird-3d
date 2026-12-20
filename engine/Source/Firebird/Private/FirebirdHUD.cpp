@@ -969,7 +969,9 @@ void AFirebirdHUD::DrawHUD()
             if (SaidLeg < Hall->Step && PlayT > 1.f)        // each line once, as its leg begins; a second try stays quiet
             {
                 SaidLeg = Hall->Step;
-                const FString Line = Hall->Stop().Radio;
+                const FString Line = Hall->Step == 2 && Hall->bLaneSafe
+                    ? TEXT("ODO: BACK STAIRS CLEAR! SPARKS ON THE BOOKSELLER'S BALCONY.")
+                    : Hall->Stop().Radio;
                 Say(Line, 5.f, Line.StartsWith(TEXT("ODO")) ? FBUI::Gold : FBUI::Aether);
                 FB::Sound2D(this, TEXT("riley_radio"), .6f);
                 UE_LOG(LogFirebird, Display, TEXT("FB_RADIO %s"), *Line);

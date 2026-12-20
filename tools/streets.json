@@ -17,6 +17,13 @@
         {"scenario":"market","checks":["bookmark","market_dressing","sixgun_leg","paving_skip","gear","mesh_contact","guard_pose","reduced_thrust","charge"]}
       ]
     },
+    "bookseller": {
+      "title":"The Bookseller's Bell", "level":"road", "play":["-FBStory","-FBBookseller","-DisablePlugins=NiagaraToolsets"],
+      "uses":["town","sixgun","hound","market","routes","hud"],
+      "tests":[
+        {"scenario":"bookseller","checks":["bookseller","early_toll","warning","book_route","desk"],"frames":["01-stall","02-bronze","03-blue","04-open","05-red-shop","06-rear-lane","07-gallery","08-delivery"]}
+      ]
+    },
     "gate": {
       "title":"Market Gate", "level":"road", "play":["-FBStory"],
       "uses":["town","sixgun","hound","impact","market","routes","hud"],

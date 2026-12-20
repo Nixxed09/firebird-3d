@@ -708,7 +708,8 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             }
             if (Hall->Step >= 2)
             {
-                Proof(TEXT("market_route"), Shots.Contains(TEXT("market-skid")) && P->HallScore > 0 && !P->bDead,
+                Proof(TEXT("market_route"), Shots.Contains(TEXT("market-skid")) && P->HallScore > 0 && !P->bDead &&
+                    !Hall->bLaneSafe && Hall->Left == Hall->Stop().Foes,
                     FString::Printf(TEXT("step=%d score=%d"), Hall->Step, P->HallScore));
                 Shot(TEXT("market-clear"));
                 Finish();
@@ -1166,6 +1167,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         return;
     }
     if (Scenario == TEXT("town")) { TickTown(P, DeltaSeconds); return; }
+    if (Scenario == TEXT("bookseller")) { TickBookseller(P); return; }
     if (Scenario == TEXT("market"))
     {
         TickMarket(P, DeltaSeconds);

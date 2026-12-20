@@ -23,6 +23,7 @@ Build-Firebird.cmd   Incremental build, then play Bellfounders' Row headlessly.
   -Status            Show the shared Unreal slot, playtest hold and local build.
   -CheckOnly         Test the current binary and saved map without rebuilding.
   -Check kinds       Run another headless scenario instead of Row.
+  -Check bookseller  Take the warning bell route through the market.
   -Render            Capture scenario screenshots at 960x540.
   -Video             Include a verified 30 fps MP4. Try -Check impacts -Video.
   -SoftwareAdapter 1 Render using the software adapter on WhiteNova.
@@ -71,6 +72,12 @@ if ($Render) {
 }
 if ($Check -eq 'row' -and !$PSBoundParameters.ContainsKey('Map')) {
   $Map = '/Game/Firebird/Maps/L_LookRoom' # exercise the menu and level travel
+}
+$streetOptions = @()
+if ($Check -eq 'bookseller') {
+  $street = Get-FBStreetStart $Check
+  if (!$PSBoundParameters.ContainsKey('Map')) { $Map = $street.Map }
+  $streetOptions = @($street.Options | Where-Object { $_ -ne '-DisablePlugins=NiagaraToolsets' })
 }
 if (!$Check -and ($CheckOnly -or $PSBoundParameters.ContainsKey('Map'))) { throw 'Supply -Check <scenario>.' }
 if ($ProjectRoot) {
@@ -129,7 +136,7 @@ try {
     $launch = @("`"$FBProject`"", $Map, '-game', '-NullRHI', '-nosound', '-nosplash', '-unattended',
       '-DisablePlugins=NiagaraToolsets', '-BENCHMARK', '-FPS=30', '-FBAuto', "-FBScenario=$Check",
       "-FBOut=`"$out`"", "-abslog=`"$log`"")
-    $p = Start-Process -FilePath $FBEditor -ArgumentList $launch -WindowStyle Hidden -PassThru
+    $p = Start-Process -FilePath $FBEditor -ArgumentList ($launch + $streetOptions) -WindowStyle Hidden -PassThru
     try {
       $null = $p.Handle
       if (!$p.HasExited) { $p.PriorityClass = 'BelowNormal' }

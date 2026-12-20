@@ -10,7 +10,7 @@
 # impacts freezes a coat and a clockwork hound for matched clean, contact and settled damage frames.
 # market fires the Sixgun into a Clockhound's near foreleg on the Dawn street, then dodges.
 param(
-  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'market', 'row', 'finishes')][string]$Scenario = 'feel',
+  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'market', 'bookseller', 'row', 'finishes')][string]$Scenario = 'feel',
   [switch]$LogicOnly,   # Editor checks without rendering. No visual or audio verdict.
   [switch]$Video,
   [switch]$MarketPass,  # solo march: open the story, take a leg shot, dodge and clear the gate
@@ -53,7 +53,16 @@ function Get-StreetMap([string]$Key) {
   if (!$levels.$Key.map) { throw "Unknown town moment $Key" }
   return "/Game/Firebird/Maps/$($levels.$Key.map)"
 }
-if ($Scenario -eq 'market') {
+if ($Scenario -eq 'bookseller') {
+  # Stream just the visible quarter instead of pinning every town texture.
+  if ($SoftwareAdapter -lt 0) {
+    $argList = $argList -replace 'r.Streaming.FullyLoadUsedTextures 1','r.Streaming.PoolSize 1800'
+  }
+  $street = Get-FBStreetStart $Scenario
+  $argList = @($argList[0], $street.Map) + $argList[1..($argList.Count-1)]
+  $argList += @($street.Options | Where-Object { !$Packaged -or $_ -ne '-DisablePlugins=NiagaraToolsets' })
+}
+elseif ($Scenario -eq 'market') {
   $argList = @($argList[0], (Get-StreetMap dawn)) + $argList[1..($argList.Count-1)]
   if (!$Packaged) { $argList += '-DisablePlugins=NiagaraToolsets' }
 }
@@ -65,8 +74,8 @@ elseif ($Scenario -eq 'town' -or $Scenario -eq 'ashgate' -or $Scenario -eq 'unde
   $argList = @($argList[0], $path) + $argList[1..($argList.Count-1)]
 }
 elseif ($Town) { $argList += "-FBTown=$Town" }
-if ($Scenario -notin @('frontend','solo','rival','timber','town','ashgate','contract','underworld','market','row')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
-if (!$Visible -and $Scenario -in @('market','row')) { $argList += '-RenderOffscreen' }
+if ($Scenario -notin @('frontend','solo','rival','timber','town','ashgate','contract','underworld','market','bookseller','row')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
+if (!$Visible -and $Scenario -in @('market','bookseller','row')) { $argList += '-RenderOffscreen' }
 $captureExe = $FBEditor
 if ($MarketPass) {
   $argList = @($argList[0], (Get-StreetMap road)) + $argList[1..($argList.Count-1)]
@@ -84,7 +93,7 @@ if ($Packaged) {
 }
 if ($Video) { $argList += "-FBFrames" }
 if ($SoftwareAdapter -ge 0) {
-  if ($Scenario -in @('market','finishes')) {
+  if ($Scenario -in @('market','bookseller','finishes')) {
     # The CPU renderer spends most of its time on the whole town's shadow maps.
     $argList = $argList -replace 'r.Streaming.FullyLoadUsedTextures 1', 'r.Streaming.PoolSize 640, r.Streaming.LimitPoolSizeToVRAM 0, r.Shadow.MaxResolution 256, r.Shadow.CSM.MaxCascades 1, r.Shadow.MaxCSMResolution 512, r.VolumetricFog 0, r.MotionBlurQuality 0, r.ShadowQuality 2'
   }
@@ -100,7 +109,7 @@ try {
   $p = Start-Process -FilePath $captureExe -ArgumentList $argList -PassThru -WindowStyle $style
   $null = $p.Handle
   if (!$p.HasExited) { $p.PriorityClass = 'BelowNormal' }
-  $minutes = if ($SoftwareAdapter -ge 0 -and $Scenario -eq 'market') { 45 } else { 10 }
+  $minutes = if ($SoftwareAdapter -ge 0 -and $Scenario -in @('market','bookseller')) { 45 } else { 10 }
   if (!$p.WaitForExit($minutes * 60000)) { Stop-FBProcessTree $p; throw "The run did not finish in $minutes minutes. See $log" }
   if ($p.ExitCode -ne 0) { throw "Unreal exited with $($p.ExitCode). See $log" }
 } finally {

@@ -5,6 +5,7 @@
 #include "Firebird.h"
 #include "FBRoster.h"
 #include "FBHound.h"
+#include "FBMarketBell.h"
 #include "FirebirdCharacter.h"
 #include "Hollow.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -14,7 +15,7 @@ const TArray<FFBStop>& AFBHall::Stops()
 {
     static const TArray<FFBStop> All = {
         { TEXT("REACH THE TOWN GATE"), {-11450,0,20}, 0, 1, {-14600,0,110}, {}, TEXT("RILEY: ASHGATE IS BURNING. THE REBUILDERS LIT IT. PUSH IN.") },                          // safe: look at the dome
-        { TEXT("ENTER THE MARKET"), {-10500,-185,20}, 1, 1, {-11900,0,110}, { {-9650,-185,118}, {-9300,-165,118} }, TEXT("RILEY: CLOCKHOUND. HIT A LEG, THEN DODGE THE CHARGE.") },
+        { TEXT("ENTER THE MARKET"), {-10500,-185,20}, 1, 1, {-11900,0,110}, { {-9650,-185,118}, {-9300,-165,118} }, TEXT("RILEY: SHOOT THE BELL WHEN IT FLASHES BLUE. OR DODGE!") },
         { TEXT("CLEAR THE MARKET"), {-7900,0,20}, 7, 1, {-10900,-60,110},
             { {-9000,60,118}, {-8600,-60,118}, {-8000,160,118}, {-8800,1600,118}, {-9300,1650,118}, {-7800,-350,118}, {-7800,430,118} }, TEXT("RILEY: FLANK THROUGH THE RED SHOP. STAIRS OUT BACK.") },
         { TEXT("CROSS THE CANAL"), {-4300,0,20}, 6, 2, {-7750,0,110},
@@ -54,6 +55,8 @@ bool AFBHall::SpawnOnMarch(const TArray<AFirebirdCharacter*>& Players)
     for (int32 i = 0; i < Sites.Num(); ++i)
     {
         const FVector Site = Sites[SpawnIndex++ % Sites.Num()];
+        // A successful warning keeps the two rear-lane posts empty.
+        if (Step == 2 && bLaneSafe && Site.Y > 1400.f) continue;
         float Near = BIG_NUMBER;
         for (const auto* P : Players) if (!P->bDead) Near = FMath::Min(Near, (float)FVector::Dist2D(P->GetActorLocation(), Site));
         if (Near < (Pass ? 600.f : 850.f) || (!Pass && Near > 2300.f)) continue;      // never on top of anyone, and near enough to fight
@@ -131,6 +134,15 @@ void AFBHall::TickMarch(float Dt, const TArray<AFirebirdCharacter*>& Players)
     ShowStep();
     // One clean tell for the whole party before the market fills up.
     Pending = Stop().Foes;
+    bLaneSafe = false;
+    if (Step == 2)
+        for (TActorIterator<AFBMarketBell> It(GetWorld()); It; ++It)
+            if (It->Saved())
+            {
+                bLaneSafe = true;
+                Pending -= 2;
+                break;
+            }
     if (Step != 1) Pending += (Players.Num() - 1) * FMath::Min(3, Stop().Foes);
     Left = Pending;
     SpawnIndex = 0;

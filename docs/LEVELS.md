@@ -16,6 +16,7 @@ builder, playable entry, shared parts and named Unreal checks.
 |---|---|---|
 | `./tools/ue-street.ps1 play torches` | First Torches at dawn. An overturned chair and two places set tell you who left. The bookseller stands across the lane. | A controlled broadside shot isolates the plate, gear, brass bounce and injured stride. The harness briefly holds movement. The playable bookmark leaves the Hound live. |
 | `./tools/ue-street.ps1 play gate` | Market Gate on the campaign road. Approach by the wagon, flank through the wheelwright, take the stairs, then drop back to the street. | A moving Hound takes a real shot and commits to a charge. Dodge, finish, see the objective change. Check the same corner with two pings and the radio visible. |
+| `./tools/ue-street.ps1 play bookseller` | Start at the town gate. Ring the shop bell as the Hound winds up, then take the back stairs to the bookseller's desk. | A shot before the tell swings the bell. A shot during the tell interrupts the charge, clears two rear posts and lights the way upstairs. |
 | `./tools/ue-street.ps1 play row` | Bellfounders' Row at blue hour. A delivery blocks one sightline. The circuit of lamps tells you where the next throw is going. | Quick Play opens the duel. Survive a live throw, break the next windup at the flame, finish with the fist and restore the lamps. |
 
 First Torches and the campaign share the market's footprint. The Row is a
@@ -116,6 +117,25 @@ shop. The cart blocks fire. Loose stock is scenery. Keep that distinction
 when reusing the shop in another ward. The Rebuilders have cut power to
 the lamps, and releasing light restores them by Resonance. The original
 town, era and alignment still apply.
+
+**The Bookseller's Bell** is a second way through this fight. Play from
+the gate with `Play-Booksellers-Bell.cmd` or enter from the campaign.
+Walk through the stone arch and look up to the right, just past the book
+stall. Aim at the bronze bell under the balcony. Fire when it flashes blue
+as the Clockhound plants its feet. Close in and use the Ember Fist (F)
+while the shell is open. Missing the timing leaves the street fight intact.
+
+When the warning gets through, five enemies remain in solo play. The
+two posts by the rear stair start empty. Go through the red shop and
+turn left at the back door. Round the foot of the stairs and climb
+back toward the gallery. Cross the upper floor and turn left on the
+balcony. At the desk the team gets twelve sparks each, up to capacity,
+once per run. The open end drops back to the wagon.
+
+The bell, target, desk and lamps live in `FBMarketBell.cpp` and use the
+saved road's balcony. Recompile after changing their positions. If the
+gallery moves, check both `./tools/ue-street.ps1 check bookseller` and
+`./tools/ue-street.ps1 check gate` to exercise both ways through.
 
 **Repeat the checks** from the Unreal project with the installed town packs.
 
