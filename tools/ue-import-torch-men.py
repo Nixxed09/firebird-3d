@@ -90,10 +90,25 @@ def material(name, build):
             colour(slot, 10000, 10000, 10000)
         if HOUND:
             P['Outward'] = node(unreal.MaterialExpressionVertexNormalWS)
+            colour('GearSeat', 10000, 10000, 10000)
+            colour('GearY', 0, 0, 0)
+            colour('GearZ', 0, 0, 0)
+            number('GearRadius', 0)
+            # clockhound.py builds each 22-tooth wheel 1.6 cm out from
+            # the joint. Select the two rim and spoke face pairs in bind
+            # space, leaving the drum, fasteners and hub on their axle.
             code("""float d = min(distance(Rest, ImpactA.rgb), distance(Rest, ImpactB.rgb));
-float bowl = 1 - smoothstep(0, 11, d);
-return -Outward * (1.35 * bowl * bowl);""", 3, MP.MP_WORLD_POSITION_OFFSET,
-                 'Rest', 'ImpactA', 'ImpactB', 'Outward')
+float bowl = 1 - smoothstep(0, 12, d);
+float lip = 1 - smoothstep(0, 2.5, abs(d - 8));
+float3 p = Rest - GearSeat.rgb;
+float r = length(p.yz);
+float face = abs(p.x * sign(GearSeat.x) - 1.6);
+bool wheel = r < GearRadius + .05 &&
+    ((abs(face - .5) < .025 && r > .67 * GearRadius) ||
+     (abs(face - .38) < .025 && r > .23 * GearRadius));
+if (wheel) return GearY.rgb * p.y + GearZ.rgb * p.z;
+return Outward * (.48 * lip - 2.3 * bowl * bowl);""", 3, MP.MP_WORLD_POSITION_OFFSET,
+                 'Rest', 'ImpactA', 'ImpactB', 'Outward', 'GearSeat', 'GearY', 'GearZ', 'GearRadius')
     build(mat, number, colour, picture, code)
     mel.recompile_material(mat)
     if not eal.save_loaded_asset(mat, only_if_is_dirty=False):

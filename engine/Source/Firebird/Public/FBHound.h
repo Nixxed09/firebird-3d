@@ -24,6 +24,9 @@ class FIREBIRD_API AFBHound : public AHollow
 public:
     AFBHound();
     virtual void BeginPlay() override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    virtual bool TakeShot(float Damage, const FHitResult& Hit, const FVector& Dir, AFirebirdCharacter* By) override;
+    FName DamagedJoint() const { return Wound; }
 
     static constexpr float LockAt = .35f;      // the aim freezes here; WindupTime is the whole tell
     static constexpr float LungeSpeed = 1500.f;
@@ -31,11 +34,17 @@ public:
 
 protected:
     virtual void Think(float DeltaSeconds) override;
+    virtual void Draw(float DeltaSeconds) override;
     virtual void PlayWindupTell() override;
     virtual FFBBody Body() const override { return { TEXT("SK_FB_ClockHound"), TEXT("ClockHound"), FLinearColor(1.f, .16f, .03f), 2.39f, .68f }; }
     virtual bool HoldsEmber() const override { return false; }
 
 private:
+    // A body shot can knock the escapement without disabling a limb.
+    UPROPERTY(Replicated) FName Wound;
+    UPROPERTY(Replicated) FName Wheel;
+    FName LastWheel;
+    float SkipTime = 0.f;
     FVector LungeDir = FVector::ForwardVector;
     float LungeT = 0.f;     // > 0 while the lunge is live
     float BackOffT = 0.f;

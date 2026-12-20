@@ -40,4 +40,7 @@ private:
     FVector Velocity = FVector::ZeroVector, Scale0 = FVector::OneVector;
     FRotator Spin = FRotator::ZeroRotator;
     bool bExpanding = false;
+    int8 SkipsLeft = 0;
+public:
+    bool HasBounced() const { return SkipsLeft == 1; }
 };

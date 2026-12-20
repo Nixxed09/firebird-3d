@@ -16,6 +16,8 @@ struct FFBClipLayer { const UAnimSequence* Clip = nullptr; float Time = 0.f; flo
 
 struct FFBHollowPose
 {
+    FName GuardUpper, GuardLower;
+    float GuardBend = 0.f, GuardRoll = 0.f;
     TArray<FFBClipLayer, TInlineAllocator<8>> Layers;
     FVector2f Look = FVector2f::ZeroVector;   // degrees: yaw, pitch. It turns its trunk and head to what it hunts
     FVector2f Lean = FVector2f::ZeroVector;   // degrees, along the body's own x and y: hits, starts and stops
