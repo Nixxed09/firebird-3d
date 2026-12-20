@@ -28,7 +28,14 @@ def launcher(opponent="", watch=""):
             + args + " -windowed -ResX=1600 -ResY=900\r\n")
 
 
-def pack(package, dest):
+def champion_launchers(champions):
+    if not champions or len(champions)!=len(set(champions)) or any(c not in rivet.CLUBS for c in champions):
+        raise ValueError("Expected distinct league clubs")
+    return {("Beat the Champion.cmd" if len(champions)==1 else f"Beat Champion {club.title()}.cmd"):
+            launcher(club) for club in champions}
+
+
+def pack(package, dest, champions=None):
     exe = package/BINARY
     content = package/"Firebird/Content/Paks"
     if not exe.is_file() or not (content/"Firebird-Windows.ucas").is_file():
@@ -55,8 +62,14 @@ def pack(package, dest):
         z.writestr("Beat Crown.cmd",launcher("crown"))
         z.writestr("Face Foundry.cmd",launcher("foundry"))
         z.writestr("Watch Foundry vs Spire.cmd",launcher("spire","foundry"))
+        intro=""
+        if champions is not None:
+            for name,command in champion_launchers(champions).items():
+                z.writestr(name,command)
+                intro+=f"Open {name} for the season challenge.\r\n"
+            intro+="Beat Crown is a separate match against the house AI.\r\n\r\n"
         z.writestr("START HERE.txt",
-            "RIVET  /  FIREBIRD     Windows playtest\r\n\r\n"
+            "RIVET  /  FIREBIRD     Windows playtest\r\n\r\n"+intro+
             "Extract the entire ZIP first. Open Beat Crown.cmd to take Foundry's place.\r\n"
             "Face Foundry.cmd puts the rushing club on the other side.\r\n"
             "Watch Foundry vs Spire.cmd runs a new match between agents.\r\n"
@@ -72,6 +85,8 @@ def pack(package, dest):
     record = dict(id="opening-beat-crown",audience="local",policy="rivet-rt2",opponent="crown",
                   edition=dest.name,build=build,exe=binary_hash,content=assets,
                   size=archive.stat().st_size,sha256=digest(archive))
+    if champions is not None:
+        record.update(id=dest.parent.name+"-beat-the-champion",opponent=champions)
     (dest/"challenge.json").write_text(json.dumps(record,indent=2))
     return record
 
