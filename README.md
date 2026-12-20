@@ -104,6 +104,8 @@ After changing C++ or switching revisions, rebuild before opening `Play-Firebird
 without graphics, then plays Bellfounders' Row. Look for `FB_CHECK row PASS`
 and the path to `summary.json`. The five checks cover street entry, a locked throw,
 damage, an interruption and the release. Play it yourself with `.\Play-Firebird.cmd row`.
+Each compile keeps its own log under `captures/builds`. On failure look for the
+first compiler error at the end of the output. `-Status` locates the latest log.
 
 | Add to `.\Build-Firebird.cmd` | When to use it |
 |---|---|

@@ -41,6 +41,9 @@ if ($Status) {
   $dll = Get-Item -LiteralPath "$FBRoot\engine\Binaries\Win64\UnrealEditor-Firebird.dll" -ErrorAction SilentlyContinue
   if ($dll) { Write-Output "Editor module built $($dll.LastWriteTime)" }
   else { Write-Output 'No local editor module yet.' }
+  $compile = Get-ChildItem -LiteralPath "$FBRoot\captures\builds" -Filter '*.log' -File -ErrorAction SilentlyContinue |
+    Sort-Object Name -Descending | Select-Object -First 1
+  if ($compile) { Write-Output "Latest compiler log: $($compile.FullName)" }
   foreach ($folder in 'checks','ue') {
     $last = Get-ChildItem -LiteralPath "$FBRoot\captures\$folder" -Directory -Filter 'row-*' -ErrorAction SilentlyContinue |
       Sort-Object Name -Descending | Select-Object -First 1
@@ -97,8 +100,18 @@ try {
     $open = Get-FBProcesses
     if ($open.Count -gt 0) { throw "Close the Firebird editor/game before building (PID $($open.ProcessId -join ', '))." }
     $buildBat = Join-Path $FBEngineRoot "Engine\Build\BatchFiles\Build.bat"
-    & $buildBat FirebirdEditor Win64 $Configuration "-Project=$FBProject" -WaitMutex -NoHotReloadFromIDE "-MaxParallelActions=$MaxParallelActions"
-    if ($LASTEXITCODE -ne 0) { throw "Build failed (exit $LASTEXITCODE)" }
+    # UnrealBuildTool reuses Log.txt, so keep this run's diagnostics across retries.
+    $logs = New-Item -ItemType Directory -Force -Path "$FBRoot\captures\builds"
+    $buildLog = Join-Path $logs.FullName ("editor-" + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + "-$PID.log")
+    Write-Output "Building FirebirdEditor (queue ${wait}s). Log: $buildLog"
+    & $buildBat FirebirdEditor Win64 $Configuration "-Project=$FBProject" -WaitMutex -NoHotReloadFromIDE "-MaxParallelActions=$MaxParallelActions" 2>&1 |
+      Tee-Object -FilePath $buildLog
+    $code = $LASTEXITCODE
+    if ($code -ne 0) {
+      $first = Select-String -LiteralPath $buildLog -Pattern '(^|: )(fatal )?error( [A-Z]+\d+)?:|^Unhandled exception' | Select-Object -First 1
+      if ($first) { Write-Output "First error: $($first.Line)" }
+      throw "Build failed (exit $code). See $buildLog"
+    }
     Write-Output "FB_BUILD ok"
   }
   if ($RebuildRow) {
