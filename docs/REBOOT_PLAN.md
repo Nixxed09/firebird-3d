@@ -1,5 +1,9 @@
 # FIREBIRD reboot plan
 
+Start the next map section with [the three playable streets](LEVELS.md#build-the-next-street)
+and [the component table](PRIMITIVES_REFERENCE.md#street-and-weapon-components).
+The [reboot log](REBOOT_LOG.md) separates engine checks from player verdicts.
+
 **Owner** Phoenix. **Direction updated December 14, 2026.** The family asked for GitHub delivery
 through Family Arcade, then asked to document and build the expanded game. The sequence below
 supersedes the November step order and its look and distribution holds for this work.

@@ -1,5 +1,10 @@
 # One world: Fractal Ashgate under the True-Earth Dome
 
+The [playable street index](LEVELS.md#build-the-next-street) distinguishes
+the shared market at two hours from the separate Row map. Use the
+[component table](PRIMITIVES_REFERENCE.md#street-and-weapon-components)
+when promoting a route, encounter or weapon finish to another district.
+
 Phoenix's words, 2026-12-16:
 - *"model all call of dutys levels, and counter strike levels too, as far as the design maybe. Then we could style the levels in our game style, and combine them all into one big arena thats all one place that locks and unlocks sections depending on the gametype. and change the stuff in the map based on the time of day, at night time things get moved in things get moved out, the level changes, while still staying the same framework [...] the boundaries the players play within that world also determine what the scene is like, where the holes are"*
 - *"for fire bird, look at the simulation in true-earth, we could make this into a kind of simulation that becomes a level. under the dome, with the projection sky. and the time of day changing the things around the levels so theres unlimited possibilities, and the levels built like a fractal, no matter where you play, what section you wall off or designate as the playing ground and out of bounds, you always hit a banger level with a cool balance to it in every area"*

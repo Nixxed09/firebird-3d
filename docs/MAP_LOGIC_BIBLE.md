@@ -1,5 +1,10 @@
 # FIREBIRD — Map Logic, Sightlines, Corners & Combat Geometry Bible
 
+For a worked route with standing and crouching probes, see
+[Market Gate](LEVELS.md#market-gate-in-take-back-the-town) and
+[the street builder](LEVELS.md#build-the-next-street). The Row checks a
+throw lane. First Torches isolates the leg shot at the same market counter.
+
 > **Purpose:** The spatial grammar and tactical math behind every street, corner, doorway, window, seam, and vertical layer in **Ashgate**.
 > Built specifically around Firebird's locked movement ([MOVEMENT_LOCK.md](MOVEMENT_LOCK.md), [MOVEMENT_REACH.md](MOVEMENT_REACH.md)), weapon falloff curves ([WEAPONS.md](WEAPONS.md), `FBWeapons.cpp`), zero-neon 1870–1910 Tartarian craft ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)), and the 3D Fractal City blueprint ([WORLD_PLAN.md](WORLD_PLAN.md)).
 

@@ -3,11 +3,79 @@
 This game follows the shared [Level Design Contract](../../LEVEL_DESIGN_CONTRACT.md)
 (`games/LEVEL_DESIGN_CONTRACT.md` in the Phoenix workspace).
 
-Check the maps after every change:
+For the current Unreal maps, start with [Build the next street](#build-the-next-street).
+The older browser contract in `archive/browser/tests` covers the legacy levels below.
 
+## Build the next street
+
+From the Firebird checkout in PowerShell 7, run `./tools/ue-street.ps1 list`.
+The [street catalog](../tools/streets.json) connects each saved map to its
+builder, playable entry, shared parts and named Unreal checks.
+
+| Play | What to carry forward | What this encounter measures |
+|---|---|---|
+| `./tools/ue-street.ps1 play torches` | First Torches at dawn. An overturned chair and two places set tell you who left. The bookseller stands across the lane. | A controlled broadside shot isolates the plate, gear, brass bounce and injured stride. The harness briefly holds movement. The playable bookmark leaves the Hound live. |
+| `./tools/ue-street.ps1 play gate` | Market Gate on the campaign road. Approach by the wagon, flank through the wheelwright, take the stairs, then drop back to the street. | A moving Hound takes a real shot and commits to a charge. Dodge, finish, see the objective change. Check the same corner with two pings and the radio visible. |
+| `./tools/ue-street.ps1 play row` | Bellfounders' Row at blue hour. A delivery blocks one sightline. The circuit of lamps tells you where the next throw is going. | Quick Play opens the duel. Survive a live throw, break the next windup at the flame, finish with the fist and restore the lamps. |
+
+First Torches and the campaign share the market's footprint. The Row is a
+separate saved street. These three entry points do not provide continuous
+travel. [WORLD_PLAN](WORLD_PLAN.md) describes how that could grow.
+
+### Start with the smallest change
+
+1. Pick a job someone left, a landmark visible on entry, a protected
+   crossing, a second way out and a visible consequence of the fight.
+   Use the [sightline rules](MAP_LOGIC_BIBLE.md) and [asset list](ASSETS.md).
+2. For another hour of the market, use the shared town and choose one
+   counter arrangement. For a standalone fight, add a new keyed layout
+   alongside `bellfounders_row` in [build_town.py](../tools/editor/build_town.py).
+   Register the function in `STREET_LAYOUTS`. Copy the Row's `levels`
+   entry with a unique key, map and layout. Pick a light preset, seed
+   and player start in centimetres plus yaw. The builder loads or creates
+   the level, removes only TW-tagged pieces, places light and start,
+   flushes instances, and saves. Keep those operations out of the layout.
+3. `./tools/ue-town.ps1 -Moments <key> -NullRHI -NoShots` builds just that
+   geometry. Check the save line before connecting gameplay. A new map
+   still needs a runtime entry, spawns and package inclusion. Pick a
+   bookmark in `FBMoment.cpp`, a campaign stop in `FBHallMarch.cpp`, or a
+   solo mission like `FBBellRow.cpp`. Reuse the [weapon and encounter
+   parts](PRIMITIVES_REFERENCE.md#street-and-weapon-components).
+4. Add a `streets` entry with the level key, launch flags, shared parts in
+   `uses`, and tests with explicit proof names. New scenarios need their
+   own dispatch in `FirebirdAutomation.cpp` and `ue-capture.ps1`. Prove
+   both the intended route and its opposite, as with walking beside the
+   carpet and failing to stand under it. Choose a shot that shows the
+   outcome. A copied list of another encounter's successes proves nothing.
+5. Add `-Compile` to rebuild C++ once for a whole selection. Run `plan` before
+   starting Unreal. Use `check` for gameplay and `capture` for actual
+   images. Record human observations separately in [REBOOT_LOG](REBOOT_LOG.md).
+
+```powershell
+./tools/ue-street.ps1 plan -Uses hound
+./tools/ue-street.ps1 build gate
+./tools/ue-street.ps1 check -Uses sixgun -Compile
+./tools/ue-street.ps1 capture finishes
+./tools/ue-street.ps1 check
 ```
-node archive/browser/tests/levels.contract.test.js
-```
+
+`build` replaces generated pieces in **one** saved level. `check` runs
+the existing local editor binary without drawing frames. `capture` runs
+muted and checks the PNG files. Neither rates the work. For timing and
+sound use `play`, then ask someone to find the alternate route unaided.
+
+### Compare the same weapon
+
+Use `./tools/ue-street.ps1 play row -Hero 0` for Nix and repeat with
+`-Hero 3` for Odo or `-Hero 2` for Riley. Without the override the game uses the selected hero.
+Look at the barrel collars, moving cylinder and front sight as the
+hammer falls. The regular hero abilities still apply. For a controlled
+comparison use `capture finishes`, which swaps holders on the same gun.
+Open `compare.html` in the printed capture folder. Select a name to swap
+views and toggle **Full frame** to check sight and overlay clearance.
+The page includes all three PNGs so it can be viewed offline.
+Use `check -Uses handling` for the weapon drills alone or
+`check -Uses sixgun` to include them with the streets and finishes.
 
 ## Status
 

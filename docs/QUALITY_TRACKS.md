@@ -1,5 +1,9 @@
 # FIREBIRD: The 4.5-Star Bar & Four Upgrade Tracks
 
+Run [street checks](LEVELS.md#build-the-next-street) by affected component.
+Review the resulting images and player observations using the
+[component table](PRIMITIVES_REFERENCE.md#street-and-weapon-components).
+
 For hands-on work on hits, dents, weapons, enemies, movement, sound or the level's response, take one task from the [game feel implementation guide](PRIMITIVES_REFERENCE.md#6-game-feel).
 
 Captured 2026-12-16 from Phoenix's question: *"what games in our lane get over 4.5 stars with 10k+ people grading, and how do we get on their level?"*

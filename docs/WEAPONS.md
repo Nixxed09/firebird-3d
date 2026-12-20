@@ -24,6 +24,20 @@ keep coming. That is the direction. Only Phoenix and the family can say when it 
 - **A body shot never skips the rescue.** An unbroken shell is left on 1 HP, so it cracks and can be
   freed. Only a weak-spot shot can break one outright.
 
+### Which parts change with the holder?
+
+The same Sixgun serves First Torches, Market Gate and Bellfounders' Row.
+The grip, recoil, hammer, extractor, chamber state and shot trace stay
+together. The hero supplies the enamel on the shield and loading gate,
+plus the metal fittings. On the Row, Vesper
+adds gold edging and amber sights over that finish. The chamber marks
+move with the drum. Loose pickups retain their original materials.
+
+Use [the component table](PRIMITIVES_REFERENCE.md#street-and-weapon-components)
+for material slots and [the street guide](LEVELS.md#compare-the-same-weapon)
+to compare holders. Check the injured Hound on the road and the Wickman's
+flame on the Row when a change could affect where shots land.
+
 ## 2. Where everything is
 
 All in `engine/Source/Firebird`.
@@ -34,7 +48,9 @@ All in `engine/Source/Firebird`.
 | `Public/FBWeapons.h` | What each number in an entry means |
 | `Private/FirebirdWeapons.cpp` | Switching, firing, spread, recoil, aim assist, damage, reloading |
 | `Private/FirebirdWeaponView.cpp` | How a gun sits, aims, kicks and reloads in your hands, and in a teammate's |
-| `Private/FBWeaponModel.cpp` | Builds a gun's model |
+| `Private/FBWeaponModel.cpp` | Builds long guns and caches each holder's finish in both views |
+| `Private/FBSixgun.cpp` | Revolver, Vesper inlays, chamber indexing, glove and reload |
+| `Private/FBHeroes.cpp` | Coat, trim and metal colors for each playable hero |
 | `Private/FBWeaponHud.cpp` | Crosshair, scope, hit marks, damage numbers, slots, pickup prompt |
 | `Private/FBWeaponPickup.cpp` | Pickups, and the armory that stocks a round |
 | `Private/FBSunBolt.cpp` | The flying bolt of a launcher |
@@ -62,7 +78,8 @@ No code beyond the table is needed unless the weapon does something no weapon do
    `SightRear` to `Sight` along your view, `Relief` cm from the eye. Put `SightRear` 3 to 5 cm above the
    gun's top, or the gun hides the target. `SightRing` adds a fold-up rear ring (a negative number makes
    a notch) and `SightPost` a lit front post; leave both out if the model has its own sights.
-6. Close Unreal and run `.\tools\ue-build.ps1`.
+6. Give the moving rig a named fittings slot from the component table.
+   Run `./tools/ue-street.ps1 check finishes -Compile` to test both views.
 7. Run `.\tools\ue-capture.ps1 -Scenario arms`. It tests every weapon in the table by itself.
 8. Run `pwsh .\tools\ue-hall-test.ps1 -Carry`. Two copies of the game play Siege over LAN and are handed
    every gun in turn.
@@ -100,11 +117,11 @@ After each step: build, run `arms` and `gun`, add to the log, commit.
    Find a recorded shot, a tail and a reload for each gun (rule R5: not made by script; rule R9:
    ask before paying). Import to `/Game/Firebird/Sounds` and put the names in `Report`.
    *Done when* Phoenix can tell the six guns apart with closed eyes.
-3. **A modelled sixgun.** It is the only gun still built from simple shapes. Model it in the pack
-   forge with a turning cylinder and hammer, add `Mesh` and `Anim` to its entry, then remove
-   `BuildViewModel`'s parts. *Done when* the `gun` and `arms` checks pass and Phoenix picks the new one.
-4. **Proper hands.** The gloves are fixed to the gun. Make one pair of arms with fingers, and a pose
-   for each grip, then move the left hand to the lever, the bolt and the breech while they work.
+3. **Review the modelled Sixgun.** Watch the wrist settle after a shot and
+   follow one spent chamber through extraction, loading and hammer recovery.
+   Compare the standard finish with Vesper under the Row's lamps. Record what Phoenix can see.
+4. **Review hand contact.** Use the Sixgun's jointed period glove as the
+   starting point. Check the off hand at the lever, bolt and breech on each long gun.
    *Done when* no picture in an `arms` run shows a hand floating or passing through the gun.
 5. **Teammates hold long guns with two hands.** The figure still aims every gun like a pistol. Add
    a rifle pose to the player animation and pick it when `Support` is set.
@@ -117,8 +134,9 @@ After each step: build, run `arms` and `gun`, add to the log, commit.
    damage shown. A person builds the room (rule R4). *Done when* Phoenix can try any gun in 10 seconds.
 9. **Hollows drop weapons.** A Bellkeeper or Titan leaves a rare one where it was freed. Use
    `AFBWeaponPickup::Fill`. *Done when* it happens in a Siege run and the test still passes.
-10. **Attachments or skins.** Pick one with Phoenix. A skin is a material and a name. An attachment
-    changes two numbers of an entry. *Done when* a choice survives closing the game.
+10. **Holder skins are automatic.** Run `./tools/ue-street.ps1 capture finishes`
+    and check a teammate's gun in a LAN game. A separate saved skin picker
+    and stat-changing attachments remain possible future work.
 
 ### Ideas for new weapons
 
