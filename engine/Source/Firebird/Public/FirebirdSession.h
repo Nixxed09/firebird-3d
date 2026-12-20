@@ -15,7 +15,7 @@ enum class EFirebirdActivity : uint8 { Siege, Rush, Course, Duel, Furnace, Horde
 // Which menu screen is up. Main, Multiplayer and Quit belong to the title menu; Pause and
 // Leave to the pause menu (Esc or START in play); Settings and Controls are reached from both.
 UENUM()
-enum class EFirebirdScreen : uint8 { Main, Multiplayer, Settings, Controls, Quit, Pause, Leave, Rival, HostSetup, EnterCode, Duel, DuelAI, Foundry, Town, Contracts, Characters, Count };
+enum class EFirebirdScreen : uint8 { Main, Multiplayer, Settings, Controls, Quit, Pause, Leave, Rival, HostSetup, EnterCode, Duel, DuelAI, Foundry, Town, Contracts, Characters, PickMode, PickPlace, PickPlayers, QuickPlay, Count };
 
 // How a game of Firebird starts and who is in it. Lives as long as the game
 // runs (across the level reload that starts hosting or joining).
@@ -56,6 +56,11 @@ public:
     void Join(const FString& Room, bool bByCode = false);
     EFirebirdActivity PendingActivity = EFirebirdActivity::Siege;
     EFirebirdScreen RoomParent = EFirebirdScreen::Multiplayer;
+    EFirebirdScreen BrowserParent = EFirebirdScreen::Main;
+    EFirebirdScreen TownParent = EFirebirdScreen::Main;
+    int32 PlayModeIndex = 0;
+    int32 PlayPlaceIndex = 0;
+    bool PickingCards() const { return Screen == EFirebirdScreen::PickMode || Screen == EFirebirdScreen::PickPlace; }
     EFirebirdScreen CharacterParent = EFirebirdScreen::Town;
     int32 HeroIndex = 0;               // 0..19: chosen playable character (0 = Nix), saved per player
     void SetHero(int32 To);

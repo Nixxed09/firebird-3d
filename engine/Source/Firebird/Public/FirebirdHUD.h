@@ -59,6 +59,8 @@ public:
     };
     TArray<FMenuItem> MenuItems;
     void DrawMenu(class UFirebirdSession* S);
+    void DrawPlayMenu(UFirebirdSession* S, float Dt);
+    UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> PlayArt;
 
 private:
     friend class UFirebirdAutomation; // Headless LAN checks build the same menu without a canvas.

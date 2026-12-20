@@ -1603,18 +1603,24 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         Add(TEXT("KEEP PLAYING"), TEXT("back"), FString());
         Add(TEXT("LEAVE TO THE TITLE MENU"), TEXT("leave_yes"), LeaveWhy);
         break;
-    default:
-    {
-        Add(TEXT("THE GOLDEN TOWN"), TEXT("town"), TEXT("Ashgate is burning. One mission through the whole town, and six levels from dawn into the bell engine.")).Value = TEXT("MISSION + 6 LEVELS");
-        const int32 Open = S->Rooms().Num();
-        FMenuItem& Multi = Add(TEXT("PLAY LAN"), TEXT("multiplayer"), TEXT("Play co-op or race friends on the same home network."));
-        Multi.Value = TEXT("HOST OR JOIN");
-        if (Open > 0) Multi.Value = Open == 1 ? FString(TEXT("1 GAME OPEN")) : FString::Printf(TEXT("%d GAMES OPEN"), Open);
+    case EFirebirdScreen::QuickPlay:
+        Add(TEXT("THE GOLDEN TOWN"), TEXT("town"), TEXT("All districts, port contracts and custom rules.")).Value = TEXT("CUSTOM GAME");
         Add(TEXT("THE OLD HALL"), TEXT("play"), TEXT("The first level. Defend the hall for three waves, then face the Forge Titan."));
         Add(TEXT("NEW MISSIONS"),TEXT("foundry"),TEXT("Play solo or host for friends. Capture relays, survive zombies or battle each other.")).Value = TEXT("FURNACE + YARD");
         Add(TEXT("DUEL"), TEXT("duel"), TEXT("Fight an AI or a friend. First to three tags wins.")).Value = TEXT("AI OR FRIEND");
         Add(TEXT("SPARK RUSH VS AI"), TEXT("rival"), TEXT("Race a computer rival to ten enemies. No connection needed."));
         Add(TEXT("TRAINING COURSE"), TEXT("course"), TEXT("Learn to jump, dash and slide on the way to the arena."));
+        Add(TEXT("BACK"), TEXT("back"), FString());
+        break;
+    default:
+    {
+        Add(TEXT("PLAY"), TEXT("pick_game"), TEXT("Choose a mode, a place and who to play with.")).Value = TEXT("5 MODES");
+        const int32 Open = S->Rooms().Num();
+        FMenuItem& Multi = Add(TEXT("PLAY LAN"), TEXT("multiplayer"), TEXT("Play co-op or race friends on the same home network."));
+        Multi.Value = TEXT("HOST OR JOIN");
+        if (Open > 0) Multi.Value = Open == 1 ? FString(TEXT("1 GAME OPEN")) : FString::Printf(TEXT("%d GAMES OPEN"), Open);
+        Add(TEXT("QUICK PLAY"), TEXT("quick_play"), TEXT("Jump into the Old Hall or set custom rules for a district.")).Value = TEXT("CUSTOM GAMES");
+        Add(TEXT("CHARACTER"), TEXT("characters"), TEXT("Choose your hero for the next match.")).Value = FBHeroes::Get(S->HeroIndex).Name;
         Add(TEXT("SETTINGS"), TEXT("settings"), TEXT("Look speed, sound and display."));
         Add(TEXT("CONTROLS"), TEXT("controls"), TEXT("What every key and button does."));
         Add(TEXT("QUIT"), TEXT("quit"), TEXT("Close Firebird."));
@@ -1637,6 +1643,12 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         ItemEase.Reset();
     }
     ScreenT += Dt;
+    if (S->PickingCards() || S->Screen == EFirebirdScreen::PickPlayers)
+    {
+        UpdateHeroShowcase(false, -1);
+        DrawPlayMenu(S, Dt);
+        return;
+    }
     const float In = FMath::InterpEaseOut(0.f, 1.f, FMath::Clamp(ScreenT / 0.22f, 0.f, 1.f), 2.f);   // each screen eases in
     const bool bTitleMenu = !S->bPaused;
     const bool bMain = bTitleMenu && S->Screen == EFirebirdScreen::Main;
@@ -1729,6 +1741,7 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
                                 : TEXT("Anyone on your home network can see and join this game.");
             break;
         case EFirebirdScreen::EnterCode: Name = TEXT("JOIN BY CODE"); Under = TEXT("Ask the host for the eight-character code."); break;
+        case EFirebirdScreen::QuickPlay: Name = TEXT("QUICK PLAY"); Under = TEXT("Classic modes and custom games"); break;
         case EFirebirdScreen::Foundry: Name = TEXT("FOUNDRY"); Under = TEXT("Play solo or host a game for friends in Teneo Play"); break;
         case EFirebirdScreen::Town: Name = TEXT("THE GOLDEN TOWN"); Under = TEXT("Ashgate, from dawn to the morning after   •   Alone or with friends"); break;
         case EFirebirdScreen::Contracts: Name = TEXT("PORT CONTRACTS"); Under = FBWorldDrama::StatusLine(); break;

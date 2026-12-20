@@ -339,6 +339,17 @@ void AFirebirdCharacter::ReadInput()
             MenuRepeatT += FApp::GetDeltaTime();
             if (MenuRepeatT > 0.4f && FMath::FloorToInt(MenuRepeatT / 0.07f) != FMath::FloorToInt(Before / 0.07f)) Dir = Side;
         }
+        if (S->PickingCards() && Dir && !bClick)
+        {
+            // The final hit target is Back. Left/right wrap through pictures only.
+            const int32 Count = N - 1;
+            if (Count > 0)
+            {
+                S->SelectedItem = (S->SelectedItem + Count + Dir) % Count;
+                FB::Sound2D(this, TEXT("ui_tick"));
+            }
+            return;
+        }
         if (Pressed({ EKeys::Enter, EKeys::Gamepad_FaceButton_Bottom }) || (!Form && Pressed({ EKeys::SpaceBar }))) Pick = S->SelectedItem;
         if (bClick && Form && Pick == 0 && !Dir) return; // focus the text field
         const AFirebirdHUD::FMenuItem It = Hud->MenuItems[Pick >= 0 ? Pick : S->SelectedItem];   // a copy: the action may change the screen

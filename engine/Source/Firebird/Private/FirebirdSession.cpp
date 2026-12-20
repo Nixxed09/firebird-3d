@@ -1,4 +1,5 @@
 #include "FirebirdSession.h"
+#include "FBPlay.h"
 #include "FBHeroes.h"
 #include "FBContract.h"
 #include "FBWorldDrama.h"
@@ -123,6 +124,13 @@ void UFirebirdSession::Back()
     switch (Screen)
     {
     case EFirebirdScreen::Main: Go(EFirebirdScreen::Quit); break;   // Esc never quits without asking
+    case EFirebirdScreen::PickPlace: Go(EFirebirdScreen::PickMode); break;
+    case EFirebirdScreen::PickPlayers: Go(EFirebirdScreen::PickPlace); break;
+    case EFirebirdScreen::Multiplayer: Go(BrowserParent); break;
+    case EFirebirdScreen::Town: Go(TownParent); break;
+    case EFirebirdScreen::Duel:
+    case EFirebirdScreen::Foundry:
+    case EFirebirdScreen::Rival: Go(EFirebirdScreen::QuickPlay); break;
     case EFirebirdScreen::Pause: ClosePause(); break;
     case EFirebirdScreen::Leave: Go(EFirebirdScreen::Pause); break;
     case EFirebirdScreen::DuelAI: Go(EFirebirdScreen::Duel); break;
@@ -315,6 +323,32 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         SetHero(FCString::Atoi(*Action.ToString().Mid(5)));
     }
     else if (Dir != 0) return;
+    else if (Action == "pick_game")
+    {
+        Go(EFirebirdScreen::PickMode);
+        if (!FBPlay::Modes().IsValidIndex(SelectedItem)) SelectedItem = PlayModeIndex;
+    }
+    else if (Action == "pick_mode" && FBPlay::Modes().IsValidIndex(SelectedItem))
+    {
+        const bool Changed = PlayModeIndex != SelectedItem;
+        PlayModeIndex = SelectedItem;
+        Go(EFirebirdScreen::PickPlace);
+        if (Changed) SelectedItem = PlayPlaceIndex = 0;
+        else if (!FBPlay::Modes()[PlayModeIndex].Places.IsValidIndex(SelectedItem)) SelectedItem = PlayPlaceIndex;
+    }
+    else if (Action == "pick_place" && FBPlay::Modes()[PlayModeIndex].Places.IsValidIndex(SelectedItem))
+    {
+        PlayPlaceIndex = SelectedItem;
+        Go(EFirebirdScreen::PickPlayers);
+        SelectedItem = 0;
+    }
+    else if (Action == "pick_local" || Action == "pick_host")
+    {
+        const FBPlay::FPlace& Pick = FBPlay::Modes()[PlayModeIndex].Places[PlayPlaceIndex];
+        // Resolve through the normal host / solo path without changing Custom Game's rules.
+        TGuardValue<int32> Rules(TownMode, Pick.Rules);
+        Activate(FName(Action == "pick_local" ? Pick.Local : Pick.Host));
+    }
     else if (Action == Play) PlayAlone();
     else if (Action == "foundry") Go(EFirebirdScreen::Foundry);
     else if (Action == "solo_furnace" || Action == "solo_horde")
@@ -326,10 +360,11 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         Status.Reset();
         UGameplayStatics::OpenLevel(GetGameInstance(), TEXT("/Game/Firebird/Maps/L_Furnace"));
     }
-    else if (Action == "town") Go(EFirebirdScreen::Town);
+    else if (Action == "quick_play") Go(EFirebirdScreen::QuickPlay);
+    else if (Action == "town") { TownParent = Screen; Go(EFirebirdScreen::Town); }
     else if (Action == "contracts") { FBWorldDrama::EnsureLoaded(); Go(EFirebirdScreen::Contracts); }
     else if (Action == "roll_shift") { ++FBWorldDrama::State().ShiftNumber; FBWorldDrama::RollNextShift(0); }
-    else if (Action == "town_lan") { bTownFriends = true; Go(EFirebirdScreen::Town); }
+    else if (Action == "town_lan") { TownParent = Screen; bTownFriends = true; Go(EFirebirdScreen::Town); }
     else if (Action.ToString().StartsWith(TEXT("contract_")))
     {
         const int32 Idx = FBContracts::FindById(Action.ToString().Mid(9));
@@ -382,6 +417,7 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     else if (Action == "champion") PlayAlone(4);
     else if (Action == Multiplayer)
     {
+        BrowserParent = Screen;
         RoomParent = EFirebirdScreen::Multiplayer;
         Go(EFirebirdScreen::Multiplayer);
         SelectedItem = 0;

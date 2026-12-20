@@ -156,10 +156,81 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
     {
     case 0:   // the title screen
         if (S->Mode != EFirebirdSessionMode::Menu || Hud->MenuItems.Num() == 0 || !Step(3.f)) break;
-        Proof(TEXT("title_items"), Labels() == TEXT("THE GOLDEN TOWN, PLAY LAN, THE OLD HALL, NEW MISSIONS, DUEL, SPARK RUSH VS AI, TRAINING COURSE, SETTINGS, CONTROLS, QUIT"), Labels());
+        Proof(TEXT("title_items"), Labels() == TEXT("PLAY, PLAY LAN, QUICK PLAY, CHARACTER, SETTINGS, CONTROLS, QUIT"), Labels());
         Shot(TEXT("01-title"));
         break;
-    case 1: if (Step(0.3f)) Tap(EKeys::Down); break;
+    case 1: if (Step(.3f)) { Tap(EKeys::Enter); Stage = 40; } break;
+    case 40:
+    {
+        if (!Step(.7f)) break;
+        int32 Loaded = 0;
+        for (const auto& Pair : Hud->PlayArt) if (Pair.Value) ++Loaded;
+        Proof(TEXT("picture_modes"), Labels() == TEXT("Story, Co-op, Duel, Party, Training, Back") && Loaded == 5,
+            FString::Printf(TEXT("%s (%d pictures)"), *Labels(), Loaded));
+        Shot(TEXT("08-modes"));
+        break;
+    }
+    case 41: if (Step(.25f)) Tap(EKeys::Right); break;
+    case 42: if (Step(.25f)) Tap(EKeys::D); break;
+    case 43: if (Step(.35f)) Tap(EKeys::Enter); break;
+    case 44:
+        if (!Step(.65f)) break;
+        Proof(TEXT("duel_places"), S->PlayModeIndex==2 && Labels().Contains(TEXT("Twin Yards, Twin Yards, The Skylark")), Labels());
+        Shot(TEXT("09-places"));
+        break;
+    case 45: if (Step(.3f)) Tap(EKeys::Right); break;
+    case 46: if (Step(.3f)) Tap(EKeys::Enter); break;
+    case 47: if (Step(.35f)) Tap(EKeys::Down); break;
+    case 48: if (Step(.3f)) Tap(EKeys::Right); break;
+    case 49:
+        if (!Step(.5f)) break;
+        Proof(TEXT("duel_players"), S->Screen==EFirebirdScreen::PickPlayers && S->TownAISkill==3 && S->PlayPlaceIndex==1, Labels());
+        Shot(TEXT("10-players"));
+        break;
+    case 50: if (Step(.3f)) Tap(EKeys::Down); break;
+    case 51: if (Step(.3f)) Tap(EKeys::Enter); break;
+    case 52:
+        if (!Step(.4f)) break;
+        Proof(TEXT("duel_host_payload"), S->Screen==EFirebirdScreen::HostSetup && S->PendingActivity==EFirebirdActivity::Duel &&
+            S->Place.EndsWith(TEXT("L_TownTwinNight")), S->Place);
+        Tap(EKeys::Escape);
+        break;
+    case 53:
+        if (!Step(.3f)) break;
+        Tap(EKeys::Down);
+        Stage = 61;
+        break;
+    case 61: if (Step(.3f)) Tap(EKeys::Enter); break;
+    case 62:
+        if (!Step(.35f)) break;
+        Proof(TEXT("pick_join_browses_rooms"), S->Screen==EFirebirdScreen::Multiplayer && Labels().Contains(TEXT("JOIN BY CODE")), Labels());
+        Tap(EKeys::Escape);
+        break;
+    case 63:
+        if (!Step(.35f)) break;
+        Proof(TEXT("browser_returns_to_players"), S->Screen==EFirebirdScreen::PickPlayers && S->SelectedItem==3, Labels());
+        Tap(EKeys::Escape);
+        Stage = 54;
+        break;
+    case 54:
+        if (!Step(.35f)) break;
+        Proof(TEXT("night_still_selected"), S->Screen==EFirebirdScreen::PickPlace && S->SelectedItem==1, Labels());
+        Tap(EKeys::Escape);
+        break;
+    case 55: if (Step(.3f)) Tap(EKeys::Escape); break;
+    case 56: if (Step(.3f)) S->Activate("quick_play"); break;
+    case 57:
+        if (!Step(.35f)) break;
+        Proof(TEXT("quick_play_shortcuts"), Labels() == TEXT("THE GOLDEN TOWN, THE OLD HALL, NEW MISSIONS, DUEL, SPARK RUSH VS AI, TRAINING COURSE, BACK"), Labels());
+        Tap(EKeys::Enter);
+        break;
+    case 58: if (Step(.3f)) Tap(EKeys::Escape); break;
+    case 59:
+        if (!Step(.3f)) break;
+        Proof(TEXT("town_returns_to_quick_play"), S->Screen == EFirebirdScreen::QuickPlay, Labels());
+        Tap(EKeys::Escape);
+        break;
+    case 60: if (Step(.3f)) { Tap(EKeys::Down); Stage=2; } break;
     case 2:
         if (!Step(0.4f)) break;
         Proof(TEXT("down_key_moves_the_choice"), S->SelectedItem == 1, FString::Printf(TEXT("chosen item %d"), S->SelectedItem));
