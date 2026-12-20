@@ -1018,7 +1018,9 @@ def build_starts():
     # The duel picker still keeps 9 m clear of the rival and out of its sight.
     # FB_TWIN_NO_PORCHES=1 builds without them, for a before/after panel on one game build.
     for bx in (() if os.environ.get("FB_TWIN_NO_PORCHES") else (-720, 720)):
-        for by in (-640, 640):
+        # y ±590 keeps a 42 cm capsule clear of the south-lane step (y -650) and the
+        # flank stairs (y 530); at ±640 a kickoff there failed to spawn the player.
+        for by in (-590, 590):
             spawn(u.TargetPoint, bx, by, 110, "Starts", tags=[u.Name("FBBack")])
 
 
