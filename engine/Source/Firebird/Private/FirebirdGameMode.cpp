@@ -122,7 +122,8 @@ void AFirebirdGameMode::RestartPlayer(AController* NewPlayer)
         {
             const bool bSunSide = (Seat % 2) == 0;
             const FVector At = bSunSide ? FVector(1460.f, Seat >= 2 ? 220.f : -180.f, 110.f) : FVector(-1460.f, Seat >= 2 ? -220.f : 180.f, 110.f);
-            const FRotator Rot(0.f, bSunSide ? 180.f : 0.f, 0.f);
+            // The privacy screen blocks the centre. Face the lane beside it at kickoff.
+            const FRotator Rot(0.f, At.Y < 0 ? -90.f : 90.f, 0.f);
             RestartPlayerAtTransform(NewPlayer, FTransform(Rot, At));
             if (auto* P = Cast<AFirebirdCharacter>(NewPlayer->GetPawn())) P->PlayerIndex = Seat;
             return;
