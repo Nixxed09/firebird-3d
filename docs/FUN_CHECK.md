@@ -1,6 +1,6 @@
 # Fun check: how an agent decides if a match is fun
 
-Agents play Firebird through `tools/agent.py` (the game pauses each turn, the agent gets the
+Agents play Firebird through [the agent controls](AGENT_PLAY.md) (the game pauses each turn, the agent gets the
 picture and what it can see, then sends buttons). This page is what they judge afterwards.
 An agent's verdict is a guess until a person plays: it says where to look, it does not replace
 Phoenix and friends playing.
@@ -12,14 +12,16 @@ Phoenix and friends playing.
 | first_contact_s | 8 s or less | Long walks before the first enemy are dead time. |
 | engaged_share | 35 to 80% of the match with an enemy in sight | Under: lonely and lost. Over: no breather, no choices. |
 | longest_quiet_s | 15 s or less | The longest stretch with nobody in sight and no score change. |
-| accuracy | 15 to 70% | Under: frustrating (bad sightlines or hit boxes). Over: trivial. |
+| accuracy | 15 to 70% | Immediate gun shots with any confirmed hit, including ricochets. Direct aim from contact angles can also push this high. |
 | moves_per_min | 6 or more dashes, slides and jumps | The movement Phoenix loves should be useful here, not optional. |
 | stuck_share | 10% or less | Pushing forward without moving: snags, doors, bad collision. |
 | deaths_per_min | 3 or fewer | Higher means dying before you can act. |
 | margin, lead_changes | close games, one or more lead changes | Comebacks keep both players in. |
 
-With several runs it also says whether the rival's skill changes the result (Rookie should lose
-most, Champion win most) and which signal is flagged in half the runs or more.
+With several completed runs on the same map and mode it compares observed win rates by skill
+and shows which signals are flagged in half the runs or more. Time in sight and time stuck
+are estimates from the ends of input steps. Long steps can miss a brief encounter.
+Run `python -I tools/agent.py panel yard-a --map twin` for the four scripted matches.
 
 ## 2. A panel, not one run
 

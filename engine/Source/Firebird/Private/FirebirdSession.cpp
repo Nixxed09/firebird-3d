@@ -507,6 +507,21 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
             bSoloHall = true;
         }
     }
+#if WITH_EDITOR
+    FString AgentMode;
+    if (FParse::Param(*Cmd, TEXT("FBAgent")) && FParse::Value(*Cmd, TEXT("FBMatch="), AgentMode))
+    {
+        bPersist = false;
+        Mode = EFirebirdSessionMode::Solo;
+        bSoloHall = true;
+        Activity = AgentMode == TEXT("duel") ? EFirebirdActivity::Duel :
+            AgentMode == TEXT("rush") ? EFirebirdActivity::Rush : EFirebirdActivity::Siege;
+        int32 Skill = 2;
+        FParse::Value(*Cmd, TEXT("FBSkill="), Skill);
+        RivalSkill = Activity == EFirebirdActivity::Siege ? 0 : FMath::Clamp(Skill, 1, 4);
+    }
+    else
+#endif
     if (Cmd.Contains(TEXT("?listen")))
     {
         Mode = EFirebirdSessionMode::Hosting;

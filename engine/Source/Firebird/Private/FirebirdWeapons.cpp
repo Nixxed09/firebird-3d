@@ -8,6 +8,9 @@
 //           damage by distance, weak spot and rarity, and tells the shooter what it did
 //   others  Multi_ShotFx: draw the same pellets from the same seed
 #include "FirebirdCharacter.h"
+#if WITH_EDITOR
+#include "FBAgent.h"
+#endif
 #include "FBTraining.h"
 #include "Firebird.h"
 #include "FBAudio.h"
@@ -362,7 +365,20 @@ void AFirebirdCharacter::FireSpark()
     ++ShotSeed;
     const FVector Muzzle = GunBody ? DrawnMuzzle() : GetActorLocation() + GetActorRotation().RotateVector(FVector(55.f, 22.f, 20.f));
     ShotFx(Muzzle, Eye, Aim, D, ShotSeed);
+#if WITH_EDITOR
+    const int32 BeforeHit = ConfirmedHits;
+#endif
     Server_Fire(Eye, Aim, Slot, ShotSeed);
+#if WITH_EDITOR
+    // In a standalone game hitscan resolves synchronously. Count each trigger once,
+    // excluding the Sun Lance's delayed bolt, punches, bell and splash damage.
+    if (D.BoltSpeed <= 0.f && IsLocallyControlled() && IsPlayerControlled())
+        if (auto* Agent = GetWorld()->GetSubsystem<UFBAgent>())
+        {
+            ++Agent->InstantShots;
+            if (ConfirmedHits > BeforeHit) ++Agent->InstantHits;
+        }
+#endif
 }
 
 void AFirebirdCharacter::Server_Fire_Implementation(FVector_NetQuantize Eye, FRotator Aim, uint8 FromSlot, uint8 Seed)

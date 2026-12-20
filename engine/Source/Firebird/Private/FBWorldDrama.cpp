@@ -26,7 +26,8 @@ namespace FBWorldDrama
 
     static bool CanPersist()
     {
-        return !FParse::Param(FCommandLine::Get(), TEXT("FBAuto"));
+        return !FParse::Param(FCommandLine::Get(), TEXT("FBAuto")) &&
+            !FParse::Param(FCommandLine::Get(), TEXT("FBAgent"));
     }
 
     static FString DramaSavePath()

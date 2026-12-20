@@ -66,11 +66,14 @@ def signals(run):
     minutes = span / 60
     moves = sum(last[k] - first[k] for k in ("dashes", "slides"))
     jumps = sum(1 for t, a in actions.items() if a.get("jump"))
-    shots = last["shots"] - first["shots"]
-    first_contact = next((s["seconds"] - t0 for s in states if s["visible"]), None)
+    # ConfirmedHits includes fists, bell and blast damage. Older recordings
+    # cannot establish shot accuracy. Count each immediate shot at most once.
+    shots = last.get("instant_shots", 0) - first.get("instant_shots", 0)
+    hits = last.get("instant_hits", 0) - first.get("instant_hits", 0)
+    first_contact = next((s["seconds"] for s in states if s["visible"]), None)
     out = {
         "run": folder.name, "map": last["map"], "mode": last["mode"], "skill": last["skill"],
-        "seconds": round(span, 1),
+        "seconds": round(t1, 1),
         "outcome": "unfinished" if last["winner"] < 0 else ("won" if last["winner"] in (0, last["seat"]) else "lost"),
         "score": f'{last["score"]}-{last["rival"]}',
         "margin": abs(last["score"] - last["rival"]),
@@ -78,7 +81,7 @@ def signals(run):
         "first_contact_s": None if first_contact is None else round(first_contact, 1),
         "engaged_share": round(engaged / span, 2),
         "longest_quiet_s": round(longest_quiet, 1),
-        "accuracy": round((last["hits"] - first["hits"]) / shots, 2) if shots else None,
+        "accuracy": round(hits / shots, 2) if shots else None,
         "moves_per_min": round((moves + jumps) / minutes, 1),
         "stuck_share": round(stuck / span, 2),
         "deaths_per_min": round(last["deaths"] / minutes, 2),
@@ -99,8 +102,12 @@ def signals(run):
 
 def panel(rows):
     """Across runs: does skill change the result, and is anything flagged in most runs?"""
-    ok = [r for r in rows if "error" not in r]
+    ok = [r for r in rows if "error" not in r and r["outcome"] != "unfinished"]
     notes = []
+    if len(ok) != len(rows):
+        notes.append(f"excluded {len(rows) - len(ok)} incomplete runs")
+    if len({(r["map"], r["mode"]) for r in ok}) > 1:
+        return notes + ["compare one mode and map at a time"]
     by_skill = {}
     for r in ok:
         by_skill.setdefault(r["skill"], []).append(r["outcome"] == "won")
@@ -108,7 +115,7 @@ def panel(rows):
         rates = {k: sum(v) / len(v) for k, v in sorted(by_skill.items())}
         notes.append("win rate by skill " + ", ".join(f"{k}:{v:.0%}" for k, v in rates.items()))
         if len(set(rates.values())) == 1:
-            notes.append("skill does not change the result: difficulty is not working")
+            notes.append("same observed win rate across skills in this sample")
     counts = {}
     for r in ok:
         for f in r["flags"]:
