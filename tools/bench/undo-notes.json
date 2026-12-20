@@ -1,0 +1,14 @@
+{
+  "_about": "Checked cases the git history cannot show (a repair that named no hash). Each needs a commit that did the undo. Read by tools/bench/firebird_bench.py.",
+  "undone": {
+    "60bed22": {
+      "by": "aaedb83",
+      "why": "reviewer note: set the film grade to saturation 0.42 (grey); the golden look Phoenix picked on 12-16 was put back"
+    },
+    "fb3f261": {
+      "by": "f893f39",
+      "why": "reviewer note: set 14 heroes' run speed and dash off the locked 1.0 (docs/MOVEMENT_LOCK.md)"
+    }
+  },
+  "not_undone": []
+}

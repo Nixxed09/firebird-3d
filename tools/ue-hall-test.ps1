@@ -8,6 +8,10 @@ if ($Private) { $mode += '-private' }
 $root = Join-Path $FBRoot "captures\ue\$mode-$(Get-Date -Format yyyyMMdd-HHmmss)"
 $exe = if ($Packaged) { Join-Path $FBRoot 'builds\windows\Firebird.exe' } else { $FBEditor }
 $games = @()
+# Bench stamp (tools/bench/firebird_bench.py): which commit this run tested and whether the code was edited.
+$benchCommit = (git -C $FBRoot rev-parse HEAD 2>$null)
+$benchDirty = @(git -C $FBRoot status --porcelain -- engine/Source engine/Config 2>$null).Count
+$benchStarted = Get-Date; $benchOk = $false; $benchWhy = ""
 try {
     foreach ($role in 'host','guest') {
         $dir = New-Item -ItemType Directory -Path (Join-Path $root $role) -Force
@@ -57,7 +61,13 @@ try {
     if ($verdicts[0] -ne $verdicts[1]) { throw 'Round results disagree' }
     if (!(Select-String -Quiet -LiteralPath "$root\guest\game.log" -Pattern 'FB_SESSION joined room=')) { throw 'No room handshake' }
     foreach ($game in $games) { if (!$game.WaitForExit(35000) -or $game.ExitCode -ne 0) { throw "Exit failure at $root" } }
+    $benchOk = $true
     Write-Output "FB_HALL_PASS $root"
-} finally {
+} catch { $benchWhy = "$_"; throw } finally {
+    if (Test-Path $root) {
+        [ordered]@{ schema = "firebird-hall-run/v1"; commit = $benchCommit; dirty_files = $benchDirty; mode = $mode; extra = $Extra;
+            packaged = [bool]$Packaged; headless = $HeadlessRole; started = $benchStarted.ToString("o"); wall_s = [int]((Get-Date) - $benchStarted).TotalSeconds;
+            outcome = $(if ($benchOk) { "pass" } else { "fail" }); why = $benchWhy } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root "bench.json") -Encoding utf8
+    }
     foreach ($game in $games) { if (!$game.HasExited) { $game.Kill($true) } }
 }

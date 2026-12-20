@@ -1,0 +1,25 @@
+#!/bin/sh
+# Every Firebird commit says who made it, so the Firebird bench (tools/bench/firebird_bench.py) can score
+# each model's work: how often it passes the gates and how often someone has to undo it.
+# Installed by tools/install-git-hooks.ps1 (git config core.hooksPath .githooks).
+msg="$1"
+first=$(head -n 1 "$msg")
+case "$first" in
+  Merge*|Revert*|fixup!*|squash!*) exit 0 ;;
+esac
+if grep -qiE '^Made-By: *[^ ]' "$msg"; then exit 0; fi
+if grep -qiE '^Co-Authored-By: *.*(claude|gpt|codex|gemini|grok|astra|sol|luna|terra|fable|opus|sonnet|haiku)' "$msg"; then exit 0; fi
+cat >&2 <<'EOF'
+Firebird: this commit does not say who made it. Add one line at the end of the message:
+
+  Made-By: <model> (<agent>)
+
+  for example   Made-By: gpt-6-sol (codex)
+                Made-By: gemini-3-pro (antigravity)
+                Made-By: human (Phoenix)
+
+A Claude "Co-Authored-By: Claude ..." line also counts. Use the model id from
+.claude/registry/model-registry.v1.json if you know it; otherwise write the name you were given.
+Why: docs/BENCH_BOARD.md scores each model's Firebird work (tools/bench/firebird_bench.py).
+EOF
+exit 1

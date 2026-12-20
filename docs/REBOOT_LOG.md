@@ -2,6 +2,31 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, early: the Firebird bench (which model's work holds up)
+
+**Asked.** "you see patterns in how the other agents are building things? ... if we're able to benchmark it
+like is in the new .claude ideas", then "yes do it" (Bench Spine Feed E: measure models on the work we do).
+
+**Built.**
+- `.githooks/commit-msg`: a commit must say who made it (`Made-By: <model> (<agent>)`, or a Claude
+  `Co-Authored-By` line). Turn on per checkout with `pwsh -File tools/install-git-hooks.ps1`.
+- `tools/bench/firebird_bench.py scan`: per model, commits and size, **undone later** (reverted, repaired by
+  a commit naming its hash, or a reviewer case in `tools/bench/undo-notes.json`), **gates broken** (movement
+  lock and style gate replayed on every commit and its parent, on a text-only copy with size stubs for art;
+  blamed only when the parent passed), and **hall tests** on a clean tree. Writes `docs/BENCH_BOARD.md`, rows to
+  the Bench Spine store `~/.te-bench/index/bench-index.jsonl` and TE Shared `Handoff/firebird-bench/`.
+- `tools/ue-hall-test.ps1` writes `bench.json` into each run (commit, edited files, outcome).
+- The shared board's Games line (`.claude/scripts/build_bench_board.py`) now reads these rows.
+
+**Found (30 days, 116 commits).** 43 commits say nothing about who made them. Both undone commits
+(`fb3f261` movement lock, `60bed22` grey grade) are unrecorded "Save" bursts; the replay independently
+blamed `fb3f261` for breaking the movement lock. Claude Opus 5.5: 0 of 71 undone, 0 of 34 gate checks
+broken. All ranges overlap or are "n too small", so no model is ranked. The style gate needs six
+`FirebirdMen` assets that git ignores, so it fails on a fresh clone.
+
+**Proof.** `firebird_bench.py --selftest` ok; board self-test ok; Duel hall test passed and wrote its stamp
+(`captures/ue/duel-20261219-225530`, 6 edited files, so excluded from the rates). Rule-checked, not a person's grade.
+
 ## 2026-12-19, night - Agent play before the family session
 
 The request was to play as an agent and decide whether to come back.
