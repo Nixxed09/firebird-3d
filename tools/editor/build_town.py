@@ -506,7 +506,7 @@ def air():
         "day":  ((-38, -38), 9.0, (1.0, .83, .62), (1.0, 1.0, 1.0), 4.6, .005, (.28, .25, .20), 1.1, 1.1),
         "dawn": ((-168, -11), 7.0, (1.0, .70, .48), (1.0, .92, .92), 5.0, .018, (.30, .24, .21), 1.6, 1.05),
         "dusk": ((24, -12), 8.5, (1.0, .60, .32), (.92, .86, 1.0), 4.8, .010, (.22, .16, .14), 1.65, 1.08),
-        "row":  ((173, -32), 2.2, (.52, .71, 1.0), (.16, .24, .46), 2.0, .026, (.08, .12, .22), 1.6, 1.04),
+        "row":  ((151, -32), 1.65, (.46, .65, 1.0), (.12, .21, .45), 2.1, .026, (.08, .12, .22), 1.2, 1.04),
         "fire": ((150, -24), .55, (.45, .60, 1.0), (.02, .03, .06), 1.2, .022, (.085, .032, .012), 1.9, 1.1),
         "ash":  ((62, -11), 6.5, (1.0, .78, .62), (.85, .82, .85), 3.6, .030, (.30, .27, .26), 1.75, .7),
     }[LIGHT]
@@ -799,10 +799,11 @@ def bellfounders_row():
     house(-1575, -700, 90, 4, 2)
     house(1575, 700, -90, 4, 2)
     tower(2650, -160, 1210)
-    lamp(2280, -205, 1470, GOLD, 240, 980)
+    lamp(2280, -205, 1470, GOLD, 128, 980)
     arcade(Face(1170, 525, -90), 3)
-    bell_wagon(1020, 80, -12)
-    lamp(720, 135, 310, (1., .48, .16), 105, 710, True)
+    # Keep the specular on the bell out of the firing lane behind the torch tip.
+    bell_wagon(947, -282, 14)
+    lamp(795, -412, 308, (1., .60, .29), 28, 530, True)
     street_lamp(1050, -396, strength=68)
     street_lamp(-1370, 370, strength=46)
     # The foundry on the left and the empty market on the right. Keep the two
@@ -810,18 +811,22 @@ def bellfounders_row():
     stall(-290, -425, 180, "red")
     stall(480, 415, 0, "blue")
     barrels(-660, -443, 3, 7)
-    barrels(718, 351, 2, 5)
+    barrels(821, 311, 2, 5)
     crate(-420, 385, 0, 112, -11, 1.35)
     crate(-400, 390, 112, 62, 12)
     crate(552, -417, 0, 92, 15)
+    # The smaller bells are still on the trestle, sorted by pitch.
+    bell = u.load_asset("/Game/Firebird/ArtKitV01/Meshes/SM_FB_Bell")
+    for x, size in ((-354, .73), (-277, .56), (-218, .38)):
+        put(bell, x, -404, 92, 22, "Props", (size,) * 3, mat=M["brass"], solid=False)
     prop("His_Wil_Cart_Wheel_Wood_Old_01", -780, -390, 69, -18, roll=75, solid=False)
     prop("His_Wil_Equipment_Saddle_Leather_Worn_01", -494, -420, 0, 27, solid=False)
     for x, y, yaw in ((660, -535, 180), (-1280, 535, 0), (190, 535, 0)):
         vine(Face(x, y, yaw), 0, 525, 136, 440, abs(x), .75)
     # Existing paired lit/dark lanterns. One pair banks before each throw.
-    for i, (x, y) in enumerate(((-645, 300), (-38, -303), (635, 282))):
-        relit(i, x, y, 0, strength=102, radius=770)
-    lamp(-430, 125, 348, (.34, .56, 1.), 65, 1100)
+    for i, (x, y) in enumerate(((-461, 268), (-38, -303), (683, 390))):
+        relit(i, x, y, 0, strength=74, radius=735)
+    lamp(-339, 95, 266, (.37, .60, 1.), 92, 785)
     lamp(170, -182, 240, (1., .64, .35), 34, 570, True)
     spawn(u.PlayerStart, -990, 0, 110, "Starts")
     flush()
