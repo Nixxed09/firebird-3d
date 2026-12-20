@@ -16,6 +16,25 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
+// Twin Yards kickoff: start at the open porch near mid on your side (tagged FBBack), not the far
+// back alley, which faced a rock wall and a dark stairwell (screen-duel-3, turns 1-16).
+// Falls back to the old far start on a map built without porches.
+static FVector FBTwinKickoffSeat(UWorld* W, const FVector& Far)
+{
+    const FVector Porch(FMath::Sign(Far.X) * 720.f, FMath::Sign(Far.Y) * 640.f, Far.Z);
+    if (W)
+        for (TActorIterator<AActor> It(W); It; ++It)
+            if (It->ActorHasTag(TEXT("FBBack")) && FVector::Dist2D(It->GetActorLocation(), Porch) < 60.f)
+            {
+                // The porch boards touch a capsule at Z 110 and a blocked kickoff spawns no pawn at all,
+                // so slide to the nearest free spot the way a respawn lands.
+                FVector At(It->GetActorLocation().X, It->GetActorLocation().Y, Far.Z);
+                FRotator Face = FRotator::ZeroRotator;
+                if (W->FindTeleportSpot(GetDefault<AFirebirdCharacter>(), At, Face)) return At;
+            }
+    return Far;
+}
+
 // A map made in the editor is one of ours under /Game/ and has PlayerStarts. The
 // code-built test course runs on the engine's empty map (/Engine/Maps/Entry), which
 // has a PlayerStart of its own, so the map's path is checked as well.
@@ -121,7 +140,7 @@ void AFirebirdGameMode::RestartPlayer(AController* NewPlayer)
         if (GetWorld()->GetMapName().Contains(TEXT("L_TownTwin")))
         {
             const bool bSunSide = (Seat % 2) == 0;
-            const FVector At = bSunSide ? FVector(1460.f, Seat >= 2 ? 220.f : -180.f, 110.f) : FVector(-1460.f, Seat >= 2 ? -220.f : 180.f, 110.f);
+            const FVector At = FBTwinKickoffSeat(GetWorld(), bSunSide ? FVector(1460.f, Seat >= 2 ? 220.f : -180.f, 110.f) : FVector(-1460.f, Seat >= 2 ? -220.f : 180.f, 110.f));
             // Face the middle of the yard: the old sideways facing looked into a dead-end alley
             // (screen-duel-2, turns 1-3). The privacy screen is ~15 m off, with open ground around it.
             const FRotator Rot(0.f, (-At).Rotation().Yaw, 0.f);

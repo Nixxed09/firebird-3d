@@ -19,6 +19,19 @@
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
+// Twin Yards kickoff: start at the open porch near mid on your side (tagged FBBack), not the far
+// back alley, which faced a rock wall and a dark stairwell (screen-duel-3, turns 1-16).
+// Falls back to the old far start on a map built without porches.
+static FVector FBTwinKickoff(UWorld* W, const FVector& Far)
+{
+    const FVector Porch(FMath::Sign(Far.X) * 720.f, FMath::Sign(Far.Y) * 640.f, Far.Z);
+    if (W)
+        for (TActorIterator<AActor> It(W); It; ++It)
+            if (It->ActorHasTag(TEXT("FBBack")) && FVector::Dist2D(It->GetActorLocation(), Porch) < 60.f)
+                return FVector(It->GetActorLocation().X, It->GetActorLocation().Y, Far.Z);
+    return Far;
+}
+
 AFBHall::AFBHall()
 {
     bReplicates = bAlwaysRelevant = true;
@@ -156,7 +169,7 @@ static FVector FBPickRivalSpawn(UWorld* W, bool bDuelMode)
     const bool bTwin = W && W->GetMapName().Contains(TEXT("L_TownTwin"));
     const bool bSubway = W && W->GetMapName().Contains(TEXT("L_TownSubway"));
     const bool bSkylark = W && W->GetMapName().Contains(TEXT("L_Skylark"));
-    return bSkylark ? FVector(2300, 0, 110) : bSubway ? FVector(-1840, -560, -662) : bTwin ? FVector(-1460, 180, 110) : (bDuelMode ? FVector(-760, -220, 110) : FVector(-860, 170, 120));
+    return bSkylark ? FVector(2300, 0, 110) : bSubway ? FVector(-1840, -560, -662) : bTwin ? FBTwinKickoff(W, FVector(-1460, 180, 110)) : (bDuelMode ? FVector(-760, -220, 110) : FVector(-860, 170, 120));
 }
 
 void AFBHall::DriveOneBot(AFirebirdCharacter*& Slot, int32 BotSeat, FDuelMind& Mind, float Dt)
