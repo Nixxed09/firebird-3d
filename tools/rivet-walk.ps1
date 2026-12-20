@@ -5,7 +5,7 @@ $exe = (Resolve-Path -LiteralPath (Join-Path $Package 'Firebird/Binaries/Win64/F
 $folder = Join-Path (Split-Path -Parent $PSScriptRoot) "captures/league/walks/$Run"
 New-Item -ItemType Directory -Path $folder | Out-Null
 $log = Join-Path $folder 'walk.log'
-$opts = @('-FBRivetWalk','-unattended','-nosound','-NoSplash','-NoSteam','-NoCrashDialog',
+$opts = @('-FBRivetWalk','-FBRivetTrace','-unattended','-nosound','-NoSplash','-NoSteam','-NoCrashDialog',
           '-RenderOffscreen','-windowed','-ResX=960','-ResY=540','-benchmark','-fps=30',
           "-abslog=`"$log`"","-UserDir=`"$folder`"",'-LogCmds="LogConfig off"')
 $game = Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -ArgumentList $opts -WindowStyle Hidden -PassThru

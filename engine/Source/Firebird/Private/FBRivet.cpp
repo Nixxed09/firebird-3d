@@ -86,6 +86,16 @@ namespace FBRivet
                                            {-650,-610, 100}, {650,-610, 100}};
         const FVector Origin = Me->GetActorLocation();
         const int32 Direction = Seat == 0 ? 1 : -1;
+        // A patrol can miss a stationary player behind a column every lap.
+        // Stop and check a full circle from different points on the route.
+        if (M.Misses >= 17 && M.Misses % 17 < 5)
+        {
+            A.Yaw = 72. * Direction;
+            A.Pitch = -FRotator::NormalizeAxis(Me->GetControlRotation().Pitch);
+            A.Forward = A.Right = 0;
+            A.Dash = A.Jump = false;
+            return;
+        }
         auto Target = [&] { return Corners[(4 + Direction * (M.Waypoint % 4)) % 4]; };
         if (FVector::Dist2D(Origin, Target()) < 210 || M.Misses % 11 == 0) ++M.Waypoint;
         FVector Next = Target();
@@ -95,7 +105,10 @@ namespace FBRivet
         const double Side = FMath::Sign(Origin.X);
         if (X > 760 && Y < 470)
         {
-            if (Y > 85) Next = FVector(Side * (X > 1260 ? 1440. : 1030.), 0, Origin.Z);
+            // On the court side, steer away from the door jamb. Only
+            // approach the centre of the doorway from inside the house.
+            if (X < 960.) Next = FVector(460. * Side, Origin.Y, Origin.Z);
+            else if (Y > 85) Next = FVector(Side * (X > 1260 ? 1440. : 1030.), 0, Origin.Z);
             else Next = FVector(520. * Side, 0, Origin.Z);
         }
         else if (auto* Nav = UFBTactics::Get(Me))
@@ -112,9 +125,10 @@ namespace FBRivet
         const auto Shape = FCollisionShape::MakeSphere(39.f);
         // Prefer a clear step along the path, then try either side of a
         // blocked arch. Ignore moving actors and never query the opponent.
+        const int32 Turn = (M.Misses / 17) % 2 ? -Direction : Direction;
         for (const double Offset : {0., 35., -35., 70., -70., 100., -100., 145., -145., 180.})
         {
-            Chosen = Heading + Offset * Direction;
+            Chosen = Heading + Offset * Turn;
             const FVector End = Origin + FRotator(0, Chosen, 0).Vector() * 190;
             if (!Me->GetWorld()->SweepTestByObjectType(Origin, End, FQuat::Identity,
                 FCollisionObjectQueryParams(ECC_WorldStatic), Shape, Q)) break;
