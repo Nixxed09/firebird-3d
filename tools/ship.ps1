@@ -113,7 +113,8 @@ if ($ReuseBuild -and $haveBuild) {
   $tar = Join-Path $env:TEMP "fb-ship-$short.tar"
   & git -C $FBRoot archive --format=tar -o $tar $sha @parts
   if ($LASTEXITCODE) { throw 'git archive failed.' }
-  & tar -x -f $tar -C $copy
+  # Windows' own tar: from Git Bash, plain 'tar' is Git's, which cannot read C:\ paths.
+  & (Join-Path $env:SystemRoot 'System32\tar.exe') -x -f $tar -C $copy
   if ($LASTEXITCODE) { throw 'Unpacking the commit into the ship copy failed.' }
   Remove-Item -LiteralPath $tar -Force
   # This PC is busy: the town fight needs longer than its default deadline when other windows are rendering.
