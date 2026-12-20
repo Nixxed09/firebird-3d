@@ -5,6 +5,7 @@
 #include "FBArt.h"
 #include "FBFx.h"
 #include "FBWeaponModel.h"
+#include "FBAudio.h"
 #include "Camera/CameraComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -292,7 +293,10 @@ void AFirebirdCharacter::PoseWeapon(float Dt)
 
     DrawT = FMath::Min(1.f, DrawT + Dt / FMath::Max(.2f, D.Equip));
     const float Draw = 1.f - FMath::Pow(1.f - DrawT, 3.f);
+    const float PreviousHammer = HammerT;
     HammerT = FMath::Min(1.f, HammerT + Dt / .2f);
+    if (WeaponKind() == 0 && ReloadT <= 0.f && PreviousHammer < .8f && HammerT >= .8f)
+        FB::Sound(this, TEXT("caster_close"), GunPivot->GetComponentLocation(), .28f, 1.36f);
     const float Breathe = FMath::Sin(GetWorld()->GetTimeSeconds() * 1.6f) * 0.35f * (1.f - AimBlend);
     const float Dash = DashT > 0.f ? 1.f : 0.f;
     const float A = FMath::SmoothStep(0.f, 1.f, AimBlend);
@@ -333,6 +337,12 @@ void AFirebirdCharacter::PoseWeapon(float Dt)
         Sway.X * 0.9f, -Strafe * 3.f * (1.f - AimBlend));
     if (bSixgun)
     {
+        // The heel of the grip bears the kick, then the thumb draws the
+        // hammer back. Keep the sights steady once it reaches full cock.
+        const float Thumb = FMath::SmoothStep(.18f, .52f, HammerT) * (1.f - FMath::SmoothStep(.52f, 1.f, HammerT));
+        const float Lift = KickPitch * (1.f - .72f * A);
+        Rot.Roll += Lift * .18f - Thumb * 2.1f * (1.f - A);
+        At += FVector(-KickBack * .24f, Lift * .025f, -Thumb * .46f) * (1.f - .7f * A);
         // rolled so the loading gate faces you; muzzle up while the cases drop out, level to load
         At += FVector(6.f, -7.f, 2.5f) * Tip + FVector(0.f, 0.f, -4.5f) * Loading.Y;   // at chest height, a forearm away: closer, the hands filled the view
         Rot += FRotator(6.f * Tip + 30.f * Loading.Y, -16.f * Tip, -48.f * Tip);

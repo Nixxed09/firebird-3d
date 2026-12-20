@@ -1,5 +1,6 @@
 #include "FBHollowAnim.h"
 #include "Hollow.h"
+#include "FBHound.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimationPoseData.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -96,6 +97,25 @@ void UFBHollowAnim::NativeUpdateAnimation(float Dt)
 
     float Pinned = -1.f;
     const EFBAct Now = H->CurrentAct(Pinned);
+    if (const auto* Hound = Cast<AFBHound>(H))
+    {
+        Pose.GuardUpper = Hound->DamagedJoint();
+        if (!Pose.GuardUpper.IsNone())
+        {
+            const bool bRight = Pose.GuardUpper == TEXT("fore_upper_R") || Pose.GuardUpper == TEXT("hind_upper_R");
+            const bool bRear = Pose.GuardUpper == TEXT("hind_upper_L") || Pose.GuardUpper == TEXT("hind_upper_R");
+            Pose.GuardLower = bRear ? (bRight ? TEXT("hind_lower_R") : TEXT("hind_lower_L"))
+                                   : (bRight ? TEXT("fore_lower_R") : TEXT("fore_lower_L"));
+            // The gallop plants hind feet first. Shorten only the injured
+            // stride and transfer weight to the opposite shoulder at launch.
+            const float Plant = (bRear ? 0.f : .48f) + (bRight ? .1f : 0.f);
+            const float Load = .5f + .5f * FMath::Cos((Phase - Plant) * 2.f * PI);
+            const float Guard = Now == EFBAct::Windup ? .45f + .55f * Pinned :
+                Now == EFBAct::Throw ? 1.f : Now == EFBAct::Move ? .24f + .66f * Going * Load : 0.f;
+            Pose.GuardBend = FMath::FInterpTo(Pose.GuardBend, Guard * (bRear ? 12.f : -12.f), Dt, 18.f);
+            Pose.GuardRoll = (bRight ? 1.f : -1.f) * FMath::Abs(Pose.GuardBend) * .52f;
+        }
+    }
     for (int32 I = 1; I < int32(EFBAct::Count); ++I)
     {
         const bool bOn = I == int32(Now);
@@ -179,6 +199,24 @@ bool FFBHollowProxy::Evaluate(FPoseContext& Output)
         { TEXT("head"),  .40f, -.25f, .60f, -.15f, -.20f },
     };
     const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
+    if (!Pose.GuardUpper.IsNone())
+    {
+        auto Flex = [&](FName Name, FVector Axis, float Degrees)
+        {
+            const int32 Id = Bones.GetPoseBoneIndexForBoneName(Name);
+            if (Id == INDEX_NONE) return;
+            const auto B = Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(Id));
+            if (!B.IsValid()) return;
+            FQuat Parent = FQuat::Identity;
+            for (auto P = Bones.GetParentBoneIndex(B); P.IsValid(); P = Bones.GetParentBoneIndex(P))
+                Parent = Output.Pose[P].GetRotation() * Parent;
+            const FQuat Q(Parent.UnrotateVector(Axis), FMath::DegreesToRadians(Degrees));
+            Output.Pose[B].SetRotation((Q * Output.Pose[B].GetRotation()).GetNormalized());
+        };
+        Flex(TEXT("pelvis"), FVector::YAxisVector, Pose.GuardRoll);
+        Flex(Pose.GuardUpper, FVector::XAxisVector, Pose.GuardBend);
+        Flex(Pose.GuardLower, FVector::XAxisVector, -1.85f * Pose.GuardBend);
+    }
     const float LeanBy = Pose.Lean.Size();
     const FVector LeanAxis = LeanBy > .01f ? FVector(-Pose.Lean.Y, Pose.Lean.X, 0) / LeanBy : FVector::XAxisVector;
     const float SnapBy = Pose.HeadSnap.Size();

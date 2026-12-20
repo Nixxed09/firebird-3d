@@ -9,6 +9,7 @@
 // Angles: a chamber's angle runs from the top of the cylinder towards the shooter's right, and the cylinder
 // turns that way. The chamber that has just fired is at 60, the one before it at 120, and so on. The gate is at 72.
 #include "FirebirdCharacter.h"
+#include "FBClockwork.h"
 #include "Firebird.h"
 #include "FBAudio.h"
 #include "FBWeaponModel.h"
@@ -367,7 +368,7 @@ FVector2D AFirebirdCharacter::PoseSixgun(float Dt)
     FLoadPose P;
     P.Hammer = FullCock * LoadEase(HammerFall, 1.f, HammerT);
     // the hand and the cylinder are one piece of work: as the hammer comes back the cylinder comes round
-    P.Roll = DrumFrom + (DrumTarget - DrumFrom) * LoadEase(HammerFall, .92f, HammerT) - DrumTarget;
+    P.Roll = (DrumFrom - DrumTarget) * (1.f - FBClockwork::Index(HammerT));
     if (ReloadT > 0.f) P = PoseAt(FLoadPlan{ LoadOut, LoadIn }, 1.f - ReloadT / LoadLength);
     GunCylinder->SetRelativeRotation(FRotator(0, 0, FRotator::NormalizeAxis(DrumTarget + P.Roll)));
     GunHammer->SetRelativeRotation(FRotator(P.Hammer, 0, 0));
