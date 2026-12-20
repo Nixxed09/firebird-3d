@@ -1022,6 +1022,15 @@ def build_starts():
         # flank stairs (y 530); at ±640 a kickoff there failed to spawn the player.
         for by in (-590, 590):
             spawn(u.TargetPoint, bx, by, 110, "Starts", tags=[u.Name("FBBack")])
+            # Soft fill so the first step off the porch never meets a black wall
+            # (screen-duel-4, turn 5: the shaded side of the flank stairs read as solid black).
+            pf = spawn(u.PointLight, bx, by * 0.92, 230, "Lights", tags=[u.Name("FBInteriorFill")])
+            pc = pf.point_light_component
+            pc.set_intensity(12.0)
+            pc.set_light_color(u.LinearColor(1.0, 0.8, 0.6))
+            setp(pc, "attenuation_radius", 480.0)
+            setp(pc, "source_radius", 120.0)
+            pc.set_cast_shadows(False)
 
 
 def build_fire_pilot_and_treaty():
