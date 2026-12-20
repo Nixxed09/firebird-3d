@@ -148,11 +148,13 @@ def story(rows, feature, short=False):
             if r["run"]=="cup-lantern" and (a,b)==(1,3):
                 event = r["scores"][0]
                 line = "Lantern runs dry in the opener. Crown takes it, three to one."
+            if r["run"]=="cup-atlas" and (a,b)==(3,1):
+                line = "Down the side lane, Atlas catches Crown at close range. Three to one!"
             add("play","Miles",line,row=r,end=event["frame"],label="ROUNDUP   /   0.25x",
                 speed=.25,hold=29,minimum=125)
         top = [r["club"].title() for r in rows if r["rank"]==1]
         desk = (f"{top[0]} heads the table." if len(top)==1 else
-                "It's a tie at the top. " + " and ".join(top) + " share first place.")
+                "It's a tie at the top. " + ", ".join(top[:-1])+" and "+top[-1]+" share first place.")
         add("desk","Kit",desk+" Three points for a win, then tag difference breaks the tie.",minimum=210)
     add("outro","Miles","Which club should we follow next?",minimum=85,delay=13)
     return hook, cuts

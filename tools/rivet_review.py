@@ -8,6 +8,7 @@ import os
 import re
 import subprocess
 import sys
+import zipfile
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import agent
@@ -135,6 +136,25 @@ for(const v of document.querySelectorAll('video'))v.onplay=()=>{for(const other 
                                  .replace("__CHAPTERS__","".join(chapters)).replace("__SCRIPT__",script),encoding="utf8")
 
 
+def bundle(dest):
+    # Only the portable screening files. Keep working audio, local paths
+    # in edit decisions, raw frames and model files out of the handoff.
+    target = dest.parent / f"RIVET-{dest.name}.zip"
+    files = ("index.html", "episode.mp4", "episode.srt", "short-9x16.mp4",
+             "short-9x16.srt", "ident.mp4", "spot.mp4", "avatar.png",
+             "banner.png", "thumbnail.jpg", "upload.json", "ground.json", "table.json")
+    temp = target.with_suffix(".zip.part")
+    with zipfile.ZipFile(temp, "w") as archive:
+        for name in files:
+            archive.write(dest/name, name)
+    with zipfile.ZipFile(temp) as archive:
+        bad = archive.testzip()
+        if bad:
+            raise ValueError(f"Broken archive entry {bad}")
+    temp.replace(target)
+    print(target)
+
+
 if __name__=="__main__":
     args=argparse.ArgumentParser()
     args.add_argument("day",type=rivet.name)
@@ -145,4 +165,6 @@ if __name__=="__main__":
         page(dest)
     if opt.only!="page":
         ok=[review(dest,s) for s in ([opt.only] if opt.only else ["episode","short-9x16"])]
+        if not opt.only and all(ok):
+            bundle(dest)
         sys.exit(0 if all(ok) else 1)

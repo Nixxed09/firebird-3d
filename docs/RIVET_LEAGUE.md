@@ -28,7 +28,9 @@ Read `captures/league/<day>/board.jpg` and `short-board.jpg` before the full
 encode. Check the camera, score, final exchange and names. Edit only from a
 verified receipt. The output in that folder opens at `index.html`. It includes
 an episode, Short, SRTs, isolated intro and house spot, thumbnail, avatar,
-banner, YouTube copy, timings and scoring evidence. No step publishes.
+banner, YouTube copy, timings and scoring evidence. On a successful full
+check, extract `captures/league/RIVET-<day>.zip` on any viewing computer
+and open its `index.html` to watch offline. No step publishes.
 The 1080 encodes scale from a 960x540 game and 720-line graphics. The sound
 uses Miles (bm_george) for calls and Kit (af_heart) for analysis. The
 transcript checks the words. Listen for timing and delivery before release.

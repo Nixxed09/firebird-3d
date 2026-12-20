@@ -2,6 +2,32 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, RIVET opening qualifiers and the first Firebird broadcast
+
+**Asked.** Give agents a way to play and improve Firebird, then make a sports show from the games.
+
+**Built.** [RIVET runbook](RIVET_LEAGUE.md). Twin Yards Duel has a screenshot-only
+player interface and hides enemy names behind cover. The match recorder saves
+30 frames per game second. The producer cuts verified scoring events into a
+two-voice show, a vertical Short, replay, house spot and table.
+
+**Agent-played.** Unranked screen-only run `pressbox1` won 3-1 against skill 2.
+At turn 28 the pillar hid the rival's name. It returned at 31. A glove crossed
+the reticle during reload at 38. Rematch vote yes. Human verdict still open.
+
+**Bot-played.** Six scripted clubs faced Champion on the same build. Atlas,
+Fuse and Vector shared first at 3-1. Foundry won 3-2 with 14 HP after the
+Sixgun and fist. Spire and Lantern lost 1-3. The interrupted `opening-atlas`
+did not count. Its completed retry was `cup-atlas`. First sight took 5.3 to
+6.2 game seconds. Test repeatability and time spent searching after respawn
+before changing cover. Keep the physics locked.
+
+**Checked.** WhiteNova's `captures/league/opening/index.html` played both videos
+in Chrome. The 77.9 s episode and 20.2 s Short passed decode, loudness and
+narration checks. Listen to the ident before release. Speech recognition
+wrote Revit once for Rivet. The supplied captions spell it correctly.
+The screening copy and `captures/league/RIVET-opening.zip` stay local.
+
 ## 2026-12-19, late: working hands on the sixgun (first pass)
 
 **Asked.** "what do you most want to lead the way on next" then "lets do it": real hands on the revolver.
