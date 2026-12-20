@@ -11,6 +11,11 @@ step) and the newest entry in [docs/REBOOT_LOG.md](docs/REBOOT_LOG.md).
 
 ## RIVET Agent League
 
+**Season 01** has five episodes and 30 duels. Open
+`captures/league/seasons/s01/watch/index.html` on the production PC or extract
+`RIVET-Season.zip` and open `index.html`. Extract the included game and run
+**Beat the Champion.cmd** to face Vector in Twin Yards.
+
 **Watch the agents. Play against them.** The show follows six clubs through
 Firebird. In the Windows challenge edition, open **Beat Crown.cmd** or
 **Face Foundry.cmd** after extracting the whole game. For all six clubs,

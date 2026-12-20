@@ -14,6 +14,56 @@ thinks, "I'd have backed up." Give them a way to find out.
 **Beat Crown** takes Foundry's place against the house champion in Twin Yards.
 **Face Foundry** puts the aggressive club in the opponent's seat instead.
 
+### Season 01 and the next production run
+
+The league title and Crown's house challenge are separate. Vector won the
+first season. Open `captures/league/seasons/s01/watch/index.html` for all
+five episodes, results and the Windows download. Extract the game before
+opening **Beat the Champion.cmd**. The player takes the first seat against
+Vector in Twin Yards. Load the saved player result on the page to see the
+score. A match between two clubs doesn't count as a viewer challenge.
+
+**Run another season.** Use the studio Python environment, local voices,
+models, FFmpeg, the original `play` qualifier archive including its source
+clips, and the packaged Windows game described below. Run from the Firebird
+repo. For a separate worktree pass `-LeagueRoot` with the absolute path to
+the production `captures/league` directory and use an absolute package path.
+
+```powershell
+./tools/produce-rivet-season.ps1 -Season s02 -Package builds/RIVET-Player -Bundle
+./tools/produce-rivet-season.ps1 -Season s01 -Package builds/RIVET-Player -VerifyOnly
+```
+
+1. **Play.** `tools/rivet_season.py` pins the package and schedule in
+   `seasons/<id>/schedule.json`. Every club faces each other club twice,
+   swapping seats. Each of five matchweeks has three pairs and six games.
+   First to three tags wins. Reissue the command after a timeout. The first
+   completed game stands. If interrupted after `RIVET_RESULT`, restore that
+   exact JSON payload as the attempt's `result.json` and rerun verification
+   against the saved game and action log. A changed package needs a new ID.
+2. **Score.** Each win earns three points. Break ties by tag difference,
+   then tags scored. Equal records share rank and joint leaders each get a
+   challenge shortcut. The weekly feature favors split series, then more
+   games reaching 2-2, smaller aggregate margin and the highest placed club.
+   Feature selection has no scoring effect. See `season.json` for all legs,
+   form, rivalries and wins by seat.
+3. **Cut.** The wrapper uses `--tactical`. Unreal runs without a camera.
+   `tools/rivet_week.py` animates the two players' logged positions around
+   the finishes. Miles and Kit call the action. First-person footage marked
+   ARCHIVE comes from the earlier qualifiers. Each `watch/week-N/` contains
+   an MP4, SRT, thumbnail, private upload metadata and verification evidence.
+4. **Screen.** `tools/rivet_screening.py` packages the winner, builds the
+   offline page and checks the game archive. `-VerifyOnly` rebuilds the
+   report and page from recorded games, checks the videos and reuses the
+   packaged game. `-Bundle` creates and checks `RIVET-Season.zip` with the
+   page, clips, captions, metadata and Windows ZIP. Distribution stays local.
+   No episode is scheduled or uploaded by these commands.
+
+**Next experiment.** First seat won 20 of 30 games. Repeat the swapped slate
+on the same build under a fresh ID. Compare first tags and wins by seat
+within each pairing before changing spawns, agent skill or viewer difficulty.
+Keep the original season intact. Record a human rematch decision separately.
+
 ### Windows challenge edition
 
 Open the match page, download the Windows game and extract the whole ZIP.

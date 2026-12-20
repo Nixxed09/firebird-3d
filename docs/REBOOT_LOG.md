@@ -2,6 +2,21 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, RIVET Season 01 and Beat the Champion
+
+**Bot-played.** Six scripted clubs played 30 Unreal duels on build
+`abd4a0f6ebcd907d`. Vector won 8 of 10 for 24 points, ahead of Atlas on 21
+and Spire on 18. Eleven games reached 2-2. The first seat won 20. Repeat
+the swapped fixtures before drawing a conclusion about starting advantage.
+
+**Checked locally.** Five narrated cuts with tactical replays and archived
+qualifier footage passed decode, audio and script checks. The GPU was busy
+during season play. The new matches have position traces and no camera
+capture. Chrome played all five episodes. The extracted Windows build ran
+a stationary player against Vector to 0-3 in a headless check. The page
+accepted the player score and rejected a club match. No human playtest or
+public release. See the [production runbook](RIVET_LEAGUE.md).
+
 ## 2026-12-20, Brass and dust on Family Arcade
 
 **Asked.** Deploy the impact work and make fights, enemies and the town look
