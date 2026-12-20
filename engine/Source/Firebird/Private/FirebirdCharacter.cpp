@@ -160,6 +160,7 @@ void AFirebirdCharacter::ApplyHeroTraits(bool bRestoreHealth)
     if (UCharacterMovementComponent* Move = GetCharacterMovement())
         Move->MaxWalkSpeed = RunSpeed * H.SpeedMult;
     DashRecharge = 1.1f / FMath::Max(0.5f, H.DashMult);
+    UE_LOG(LogTemp, Display, TEXT("FB_HERO %d run=%.0f dash_recharge=%.2f"), int32(HeroIndex), GetCharacterMovement() ? GetCharacterMovement()->MaxWalkSpeed : 0.f, DashRecharge);
     if (GetMesh() && GetMesh()->GetSkeletalMeshAsset())
         FBHeroes::Dress(this, GetMesh(), HeroIndex, HeroProps);
     TintViewHands();

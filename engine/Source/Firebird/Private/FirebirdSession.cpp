@@ -488,6 +488,8 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         if (FParse::Value(*Saved, TEXT("render_scale="), Number) && (Number == 67 || Number == 83)) RenderScale = Number;
         if (FParse::Value(*Saved, TEXT("hero="), Number)) HeroIndex = FBHeroes::ClampIndex(Number);
     }
+    // tests: -FBHero=N plays hero N this run only (never saved), e.g. the movement-lock feel run per hero
+    { int32 Forced = 0; if (FParse::Value(FCommandLine::Get(), TEXT("FBHero="), Forced)) HeroIndex = FBHeroes::ClampIndex(Forced); }
 
     // which copy this is: the same string on two computers exactly when the copy is the same
     int64 Order = 0;
