@@ -506,6 +506,7 @@ def air():
         "day":  ((-38, -38), 9.0, (1.0, .83, .62), (1.0, 1.0, 1.0), 4.6, .005, (.28, .25, .20), 1.1, 1.1),
         "dawn": ((-168, -11), 7.0, (1.0, .70, .48), (1.0, .92, .92), 5.0, .018, (.30, .24, .21), 1.6, 1.05),
         "dusk": ((24, -12), 8.5, (1.0, .60, .32), (.92, .86, 1.0), 4.8, .010, (.22, .16, .14), 1.65, 1.08),
+        "row":  ((173, -32), 2.2, (.52, .71, 1.0), (.16, .24, .46), 2.0, .026, (.08, .12, .22), 1.6, 1.04),
         "fire": ((150, -24), .55, (.45, .60, 1.0), (.02, .03, .06), 1.2, .022, (.085, .032, .012), 1.9, 1.1),
         "ash":  ((62, -11), 6.5, (1.0, .78, .62), (.85, .82, .85), 3.6, .030, (.30, .27, .26), 1.75, .7),
     }[LIGHT]
@@ -774,6 +775,61 @@ def build_vault(name="L_TownVault"):
     log("saved %s with %d pieces" % (path, len(actors.get_all_level_actors())))
 
 
+def bellfounders_row():
+    """A solo encounter at blue hour. Reuse the town kit and place the light circuits in the saved level."""
+    global LIGHT
+    LIGHT = "row"
+    path = MAPS + "L_TownRow"
+    if E.does_asset_exist(path):
+        if not levels.load_level(path):
+            raise RuntimeError(path)
+        for a in actors.get_all_level_actors():
+            if TAG in a.get_editor_property("tags"):
+                actors.destroy_actor(a)
+    elif not levels.new_level(path):
+        raise RuntimeError(path)
+    random.seed(71)
+    air()
+    box(-2100, 2100, -1200, 1200, -80, 0, "street", "Ground")
+    # A narrow wet carriageway. Face the interrupted delivery under the belfry.
+    house(1575, -535, 180, 5, 2)
+    house(-175, -535, 180, 4, 3)
+    house(-1575, 535, 0, 4, 2)
+    house(-175, 535, 0, 5, 3)
+    house(-1575, -700, 90, 4, 2)
+    house(1575, 700, -90, 4, 2)
+    tower(2650, -160, 1210)
+    lamp(2280, -205, 1470, GOLD, 240, 980)
+    arcade(Face(1170, 525, -90), 3)
+    bell_wagon(1020, 80, -12)
+    lamp(720, 135, 310, (1., .48, .16), 105, 710, True)
+    street_lamp(1050, -396, strength=68)
+    street_lamp(-1370, 370, strength=46)
+    # The foundry on the left and the empty market on the right. Keep the two
+    # sidesteps and the whole approach to the thrower's hand clear at eye height.
+    stall(-290, -425, 180, "red")
+    stall(480, 415, 0, "blue")
+    barrels(-660, -443, 3, 7)
+    barrels(718, 351, 2, 5)
+    crate(-420, 385, 0, 112, -11, 1.35)
+    crate(-400, 390, 112, 62, 12)
+    crate(552, -417, 0, 92, 15)
+    prop("His_Wil_Cart_Wheel_Wood_Old_01", -780, -390, 69, -18, roll=75, solid=False)
+    prop("His_Wil_Equipment_Saddle_Leather_Worn_01", -494, -420, 0, 27, solid=False)
+    for x, y, yaw in ((660, -535, 180), (-1280, 535, 0), (190, 535, 0)):
+        vine(Face(x, y, yaw), 0, 525, 136, 440, abs(x), .75)
+    # Existing paired lit/dark lanterns. One pair banks before each throw.
+    for i, (x, y) in enumerate(((-645, 300), (-38, -303), (635, 282))):
+        relit(i, x, y, 0, strength=102, radius=770)
+    lamp(-430, 125, 348, (.34, .56, 1.), 65, 1100)
+    lamp(170, -182, 240, (1., .64, .35), 34, 570, True)
+    spawn(u.PlayerStart, -990, 0, 110, "Starts")
+    flush()
+    if not levels.save_current_level():
+        raise RuntimeError(path)
+    log("saved " + path)
+
+
 try:
     make_materials()
     # Load Venetian Canal & Levantine Grand Bazaar cultural biome PBR materials into M
@@ -795,6 +851,8 @@ try:
             build(moment, name)
     if "vault" in want:
         build_vault("L_TownVault")
+    if "row" in want:
+        bellfounders_row()
     log("DONE")
 except Exception:
     u.log_error("FB_TOWN " + traceback.format_exc())

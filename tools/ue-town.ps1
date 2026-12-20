@@ -4,6 +4,7 @@
 param(
   [string[]]$Moments = @('road', 'dawn', 'day', 'dusk', 'fire', 'ash', 'vault'),
   [switch]$ShotsOnly,
+  [switch]$NullRHI,
   [switch]$NoShots,
   [string]$Shots = '-2150,-250,170,6,5;-1750,1250,620,-32,-10;1500,-1700,170,150,6;2900,-600,420,195,-6;-900,-2650,170,20,4'
 )
@@ -28,12 +29,15 @@ try {
   }
   if (-not $ShotsOnly) {
     $env:FB_TOWN = $Moments -join ','
-    Invoke-FBEditor 'build_town.py' "$out\build.log" @('-EnablePlugins=PCG,PCGBiomeCore,ProceduralVegetationEditor')
+    $buildArgs = @('-EnablePlugins=PCG,PCGBiomeCore,ProceduralVegetationEditor')
+    if ($NullRHI) { $buildArgs += '-nullrhi' }
+    Invoke-FBEditor 'build_town.py' "$out\build.log" $buildArgs
     Select-String -Path "$out\build.log" -Pattern 'FB_TOWN|LogPython: Error|Failed to compile' | ForEach-Object { $_.Line -replace '^\[.*?\]\[.*?\]', '' } | Select-Object -Unique -First 30
     if (-not (Select-String -Quiet -Path "$out\build.log" -Pattern 'FB_TOWN DONE')) { throw "The town did not finish; see $out\build.log" }
   }
   if (-not $NoShots) {
     $names = @{ day = 'L_Town'; fire = 'L_TownFire'; ash = 'L_TownAsh'; road = 'L_TownRoad'; dawn = 'L_TownDawn'; dusk = 'L_TownDusk'; vault = 'L_TownVault' }
+    $names.row = 'L_TownRow'
     $env:FB_MAPS = ($Moments | ForEach-Object { $names[$_] }) -join ','
     $env:FB_SHOTS = $Shots
     $env:FB_OUT = $out -replace '\\', '/'
