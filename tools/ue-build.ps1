@@ -3,6 +3,16 @@
 param([string]$Configuration = "Development", [int]$MaxParallelActions = 8)
 . "$PSScriptRoot\ue-common.ps1"
 
+# An agent panel (tools/agent.py panel) frees the UE lock between its four matches; wait for the
+# whole panel so a rebuild doesn't split it across two game builds. Up to 60 minutes.
+$hold = Join-Path $FBRoot 'captures\agent\.build-hold'
+for ($i = 0; (Test-Path $hold) -and $i -lt 720; $i++) {
+  $holder = [int](Get-Content $hold -Raw -ErrorAction SilentlyContinue)
+  if (-not $holder -or -not (Get-Process -Id $holder -ErrorAction SilentlyContinue)) { break }
+  if ($i -eq 0) { Write-Output "ue-build: waiting for agent panel (PID $holder) to finish its matches..." }
+  Start-Sleep -Seconds 5
+}
+
 Enter-FBLock -MinFreeCommitGB 6.0
 try {
   $open = Get-FBProcesses

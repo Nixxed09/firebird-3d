@@ -635,6 +635,15 @@ def build_house(side, night):
     lantern(s * 760, 370, 265, night, intensity=13.0, radius=1050.0, folder="Lights")
     # Warm 1900K candlelit 2nd-story interior glow (gentle amber, zero blown-out LED white!)
     lantern(s * 1140, 0, TIER + 245, night, intensity=11.0, radius=680.0, folder="Lights")
+    # Daylight bounce inside the ground floor: an agent duel fought here read the rival
+    # only by its name tag (screen-duel-2, turns 10-15). Soft, shadowless, every hour.
+    fill = spawn(u.PointLight, s * 1060, 0, 240, "Lights", tags=[u.Name("FBInteriorFill")])
+    fc = fill.point_light_component
+    fc.set_intensity(18.0)
+    fc.set_light_color(u.LinearColor(1.0, 0.78, 0.55))
+    setp(fc, "attenuation_radius", 620.0)
+    setp(fc, "source_radius", 160.0)
+    fc.set_cast_shadows(False)
 
 
 def angled_box(cx, cy, z0, z1, sx, sy, yaw, mat="stone", folder="Mid", solid=True, hours=None):
@@ -853,6 +862,12 @@ def build_perimeter_and_skyline():
         box(-380, 380, sy - 28, sy + 28, 378, 390, "brass", "Perimeter", solid=False)
         for gx in (-370, 0, 370):
             box(gx - 12, gx + 12, sy - 16, sy + 16, 125, 380, "brass", "Perimeter")
+        # The parapet is 125 cm and a jump clears ~130, so players hopped out of the arena
+        # and duels stalled for 110 s (agent panel ab-*, 2026-12-20). Invisible wall above it.
+        seal = box(-380, 380, sy - 30, sy + 30, 125, 900, "dado", "Perimeter")
+        if seal:
+            seal.set_actor_hidden_in_game(True)
+            seal.static_mesh_component.set_cast_shadow(False)
     # East & West perimeter walls behind the spawn yards (unified Carrara marble + quiet dado base)
     for sx in (-HALF_X, HALF_X):
         box(sx - 40, sx + 40, -HALF_Y, HALF_Y, 0, 105, "dado", "Perimeter")
@@ -989,6 +1004,13 @@ def build_starts():
     spawn(u.PlayerStart, -1460, 180, 110, "Starts", yaw=0.0)
     spawn(u.PlayerStart, 1460, 220, 110, "Starts", yaw=180.0)
     spawn(u.PlayerStart, -1460, -220, 110, "Starts", yaw=0.0)
+    # Respawn porches nearer mid (FBRespawn reads FBBack). Agent duels spent 20-35 s
+    # walking back from the far starts after each tag (docs/FUN_CHECK.md, 2026-12-20).
+    # The duel picker still keeps 9 m clear of the rival and out of its sight.
+    # FB_TWIN_NO_PORCHES=1 builds without them, for a before/after panel on one game build.
+    for bx in (() if os.environ.get("FB_TWIN_NO_PORCHES") else (-720, 720)):
+        for by in (-640, 640):
+            spawn(u.TargetPoint, bx, by, 110, "Starts", tags=[u.Name("FBBack")])
 
 
 def build_fire_pilot_and_treaty():

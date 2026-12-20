@@ -128,3 +128,36 @@ weren't what made the scripted bots slow. Finding the rival still takes 17 to
 23 s, against a target of 8. Even with the head ray, most hits come between two
 samples where neither shows the rival. Next: shorter routes from spawn to the
 middle, then rerun on one build.
+
+## Twin Yards: players could jump out; respawn spots nearer the middle (2026-12-20)
+
+**Escape, fixed.** The north and south doorways had a 125 cm parapet with open
+gaps above it, and a jump clears about 130 cm. In 3 of 8 matches (`ab-*`) the
+player bot hopped out onto the sand, and the duel stalled at the 2-minute cap
+with the players apart for 97-113 s. An invisible wall now fills the doorway
+above the parapet, so it looks the same. In the rerun (`ab2-*`), all 8 matches
+finished.
+
+**Dark house, lit.** The first fight in the enemy AI session's screen-played
+duel was on a house ground floor where the rival showed only as a name tag.
+Each house now has a soft, warm, shadowless fill light at every hour.
+
+**Respawn spots.** Four `FBBack` spots at (±720, ±640) let `FBRespawn` bring a
+player back nearer the middle. `FB_TWIN_NO_PORCHES=1` builds without them.
+
+| Panel | Lengths | Longest quiet | Back in sight after a tag (median) | Quick retags |
+|---|---|---|---|---:|
+| ab2-without | 20-101 s | 6.6, 10.2, 24.3, 56.4 s | 6.6-14.1 s | 0 |
+| ab2-with | 21-60 s | 6.6, 16.5, 9.0, 15.3 s | 6.6-15.4 s | 0 |
+
+With the spots, the longest quiet stretch fell from up to 56 s to at most 16.5 s,
+and no respawn landed on top of the rival. The time to find each other again
+after a tag barely changed. Two other sessions rebuilt the game during the
+"with" panel, so it spans three game builds. This is a lean, not proof. The
+spots stay.
+
+**Panels now keep one build.** `agent.py panel` writes
+`captures/agent/.build-hold` while its four matches run, and `ue-build.ps1`
+waits (up to 60 minutes) while that names a live process. Before this, the UE
+lock was free between matches and rebuilds slipped in. Three panels today were
+split that way.

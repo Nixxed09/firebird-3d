@@ -275,14 +275,22 @@ def main():
     if args.cmd == "panel":
         runs = []
         status = 0
-        for driver in ("brawler", "marksman"):
-            for skill in (1, 4):
-                name = f"{args.run}-{driver}-{skill}"
-                if len(name) > 48:
-                    parser.error("Panel names must leave room for the driver and skill")
-                runs.append(name)
-                match = argparse.Namespace(mode="duel", map=args.map, driver=driver, skill=skill, seconds=120)
-                status = max(status, play(RUNS / name, match))
+        # The UE lock is released between matches, so a game rebuild could slip in and split
+        # the panel across two builds. tools/ue-build.ps1 waits while this hold names a live process.
+        hold = RUNS / ".build-hold"
+        RUNS.mkdir(parents=True, exist_ok=True)
+        hold.write_text(str(os.getpid()), encoding="utf-8")
+        try:
+            for driver in ("brawler", "marksman"):
+                for skill in (1, 4):
+                    name = f"{args.run}-{driver}-{skill}"
+                    if len(name) > 48:
+                        parser.error("Panel names must leave room for the driver and skill")
+                    runs.append(name)
+                    match = argparse.Namespace(mode="duel", map=args.map, driver=driver, skill=skill, seconds=120)
+                    status = max(status, play(RUNS / name, match))
+        finally:
+            hold.unlink(missing_ok=True)
         result = subprocess.run([sys.executable, "-I", str(ROOT / "tools/fun_signals.py"), *runs])
         return result.returncode or status
     if args.cmd == "play":
