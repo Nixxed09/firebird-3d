@@ -24,12 +24,21 @@
 // Falls back to the old far start on a map built without porches.
 static FVector FBTwinKickoff(UWorld* W, const FVector& Far)
 {
-    const FVector Porch(FMath::Sign(Far.X) * 720.f, FMath::Sign(Far.Y) * 640.f, Far.Z);
+    // The porch on this side: the FBBack whose X and Y signs match the far start, nearest to it.
+    // Any porch distance works (tools/experiment.py moves them to test pace).
+    const AActor* Best = nullptr;
+    float BestD = BIG_NUMBER;
     if (W)
         for (TActorIterator<AActor> It(W); It; ++It)
-            if (It->ActorHasTag(TEXT("FBBack")) && FVector::Dist2D(It->GetActorLocation(), Porch) < 150.f)
-                return FVector(It->GetActorLocation().X, It->GetActorLocation().Y, Far.Z);
-    return Far;
+        {
+            const FVector L = It->GetActorLocation();
+            if (!It->ActorHasTag(TEXT("FBBack")) || FMath::Sign(L.X) != FMath::Sign(Far.X) || FMath::Sign(L.Y) != FMath::Sign(Far.Y)) continue;
+            const float D = FVector::Dist2D(L, Far);
+            if (D < BestD) { BestD = D; Best = *It; }
+        }
+    if (!Best) return Far;
+    FVector At(Best->GetActorLocation().X, Best->GetActorLocation().Y, Far.Z);
+    return At;  // the rival spawns with AdjustIfPossibleButAlwaysSpawn
 }
 
 AFBHall::AFBHall()

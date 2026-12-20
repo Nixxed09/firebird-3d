@@ -110,7 +110,15 @@ bool AFBHall::PickBack(AFirebirdCharacter* Who, const TArray<AFirebirdCharacter*
         }
         float Score = FMath::FRandRange(0.f, 15.f);
         if (bSeen) Score -= bDuel ? 80.f : 60.f;
-        if (bDuel) Score += FMath::Min(Near, 2200.f) / 22.f - (Near < 900.f ? 200.f : 0.f);
+        // How close a duel respawn may come to the rival. 9 m by default; Quake and Halo keep
+        // respawns in the furthest half, about 15 m here (docs/SHOOTER_RESEARCH.md). The
+        // FB_DUEL_RESPAWN_MIN_CM environment setting is a dial for tools/experiment.py.
+        static const float DuelMinCm = []
+        {
+            const float V = FCString::Atof(*FPlatformMisc::GetEnvironmentVariable(TEXT("FB_DUEL_RESPAWN_MIN_CM")));
+            return V >= 300.f && V <= 3000.f ? V : 900.f;
+        }();
+        if (bDuel) Score += FMath::Min(Near, 2200.f) / 22.f - (Near < DuelMinCm ? 200.f : 0.f);
         else
         {
             Score += FMath::Min(Near, 1600.f) / 40.f - (Near < 700.f ? 200.f : 0.f);

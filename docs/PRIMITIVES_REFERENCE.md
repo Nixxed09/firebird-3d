@@ -184,6 +184,22 @@ fire_kit.spawn_treaty_lantern(box_fn, light_fn, x, y, z, yaw=0, fire_mats=fm, na
 
 ## 6. Game feel
 
+### Bellfounders' Row
+
+Play with `Play-Firebird.cmd row` or **Quick Play → New Missions → Bellfounders' Row**.
+Keep changes inside this solo encounter. Use the existing town, character and sixgun systems.
+
+| Piece | Source and edit boundary | Check |
+| --- | --- | --- |
+| Street | Place the existing town kit in `tools/editor/build_town.py::bellfounders_row`. Save with `tools/ue-town.ps1 -Moments row -NoShots -NullRHI`. The start faces +X from (-990, 0, 110). Preserve the run down the middle and lateral cover. | The saved level has three pairs tagged Relit0 through Relit2. One light and one bright lantern mesh share each tag. Check the cold glass remains when the hot pair goes dark. |
+| Throw | `FBBellRow.cpp::AFBWickman::Think` samples visible movement until 0.42 seconds before release. The first windup lasts 1.45 seconds, subsequent ones 1.12. | Stand still for the first hit. On a second run, change direction at the click. The brand must keep its old target. |
+| Interrupt | Use the actual animated torch tip and the existing ember zone. The first clean ember hit opens 3.5 seconds for an Ember Fist release. A wound to the leg retains the shared limp. | Shoot the flame, advance and press F. Test waiting out the opening too. Never give release credit for a bullet kill. |
+| Vesper | `FBSixgun.cpp` places bands on the body and index marks on the moving cylinder. `FirebirdWeaponView.cpp` fits the sights. Keep the standard shot ray, ammo and loading gate. | Sight from spawn, fire once, reload and watch the chamber index. Check against a standard sixgun outside the Row. |
+
+Run `tools/ue-capture.ps1 -Scenario row` for the menu, approach, throw, aimed interrupt and release.
+The bot must take an actual projectile hit and finish with one shot and one release.
+Review the pictures and play at ordinary speed before judging timing, legibility or sound.
+
 **First playtest.** Walk up to a Torchman. Put a round into his coat. Read which shoulder took the blow, see fibres kick off that spot and find the worn patch again when he raises his arm. Hit his goggles and hear a short metal ping. Read the opening for the Ember Fist at combat distance. Repeat against a charging Clockhound. Its plate should catch the light around a dent and ring like brass. The two enemies should be easy to tell apart even with the HUD off. This is the target. The table below tracks individual pieces of it.
 
 ### Give one task to a builder

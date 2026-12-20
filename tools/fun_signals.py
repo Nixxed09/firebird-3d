@@ -27,6 +27,24 @@ TARGETS = {
     "spawn_hurts": (None, 0),          # hurt within 3 s of coming back (Treyarch's bad spawn)
     "seconds": (120.0, 300.0),         # match length for first to 3
 }
+# Tags, respawns against a rival and first-to-3 length only mean something in Duel.
+DUEL_ONLY = {"regain_s", "quick_retags", "seconds", "hurt_unseen_share"}
+
+# Plain words for each flag, and who usually fixes it (the map or the game rules / rival).
+PLAIN = {
+    "first_contact_s": ("the first fight comes too late or too early", "map"),
+    "engaged_share": ("too little time with the rival in sight", "map"),
+    "longest_quiet_s": ("long stretches with nobody to fight", "map"),
+    "accuracy": ("hit rate outside the fun band", "game"),
+    "moves_per_min": ("hardly any dashes, slides or jumps", "map"),
+    "stuck_share": ("players get stuck on things", "map"),
+    "deaths_per_min": ("players go down too often", "game"),
+    "hurt_unseen_share": ("most hits come from a rival you can't see", "map"),
+    "regain_s": ("after a tag, finding each other again is too quick or too slow", "map"),
+    "quick_retags": ("a tag lands seconds after the last one", "game"),
+    "spawn_hurts": ("hurt within 3 s of coming back", "game"),
+    "seconds": ("the match is too short or too long", "game"),
+}
 
 
 def load(run):
@@ -129,6 +147,8 @@ def signals(run):
         out["build"] = (build["dll_sha256"], build["map_sha256"])
     flags = []
     for k, (lo, hi) in TARGETS.items():
+        if k in DUEL_ONLY and out["mode"] != "duel":
+            continue
         v = out.get(k)
         if v is None:
             flags.append(f"{k}: none" if k == "first_contact_s" else None)

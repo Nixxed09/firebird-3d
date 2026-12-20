@@ -51,3 +51,17 @@ def test_spec_refused(tmp_path, change):
 def test_shipped_specs_load():
     for p in (Path(__file__).resolve().parent / "experiments").glob("*.json"):
         experiment.load_spec(p)
+
+
+def test_audit_matrix_uses_real_maps_and_modes():
+    import agent
+    import fun_audit
+    for mode, where, driver, skill, secs in fun_audit.MATRIX:
+        assert where in agent.MAPS and mode in ("duel", "rush", "siege")
+        assert driver in ("marksman", "brawler") and 1 <= skill <= 4 and 1 <= secs <= 900
+
+
+def test_duel_only_bands_skip_other_modes():
+    import fun_signals
+    assert {"regain_s", "seconds"} <= fun_signals.DUEL_ONLY
+    assert set(fun_signals.PLAIN) >= set(fun_signals.TARGETS)

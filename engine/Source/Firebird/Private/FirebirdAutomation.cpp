@@ -1,4 +1,5 @@
 #include "FirebirdAutomation.h"
+#include "FBBellRow.h"
 #include "NavigationSystem.h"
 #include "NavigationPath.h"
 #include "Firebird.h"
@@ -1039,6 +1040,111 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
     if (Scenario == TEXT("gun"))
     {
         TickGun(P, DeltaSeconds);
+        return;
+    }
+    if (Scenario == TEXT("row"))
+    {
+        P->Input = FFirebirdInput();
+        AFBBellRow* Row = AFBBellRow::Get(GetWorld());
+        if (TotalT > 14.f)
+        {
+            Proof(TEXT("finish_row"), false, FString::Printf(TEXT("stage=%d shots=%d"), Stage, Row ? Row->Shots : -1));
+            Finish();
+            return;
+        }
+        if (!Row)
+        {
+            if (Stage == 0 && StageT > .5f)
+            {
+                auto* S = UFirebirdSession::Get(P);
+                S->Activate("quick_play");
+                S->Activate("foundry");
+                Next(1);
+            }
+            else if (Stage == 1 && StageT > .5f)
+            {
+                auto* PC = Cast<APlayerController>(P->GetController());
+                auto* Hud = PC ? Cast<AFirebirdHUD>(PC->GetHUD()) : nullptr;
+                if (Hud && FParse::Param(FCommandLine::Get(), TEXT("nullrhi"))) Hud->BuildMenuItems(UFirebirdSession::Get(P));
+                if (!Hud || Hud->MenuItems.IsEmpty() || Hud->MenuItems[0].Label != TEXT("BELLFOUNDERS' ROW") ||
+                    Hud->MenuItems[0].Action != TEXT("solo_row"))
+                {
+                    Proof(TEXT("mission_menu"), false, TEXT("missing solo duel"));
+                    Finish();
+                    return;
+                }
+                Shot(TEXT("00-mission"));
+                Next(2);
+            }
+            else if (Stage == 2 && StageT > .15f)
+            {
+                UFirebirdSession::Get(P)->Activate("solo_row");
+                Next(3);
+            }
+            return;
+        }
+        AFBWickman* Man = Row->Wickman;
+        if (Row->Victory > .75f)
+        {
+            Proof(TEXT("release"), Row->bReleased && Row->bParried && Row->Banked == INDEX_NONE &&
+                Row->Shots == 1 && P->Releases == 1, FString::Printf(TEXT("%d shots, %d releases"), Row->Shots, P->Releases));
+            Shot(TEXT("06-return"));
+            Finish();
+            return;
+        }
+        if (!IsValid(Man) || !Man->IsAlive()) return;
+        switch (Stage)
+        {
+        case 0:
+            if (Row->Elapsed < .95f) break;
+            Proof(TEXT("street"), Row->LampParts() == 6 && !AFBHall::Get(GetWorld()) && P->Drum == 6 &&
+                P->WeaponKind() == 0 && FMath::Abs(P->GetActorLocation().X + 990) < 50, GetWorld()->GetMapName());
+            Shot(TEXT("01-row"));
+            Next(1);
+            break;
+        case 1:
+            if (Man->HoldsEmber() && Man->bCommitted)
+            {
+                Proof(TEXT("locked_throw"), Row->Banked == 2, TEXT("far lantern"));
+                Shot(TEXT("02-lock"));
+                Next(2);
+            }
+            break;
+        case 2:
+            if (Man->Throws == 1 && Man->HoldsEmber())
+            {
+                Proof(TEXT("live_brand"), P->Health < P->MaxHealth && Row->Banked == 1,
+                    FString::Printf(TEXT("health %.0f, dark lamp %d"), P->Health, Row->Banked));
+                Next(3);
+            }
+            break;
+        case 3:
+            P->Input.bAimHeld = true;
+            AimAt(P, Man->EmberHand());
+            if (StageT > .52f)
+            {
+                Shot(TEXT("03-sight"));
+                P->Input.bFirePressed = true;
+                Next(4);
+            }
+            break;
+        case 4:
+            if (StageT > .14f)
+            {
+                Proof(TEXT("interrupt"), Man->bInterrupted && Man->IsCracked() && Man->Throws == 1 && P->Drum == 5,
+                    FString::Printf(TEXT("hp=%.1f rounds=%d"), Man->Hp, P->Drum));
+                Shot(TEXT("04-break"));
+                Next(5);
+            }
+            break;
+        case 5:
+        case 6:
+            AimAt(P, Man->GetActorLocation() + FVector(0,0,32));
+            if (FVector::Dist2D(P->GetActorLocation(), Man->GetActorLocation()) > 145.f) P->Input.Move.Y = 1.f;
+            else if (Stage == 5) { Shot(TEXT("05-approach")); Next(6); }
+            else if (StageT > .18f) P->Input.bFist = true;
+            break;
+        }
         return;
     }
     if (Scenario == TEXT("town")) { TickTown(P, DeltaSeconds); return; }

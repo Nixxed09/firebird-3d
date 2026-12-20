@@ -203,6 +203,16 @@ failed three times.
 for playtests. Keep the Arcade's stable promotion separate and record actual
 multi-PC evidence before marking it verified.
 
+**R11. Play changes go through the fun loop.** (Added 2026-12-20 at Nix's request
+"build this into our system properly so it's more fun.") Any change to a map, the
+rival, weapons or match rules: (1) check it against what other shooters learned,
+in `docs/SHOOTER_RESEARCH.md`; (2) if it's a choice between options, make it a dial
+and run `tools/experiment.py`, changing one thing at a time; (3) before handing a
+build to the family, run `python -I tools/fun_audit.py run` and read
+`docs/FUN_BOARD.md`. Fix anything broken or stuck there first; (4) the family plays
+it, answers the five questions at the end of `SHOOTER_RESEARCH.md`, and Phoenix
+decides (R2). Bots find what is broken or slow. They never decide what is fun.
+
 ---
 
 ## 4. What exists today

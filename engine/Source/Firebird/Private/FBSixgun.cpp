@@ -13,6 +13,9 @@
 #include "Firebird.h"
 #include "FBAudio.h"
 #include "FBWeaponModel.h"
+#include "FBBellRow.h"
+#include "Materials/MaterialInterface.h"
+#include "TimerManager.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Misc/PackageName.h"
@@ -213,6 +216,38 @@ void AFirebirdCharacter::BuildSixgunView(USceneComponent* Root, TArray<UStaticMe
     FBWeaponModel::BuildSixgun(this, Root, Gun);
     GunBody = Gun.Body; GunCylinder = Gun.Cylinder; GunHammer = Gun.Hammer; GunTrigger = Gun.Trigger; GunGate = Gun.Gate; GunRod = Gun.Rod;
     Parts.Append(Gun.All);
+    if (GetWorld()->GetMapName().EndsWith(TEXT("L_TownRow")))
+    {
+        // Vesper. Inlay dimensions in cm from the period model. Keep the groove and
+        // chamber mouths open, and parent the index diamonds to the moving steel.
+        auto* Gold = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Firebird/ArtKitV01/Materials/M_FB_GoldEdge.M_FB_GoldEdge"));
+        auto* Disc = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+        auto* Cut = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+        auto Inlay = [&](USceneComponent* Parent, UStaticMesh* Form, const FVector& At, const FVector& Size,
+                         const FRotator& Turn, UMaterialInterface* Finish)
+        {
+            auto* C = NewObject<UStaticMeshComponent>(this);
+            C->SetStaticMesh(Form);
+            C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            C->SetCanEverAffectNavigation(false);
+            C->SetupAttachment(Parent);
+            C->SetRelativeTransform(FTransform(Turn, At, Size * .01f));
+            C->SetMaterial(0, Finish);
+            C->RegisterComponent();
+            Parts.Add(C);
+        };
+        const FRotator Along(90, 0, 0);
+        for (float X : {9.1f, 9.39f, 16.32f, 16.58f})
+            Inlay(GunBody, Disc, FVector(X,0,4.645f), FVector(1.92f,1.92f,.125f), Along, Gold);
+        for (float X : {-1.63f, -1.39f})
+            Inlay(GunCylinder, Disc, FVector(X,0,0), FVector(4.22f,4.22f,.105f), Along, Gold);
+        for (int32 I = 0; I < 6; ++I)
+        {
+            const FRotator Clock(0,0,I * 60.f);
+            const FRotator CutAngle = (Clock.Quaternion() * FRotator(0,45,0).Quaternion()).Rotator();
+            Inlay(GunCylinder, Cut, Clock.RotateVector(FVector(-.18f,0,2.075f)), FVector(.36f,.36f,.052f), CutAngle, Gold);
+        }
+    }
     RoundMesh = SixgunPart(TEXT("round"));
     CaseMesh = SixgunPart(TEXT("case"));
     auto Brass = [&](USceneComponent* To, UStaticMesh* Shape)
@@ -284,6 +319,20 @@ void AFirebirdCharacter::SyncChambers(EFBChamber Rest)
 
 void AFirebirdCharacter::SixgunShot()
 {
+    if (AFBBellRow* Row = AFBBellRow::Get(GetWorld()); Row && Row->Victory <= 0.f)
+    {
+        ++Row->Shots;
+        // Two quiet, spatial returns from the arch and the belfry, followed by the
+        // bolt seating as the thumb finishes the stroke. Timers die with the pawn.
+        const FVector Arch(1170, -150, 320), Tower(2240, 215, 930);
+        FTimerHandle First, Second, Bolt;
+        GetWorldTimerManager().SetTimer(First, FTimerDelegate::CreateWeakLambda(this, [this, Arch]()
+            { FB::Sound(this, TEXT("spark_fire"), Arch, .22f, .77f); }), .095f, false);
+        GetWorldTimerManager().SetTimer(Second, FTimerDelegate::CreateWeakLambda(this, [this, Tower]()
+            { FB::Sound(this, TEXT("spark_fire"), Tower, .12f, .64f); }), .16f, false);
+        GetWorldTimerManager().SetTimer(Bolt, FTimerDelegate::CreateWeakLambda(this, [this]()
+            { if (ReloadT <= 0.f) FB::Sound2D(this, TEXT("caster_chamber"), .37f, 1.21f); }), .184f, false);
+    }
     if (Chambers.Num()) SetChamber(ChamberAt(0.f), Drum >= 6 ? EFBChamber::Live : EFBChamber::Spent);
     DrumFrom = DrumTarget;
     DrumTarget += 60.f;

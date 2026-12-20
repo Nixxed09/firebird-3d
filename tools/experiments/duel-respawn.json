@@ -1,0 +1,11 @@
+{
+  "name": "duel-respawn",
+  "question": "Should a duel respawn keep at least 15 m from the rival (Quake/Halo's furthest half) instead of 9 m?",
+  "why": "Treyarch counts a respawn as bad if you're hurt within 3 s; ab2-with-brawler-4 had two. Research: docs/SHOOTER_RESEARCH.md lesson 2.",
+  "map": "twin",
+  "variants": {"m9": {"FB_DUEL_RESPAWN_MIN_CM": "900"}, "m15": {"FB_DUEL_RESPAWN_MIN_CM": "1500"}},
+  "baseline": "m9",
+  "panels": 2,
+  "watch": ["spawn_hurts", "quick_retags", "regain_s", "regain_metres", "longest_quiet_s", "seconds", "stuck_share"],
+  "taste": "Does coming back further away feel fairer, or just like more walking?"
+}
