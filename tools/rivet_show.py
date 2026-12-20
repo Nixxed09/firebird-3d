@@ -219,7 +219,7 @@ def frame(s, i, rows, footage, vertical=False):
         if not vertical:
             img = img.resize((1280,720),Image.Resampling.BILINEAR)
             d = ImageDraw.Draw(img)
-            art.bug(d,s["club"],score,"REPLAY" if s["kind"]=="replay" else "FIREBIRD")
+            art.bug(d,s["club"],score,"REPLAY" if s["kind"]=="replay" else "FIREBIRD",rival=s.get("rival","crown"))
             w = 40+int(art.font(19,art.MONO).getlength(s["label"]))
             d.rectangle((1255-w,23,1255,62),fill=art.INK)
             d.rectangle((1247,23,1255,62),fill=art.ORANGE)
@@ -242,7 +242,7 @@ def frame(s, i, rows, footage, vertical=False):
         d=ImageDraw.Draw(img)
         art.lockup(d,53,83,70)
         art.text(d,(1217,113),"FULL TIME",36,art.ICE,art.MONO,"rm")
-        for j,c in enumerate((s["club"],"crown")):
+        for j,c in enumerate((s["club"],s.get("rival","crown"))):
             x=250+780*j
             art.badge(d,x-102,218,204,c)
             art.text(d,(x,502),c.upper(),70,art.COLORS[c],art.DISPLAY,"mm",375)

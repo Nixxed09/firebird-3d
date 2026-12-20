@@ -7,9 +7,30 @@ import zipfile
 
 import rivet_duel as duel
 import rivet_pack as pack
+import rivet_recap
 
 
 class PlayEdition(unittest.TestCase):
+    def test_edit_is_bound_to_complete_frame_and_score_traces(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            images=folder/"profile/Saved/Rivet/film"
+            images.mkdir(parents=True)
+            for n in range(100,111):
+                (images/f"{n:08}.png").touch()
+            data=dict(left="FOUNDRY",right="SPIRE",map="L_TownTwinDay",
+                      policy="rivet-rt2",tags="12211",winner=1)
+            (folder/"result.json").write_text(json.dumps(data))
+            trace="".join(f"RIVET_TAG frame={100+i*2} tags={data['tags'][:i]}\n" for i in range(1,6))
+            log=folder/"match.log"
+            log.write_text(trace)
+            row,scenes,_=rivet_recap.cut(folder)
+            self.assertEqual(row["scores"][-1],dict(frame=10,score=[3,2]))
+            self.assertEqual(scenes[-1]["line"],"Foundry wins, three to two.")
+            log.write_text(trace.replace("tags=12\n","tags=11\n"))
+            with self.assertRaisesRegex(ValueError,"Score trace"):
+                rivet_recap.cut(folder)
+
     def test_result_is_first_to_three_and_seat_bound(self):
         row = dict(left="FOUNDRY", right="SPIRE", map="L_TownTwinDay",
                    policy="rivet-rt2", tags="12211", winner=1)

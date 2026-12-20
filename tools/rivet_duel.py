@@ -22,14 +22,19 @@ def check(result, left, right):
     return tags.count("1"), tags.count("2")
 
 
-def run(package, left, right, dest, timeout):
+def run(package, left, right, dest, timeout, film=False):
     exe = package/"Firebird/Binaries/Win64/Firebird.exe"
     dest.mkdir(parents=True, exist_ok=False)
     log = dest/"match.log"
     argv = [str(exe), "/Game/Firebird/Maps/L_TownTwinDay", f"-FBRivet={right}",
             f"-FBRivetWatch={left}", "-FBRivetTrace", "-unattended", "-nosound",
-            "-nullrhi", "-NoSplash", "-benchmark", "-fps=30", "-NoSteam", "-NoCrashDialog", "-LogCmds=LogConfig off",
+            "-NoSplash", "-benchmark", "-fps=30", "-NoSteam", "-NoCrashDialog", "-LogCmds=LogConfig off",
             f"-abslog={log}", "-FORCELOGFLUSH", f"-UserDir={dest / 'profile'}"]
+    if film:
+        (dest/"profile/Saved/Rivet/film").mkdir(parents=True)
+        argv.extend(["-FBRivetFilm","-RenderOffscreen","-windowed","-ResX=960","-ResY=540"])
+    else:
+        argv.append("-nullrhi")
     with subprocess.Popen(argv, cwd=exe.parent, env={k:v for k,v in os.environ.items()
                           if not k.startswith("ARCADE_")}, creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS) as game:
         try:
@@ -38,6 +43,8 @@ def run(package, left, right, dest, timeout):
                 text = log.read_text(errors="replace") if log.exists() else ""
                 match = re.search(r"RIVET_RESULT (\{[^\r\n]+\})", text)
                 if match:
+                    if film:
+                        time.sleep(.6)  # finish the last queued screenshot
                     result = json.loads(match[1])
                     score = check(result, left, right)
                     for i, name in enumerate((left,right)):
@@ -70,11 +77,12 @@ if __name__ == "__main__":
     p.add_argument("left",choices=rivet.CLUBS)
     p.add_argument("right",choices=[*rivet.CLUBS,"crown"])
     p.add_argument("--swap",action="store_true")
+    p.add_argument("--film",action="store_true",help="record the first seat's game view at 30 fps")
     p.add_argument("--timeout",type=int,default=180)
     a=p.parse_args()
     if a.left==a.right or (a.swap and a.right=="crown"):
         p.error("Use distinct clubs. Crown can only defend.")
     root=rivet.OUT/"duels"/a.fixture
-    run(a.package.resolve(),a.left,a.right,root/"home",a.timeout)
+    run(a.package.resolve(),a.left,a.right,root/"home",a.timeout,a.film)
     if a.swap:
-        run(a.package.resolve(),a.right,a.left,root/"away",a.timeout)
+        run(a.package.resolve(),a.right,a.left,root/"away",a.timeout,a.film)

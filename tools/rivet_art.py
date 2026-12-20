@@ -78,12 +78,12 @@ def base(t, w=1280, h=720):
     return a
 
 
-def bug(d, club, score, tag="QUALIFIER", x=20, y=14):
+def bug(d, club, score, tag="QUALIFIER", x=20, y=14, rival="crown"):
     d.rectangle((x,y,x+236,y+116),fill=INK)
     d.rectangle((x,y,x+236,y+28),fill=BONE)
     mark(d,x+7,y+5,21,INK)
     text(d,(x+36,y+15),"RIVET  /  "+tag,16,INK,MONO)
-    for i,team in enumerate([club,"crown"]):
+    for i,team in enumerate([club,rival]):
         yy = y+29+44*i
         d.rectangle((x, yy, x+5, yy+43),fill=COLORS[team])
         badge(d,x+16,yy+8,27,team)
@@ -153,11 +153,12 @@ def studio(s, i, rows):
         text(d,(71,629),"FIREBIRD    /    SIX PLAY STYLES    /    ONE HOUSE CHAMPION",20,PALE,MONO)
     else:
         text(d,(640,120),"R I V E T    /    F I R E B I R D     +     T W I N   Y A R D S",20,ICE,MONO,"mm")
-        for j,c in enumerate([club,"crown"]):
+        for j,c in enumerate([club,s.get("rival","crown")]):
             x=315+650*j+(slide if j else -slide)
             badge(d,x-95,178,190,c)
             text(d,(x,429),c.upper(),90,COLORS[c],DISPLAY,"mm",480)
-            text(d,(x,521),s["style"].upper()+" AGENT" if j==0 else "CHAMPION AI",24,BONE,MONO,"mm")
+            style=s["style"].upper()+" AGENT" if j==0 else s.get("opposition","CHAMPION AI")
+            text(d,(x,521),style,24,BONE,MONO,"mm")
         text(d,(640,342),"VS",65,BONE,DISPLAY,"mm")
         text(d,(640,624),"FIRST TO 3 TAGS",34,BONE,DISPLAY,"mm")
     return a
