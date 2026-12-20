@@ -129,7 +129,7 @@ def board(name=None):
              "`python -I tools/fun_audit.py run`. A flag means a bot found something broken or slow; "
              "it doesn't mean the place isn't fun. Scripted bots aim from exact angles and sweep instead of tracking, so accuracy and time-in-sight are judged only in screen-played matches.",
              ""]
-    summary = ["| Place | Mode | Matches | Result | Problems found | Fix in |", "|---|---|---:|---|---|---|"]
+    summary = ["| Place | Mode | Matches | Result | Problems found | Fix in | Game build |", "|---|---|---:|---|---|---|---|"]
     detail = []
     builds = set()
     for (mode, where), es in groups.items():
@@ -154,7 +154,8 @@ def board(name=None):
                  for k, v in sorted(problems.items(), key=lambda kv: -len(kv[1]))]
         results = ", ".join(f'{r["score"]} {r["outcome"]}' for r in ok) or "no data"
         summary.append(f"| {NAMES.get(where, where)} | {mode} | {len(ok)}/{len(es)} | {results} | "
-                       + ("; ".join(words) or "nothing flagged") + f" | {', '.join(sorted(owners)) or '-'} |")
+                       + ("; ".join(words) or "nothing flagged") + f" | {', '.join(sorted(owners)) or '-'} | "
+                       + ", ".join(sorted({str(r.get("build", ("?",))[0])[:8] for r in ok})) + " |")
         detail += [f"## {NAMES.get(where, where)}: {mode}", ""]
         for e, r in zip(es, rows):
             if "error" in r:
@@ -170,7 +171,9 @@ def board(name=None):
                           f"{vals}." + (f" Look at [{Path(pic).name}](../{pic})." if pic else ""))
         detail.append("")
     if len(builds) > 1:
-        lines += [f"**Mixed game builds ({len(builds)}):** compare places with care.", ""]
+        lines += [f"**Mixed game builds ({len(builds)}):** other sessions changed the game while this audit ran, "
+                  "so compare places with care. The last column says which build each place was played on; "
+                  "`git log` of engine/Source around the audit time says what changed.", ""]
     lines += summary + ["", "## Questions only the family can answer", "",
                         "- Which place do you want to play again first?",
                         "- In Duel, should a match be a quick brawl or have time to hunt? (`tools/experiments/twin-pace.json`)",
