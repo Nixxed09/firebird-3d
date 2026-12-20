@@ -2,6 +2,34 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, One Sixgun across three streets
+
+**Built locally on WhiteNova.** [First Torches, Market Gate and Bellfounders' Row](LEVELS.md#build-the-next-street)
+share one [street catalog](../tools/streets.json). Unreal saved Dawn with
+4,589 pieces, the road with 4,573 and the Row as its own map. The market
+counter gets one arrangement per hour. Reuse the placement and cleanup
+helpers from [the component reference](PRIMITIVES_REFERENCE.md#street-and-weapon-components).
+
+**Weapon review.** The first bands were almost indistinguishable during
+play. Extending the enamel to the recoil shield and loading gate made
+the difference readable. Darkening the dye over steel reduced the orange
+highlight on Nix's frame. The same hammer, cylinder and recoil serve all
+holders. Vesper adds its own edge and sights on the Row. The [weapon guide](WEAPONS.md)
+gives the addition and review steps.
+
+**Bot-played.** `./tools/ue-street.ps1 check -Uses sixgun` exercises the
+First Torches leg strike (9), market traversal (16), campaign dodge and
+advance (6), the Quick Play duel (5), two reload lengths and aim (4),
+all six weapons (72) and holder materials (4). The injured charge fell
+from 15 to 13.2 m/s. All 20 enamel values were distinct and five long
+guns had the correct fittings in both models.
+
+**Seen in the practice lane.** `./tools/ue-street.ps1 capture finishes`
+produced the Nix, Odo and Riley comparison at 1280 by 720 with software
+rendering and sound off. The other checks ran headlessly. Shot requests
+alone do not verify HUD legibility. Family play, sound, remote teammate
+appearance and Family Arcade deployment remain open.
+
 ## 2026-12-20, Market Gate in Take Back the Town
 
 **Playable locally.** Use `Play-Market-Gate.cmd` on WhiteNova with the UE
