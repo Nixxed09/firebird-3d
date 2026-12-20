@@ -20,9 +20,9 @@ namespace
             {
                 TEXT("nix"), TEXT("NIX"), TEXT("HERO"), TEXT("The Firebird"),
                 TEXT("The flame no reset can put out. Swept golden flight feathers and an ashgate coat."),
-                TEXT("+10 Max HP  •  Swift Dash Recharge"),
+                TEXT("+10 Max HP"),
                 RGB(204, 114, 34), RGB(192, 46, 36), RGB(226, 182, 76), EFBHeroCrest::FirebirdWings,
-                10.f, 1.0f, 1.0f, 0.f, 0.f, 1.12f, 0
+                10.f, 1.0f, 1.0f, 0.f, 0.f, 1.0f, 0
             },
             {
                 TEXT("phoenix"), TEXT("PHOENIX"), TEXT("HERO"), TEXT("Ashgate Marshal"),
@@ -34,32 +34,32 @@ namespace
             {
                 TEXT("riley"), TEXT("RILEY"), TEXT("HERO"), TEXT("Aether Scout"),
                 TEXT("Ashgate's field tactician in copper-patina cloth and brass telemetry goggles."),
-                TEXT("Bell Blaster -1.0 s Cooldown  •  +5% Speed"),
+                TEXT("Bell Blaster -1.0 s Cooldown"),
                 RGB(74, 116, 110), RGB(224, 212, 184), RGB(196, 158, 92), EFBHeroCrest::AviatorGoggles,
-                0.f, 1.05f, 1.0f, 1.0f, 0.f, 1.0f, 0
+                0.f, 1.0f, 1.0f, 1.0f, 0.f, 1.0f, 0
             },
             {
                 TEXT("odo"), TEXT("ODO"), TEXT("HERO"), TEXT("Master Bellwright"),
                 TEXT("Keeper of Ashgate's belfry grid. Wears a forged bronze apron and miniature bell crown."),
                 TEXT("+25 Max HP  •  +5 Rescue Heal"),
                 RGB(118, 78, 44), RGB(196, 152, 78), RGB(210, 164, 72), EFBHeroCrest::BellCrown,
-                25.f, 0.96f, 1.0f, 0.f, 5.f, 1.0f, 0
+                25.f, 1.0f, 1.0f, 0.f, 5.f, 1.0f, 0
             },
             {
                 TEXT("cinder"), TEXT("CINDER"), TEXT("HERO"), TEXT("Lantern Runner"),
                 TEXT("Dashes across roofs and arcades relighting Ashgate's street lamps ahead of the fire."),
-                TEXT("+8% Move Speed  •  +20% Dash Recharge"),
+                TEXT("10% Faster Reload"),
                 RGB(152, 56, 32), RGB(236, 216, 178), RGB(214, 146, 56), EFBHeroCrest::LanternHood,
-                0.f, 1.08f, 1.0f, 0.f, 0.f, 1.20f, 0
+                0.f, 1.0f, 0.90f, 0.f, 0.f, 1.0f, 0
             },
 
             // ---- ANIMAL KIN (6-13) --------------------------------------------------------
             {
                 TEXT("bramble"), TEXT("BRAMBLE"), TEXT("ANIMAL"), TEXT("Timber Wolf"),
                 TEXT("Grey-pelted mountain wolf in a stitched leather hunting coat. Relentless in the streets."),
-                TEXT("+10% Move Speed  •  Fast Dash"),
+                TEXT("10% Faster Reload"),
                 RGB(96, 98, 102), RGB(168, 128, 84), RGB(178, 162, 134), EFBHeroCrest::WolfEars,
-                0.f, 1.10f, 1.0f, 0.f, 0.f, 1.14f, 0
+                0.f, 1.0f, 0.90f, 0.f, 0.f, 1.0f, 0
             },
             {
                 TEXT("aurelia"), TEXT("AURELIA"), TEXT("ANIMAL"), TEXT("Golden Lion"),
@@ -73,42 +73,42 @@ namespace
                 TEXT("Silent parchment-feathered marksman with gilded night-lenses perched high on the galleries."),
                 TEXT("12% Faster Reload  •  +15 Starting Sparks"),
                 RGB(214, 198, 166), RGB(132, 92, 58), RGB(204, 166, 92), EFBHeroCrest::OwlTufts,
-                0.f, 1.02f, 0.88f, 0.f, 0.f, 1.0f, 15
+                0.f, 1.0f, 0.88f, 0.f, 0.f, 1.0f, 15
             },
             {
                 TEXT("kodiak"), TEXT("KODIAK"), TEXT("ANIMAL"), TEXT("Iron Bear"),
                 TEXT("Broad-shouldered chestnut bruiser armored in riveted iron pauldrons. Built to tank Titans."),
                 TEXT("+35 Max HP  •  Heavy Vanguard"),
                 RGB(102, 62, 38), RGB(74, 70, 66), RGB(164, 132, 86), EFBHeroCrest::BearHood,
-                35.f, 0.94f, 1.0f, 0.f, 0.f, 1.0f, 0
+                35.f, 1.0f, 1.0f, 0.f, 0.f, 1.0f, 0
             },
             {
                 TEXT("russet"), TEXT("RUSSET"), TEXT("ANIMAL"), TEXT("Red Fox"),
                 TEXT("Quick-footed copper fox wrapped in a cream scarf. Flanks every barricade before crews turn."),
-                TEXT("+10% Move Speed  •  +22% Dash Recharge"),
+                TEXT("10% Faster Reload  •  -5 Max HP"),
                 RGB(192, 84, 34), RGB(238, 224, 198), RGB(194, 148, 86), EFBHeroCrest::FoxEars,
-                -5.f, 1.10f, 0.95f, 0.f, 0.f, 1.22f, 0
+                -5.f, 1.0f, 0.90f, 0.f, 0.f, 1.0f, 0
             },
             {
                 TEXT("corvus"), TEXT("CORVUS"), TEXT("ANIMAL"), TEXT("Bell Tower Raven"),
                 TEXT("Soot-plumed watcher of Ashgate's spire in a beaked bronze cowl and swept wing cloak."),
                 TEXT("Bell Blaster -1.2 s  •  8% Faster Reload"),
                 RGB(42, 42, 48), RGB(138, 118, 92), RGB(196, 158, 92), EFBHeroCrest::RavenCowl,
-                0.f, 1.03f, 0.92f, 1.2f, 0.f, 1.0f, 0
+                0.f, 1.0f, 0.92f, 1.2f, 0.f, 1.0f, 0
             },
             {
                 TEXT("sylvan"), TEXT("SYLVAN"), TEXT("ANIMAL"), TEXT("Great Stag"),
                 TEXT("Forest-moss guardian bearing tall brass-tipped antlers. Heals the whole squad on rescues."),
                 TEXT("+15 Max HP  •  +12 Rescue Heal"),
                 RGB(64, 102, 56), RGB(182, 154, 106), RGB(214, 176, 98), EFBHeroCrest::StagAntlers,
-                15.f, 1.02f, 1.0f, 0.f, 12.f, 1.0f, 0
+                15.f, 1.0f, 1.0f, 0.f, 12.f, 1.0f, 0
             },
             {
                 TEXT("drake"), TEXT("DRAKE"), TEXT("ANIMAL"), TEXT("Ember Wyrmling"),
                 TEXT("Horned dragon-kin of the Old Earth forges, scaled in burnished bronze and oxblood cloak."),
                 TEXT("+20 Max HP  •  Bell Blaster -0.8 s"),
                 RGB(148, 42, 32), RGB(194, 134, 54), RGB(224, 168, 66), EFBHeroCrest::DragonHorns,
-                20.f, 1.0f, 1.0f, 0.8f, 0.f, 1.05f, 0
+                20.f, 1.0f, 1.0f, 0.8f, 0.f, 1.0f, 0
             },
 
             // ---- 1890s ASHGATE PEOPLE (14-17) ---------------------------------------------
@@ -136,9 +136,9 @@ namespace
             {
                 TEXT("mara"), TEXT("MARA CHIME"), TEXT("PEOPLE"), TEXT("Street Acrobat"),
                 TEXT("Vaults across Ashgate's market awnings in a plum velvet jacket and plumed cap."),
-                TEXT("+12% Move Speed  •  +18% Dash Recharge"),
+                TEXT("10% Faster Reload  •  -5 Max HP"),
                 RGB(116, 48, 106), RGB(232, 196, 118), RGB(214, 174, 88), EFBHeroCrest::PlumeCap,
-                -5.f, 1.12f, 1.0f, 0.f, 0.f, 1.18f, 0
+                -5.f, 1.0f, 0.90f, 0.f, 0.f, 1.0f, 0
             },
 
             // ---- OLD-EARTH ARCHETYPES (18-20) ---------------------------------------------
@@ -147,14 +147,14 @@ namespace
                 TEXT("Armored defender of the star-fort walls in pale limestone plate and a crested brass helm."),
                 TEXT("+30 Max HP  •  +5 Rescue Heal"),
                 RGB(186, 174, 150), RGB(196, 154, 78), RGB(224, 186, 92), EFBHeroCrest::KnightHelm,
-                30.f, 0.96f, 1.0f, 0.f, 5.f, 1.0f, 0
+                30.f, 1.0f, 1.0f, 0.f, 5.f, 1.0f, 0
             },
             {
                 TEXT("clockwork"), TEXT("CLOCKWORK"), TEXT("ARCHETYPE"), TEXT("Brass Automaton"),
                 TEXT("A ticking brass-and-copper construct wound by Odo himself, crowned with a turning gear halo."),
                 TEXT("+20 Max HP  •  +25 Starting Sparks"),
                 RGB(178, 134, 64), RGB(96, 128, 116), RGB(228, 188, 86), EFBHeroCrest::ClockworkHalo,
-                20.f, 0.98f, 0.94f, 0.f, 0.f, 1.0f, 25
+                20.f, 1.0f, 0.94f, 0.f, 0.f, 1.0f, 25
             },
             {
                 TEXT("solaris"), TEXT("SOLARIS"), TEXT("ARCHETYPE"), TEXT("Alchemist Sage"),
