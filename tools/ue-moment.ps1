@@ -21,6 +21,7 @@ param(
 . "$PSScriptRoot\ue-common.ps1"
 
 $MomentMaps = @{
+    "market_hound"   = "/Game/Firebird/Maps/L_TownDawn"
     "subway_dawn"    = "/Game/Firebird/Maps/L_TownSubwayDay"
     "subway_day"     = "/Game/Firebird/Maps/L_TownSubwayDay"
     "subway_dusk"    = "/Game/Firebird/Maps/L_TownSubwayDay"
