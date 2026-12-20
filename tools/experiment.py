@@ -2,6 +2,7 @@
 
     python -I tools/experiment.py run tools/experiments/twin-pace.json [--panels N]
     python -I tools/experiment.py report tools/experiments/twin-pace.json
+    python -I tools/experiment.py fill tools/experiments/twin-pace.json    (replay matches that never started)
 
 A spec names a question, the map, two or more variants (environment dials the map builder
 reads, e.g. FB_TWIN_PORCH_X), which one is the baseline, the signals to watch and the taste
@@ -98,6 +99,67 @@ def let_builds_through(hold, limit_s=1800):
     hold.write_text(str(os.getpid()), encoding="utf-8")
 
 
+def started(run):
+    return (RUNS / run / "state-0.json").is_file()
+
+
+def replay_missing(spec, entries, game_env, tries=4, pause_s=90):
+    """Play again any match that never started: Unreal refused (low memory) or the lock timed out.
+    Other sessions' Unreal jobs make both come and go. Updates each entry's run name in place."""
+    for entry in entries:
+        base = entry["run"].split("-retry")[0]
+        driver, skill = base.rsplit("-", 2)[-2:]
+        n = 0
+        while not started(entry["run"]) and n < tries:
+            n += 1
+            while (RUNS / f"{base}-retry{n}").exists():
+                n += 1
+            time.sleep(pause_s)
+            entry["run"] = f"{base}-retry{n}"
+            print(f"EXPERIMENT replay {entry['run']} (the first try never started)", flush=True)
+            subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "agent.py"), "play", entry["run"],
+                            "--mode", "duel", "--map", spec["map"], "--driver", driver, "--skill", skill,
+                            "--seconds", str(spec.get("seconds", 120))], cwd=ROOT, env=game_env, capture_output=True)
+
+
+def env_for(spec, variant):
+    env = spec["variants"][variant]
+    game_env = {k: v for k, v in os.environ.items() if k not in GAME_DIALS}
+    game_env.update({k: v for k, v in env.items() if k in GAME_DIALS})
+    return {k: v for k, v in env.items() if k in DIALS[spec["map"]]}, game_env
+
+
+def fill(spec):
+    """Replay the matches in the ledger that never started, then rewrite the report."""
+    ledger = OUT / spec["name"] / "runs.json"
+    runs = json.loads(ledger.read_text(encoding="utf-8")) if ledger.exists() else []
+    missing = [r for r in runs if not started(r["run"])]
+    if not missing:
+        print("nothing to fill")
+        return report(spec)
+    hold = RUNS / ".build-hold"
+    if hold_alive(hold):
+        raise SystemExit(f"another panel or experiment holds {hold}; wait for it")
+    hold.write_text(str(os.getpid()), encoding="utf-8")
+    built = None
+    try:
+        for variant in spec["variants"]:
+            todo = [r for r in missing if r["variant"] == variant]
+            if not todo:
+                continue
+            map_env, game_env = env_for(spec, variant)
+            if map_env != built:
+                build_map(spec, map_env)
+                built = map_env
+            replay_missing(spec, todo, game_env, pause_s=5)
+            ledger.write_text(json.dumps(runs, indent=1), encoding="utf-8")
+    finally:
+        if built:
+            build_map(spec, {})
+        hold.unlink(missing_ok=True)
+    return report(spec)
+
+
 def run(spec, panels):
     folder = OUT / spec["name"]
     folder.mkdir(parents=True, exist_ok=True)
@@ -128,9 +190,10 @@ def run(spec, panels):
                 print(f"EXPERIMENT round {rnd} {variant}: panel {panel}", flush=True)
                 subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "agent.py"), "panel", panel,
                                 "--map", spec["map"], "--seconds", str(spec.get("seconds", 120))], cwd=ROOT, env=game_env)
-                for driver in ("brawler", "marksman"):
-                    for skill in (1, 4):
-                        runs.append({"round": rnd, "variant": variant, "run": f"{panel}-{driver}-{skill}"})
+                fresh = [{"round": rnd, "variant": variant, "run": f"{panel}-{driver}-{skill}"}
+                         for driver in ("brawler", "marksman") for skill in (1, 4)]
+                replay_missing(spec, fresh, game_env)
+                runs += fresh
                 ledger.write_text(json.dumps(runs, indent=1), encoding="utf-8")
     finally:
         if built:
@@ -233,13 +296,15 @@ def report(spec):
 
 
 def main(argv):
-    if len(argv) < 2 or argv[0] not in ("run", "report"):
+    if len(argv) < 2 or argv[0] not in ("run", "report", "fill"):
         print(__doc__)
         return 2
     spec = load_spec(argv[1])
     if argv[0] == "run":
         panels = int(argv[argv.index("--panels") + 1]) if "--panels" in argv else spec.get("panels", 2)
         run(spec, panels)
+    elif argv[0] == "fill":
+        fill(spec)
     else:
         report(spec)
     return 0

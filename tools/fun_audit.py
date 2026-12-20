@@ -18,6 +18,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -82,7 +83,10 @@ def run(only, quick, resume=False):
                                 "--mode", mode, "--map", where, "--driver", driver, "--skill", str(skill),
                                 "--seconds", str(secs)], cwd=ROOT, capture_output=True)
                 log = RUNS / run_name / "worker.log"
-                timed_out = log.exists() and "Timed out after" in log.read_text(errors="ignore")
+                text = log.read_text(errors="ignore") if log.exists() else ""
+                timed_out = "Timed out after" in text or "memory pressure" in text   # both pass when other jobs end
+                if timed_out:
+                    time.sleep(90)
                 if (RUNS / run_name / "state-0.json").is_file() or not timed_out:
                     break
                 tries += 1
