@@ -105,3 +105,26 @@ Compare it only within one build digest. One scripted check on the new build
 (`headprobe-marksman-2`, 3-0) had 1 hurt and none unseen. That same bot
 searched for 46 s without seeing the rival, so finding the rival is still the
 slow part for scripted play.
+
+## Crates lowered to jump height (2026-12-20)
+
+One market crate type in Twin Yards was 175 cm tall, so a jump (which lifts
+the feet about 130 cm) couldn't clear it. `build_twin_yards.py` now caps the
+market crates and barrels at 100 cm. Six crates were cut down; the barrels
+were already low enough. Panel `crates100-*` on the new map:
+
+| Run | Result | First sighting | Longest quiet | Stuck |
+|---|---|---:|---:|---:|
+| crates100-brawler-1 | 3-0 | 20.5 s | 34.8 s | 11% |
+| crates100-brawler-4 | 0-3 | 23.1 s | 8.8 s | 12% |
+| crates100-marksman-1 | 3-0 | 17.5 s | 16.9 s | 10% |
+| crates100-marksman-4 | 3-1 | 16.7 s | 32.7 s | 11% |
+
+Against the yardsE/F panel (stuck 11-14%, first sighting 19.7-25.4 s), these
+are small changes inside the noise. A teammate's rival change also rebuilt the
+game halfway through the panel, so the brawler and marksman runs are on
+different game builds. Lower crates fix a real snag for players, but they
+weren't what made the scripted bots slow. Finding the rival still takes 17 to
+23 s, against a target of 8. Even with the head ray, most hits come between two
+samples where neither shows the rival. Next: shorter routes from spawn to the
+middle, then rerun on one build.

@@ -270,6 +270,21 @@ def sal_prop(name, x, y, z=0.0, yaw=0.0, folder="Props", scale=(1.0, 1.0, 1.0), 
     return None
 
 
+def cap_height(a, floor_z, cap):
+    """Squash a prop so its top sits at most `cap` cm above the floor.
+    A jump lifts the feet about 130 cm (MOVEMENT_LOCK: speed 640, gravity 1.6), so a
+    cap near 100 keeps cover jumpable. Agent duels stuck on head-high crates (2026-12-20)."""
+    if a is None:
+        return a
+    origin, extent = a.get_actor_bounds(False)
+    top = origin.z + extent.z
+    if top - floor_z > cap:
+        s = a.get_actor_scale3d()
+        a.set_actor_scale3d(u.Vector(s.x, s.y, s.z * cap / (top - floor_z)))
+        u.log("FB_TWIN capped %s %.0f -> %.0f cm" % (a.get_actor_label(), top - floor_z, cap))
+    return a
+
+
 def crate_prop(x, y, z=0.0, yaw=0.0, scale=(1.25, 1.25, 1.25), folder="Props", solid=True, hours=None, variant="01a"):
     path = TUNNEL_PROPS + "SM_WoodCrate" + variant
     if E.does_asset_exist(path):
@@ -754,9 +769,9 @@ def build_mid_and_lanes(night):
     # -------------------- LIVE HOUR PIECES (BOTH DAY & NIGHT TAGGED FBHour:) --------------------
     # DAY PIECES: Striped Canvas-and-Crimson Market Stalls + Real Wooden Crates & Barrels (CQB South Alley!)
     for idx_s, sx in enumerate((-620, -120, 380)):
-        crate_prop(sx - 55, -930, 0.0, yaw=4.0 * (idx_s - 1), scale=(1.25, 1.25, 1.18), folder="HourDay", solid=True, hours="dawn,day", variant="01a")
-        crate_prop(sx + 58, -930, 0.0, yaw=-6.0 * (idx_s - 1), scale=(1.15, 1.15, 1.12), folder="HourDay", solid=True, hours="dawn,day", variant="02a")
-        sal_prop("His_Med_Storage_Barrel_Wood_Worn_01", sx - 132, -920, 0.0, yaw=20.0 * idx_s, folder="HourDay", scale=(1.18, 1.18, 1.18), solid=True, hours="dawn,day")
+        cap_height(crate_prop(sx - 55, -930, 0.0, yaw=4.0 * (idx_s - 1), scale=(1.25, 1.25, 1.18), folder="HourDay", solid=True, hours="dawn,day", variant="01a"), 0.0, 100.0)
+        cap_height(crate_prop(sx + 58, -930, 0.0, yaw=-6.0 * (idx_s - 1), scale=(1.15, 1.15, 1.12), folder="HourDay", solid=True, hours="dawn,day", variant="02a"), 0.0, 100.0)
+        cap_height(sal_prop("His_Med_Storage_Barrel_Wood_Worn_01", sx - 132, -920, 0.0, yaw=20.0 * idx_s, folder="HourDay", scale=(1.18, 1.18, 1.18), solid=True, hours="dawn,day"), 0.0, 100.0)
         for dx in (-112, 112):
             for dy in (-1030, -830):
                 box(sx + dx - 8, sx + dx + 8, dy - 8, dy + 8, 0, 282, "wood", "HourDay", solid=False, hours="dawn,day")
