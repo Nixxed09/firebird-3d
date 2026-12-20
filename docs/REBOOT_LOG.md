@@ -2,6 +2,29 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-19, night - Golden town materials
+
+Phoenix asked for a character, level and texture pass. The second pass keeps
+the dark coats, opens up the folds and separates the brass and smoked lenses.
+Smaller stones break up the wet square. The fountain shows more of its bowls.
+The first pass made the boiler spotty and the dome too bright, so the second
+uses softer tarnish and a darker copper green. The water still falls in fairly
+regular lines. No collision, lighting, weapon or movement changes in this pass.
+
+To refresh a source install with the scans and character atlases already present,
+run UnrealEditor-Cmd on Firebird.uproject with `-ExecutePythonScript=<absolute path to tools/editor/refresh_square.py> -unattended -NullRHI`.
+The town materials are tracked. The FirebirdMen assets are local to the install.
+
+Checked on WhiteNova in UE 5.8. Under `captures/ue`, compare v00 and v01 in
+`town-20261219-215726` and `town-20261219-221606`. Day `town-20261219-221653`
+and fire `town-20261219-220849` each passed 81 style checks, four player starts,
+enemy positions, reachability and bounds. Both solo runs (`solo-20261219-221013`
+and `solo-20261219-221818`) passed 78 style checks each and reached the Forge
+Titan. Both timed out at 280 game seconds without a win. No packaged or LAN test
+in this pass. Phoenix has not graded the result. Sessions since last play unknown.
+
+Next step is to inspect why the solo bot keeps fighting the Titan until timeout.
+
 ## 2026-12-19, night: the Tinder Bomb hurts rivals in versus
 
 **Asked.** "whats left to do to turn this into an epic cod level shooter", then "you pick".
