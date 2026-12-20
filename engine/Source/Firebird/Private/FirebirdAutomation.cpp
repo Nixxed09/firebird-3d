@@ -1020,7 +1020,8 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         case 2:
             if (Man->Throws == 1 && Man->HoldsEmber())
             {
-                Proof(TEXT("live_brand"), P->Health < P->MaxHealth && Row->Banked == 1, FString::Printf(TEXT("health %.0f"), P->Health));
+                Proof(TEXT("live_brand"), P->Health < P->MaxHealth && Row->Banked == 1,
+                    FString::Printf(TEXT("health %.0f, dark lamp %d"), P->Health, Row->Banked));
                 Next(3);
             }
             break;

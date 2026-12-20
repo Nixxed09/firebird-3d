@@ -178,6 +178,8 @@ void AFBBellRow::Tick(float Dt)
         bRetry = false;
         SetLights(INDEX_NONE);
         Wickman = GetWorld()->SpawnActor<AFBWickman>(FVector(350, 0, 112), FRotator(0, 180, 0));
+        // Read the new throw phase in the frame in which he raises the torch.
+        if (Wickman) AddTickPrerequisiteActor(Wickman);
         return;
     }
     Elapsed += Dt;

@@ -2,6 +2,28 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, Bellfounders' Row
+
+**Asked.** Build one street, one enemy and one weapon that work together.
+
+**Did.** Added a solo duel under Quick Play → New Missions. The Wickman takes
+light from successive lanterns before throwing. Vesper is a sighted, brass-inlaid
+variant of the working sixgun. Shoot the flame, then close in and press F while
+the short release window lasts. F5 starts again. See PRIMITIVES_REFERENCE §6.
+
+**Checked.** Saved L_TownRow in the editor and built FirebirdEditor Win64.
+The first run exposed a one-frame lantern delay and a strong reflection behind
+the flame. Moved the bell wagon left, relit the street and made the lamps
+update after the Wickman.
+
+**Bot-played.** `tools/ue-capture.ps1 -Scenario row -SoftwareAdapter 1 -ResX 960 -ResY 540`
+passed all five checks. The first throw took 32 health. One aimed shot interrupted
+the second with five rounds left. One release restored 20 health. Menu, encounter
+frames and summary are in `captures/ue/row-20261220-143204` on WhiteNova.
+
+**Limits.** Local development build only. Software rendering and muted sound.
+No human playtest or Family Arcade release for this encounter.
+
 ## 2026-12-20, Brass and dust on Family Arcade
 
 **Asked.** Deploy the impact work and make fights, enemies and the town look
