@@ -67,7 +67,7 @@ void AFBHound::Think(float Dt)
         if (!bBit && To.Size2D() < 130.f && FMath::Abs(To.Z) < 140.f)
         {
             bBit = true;
-            P->Hurt(Bite, GetActorLocation());
+            P->Hurt(Bite, GetActorLocation(), this);
             FB::Sound(this, TEXT("fist_hit"), GetActorLocation(), .9f, .6f);
         }
         if (LungeT <= 0.f)

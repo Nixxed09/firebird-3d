@@ -173,6 +173,7 @@ public:
     float ReleaseFlash = 0.f;         // >0: a release just healed you
     float LastReleaseHeal = 0.f;
     FVector LastHurtFrom = FVector::ZeroVector;
+    TWeakObjectPtr<AActor> LastHurtBy;   // the arrow follows them while it shows; else it points at LastHurtFrom
     float HurtDirT = 0.f;
 
     // Stratum -2 ("The Sunken Vault") voluntary dread & Buried Stalker grab-and-drag state
@@ -199,7 +200,7 @@ public:
 
     // host only: damage from a Hollow's ember (or a fall)
     float ProtectedUntil = 0.f;
-    void Hurt(float Amount, const FVector& From);
+    void Hurt(float Amount, const FVector& From, AActor* By = nullptr);   // By: who did it, so the hit arrow can follow them
     // a cracked Hollow the fist can release from here, looking that way
     AHollow* ReleaseTarget() const;
     AHollow* ReleaseTargetFrom(const FVector& From, const FVector& Look) const;
@@ -236,7 +237,7 @@ public:
     UFUNCTION(Client, Reliable) void Client_HitConfirm(bool bBroke);
     UFUNCTION(Client, Reliable) void Client_Released(float Heal);
     UFUNCTION(Client, Reliable) void Client_SharedLight(float Heal);
-    UFUNCTION(Client, Reliable) void Client_Hurt(float Amount, FVector_NetQuantize From);
+    UFUNCTION(Client, Reliable) void Client_Hurt(float Amount, FVector_NetQuantize From, AActor* By);
     UFUNCTION(NetMulticast, Unreliable) void Multi_ShotFx(FVector_NetQuantize Eye, FRotator Aim, uint8 Kind, uint8 Seed);
     UFUNCTION(NetMulticast, Unreliable) void Multi_RicochetFx(FVector_NetQuantize From, FVector_NetQuantize To);
     UFUNCTION(Server, Unreliable) void Server_DashPulse(FVector_NetQuantize At, FVector_NetQuantizeNormal Dir);

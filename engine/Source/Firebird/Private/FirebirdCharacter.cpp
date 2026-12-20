@@ -1186,7 +1186,7 @@ void AFirebirdCharacter::Client_SharedLight_Implementation(float Heal)
     FB::Sound2D(this, TEXT("release"), .35f);
 }
 
-void AFirebirdCharacter::Hurt(float Amount, const FVector& From)
+void AFirebirdCharacter::Hurt(float Amount, const FVector& From, AActor* By)
 {
     if (!HasAuthority() || bDead) return;
     if (GetWorld()->GetTimeSeconds() < ProtectedUntil) return;   // just back on your feet
@@ -1201,13 +1201,14 @@ void AFirebirdCharacter::Hurt(float Amount, const FVector& From)
         UE_LOG(LogFirebird, Display, TEXT("FB_EVENT death P%d at (%.0f, %.0f) from (%.0f, %.0f)"),
             PlayerIndex + 1, At.X, At.Y, From.X, From.Y);
     }
-    Client_Hurt(Amount, From);
+    Client_Hurt(Amount, From, By);
 }
 
-void AFirebirdCharacter::Client_Hurt_Implementation(float Amount, FVector_NetQuantize From)
+void AFirebirdCharacter::Client_Hurt_Implementation(float Amount, FVector_NetQuantize From, AActor* By)
 {
     DamageFlash = 0.45f;
     LastHurtFrom = From;
+    LastHurtBy = By;
     HurtDirT = 1.f;
     Shake += 0.9f;
     FB::Sound2D(this, TEXT("ember_hit_player"), 0.8f);
