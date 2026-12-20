@@ -21,6 +21,7 @@ struct FFBHitZone
     FVector A = FVector::ZeroVector, B = FVector::ZeroVector;
     float Radius = 0.f;
     FName Part;   // head, body, arm, leg, ember
+    int32 Anchor = INDEX_NONE;   // skeletal bone index for cosmetic marks
 };
 
 // Which Blender body a kind wears (art/source/bad_guys), and how far one walk cycle carries it.
@@ -136,6 +137,7 @@ public:
     bool bAwake = false;
     UPROPERTY(Replicated) EFBTactic Tactic = EFBTactic::Press;
     UPROPERTY(Replicated) uint8 Worn = 0;        // 0 whole .. 255 nearly broken: how far the cracks have spread
+    int32 ImpactMarkCount() const { return ImpactMarks.Num(); }
     FVector Spot = FVector::ZeroVector;          // host: the cover, flank or guard post it is using
     int32 Dodges = 0, CoversTaken = 0, Flanks = 0, BlindThrows = 0;   // host: what it has done (the bot checks)
     float LastLead = 0.f;                        // host: how far ahead of you the last throw was aimed, in cm
@@ -150,6 +152,8 @@ public:
     UFUNCTION(NetMulticast, Reliable) void Multi_Break(bool bReleased, FVector_NetQuantizeNormal HitDir, float HitForce, FName Part = NAME_None);
 
 protected:
+    UPROPERTY(ReplicatedUsing=ApplyImpactMarks) TArray<FVector_NetQuantize10> ImpactMarks;
+    UFUNCTION() void ApplyImpactMarks();
     void DrawHitZones() const;
     float ZoneBulk = 1.f;        // a stouter kind has thicker zones
     float LimpT = 0.f;           // host: seconds left of a leg wound

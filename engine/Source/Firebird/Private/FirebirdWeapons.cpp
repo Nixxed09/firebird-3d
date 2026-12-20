@@ -695,7 +695,10 @@ void AFirebirdCharacter::ShotFx(const FVector& Muzzle, const FVector& Eye, const
         const FVector Span = Impact - Muzzle;
         AFBFx::Spawn(GetWorld(), Muzzle + Span * 0.5f, Span.Rotation(), FVector(Span.Size(), .6f, .6f) * FVector(1.f, D.ViewKick, D.ViewKick).ComponentMax(FVector(1.f, .7f, .7f)).ComponentMin(FVector(1.f, 1.6f, 1.6f)), D.Tracer, D.Pellets > 1 ? 9.f : 18.f, 0.045f);
         if (!bHit) continue;
-        const bool bBody = Cast<AHollow>(Hit.GetActor()) || Cast<AFirebirdCharacter>(Hit.GetActor());
+        // Hollow feedback is emitted once by Multi_Hit for the confirmed
+        // victim. A predicted cloth puff per pellet obscured metal and fire.
+        if (Cast<AHollow>(Hit.GetActor())) continue;
+        const bool bBody = Cast<AFirebirdCharacter>(Hit.GetActor()) != nullptr;
         bool& bHeard = bBody ? bBodySound : bWallSound;
         if (!bHeard) { bHeard = true; FB::Sound(this, bBody ? TEXT("spark_hit_hollow") : TEXT("spark_hit_wall"), Impact, 0.75f); }
         ImpactFx(Impact, Hit.ImpactNormal, bBody, D.Pellets > 1 ? .35f : D.bAuto ? .5f : FMath::Clamp(D.ViewKick, 1.f, 1.6f));

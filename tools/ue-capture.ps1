@@ -7,8 +7,9 @@
 # arms takes, aims, fires and reloads every weapon in the table, with pictures of each.
 # kinds answers the Hound (dodge the locked lunge, free it) and the Bellkeeper (ward, spark, fist).
 # brains shows the bad guys side by side, checks where shots count on them, then their pathfinding, cover, flanks and turns.
+# impacts freezes a coat and a clockwork hound for matched clean, contact and settled damage frames.
 param(
-  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'timber', 'town', 'ashgate', 'contract', 'underworld')][string]$Scenario = 'feel',
+  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld')][string]$Scenario = 'feel',
   [switch]$Video,
   [switch]$Visible,
   [switch]$Packaged,

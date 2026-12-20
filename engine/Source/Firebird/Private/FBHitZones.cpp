@@ -64,6 +64,9 @@ void AHollow::HitZones(TArray<FFBHitZone, TInlineAllocator<16>>& Out) const
             Z.B += (Z.B - Z.A).GetSafeNormal() * D.Extend * Size;
             Z.Radius = D.Radius * Size * ZoneBulk;
             Z.Part = *D.Part;
+            // The cross-shoulder capsule spans both arms but belongs to the chest.
+            const bool bShoulders = Z.Part == FBZone::Body && FName(D.A) == TEXT("upper_arm_L");
+            Z.Anchor = M->GetBoneIndex(bShoulders ? TEXT("chest") : Z.Part == FBZone::Head ? D.B : D.A);
             Out.Add(Z);
         }
         if (HoldsEmber())
@@ -119,6 +122,7 @@ bool AHollow::TraceBody(const FVector& From, const FVector& To, float Radius, FH
         Out.ImpactPoint = Gap < Z.Radius ? From + Dir * FMath::Clamp(Along + (Z.Part == FBZone::Ember ? 60.0 : 0.0), 0.0, Length) : Skin;
         Out.ImpactNormal = (Out.ImpactPoint - OnBone).GetSafeNormal();
         Out.BoneName = Z.Part;
+        Out.Item = Z.Anchor;  // BoneName stays the gameplay zone, Item identifies the animated bone.
     }
     if (Best == BIG_NUMBER) return false;
     Out.bBlockingHit = true;

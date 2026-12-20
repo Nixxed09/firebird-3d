@@ -6,6 +6,9 @@
 #include "FBTactics.h"
 #include "FBRange.h"
 #include "FBHound.h"
+#include "FBImpactResponse.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "FBBellkeeper.h"
 #include "FirebirdCharacter.h"
 #include "ForgeTitan.h"
@@ -157,6 +160,98 @@ void UFirebirdAutomation::TickBrains(AFirebirdCharacter* P, float Dt)
     for (TActorIterator<AHollow> It(W); It; ++It) if (!Mine.Contains(*It)) It->Destroy();   // the course's own sit this out
     P->Health = P->MaxHealth;
     const FVector Eye = P->GetActorLocation() + FVector(0, 0, 60);
+    // A controlled, one-shot comparison. Freeze the shooter, AI and global
+    // wear so the settled frame isolates the local material change.
+    if (Scenario == TEXT("impacts") && Stage < 9)
+    {
+        using namespace FBImpact;
+        const bool bDog = Stage >= 4;
+        const FString Label = bDog ? TEXT("hound") : TEXT("coat");
+        if (Stage % 4 == 0 && bFirst)
+        {
+            Clear();
+            P->TeleportOwned(Here, 0);
+            P->SetActorHiddenInGame(true);
+            if (auto* PC = Cast<APlayerController>(P->GetController())) if (PC->MyHUD) PC->MyHUD->bShowHUD = false;
+            One = Spawn(W, bDog ? AFBHound::StaticClass() : AHollow::StaticClass(), Here + FVector(202, 0, bDog ? -30 : 0));
+            if (One.IsValid())
+            {
+                Still(One.Get());
+                One->SetActorRotation(FRotator(0, bDog ? 95.f : 175.f, 0));
+                One->SetActorTickEnabled(false);
+            }
+        }
+        AHollow* H = One.Get();
+        if (!H || !H->GetMesh()->GetSkeletalMeshAsset())
+        {
+            Proof(Label + TEXT("_mesh"), false, TEXT("missing test subject"));
+            Next(9);
+            return;
+        }
+        USkeletalMeshComponent* Mesh = H->GetMesh();
+        const FVector Target = Mesh->GetBoneLocation(TEXT("chest"));
+        AimAt(P, Target);
+        if (Stage % 4 == 0 && StageT > 2.f)
+        {
+            Mesh->bPauseAnims = true;
+            Proof(Label + TEXT("_clean"), H->ImpactMarkCount() == 0, Mesh->GetSkeletalMeshAsset()->GetName());
+            Shot(Label + TEXT("-1-clean"));
+            Next(Stage + 1);
+        }
+        else if (Stage % 4 == 1 && StageT > .25f)
+        {
+            FHitResult Hit;
+            const FVector Dir = (Target - Eye).GetSafeNormal();
+            const bool bContact = H->TraceBody(Eye, Eye + Dir * 450., 1.f, Hit);
+            const float Before = H->Hp;
+            if (bContact) H->TakeShot(2.f, Hit, Dir, P);
+            Proof(Label + TEXT("_shot"), bContact && Hit.BoneName == TEXT("body") && H->Hp < Before && H->ImpactMarkCount() == 1,
+                FString::Printf(TEXT("part=%s bone=%d hp=%.1f marks=%d"), *Hit.BoneName.ToString(), Hit.Item, H->Hp, H->ImpactMarkCount()));
+            FMarks Test;
+            bool bOk = Record(Test, *Mesh, Hit);
+            FLinearColor Bound = FLinearColor::Black;
+            bool bBound = false;
+            for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
+                if (auto* Mat = Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(Slot)))
+                    if (Mat->GetVectorParameterValue(FName(TEXT("ImpactA")), Bound)) { bBound = true; break; }
+            Proof(Label + TEXT("_material"), bBound && bOk && Test[0].Equals(FVector(Bound.R, Bound.G, Bound.B), .1),
+                FString::Printf(TEXT("ImpactA %s"), *Bound.ToString()));
+            bOk &= Record(Test, *Mesh, Hit) && Test.Num() == 1;
+            Hit.ImpactPoint += FVector(0, 0, 24);
+            bOk &= Record(Test, *Mesh, Hit) && Test.Num() == 2;
+            const FVector Second = Test.IsEmpty() ? FVector::ZeroVector : FVector(Test[0]);
+            Hit.ImpactPoint += FVector(0, 0, 24);
+            bOk &= Record(Test, *Mesh, Hit) && Test.Num() == 2 && Test[1].Equals(Second) && !Test[0].Equals(Second);
+            Hit.BoneName = TEXT("ember");
+            bOk &= !Record(Test, *Mesh, Hit);
+            Hit.BoneName = TEXT("body");
+            Hit.Item = INDEX_NONE;
+            bOk &= !Record(Test, *Mesh, Hit) && Test.Num() == 2;
+            Proof(Label + TEXT("_capacity"), bOk, TEXT("merge repeat, keep newest two, skip ember and missing bone"));
+            Next(Stage + 1);
+        }
+        else if (Stage % 4 == 2 && StageT > .066f)
+        {
+            Shot(Label + TEXT("-2-contact"));
+            Next(Stage + 1);
+        }
+        else if (Stage % 4 == 3 && StageT > 1.3f)
+        {
+            Shot(Label + TEXT("-3-settled"));
+            if (bDog)
+            {
+                const bool bOk = Resolve(EBody::Clockwork, TEXT("leg"), false).Surface == EFBImpactSurface::Brass
+                    && Resolve(EBody::Coat, TEXT("body"), false).Surface == EFBImpactSurface::Cloth
+                    && Resolve(EBody::Coat, TEXT("head"), false).Surface == EFBImpactSurface::Brass
+                    && Resolve(EBody::Coat, TEXT("ember"), false).Surface == EFBImpactSurface::Fire
+                    && Resolve(EBody::Shell, TEXT("body"), false).Surface == EFBImpactSurface::Stone;
+                Proof(TEXT("surfaces"), bOk, TEXT("clockwork, coat, goggles, ember, shell"));
+                Next(9);
+            }
+            else Next(4);
+        }
+        return;
+    }
     if (Stage < 9 && FParse::Param(FCommandLine::Get(), TEXT("FBPortraits")))
     {
         if (One.IsValid()) AimAt(P, One->GetActorLocation() + FVector(0, 0, One->IsA<AFBHound>() ? -5.f : One->GetActorScale3D().Z > 1.f ? 10.f : 15.f));

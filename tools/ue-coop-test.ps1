@@ -5,7 +5,9 @@
 # -BENCHMARK: an unthrottled host would live through its wait before the
 # others arrive), capped at 30 fps so recorded frames line up with the video.
 #   .\tools\ue-coop-test.ps1 [-Players 2] [-Video]
-param([ValidateRange(2, 4)][int]$Players = 2, [switch]$Video, [switch]$CleanHostView, [switch]$Packaged, [int]$Port = 27705, [int]$ResX = 1280, [int]$ResY = 720)
+param([ValidateRange(2, 4)][int]$Players = 2, [switch]$Video, [switch]$CleanHostView, [switch]$Packaged, [int]$Port = 27705, [int]$ResX = 1280, [int]$ResY = 720,
+      [switch]$ImpactMarks, [switch]$Headless)
+if ($Headless -and $Video) { throw 'Headless runs do not produce video.' }
 . "$PSScriptRoot\ue-common.ps1"
 $gameExe = $FBEditor
 if ($Packaged) {
@@ -23,12 +25,14 @@ function Start-FB([string]$name, [string]$url, [bool]$record = $false) {
          "-abslog=`"$(Join-Path $out 'game.log')`"", "-ExecCmds=`"DisableAllScreenMessages, t.MaxFPS 30, t.IdleWhenNotForeground 0, tick.MinimizedSyncDrawToGPU 0`"",
          "-FBAuto", "-FBScenario=coop", "-FBPlayers=$Players", "-FBOut=`"$out`"")
   if ($record) { $a += "-FBFrames" }
+  if ($ImpactMarks) { $a += '-FBCheckMarks' }
+  if ($Headless) { $a += '-NullRHI' }
   if ($name -eq "host" -and $CleanHostView) { $a = $a -replace 'DisableAllScreenMessages, t.MaxFPS 30', 'DisableAllScreenMessages, t.MaxFPS 30, showhud' }   # pictures without the HUD (covers)   # only one recorder: saving every frame slows a game down
   if ($Packaged) {
     $a = $a | Where-Object { $_ -ne "`"$FBProject`"" -and $_ -ne '-game' }
     # Keep two automated clients independent of hidden Windows swapchains.
     # Rendering and screenshot capture remain enabled, capped at 30 fps.
-    $a += '-RenderOffscreen'
+    if (!$Headless) { $a += '-RenderOffscreen' }
   }
   Start-Process -FilePath $gameExe -ArgumentList $a -PassThru -WindowStyle Hidden
 }
@@ -53,6 +57,7 @@ foreach ($dir in Get-ChildItem $root -Directory) {
     Write-Output "== $($dir.Name): all_ok=$($j.all_ok)"
     $j.proofs.PSObject.Properties | ForEach-Object { Write-Output ("   {0,-28} {1}  {2}" -f $_.Name, $(if ($_.Value.ok) { 'PASS' } else { 'FAIL' }), $_.Value.detail) }
     if (-not $j.all_ok) { $all = $false }
+    if ($ImpactMarks -and !$j.proofs.impact_mark_bound.ok) { $all = $false }
   } else { Write-Output "== $($dir.Name): no summary (see game.log)"; $all = $false }
   $frames = Join-Path $dir.FullName "frames"
   if ($Video -and (Test-Path (Join-Path $frames "f_00000.png"))) {

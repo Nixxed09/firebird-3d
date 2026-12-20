@@ -89,6 +89,7 @@ private:
     FVector ControllerStart = FVector::ZeroVector;
     int32 WantPlayers = 1;
     int32 MaxHollowsSeen = 0;
+    bool bSawBoundMark = false;
     int32 MaxTeammatesSeen = 0;
     float TeammateTravel = 0.f;
     float TeammateArtMotion = 0.f;

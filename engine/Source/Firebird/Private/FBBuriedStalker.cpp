@@ -221,6 +221,8 @@ bool AFBBuriedStalker::TakeHit(float Damage, const FVector& FromDir, bool bMelee
 
 bool AFBBuriedStalker::TakeShot(float Damage, const FHitResult& Hit, const FVector& Dir, AFirebirdCharacter* By)
 {
+    // This variant bypasses AHollow::TakeHit and owns its stagger rules.
+    if (HasAuthority() && IsAlive()) Multi_Hit(false, Hit.ImpactPoint, Dir.GetSafeNormal(), Hit.BoneName);
     return TakeHit(Damage, Dir, false, By);
 }
 

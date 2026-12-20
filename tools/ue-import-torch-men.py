@@ -5,7 +5,8 @@ import unreal
 
 MATERIAL_ONLY = os.environ.get('FB_MATERIAL_ONLY') == '1'
 SRC = None if MATERIAL_ONLY else Path(os.environ['FB_MEN'])
-DEST = '/Game/FirebirdMen'
+HOUND = globals().get('CLOCKHOUND', False)
+DEST = '/Game/Firebird/BadGuys' if HOUND else '/Game/FirebirdMen'
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 eal, mel = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 MP, TC = unreal.MaterialProperty, unreal.TextureCompressionSettings
@@ -22,8 +23,14 @@ def task(file, dest, options=None):
 
 # FB_WHO: which to bring in. The torch men share one set of pictures; everyone else has their own.
 MEN = ['Torchman', 'Warden']
-WHO = [w for w in os.environ.get('FB_WHO', ','.join(MEN)).split(',') if w]
-SETS = sorted({'TM' if w in MEN else w.lower() for w in WHO})
+WHO = ['ClockHound'] if HOUND else [w for w in os.environ.get('FB_WHO', ','.join(MEN)).split(',') if w]
+
+
+def atlas(who):
+    return 'CH' if HOUND else 'TM' if who in MEN else who.lower()
+
+
+SETS = sorted({atlas(w) for w in WHO})
 for name, srgb, comp in [('T_%s_%s' % (t, k), q, c) for t in SETS for k, q, c in (('Color', True, TC.TC_BC7), ('Normal', False, TC.TC_NORMALMAP), ('ORM', False, TC.TC_MASKS))]:
     if MATERIAL_ONLY:
         if not eal.does_asset_exist(DEST + '/' + name):
@@ -33,7 +40,7 @@ for name, srgb, comp in [('T_%s_%s' % (t, k), q, c) for t in SETS for k, q, c in
     tex = eal.load_asset(DEST + '/' + name)
     tex.set_editor_property('srgb', srgb)
     tex.set_editor_property('compression_settings', comp)
-    if not name.startswith('T_TM_'):
+    if not HOUND and not name.startswith('T_TM_'):
         tex.set_editor_property('max_texture_size', 1024 if name.endswith('ORM') else 2048)   # one of a kind in a fight: half the men's size is plenty
     if name.endswith('_Normal'):
         tex.set_editor_property('flip_green_channel', True)      # baked the OpenGL way up
@@ -70,10 +77,27 @@ def material(name, build):
         for n in names:
             if not mel.connect_material_expressions(P[n], 'RGB' if isinstance(P[n], unreal.MaterialExpressionTextureSample) else '', e, n):
                 raise RuntimeError('cannot connect %s to %s' % (n, prop))
-        mel.connect_material_property(e, '', prop)
+        if not mel.connect_material_property(e, '', prop):
+            raise RuntimeError('cannot connect output %s' % prop)
+    if build != glass and not name.endswith('_firebird'):
+        # These are positions in the unposed mesh, in cm. Interpolate them
+        # into the pixel shader, not the final distances (coarse LODs).
+        P['Rest'] = node(unreal.MaterialExpressionPreSkinnedPosition)
+        P['Skin'] = node(unreal.MaterialExpressionVertexInterpolator)
+        if not mel.connect_material_expressions(P['Rest'], '', P['Skin'], ''):
+            raise RuntimeError('missing reference pose position')
+        for slot in ('ImpactA', 'ImpactB'):
+            colour(slot, 10000, 10000, 10000)
+        if HOUND:
+            P['Outward'] = node(unreal.MaterialExpressionVertexNormalWS)
+            code("""float d = min(distance(Rest, ImpactA.rgb), distance(Rest, ImpactB.rgb));
+float bowl = 1 - smoothstep(0, 11, d);
+return -Outward * (1.35 * bowl * bowl);""", 3, MP.MP_WORLD_POSITION_OFFSET,
+                 'Rest', 'ImpactA', 'ImpactB', 'Outward')
     build(mat, number, colour, picture, code)
     mel.recompile_material(mat)
-    eal.save_loaded_asset(mat)
+    if not eal.save_loaded_asset(mat, only_if_is_dirty=False):
+        raise RuntimeError('cannot save ' + path)
     return mat
 
 
@@ -91,6 +115,16 @@ def cloth(mat, number, colour, picture, code, tex='TM', dyed=False):
     if dyed:      # the red cloth and feathers take the player's colour; brass, leather and linen do not
         colour('Dye', 1, 1, 1); number('Dyed', 0)
         dye = 'float red = smoothstep(2.4, 4.2, C.r / (max(C.g, C.b) + .002)) * (1 - M.b) * Dyed; C = lerp(C, Dye.rgb * C.r * 1.9, red);\n'
+    # Mark only the struck patch. Reuse the baked breakup mask for frayed
+    # edges and bare brass. No change to opacity, attack cues or hit zones.
+    wear = '' if dyed else """
+float d = min(distance(Skin, ImpactA.rgb), distance(Skin, ImpactB.rgb));
+float ragged = d + (S.r - .5) * 4;
+float crater = 1 - smoothstep(2, 10, ragged);
+float rim = saturate(1 - abs(ragged - 8) * .55);
+finish *= 1 - crater * .86;
+finish += rim * lerp(float3(.085,.034,.012), float3(.40,.21,.055), M.b) * (.35 + S.b);
+"""
     code(dye + """float burn = saturate((Damage * 1.1 - S.b) * 4) * .8;
 float edge = Dissolve > 0 ? saturate(1 - (S.b - Dissolve) * 5) : 0;
 // The colour sample is already linear. Keep folds visible in dark coats and
@@ -98,7 +132,8 @@ float edge = Dissolve > 0 ? saturate(1 - (S.b - Dissolve) * 5) : 0;
 float3 cloth = pow(max(C, 0), 1.21) * Tint.rgb;
 float3 hardware = C * lerp(float3(1,1,1), Tint.rgb, .18);
 float3 finish = lerp(cloth, hardware, M.b) * Bright * lerp(1, M.r, .55);
-return saturate(finish) * lerp(1, .14, burn) * lerp(1, .03, edge);""", 3, MP.MP_BASE_COLOR, 'C', 'M', 'S', 'Tint', 'Bright', 'Damage', 'Dissolve', *(('Dye', 'Dyed') if dyed else ()))
+""" + wear + """
+return saturate(finish) * lerp(1, .14, burn) * lerp(1, .03, edge);""", 3, MP.MP_BASE_COLOR, 'C', 'M', 'S', 'Tint', 'Bright', 'Damage', 'Dissolve', *(('Dye', 'Dyed') if dyed else ('Skin', 'ImpactA', 'ImpactB')))
     code("""float edge = Dissolve > 0 ? saturate(1 - (S.b - Dissolve) * 30) : 0;
 return float3(1, .24, .03) * edge * edge * 2.2;""", 3, MP.MP_EMISSIVE_COLOR, 'S', 'Dissolve')
     code('return Dissolve <= 0 ? 1 : (S.b > Dissolve * 1.04 - .02 ? 1 : 0);', 1, MP.MP_OPACITY_MASK, 'S', 'Dissolve')
@@ -121,15 +156,17 @@ def glass(mat, number, colour, picture, code):
 
 
 # FB_MATERIAL_ONLY=1 stops after the materials
-GLASS = material('M_FB_Goggles', glass)
-COAT = {t: material('M_FB_Man' if t == 'TM' else 'M_FB_Man_' + t, lambda *a, t=t: cloth(*a, tex=t, dyed=t == 'firebird')) for t in SETS}
+if not MATERIAL_ONLY or not HOUND:
+    GLASS = material('M_BG_ClockHoundGlass' if HOUND else 'M_FB_Goggles', glass)
+COAT = {t: material('M_BG_ClockHound' if HOUND else 'M_FB_Man' if t == 'TM' else 'M_FB_Man_' + t,
+                    lambda *a, t=t: cloth(*a, tex=t, dyed=t == 'firebird')) for t in SETS}
 CLIPS = 'Idle Fwd Back Left Right Windup Throw Cracked Brace Release Fall'.split()
 OWN = {'Titan': CLIPS + ['Slam', 'Impact'], 'Firebird': 'Idle Run Back StrafeL StrafeR Crouch Jump Fall Down Punch Fire'.split()}
 
 unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
 errors = []
 for who in () if MATERIAL_ONLY else WHO:
-    SLOTS = {'M_BG_Man': COAT['TM' if who in MEN else who.lower()], 'M_BG_Glow': GLASS}
+    SLOTS = {'M_BG_Man': COAT[atlas(who)], 'M_BG_Glow': GLASS}
     f = SRC / ('SK_FB_%s.fbx' % who)
     o = unreal.FbxImportUI()
     for k, v in dict(automated_import_should_detect_type=False, import_mesh=True, import_as_skeletal=True, mesh_type_to_import=unreal.FBXImportType.FBXIT_SKELETAL_MESH,

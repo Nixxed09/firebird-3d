@@ -3,6 +3,8 @@
 #include "FBBellkeeper.h"
 #include "Firebird.h"
 #include "FBFx.h"
+#include "FBHound.h"
+#include "FBImpactResponse.h"
 #include "FirebirdCharacter.h"
 #include "EmberProjectile.h"
 #include "FBAudio.h"
@@ -59,6 +61,7 @@ void AHollow::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(AHollow, WindupT);
     DOREPLIFETIME(AHollow, Tactic);
     DOREPLIFETIME(AHollow, Worn);
+    DOREPLIFETIME(AHollow, ImpactMarks);
 }
 
 void AHollow::BeginPlay()
@@ -236,6 +239,7 @@ void AHollow::BuildShell()
     if (Anim) Anim->Wear(B.Folder, B.Clips, B.FwdMetres, B.SideMetres);
 
     Coats.Reset();
+    GlowCoat = nullptr;
     const TArray<FName> Slots = Visual->GetMaterialSlotNames();
     const float Shade = FMath::FRandRange(.88f, 1.14f);   // no two quite the same stone
     for (int32 I = 0; I < Slots.Num(); ++I)
@@ -255,6 +259,7 @@ void AHollow::BuildShell()
         if (Slots[I] == TEXT("M_BG_Glow")) GlowCoat = M;
         Coats.Add(M);
     }
+    if (!ImpactMarks.IsEmpty()) ApplyImpactMarks();
     // fire: always on a torch, and in any other throwing hand only while it is about to throw
     if (!Flame)
         if (UNiagaraSystem* Fire = LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/Vefects/Free_Fire/Shared/Particles/NS_Fire_Small_Simple.NS_Fire_Small_Simple"), nullptr, LOAD_NoWarn | LOAD_Quiet))
@@ -814,8 +819,7 @@ bool AHollow::TakeShot(float Damage, const FHitResult& Hit, const FVector& Dir, 
     if (Hit.BoneName == TEXT("ember") && HoldsEmber())
     {
         // the ember bursts in its own hand: the throw is lost and the blast does the work
-        AFBFx::Burst(GetWorld(), EmberHand(), 22, FB::Orange, 460.f, .6f, 4.f, 500.f, 10.f);   // the torch bursts in his face
-        FB::Sound(this, TEXT("crack"), EmberHand(), 1.f, 1.3f);
+        // Multi_Hit draws the burst on the host and on each observing client.
         UE_LOG(LogFirebird, Display, TEXT("FB_EVENT ember_burst"));
         State = EHollowState::Chase;
         WindupT = 0.f;
@@ -826,7 +830,10 @@ bool AHollow::TakeShot(float Damage, const FHitResult& Hit, const FVector& Dir, 
     else if (Hit.BoneName == TEXT("leg")) { Damage *= .75f; LimpT = 1.4f; }
     HitAt = Hit.ImpactPoint;
     HitPart = Hit.BoneName;
+    const float Before = Hp;
     const bool bBroke = TakeHit(Damage, Dir, false, By);
+    if (Hp < Before && IsAlive() && (bMan || IsA<AFBHound>()) && FBImpact::Record(ImpactMarks, *GetMesh(), Hit))
+        ApplyImpactMarks();
     HitAt = FVector::ZeroVector;
     HitPart = NAME_None;
     return bBroke;
@@ -897,6 +904,13 @@ void AHollow::Draw(float Dt)
     }
 }
 
+void AHollow::ApplyImpactMarks()
+{
+    if (GetNetMode() == NM_DedicatedServer) return;
+    for (UMaterialInstanceDynamic* M : Coats)
+        if (M && M != GlowCoat) FBImpact::Apply(ImpactMarks, *M);
+}
+
 void AHollow::Multi_Hit_Implementation(bool bMelee, FVector_NetQuantize At, FVector_NetQuantizeNormal Dir, FName Part)
 {
     const float InvScale = 1.f / FMath::Max(1.f, float(GetActorScale3D().Z));
@@ -907,12 +921,11 @@ void AHollow::Multi_Hit_Implementation(bool bMelee, FVector_NetQuantize At, FVec
         Anim->KickZone(Dir, Part, Deg, SideSign);
     }
     if (bMelee) FB::Sound(this, TEXT("fist_hit"), GetActorLocation());
-    // Material-aware impact spray: brass helmet/goggle spark clang on human headshots, leather dust on coats, stone chips on old shells
-    const EFBImpactSurface Surf = !bMan ? EFBImpactSurface::Stone
-        : (Part == TEXT("head") ? EFBImpactSurface::Brass : EFBImpactSurface::Cloth);
-    AFBFx::Impact(GetWorld(), FVector(At) - FVector(Dir) * 5.f, -FVector(Dir), Surf, bMelee ? 1.35f : 1.0f);
-    if (bMan && Part == TEXT("head"))
-        FB::Sound(this, TEXT("caster_close"), At, 0.75f, 1.65f);   // crisp brass helmet/goggle ricochet ping
+    const auto BodyType = IsA<AFBHound>() ? FBImpact::EBody::Clockwork :
+        bMan ? FBImpact::EBody::Coat : FBImpact::EBody::Shell;
+    const auto Response = FBImpact::Resolve(BodyType, Part, bMelee);
+    AFBFx::Impact(GetWorld(), FVector(At) - FVector(Dir) * 5.f, -FVector(Dir), Response.Surface, Response.Scale);
+    if (!bMelee) FB::Sound(this, Response.Sound, At, .75f, Response.Pitch);
 }
 
 void AHollow::Multi_Cracked_Implementation()

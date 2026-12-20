@@ -26,6 +26,7 @@
 #include "HAL/PlatformMisc.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
@@ -953,7 +954,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
     if (Scenario == TEXT("underworld")) { TickUnderworld(P, DeltaSeconds); return; }
     if (Scenario == TEXT("arms")) { TickArms(P, DeltaSeconds); return; }
     if (Scenario == TEXT("train")) { TickTrain(P, DeltaSeconds); return; }
-    if (Scenario == TEXT("brains")) { TickBrains(P, DeltaSeconds); return; }
+    if (Scenario == TEXT("brains") || Scenario == TEXT("impacts")) { TickBrains(P, DeltaSeconds); return; }
     if (Scenario == TEXT("kinds"))
     {
         TickKinds(P, DeltaSeconds);
@@ -1347,7 +1348,25 @@ void UFirebirdAutomation::TickCoop(AFirebirdCharacter* P, float DeltaSeconds)
     }
     MaxTeammatesSeen = FMath::Max(MaxTeammatesSeen, Mates);
     int32 HollowsHere = 0;
-    for (TActorIterator<AHollow> It(GetWorld()); It; ++It) if (It->IsAlive()) HollowsHere++;
+    const bool bCheckMarks = FParse::Param(FCommandLine::Get(), TEXT("FBCheckMarks"));
+    for (TActorIterator<AHollow> It(GetWorld()); It; ++It)
+    {
+        if (!It->IsAlive()) continue;
+        ++HollowsHere;
+        if (!bCheckMarks || bSawBoundMark || It->ImpactMarkCount() == 0) continue;
+        USkeletalMeshComponent* Mesh = It->GetMesh();
+        for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
+        {
+            auto* Mat = Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(Slot));
+            FLinearColor Value;
+            if (!Mat || !Mat->GetVectorParameterValue(FName(TEXT("ImpactA")), Value)) continue;
+            const FVector Center(Value.R, Value.G, Value.B);
+            if (Center.IsNearlyZero() || Center.ContainsNaN() || Center.GetAbsMax() >= 1000.) continue;
+            Proof(TEXT("impact_mark_bound"), true, FString::Printf(TEXT("%s %s"), *It->GetName(), *Center.ToString()));
+            bSawBoundMark = true;
+            break;
+        }
+    }
     MaxHollowsSeen = FMath::Max(MaxHollowsSeen, HollowsHere);
     if (P->bDead && !bWasDead) DownsSeen++;
     bWasDead = P->bDead;
@@ -1422,6 +1441,8 @@ void UFirebirdAutomation::TickCoop(AFirebirdCharacter* P, float DeltaSeconds)
         if (StageT > 3.0f)
         {
             Shot(TEXT("04-restored-grid"));
+            if (bCheckMarks && !bSawBoundMark)
+                Proof(TEXT("impact_mark_bound"), false, TEXT("no live enemy with a bound damage mark"));
             Proof(TEXT("arena_clear"), Range && Range->bArenaClear, FString::Printf(TEXT("cleared together in %.0f s (host clock)"), Range ? Range->ClearTime : -1.f));
             Proof(TEXT("hollows_replicated"), MaxHollowsSeen >= 1, FString::Printf(TEXT("up to %d Hollows alive at once on this computer"), MaxHollowsSeen));
             Proof(TEXT("my_hits_confirmed_by_host"), P->ConfirmedHits > 0, FString::Printf(TEXT("%d hits, %d broken by shots"), P->ConfirmedHits, P->Breaks));
