@@ -146,8 +146,17 @@ def world_stone(name, piece, size, tint, rough=1.0, grime=.45, wet=0.0):
     link(brown, "", base, "B")
     normal = world(tex["NormalTexture"], size, 600, normal=True)
     if wet:
-        pool = patches(420, .62 - .3 * wet, .72 - .3 * wet, 1500, 0.0)
-        dark = ex(u.MaterialExpressionLinearInterpolate, 450, 200, const_a=1.0, const_b=.42)
+        # Let the scan break up the waterline. The worn faces stay proud of
+        # the water and the hollows between blocks hold a darker film.
+        rain = patches(285, .53 - .3 * wet, .94 - .3 * wet, 1500, 0.0)
+        height = ex(u.MaterialExpressionDesaturation, -300, 1660)
+        link(near, out, height, "")
+        depth = ex(u.MaterialExpressionSubtract, -100, 1500)
+        link(rain, "", depth, "A")
+        link(height, "", depth, "B")
+        pool = ex(u.MaterialExpressionSmoothStep, 100, 1500, const_min=.04, const_max=.72)
+        link(depth, "", pool, "Value")
+        dark = ex(u.MaterialExpressionLinearInterpolate, 450, 200, const_a=1.0, const_b=.62)
         link(pool, "", dark, "Alpha")
         soaked = ex(u.MaterialExpressionMultiply, 600, 0)
         link(base, "", soaked, "A")
@@ -156,7 +165,7 @@ def world_stone(name, piece, size, tint, rough=1.0, grime=.45, wet=0.0):
         still = ex(u.MaterialExpressionLinearInterpolate, 450, 600)
         link(normal, out, still, "A")
         link(ex(u.MaterialExpressionConstant3Vector, 300, 700, constant=u.LinearColor(0, 0, 1, 0)), "", still, "B")
-        most = ex(u.MaterialExpressionMultiply, 300, 800, const_b=.85)
+        most = ex(u.MaterialExpressionMultiply, 300, 800, const_b=.48)
         link(pool, "", most, "A")
         link(most, "", still, "Alpha")
         L.connect_material_property(still, "", u.MaterialProperty.MP_NORMAL)
@@ -168,11 +177,47 @@ def world_stone(name, piece, size, tint, rough=1.0, grime=.45, wet=0.0):
     r = ex(u.MaterialExpressionMultiply, 0, 900, const_b=rough)
     link(g, "", r, "A")
     if wet:
-        shine = ex(u.MaterialExpressionLinearInterpolate, 450, 900, const_b=.07)
+        shine = ex(u.MaterialExpressionLinearInterpolate, 450, 900, const_b=.16)
         link(r, "", shine, "A")
         link(pool, "", shine, "Alpha")
         r = shine
     L.connect_material_property(r, "", u.MaterialProperty.MP_ROUGHNESS)
+    return finish(m)
+
+
+def aged_metal(name, metal, oxide, span, rough, weathering):
+    """Layer rain streaks over the metal. Roofs have much more oxide than polished fittings."""
+    cached = _reuse_mat(name)
+    if cached is not None:
+        return cached
+    m = new_material(name)
+
+    def ex(c, x, y, **props):
+        e = L.create_material_expression(m, c, x, y)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+
+    link = L.connect_material_expressions
+    pos = ex(u.MaterialExpressionWorldPosition, -1150, 0)
+    streaks = ex(u.MaterialExpressionMultiply, -940, 0)
+    link(pos, "", streaks, "A")
+    link(ex(u.MaterialExpressionConstant3Vector, -1150, 160, constant=u.LinearColor(1, 1, .4, 0)), "", streaks, "B")
+    low, high = weathering
+    patina = ex(u.MaterialExpressionNoise, -720, 0, scale=1.0 / span, levels=3, output_min=low, output_max=high)
+    link(streaks, "", patina, "Position")
+    tint = ex(u.MaterialExpressionVectorParameter, -550, -200, parameter_name="Tint", default_value=u.LinearColor(*metal, 1))
+    stain = ex(u.MaterialExpressionConstant3Vector, -550, -80, constant=u.LinearColor(*oxide, 1))
+    paint = ex(u.MaterialExpressionLinearInterpolate, -280, -120)
+    link(tint, "", paint, "A")
+    link(stain, "", paint, "B")
+    link(patina, "", paint, "Alpha")
+    L.connect_material_property(paint, "", u.MaterialProperty.MP_BASE_COLOR)
+    for y, prop, clean, aged in ((120, u.MaterialProperty.MP_ROUGHNESS, rough, .76),
+                                  (310, u.MaterialProperty.MP_METALLIC, .94, .12)):
+        blend = ex(u.MaterialExpressionLinearInterpolate, -280, y, const_a=clean, const_b=aged)
+        link(patina, "", blend, "Alpha")
+        L.connect_material_property(blend, "", prop)
     return finish(m)
 
 
@@ -264,9 +309,9 @@ def falling(name, light):
     n = ex(u.MaterialExpressionNoise, -500, 0, scale=.075, levels=2, output_min=0.0, output_max=1.0)
     if not link(at, "", n, ""):
         raise RuntimeError("the falling water lost its noise")
-    streak = ex(u.MaterialExpressionSmoothStep, -300, 0, const_min=.5, const_max=.8)
+    streak = ex(u.MaterialExpressionSmoothStep, -300, 0, const_min=.54, const_max=.86)
     link(n, "", streak, "Value")
-    thin = ex(u.MaterialExpressionMultiply, -150, 0, const_b=.62)
+    thin = ex(u.MaterialExpressionMultiply, -150, 0, const_b=.37)
     link(streak, "", thin, "A")
     L.connect_material_property(thin, "", u.MaterialProperty.MP_OPACITY)
     L.connect_material_property(ex(u.MaterialExpressionConstant3Vector, -150, 200, constant=u.LinearColor(*[c * light for c in (.82, .95, 1.0)], 0)), "", u.MaterialProperty.MP_EMISSIVE_COLOR)
@@ -297,7 +342,18 @@ def glass(name, colour, opacity=0.34, rough=0.06, spec=0.95):
     return finish(m)
 
 
+def make_square_materials():
+    M["fall_day"], M["fall_fire"] = falling("M_TW_Fall", .68), falling("M_TW_FallNight", .13)
+    M["floor"] = world_stone("M_TW_Floor", "floor_stone_03", 166, (1.94, 1.55, 1.28), .79, grime=.22, wet=.42)
+    M["street"] = world_stone("M_TW_Street", "floor_stone_03", 124, (1.75, 1.45, 1.19), .86, grime=.28, wet=.45)
+    M["copper"] = aged_metal("M_TW_Copper", (.135, .074, .039), (.012, .049, .046), 108, .48, (.60, .98))
+    M["brass"] = aged_metal("M_TW_Brass", (.57, .335, .115), (.17, .099, .04), 16, .34, (.08, .29))
+    M["copper_coil"] = aged_metal("M_TW_CopperCoil", (.48, .206, .09), (.115, .057, .027), 14, .37, (.10, .32))
+    M["iron"] = aged_metal("M_TW_Iron", (.105, .114, .133), (.066, .04, .027), 12, .46, (.06, .30))
+
+
 def make_materials():
+    make_square_materials()
     M["wall"] = world_stone("M_TW_Wall", "wall_stone_rough_02", 330, (1.95, 1.5, 1.05))
     M["smooth"] = world_stone("M_TW_Smooth", "texture_stone_smooth_01", 300, (2.7, 2.05, 1.5))
     M["cut"] = world_stone("M_TW_Cut", "wall_stone_rough_04", 420, (2.15, 1.6, 1.12), grime=.35)      # big cut blocks, for the palace
@@ -305,12 +361,8 @@ def make_materials():
     M["red"] = world_stone("M_TW_RedCloth", "texture_stone_smooth_01", 70, (1.5, .16, .10), grime=.3)
     M["blue"] = world_stone("M_TW_BlueCloth", "texture_stone_smooth_01", 70, (.28, .55, .75), grime=.3)
     M["inside"] = plain("M_TW_DomeInside", (.34, .22, .12), .85, two_sided=True)
-    M["fall_day"], M["fall_fire"] = falling("M_TW_Fall", .9), falling("M_TW_FallNight", .16)
     M["step"] = world_stone("M_TW_Step", "texture_stone_smooth_01", 160, (3.9, 3.1, 2.35))
-    M["floor"] = world_stone("M_TW_Floor", "floor_stone_03", 420, (2.1, 1.62, 1.22), .55, grime=.3, wet=.42)
-    M["street"] = world_stone("M_TW_Street", "floor_stone_03", 260, (1.9, 1.5, 1.14), .7, grime=.4, wet=.45)
     M["roof"] = world_stone("M_TW_Roof", "roof_tile_rough_01", 320, (2.3, 1.05, .66))
-    M["copper"] = world_stone("M_TW_Copper", "texture_stone_smooth_01", 420, (1.0, 2.0, 1.5), .7)
     M["hill"] = world_stone("M_TW_Hill", "wall_stone_rough_03", 2600, (.42, .56, .25))
     M["canvas"] = world_stone("M_TW_Canvas", "texture_stone_smooth_01", 90, (2.6, 2.2, 1.6))
     M["dark"] = plain("M_TW_Dark", (.012, .009, .007), .95)
@@ -319,10 +371,6 @@ def make_materials():
     M["leaf"] = plain("M_TW_Leaf", (.05, .13, .025), .75, two_sided=True)
     M["flower"] = plain("M_TW_Flower", (.62, .02, .13), .75, two_sided=True)
     M["cypress"] = plain("M_TW_Cypress", (.018, .055, .016), .8, two_sided=True)
-    # Period metallic surfaces (sunlit brass, hammered copper coils, wrought iron — zero emissive neon)
-    M["brass"] = plain("M_TW_Brass", (.72, .52, .22), .30, metal=.88)
-    M["copper_coil"] = plain("M_TW_CopperCoil", (.64, .30, .14), .34, metal=.86)
-    M["iron"] = plain("M_TW_Iron", (.10, .09, .085), .52, metal=.78)
     # Real translucent architectural glass (conservatory dome, dynamo cylinder, leaded shop/cathedral panes)
     M["glass_dome"] = glass("M_TW_GlassDome", (.48, .66, .72), opacity=.36, rough=.06)
     M["glass_lens"] = glass("M_TW_GlassLens", (.68, .78, .76), opacity=.30, rough=.04)

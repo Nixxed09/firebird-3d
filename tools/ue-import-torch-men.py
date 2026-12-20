@@ -3,7 +3,8 @@ import os
 from pathlib import Path
 import unreal
 
-SRC = Path(os.environ['FB_MEN'])
+MATERIAL_ONLY = os.environ.get('FB_MATERIAL_ONLY') == '1'
+SRC = None if MATERIAL_ONLY else Path(os.environ['FB_MEN'])
 DEST = '/Game/FirebirdMen'
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 eal, mel = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
@@ -24,6 +25,10 @@ MEN = ['Torchman', 'Warden']
 WHO = [w for w in os.environ.get('FB_WHO', ','.join(MEN)).split(',') if w]
 SETS = sorted({'TM' if w in MEN else w.lower() for w in WHO})
 for name, srgb, comp in [('T_%s_%s' % (t, k), q, c) for t in SETS for k, q, c in (('Color', True, TC.TC_BC7), ('Normal', False, TC.TC_NORMALMAP), ('ORM', False, TC.TC_MASKS))]:
+    if MATERIAL_ONLY:
+        if not eal.does_asset_exist(DEST + '/' + name):
+            raise RuntimeError('Missing baked texture ' + name + '. Run the full character import first.')
+        continue
     task(SRC / (name + '.png'), DEST)
     tex = eal.load_asset(DEST + '/' + name)
     tex.set_editor_property('srgb', srgb)
@@ -88,13 +93,19 @@ def cloth(mat, number, colour, picture, code, tex='TM', dyed=False):
         dye = 'float red = smoothstep(2.4, 4.2, C.r / (max(C.g, C.b) + .002)) * (1 - M.b) * Dyed; C = lerp(C, Dye.rgb * C.r * 1.9, red);\n'
     code(dye + """float burn = saturate((Damage * 1.1 - S.b) * 4) * .8;
 float edge = Dissolve > 0 ? saturate(1 - (S.b - Dissolve) * 5) : 0;
-return pow(C, 1.4) * Tint.rgb * Bright * lerp(1, M.r, .8) * lerp(1, .14, burn) * lerp(1, .03, edge);""", 3, MP.MP_BASE_COLOR, 'C', 'M', 'S', 'Tint', 'Bright', 'Damage', 'Dissolve', *(('Dye', 'Dyed') if dyed else ()))
+// The colour sample is already linear. Keep folds visible in dark coats and
+// leave the brass close to its baked colour even on dyed crew uniforms.
+float3 cloth = pow(max(C, 0), 1.21) * Tint.rgb;
+float3 hardware = C * lerp(float3(1,1,1), Tint.rgb, .18);
+float3 finish = lerp(cloth, hardware, M.b) * Bright * lerp(1, M.r, .55);
+return saturate(finish) * lerp(1, .14, burn) * lerp(1, .03, edge);""", 3, MP.MP_BASE_COLOR, 'C', 'M', 'S', 'Tint', 'Bright', 'Damage', 'Dissolve', *(('Dye', 'Dyed') if dyed else ()))
     code("""float edge = Dissolve > 0 ? saturate(1 - (S.b - Dissolve) * 30) : 0;
 return float3(1, .24, .03) * edge * edge * 2.2;""", 3, MP.MP_EMISSIVE_COLOR, 'S', 'Dissolve')
     code('return Dissolve <= 0 ? 1 : (S.b > Dissolve * 1.04 - .02 ? 1 : 0);', 1, MP.MP_OPACITY_MASK, 'S', 'Dissolve')
-    code('return lerp(max(M.g, lerp(.62, .2, M.b)), .95, saturate((Damage * 1.1 - S.b) * 4) * .8);', 1, MP.MP_ROUGHNESS, 'M', 'S', 'Damage')
+    # The leather on the atlas is .42-.50, wool is .92. Keep the baked wear between those values.
+    code('return lerp(max(M.g + .055 * (1 - M.b), lerp(.48, .2, M.b)), .95, saturate((Damage * 1.1 - S.b) * 4) * .8);', 1, MP.MP_ROUGHNESS, 'M', 'S', 'Damage')
     code('return M.b;', 1, MP.MP_METALLIC, 'M')
-    code('return lerp(.28, .5, M.b) * M.r;', 1, MP.MP_SPECULAR, 'M')     # worn leather and wool, not varnish
+    code('return lerp(.31, .5, M.b) * M.r;', 1, MP.MP_SPECULAR, 'M')
     code('return M.r;', 1, MP.MP_AMBIENT_OCCLUSION, 'M')
     code('return Nm;', 3, MP.MP_NORMAL, 'Nm')
 
@@ -102,7 +113,9 @@ return float3(1, .24, .03) * edge * edge * 2.2;""", 3, MP.MP_EMISSIVE_COLOR, 'S'
 def glass(mat, number, colour, picture, code):
     colour('GlowColor', 1, .86, .62)
     number('Emissive', 0)
-    code('return float3(.012, .010, .008);', 3, MP.MP_BASE_COLOR)
+    # Smoked blue lenses catch the sky. Keep the attack cue on its own channel.
+    code('return float3(.008, .022, .032);', 3, MP.MP_BASE_COLOR)
+    code('return .66;', 1, MP.MP_SPECULAR)
     code('return GlowColor.rgb * Emissive;', 3, MP.MP_EMISSIVE_COLOR, 'GlowColor', 'Emissive')
     code('return .06;', 1, MP.MP_ROUGHNESS)
 
@@ -115,7 +128,7 @@ OWN = {'Titan': CLIPS + ['Slam', 'Impact'], 'Firebird': 'Idle Run Back StrafeL S
 
 unreal.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
 errors = []
-for who in () if os.environ.get('FB_MATERIAL_ONLY') else WHO:
+for who in () if MATERIAL_ONLY else WHO:
     SLOTS = {'M_BG_Man': COAT['TM' if who in MEN else who.lower()], 'M_BG_Glow': GLASS}
     f = SRC / ('SK_FB_%s.fbx' % who)
     o = unreal.FbxImportUI()

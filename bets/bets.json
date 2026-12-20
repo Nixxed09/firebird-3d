@@ -1,5 +1,15 @@
 {
   "target": "bets/TARGET.md",
+  "golden_town": [
+    {"id":"light","artifact":"Rake a warm light across each charging enemy. Raise the sky fill to open shadows in the arcades.","wins_if":"Coats stay legible from every angle without washing out the sunlit palace."},
+    {"id":"craft","artifact":"Recover the leather grain and brass from the baked masks. Break reflections across small stone joints, age the copper dome and thin the white waterfall.","wins_if":"Buckles, paving courses and the oxidized crown read at combat distance with the existing lights."},
+    {"id":"heraldry","artifact":"Dress the factions in contrasting dyed tabards and repeat their colours in radial mosaic paving and giant pennants over the arcade.","wins_if":"The route and factions are unmistakable while attack signals still stand out."}
+  ],
+  "golden_town_review": {
+    "leader": "craft",
+    "review": "More light would wash out the palace. Flags and paving patterns would compete with the combat cues. The material pass kept gold masonry, separated the goggles from the hood and broke up the broad reflections.",
+    "repair": "The first game capture showed pale mint domes, spots across the boiler and a metallic sheen on the Torchman's chest. Narrow the range of tarnish and soften the leather highlights."
+  },
   "siege_upgrades": {
     "bets": [
       {"id":"shop","artifact":"Spend score at the waystone","review":"Rewards the last hit and makes a friend wait for the menu."},
