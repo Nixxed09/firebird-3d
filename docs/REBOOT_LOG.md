@@ -2,6 +2,22 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-19, night: Taste check, agents graded against Phoenix's own votes (Claude)
+
+**Asked.** *"phoenix isnt here, we need agents playing this and getting better at taste and having fun themselves"*
+
+**Did.** `tools/taste_check.py` turns Phoenix's 54 studio votes into an answer key, split into a learn half and a test half.
+A fresh agent grades the same pictures blind using `docs/TASTE_RULES.md` (rules taken only from his own words), and the
+script scores it. Rules are fixed only from the learn half's misses. How it works: `docs/TASTE_CHECK.md`.
+
+**Checked (agent judge vs Phoenix's votes, keep or cut).** Round 1: 70% on the test half. It cut figures for blank faces
+that he kept with the note "change face". Round 2, after the face, line-up and level rules: **87% on the test half**
+(90% learn), above the 80% bar. That's only 23 test cards, almost all bad guys, so it's trusted for character
+pictures, not yet for levels or weapons. Not a person's judgement: his next votes are the real test.
+
+**Next.** The fun half (`docs/FUN_CHECK.md`) has no completed agent match yet: all 13 runs stopped while waiting for the
+Unreal lock. Run the panel when the engine is free.
+
 ## 2026-12-19, night - Golden town materials
 
 Phoenix asked for a character, level and texture pass. The second pass keeps
