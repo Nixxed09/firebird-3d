@@ -644,6 +644,15 @@ def build_house(side, night):
     setp(fc, "attenuation_radius", 620.0)
     setp(fc, "source_radius", 160.0)
     fc.set_cast_shadows(False)
+    # Same for the covered run under the back staircase and balcony, off the start alley
+    # (screen-duel-3, turns 2-16: a fight there at 1.8 m was unreadable).
+    under = spawn(u.PointLight, s * 1450, 530, 200, "Lights", tags=[u.Name("FBInteriorFill")])
+    uc = under.point_light_component
+    uc.set_intensity(14.0)
+    uc.set_light_color(u.LinearColor(1.0, 0.78, 0.55))
+    setp(uc, "attenuation_radius", 520.0)
+    setp(uc, "source_radius", 140.0)
+    uc.set_cast_shadows(False)
 
 
 def angled_box(cx, cy, z0, z1, sx, sy, yaw, mat="stone", folder="Mid", solid=True, hours=None):
