@@ -2,6 +2,30 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, Faster gameplay checks and complete impact recordings
+
+**Did.** The [build launcher](../README.md#from-source) can check gameplay
+without rendering, or record a registered scenario with `-Video`. A waiting
+build stays in the Windows wait list while another job runs. The recorder
+tracks the ticks used for named stills across level changes. The encoder
+includes those ticks, checks the MP4 length and keeps raw frames on failure.
+
+**Bot-played.** First Torches passed nine checks in 35 seconds using the
+saved copy and the headless market scenario. On the development checkout,
+`-Check kinds -CheckOnly` passed eight Hound and Bellkeeper checks in
+15 seconds after the queue. The rendered run with
+`.\Build-Firebird.cmd -Check impacts -Video -SoftwareAdapter 1` passed nine checks.
+The WhiteNova capture in `captures/ue/impacts-20261220-153538-134-52708` has
+229 numbered frames and six stills in a 235-frame, 30 fps movie. Decoded
+frame 180 shows the Clockhound hit. The test used software rendering and no sound.
+
+**Checked.** A 65-second queue test acquired the slot with one wait. Ten
+encoder tests passed, including decoded frame order and failure recovery.
+No human playtest or release in this tooling pass.
+
+**Next.** Use `-Check gun -Video` after changing the Sixgun and compare the
+firing and reload ticks with their named stills.
+
 ## 2026-12-20, Play Together handoff across the two repos
 
 **Asked.** Keep the family vision and parallel assignments in the specs so the next agents can pick up the existing build.
