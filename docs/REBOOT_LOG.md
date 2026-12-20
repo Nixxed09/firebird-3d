@@ -2,6 +2,14 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, Family roadmap and one-task briefs
+
+**Asked.** Put the long-term family vision and the steps for other agents into the roadmap.
+
+**Recorded.** [Family milestones](REBOOT_PLAN.md#family-roadmap) connect the existing five-game review to room discovery, motion previews, persistent groups, bot seats, the 16-round library, boss phases, progression and repeat visits. The GamesOS roadmap owns the examples and tests. The master world roadmap separates match changes from permanent world state.
+
+**Checked.** The GamesOS helper resolves 41 briefs including the six existing integration assignments. The GamesOS vision map now connects rooms to Firebird and Firebird to family records as proposed handoffs. This is design work. It adds no gameplay or human playtest evidence. PT-01 is still the first integration task.
+
 ## 2026-12-20, An agent league with one record, and rule R12 for saving work
 
 **Did.** `tools/league.py` and `tools/clubs/{claude,gpt}`. Each AI keeps a club: a clan, hero, look and a

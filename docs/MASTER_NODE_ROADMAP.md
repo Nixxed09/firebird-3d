@@ -1,5 +1,7 @@
 # FIREBIRD — Fire & Rebuilding Lifecycle + Master Node Roadmap
 
+**Family play runs alongside N0–N9.** Start with [the family milestones](REBOOT_PLAN.md#family-roadmap) and [one assignment](https://github.com/Traviseric/ProductOS/blob/master/GamesOS/projects/firebird-coop/FAMILY_ROADMAP.md). The family track owns the picker, rooms, Party Night, giant encounters and rewards. This document owns persistent changes to Ashgate. Restore party props and broken boss cover on reset. A party result never burns a district, changes a campaign unlock or advances the world clock.
+
 > **Purpose:** The single birds-eye blueprint showing **where Ashgate is going**, **how Fire & Rebuilding physically drive the story and map routes**, and **the exact dependency nodes we must nail in order** so every system—Sky Clock, Map Logic, Cultural Biomes, Factions/Gangs, Ant-Kin, Port Contracts, and Fire/Rebuilding—locks together into one 4.5-star game.
 >
 > **Unifies:** [WORLD_PLAN.md](WORLD_PLAN.md) · [MAP_LOGIC_BIBLE.md](MAP_LOGIC_BIBLE.md) · [ASHGATE_BIOMES_AND_CULTURES.md](ASHGATE_BIOMES_AND_CULTURES.md) · [ASHGATE_FACTIONS_AND_WORLD_SCALE.md](ASHGATE_FACTIONS_AND_WORLD_SCALE.md) · [CAMPAIGN_DESIGN.md](CAMPAIGN_DESIGN.md) · [PRIMITIVES_REFERENCE.md](PRIMITIVES_REFERENCE.md) · [QUALITY_TRACKS.md](QUALITY_TRACKS.md) · [REBOOT_PLAN.md](REBOOT_PLAN.md).

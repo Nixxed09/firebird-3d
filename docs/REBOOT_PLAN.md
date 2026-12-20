@@ -5,6 +5,21 @@ through Family Arcade, then asked to document and build the expanded game. The s
 supersedes the November step order and its look and distribution holds for this work.
 See [the latest build and test results](REBOOT_LOG.md) before deciding what is playable.
 
+## Family roadmap
+
+Use the [Firebird family roadmap](https://github.com/Traviseric/ProductOS/blob/master/GamesOS/projects/firebird-coop/FAMILY_ROADMAP.md) for the work below. It owns the future round catalog, UI behavior, dependencies, examples and evidence for each assignment. The Play Together spec below owns the existing review rules. Check the package and actual game before marking any future task playable.
+
+| Family milestone | Tasks | What a child can do |
+| --- | --- | --- |
+| Bring the five modes forward | PT-01 to PT-06 | Play a full match on two household PCs and ask to play again |
+| Find family | F01 to F04 | See real moving gameplay, choose a recognizable hero and join the intended room |
+| Stay together | F05 to F10 | Vote, change maps together, rotate roles and replace a bot between rounds |
+| Party Night | F11 to F13 and G01 to G13 | Keep Quick Three. Grow to six, ten and sixteen distinct games with surprises and a cup |
+| Face the giants | F14 to F16 | Learn each phase, open a route through cover and finish the rescue together |
+| Return tomorrow | F17 to F22 | Keep outfits, heroes, co-op abilities and family trophies. Find a secret or try an optional daily challenge |
+
+From ProductOS run `python GamesOS/projects/firebird-coop/tools/family_tasks.py PT-01` for the first brief. Claim one ID. Check dependencies and shared paths, prove the happy path and failure recovery, then log both source tips and hand back the files. The family track can advance alongside the [world nodes](MASTER_NODE_ROADMAP.md) and RIVET. Keep party scores separate from campaign state and agent league records.
+
 ## Play Together · December 20 integration
 
 Read the [family modes and parallel work spec](https://github.com/Traviseric/ProductOS/blob/master/GamesOS/projects/firebird-coop/PLAY_TOGETHER_SPEC.md) before taking a family game, menu, boss or networking task. The WhiteNova review copy is at `builds/play-together-1220/GamesOS/projects/firebird-coop/PLAY_TOGETHER_SPEC.md`. The GamesOS source owns the rule table, preview brief, tests and assignments. Refresh the current Arcade pin and both repo tips before starting.
@@ -79,8 +94,8 @@ Weapons, aiming and loot have their own numbered roadmap: [WEAPONS.md](WEAPONS.m
 4. **Real rivals.** The first playable step is **Spark Rush vs AI**. Choose Rookie,
    Runner, Veteran or Champion offline. The rival moves, aims at visible Hollows
    and races you to ten. You cannot hurt each other. Try a rematch on the next
-   difficulty and ask whether the winner felt fair. Next build Spar for direct
-   duels, then team battle and Capture the Flame. Add
+   difficulty and ask whether the winner felt fair. Preserve existing duels and
+   the review build's Capture the Flag. Capture the Flame remains a separate idea. Add
    computer Firebirds to fill empty seats. Four difficulties change reaction time,
    positioning and teamwork. No knowledge through walls. Teammates should rescue,
    defend and regroup. A human joining can take a bot's place between rounds.
