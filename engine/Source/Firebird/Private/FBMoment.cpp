@@ -4,6 +4,7 @@
 #include "FirebirdHUD.h"
 #include "FBAshgateWorld.h"
 #include "FBBuriedStalker.h"
+#include "FBHound.h"
 #include "FBHudStyle.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
@@ -29,6 +30,7 @@ namespace FBMoment
     };
 
     static const FBookmark Bookmarks[] = {
+        { TEXT("market_hound"), TEXT("/Game/Firebird/Maps/L_TownDawn"), FVector(-11250, -180, 100), -12.f, -9.f, TEXT("dawn"), TEXT("FIRST TORCHES"), 0 },
         { TEXT("subway_dawn"),    TEXT("/Game/Firebird/Maps/L_TownSubwayDay"), FVector(-880.f,   620.f, -1032.f), -32.f,  -4.f, TEXT("dawn"),  TEXT("CENTRAL STATION  •  DAWN SKYLIGHTS"),          -1 },
         { TEXT("subway_day"),     TEXT("/Game/Firebird/Maps/L_TownSubwayDay"), FVector(-880.f,   620.f, -1032.f), -32.f,  -4.f, TEXT("day"),   TEXT("CENTRAL STATION  •  CHISELED MARBLE DAY"),     -1 },
         { TEXT("subway_dusk"),    TEXT("/Game/Firebird/Maps/L_TownSubwayDay"), FVector(-880.f,   620.f, -1032.f), -32.f,  -4.f, TEXT("dusk"),  TEXT("CENTRAL STATION  •  DUSK CHANDELIERS"),        -1 },
@@ -171,7 +173,7 @@ namespace FBMoment
         if (WeaponKind >= 0 && P->HasAuthority())
         {
             FFBHeld Dropped;
-            P->GiveWeapon(uint8(WeaponKind), 2, true, Dropped);
+            P->GiveWeapon(uint8(WeaponKind), MomentName.Equals(TEXT("market_hound"), ESearchCase::IgnoreCase) ? 0 : 2, true, Dropped);
         }
 
         // Teleport to exact spot + look angle & pin Checkpoint right here for instant retries!
@@ -184,6 +186,19 @@ namespace FBMoment
             {
                 PC->SetControlRotation(FRotator(FMath::Clamp(Pitch, -85.f, 85.f), Yaw, 0.f));
             }
+        }
+
+        if (MomentName.Equals(TEXT("market_hound"), ESearchCase::IgnoreCase) &&
+            W->GetNetMode() == NM_Standalone && W->GetMapName().EndsWith(TEXT("L_TownDawn")))
+        {
+            // A replay replaces only the previous bookmark's hound.
+            const FName Tag(TEXT("FBMarketHound"));
+            for (TActorIterator<AFBHound> It(W); It; ++It)
+                if (It->ActorHasTag(Tag)) It->Destroy();
+            auto* Dog = W->SpawnActor<AFBHound>(FVector(-10850, -110, 67), FRotator(0, 105, 0));
+            if (!Dog) return false;
+            Dog->Tags.Add(Tag);
+            Dog->WakeRange = 330.f;
         }
 
         // If warping to the Sunken Stairs, ensure the Stalker is waiting cleanly down in the deep shadows

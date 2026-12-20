@@ -83,6 +83,16 @@ Every level is the same streets at a different hour, with barricades shutting th
 
 The six town levels are Siege: three waves (with Giant Bruisers from wave 2), then a map-specific Giant Boss (Forge Titan, Iron Colossus, or Belfry Giant). All can be played alone or hosted.
 
+**First Torches, one-on-one.** Open `Play-First-Torches.cmd`
+in a development build. Look left from the barrels. A bookseller left
+two plates under a lamp. The other chair is down and the flask has rolled
+into the street. Across from the table one book lies apart from the stock.
+The Clockhound waits between the stalls. Approach or fire to wake it.
+Put one Sixgun round into the near front leg. Watch which paw it protects
+as it crouches. Dash sideways after it locks, then close in and press F.
+Repeat the command to reset the bookmark. Normal Dawn Siege keeps its
+wave order, with hounds arriving in wave two.
+
 **The mission** (`FBHallMarch.cpp`). Eight legs: gate road (safe) -> one enemy alone -> market -> canal ->
 inner gate -> square -> palace steps -> dome and Titan. If you fall you come back at the start of the leg, with
 only the plain sixgun. A blessing after the market, the inner gate and the square.

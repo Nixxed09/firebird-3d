@@ -21,6 +21,7 @@ class FIREBIRD_API AFBFx : public AActor
 public:
     AFBFx();
     virtual void Tick(float DeltaSeconds) override;
+    bool HasBounced() const { return SkipsLeft == 1; }
 
     // Spawns one. Size in cm (cube); Light 0 = no light; Velocity cm/s; Gravity cm/s^2 (negative rises)
     static AFBFx* Spawn(UWorld* World, const FVector& At, const FRotator& Rot, const FVector& Size, const FLinearColor& Color,
@@ -41,6 +42,4 @@ private:
     FRotator Spin = FRotator::ZeroRotator;
     bool bExpanding = false;
     int8 SkipsLeft = 0;
-public:
-    bool HasBounced() const { return SkipsLeft == 1; }
 };

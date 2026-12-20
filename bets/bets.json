@@ -9,6 +9,16 @@
     "leader":"gate",
     "review":"Independent layout review found an obstructed upper bay, a carpet against a window and no Hound in the market. Open the bay, split the arch and teach one charge at the gate. The barge detour takes over 26 metres. The connecting roof is absent by day."
   },
+
+  "market_review": {
+    "leader":"breakfast",
+    "reason":"Independent review favored two interrupted places. Spare wheels distract from the hound's leg. The flight trail crosses the dodge route. Keep the chair clear of the spawn barrels and check from eye height."
+  },
+  "market": [
+    {"id":"breakfast","artifact":"Dawn entrance, south wall. A table set for two, one chair pushed in, the other fallen toward the lane. A flask on its side below, two plates and a ledger under a lantern. The hound emerges beyond it.","wins_if":"The interrupted meal reads from the spawn without blocking a dodge."},
+    {"id":"workshop","artifact":"North stall. Loose wheels, iron tools and a lamp surround a workbench. A broken axle points from bench to charging hound.","wins_if":"Players connect the workshop to the enemy and see its vulnerable joint."},
+    {"id":"flight","artifact":"A trail of fallen luggage from the wagon to the north alley ends in a pool of lamplight at a door.","wins_if":"Players follow the flight path and discover the flank without a marker."}
+  ],
   "golden_town": [
     {"id":"light","artifact":"Rake a warm light across each charging enemy. Raise the sky fill to open shadows in the arcades.","wins_if":"Coats stay legible from every angle without washing out the sunlit palace."},
     {"id":"craft","artifact":"Recover the leather grain and brass from the baked masks. Break reflections across small stone joints, age the copper dome and thin the white waterfall.","wins_if":"Buckles, paving courses and the oxidized crown read at combat distance with the existing lights."},

@@ -70,6 +70,10 @@ private:
     void TickContract(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=contract: Dispatch Board & Canton Hostage Rescue (FirebirdAutomationContract.cpp)
     void TickUnderworld(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=underworld: Rolling Bridge Convoys, Timed Syndicate Offers & [U] Ledger
     void TickKinds(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=kinds: Hound and Bellkeeper answered (FirebirdAutomationKinds.cpp)
+    void TickMarket(AFirebirdCharacter* P, float Dt);
+    TWeakObjectPtr<class AFBHound> MarketHound;
+    FName NearForeleg;
+    bool bPaving = false, bCharged = false;
     void TickBrains(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=brains: the bad guys' bodies, hit zones and wits (FirebirdAutomationBrains.cpp)
     // -FBScenario=train on L_TrainingYard: run the Drill Yard over a grid of jump and dash timings and keep the
     // fastest (FirebirdAutomationTrain.cpp, docs/TRAINING_COURSE.md)
