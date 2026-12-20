@@ -84,11 +84,17 @@ void AFBFx::Impact(UWorld* World, const FVector& At, const FVector& Normal, EFBI
             const FVector Dir = (N + FMath::VRand() * Spread).GetSafeNormal();
             const float P = Sz * S * FMath::FRandRange(0.65f, 1.35f);
             const bool bHot = Emis > .6f;
-            const FVector Shape = bHot ? FVector(P * .55f, P * .55f, P * 1.9f) : FVector(P, P, P);
-            if (AFBFx* F = Spawn(World, At + N * 4.f, Dir.Rotation(), Shape, Col, FMath::Min(Emis, 6.f),
+            // The light mote is a six-vertex seed, long along Z, half-width
+            // on X/Y. Keep plate sparks wide enough to survive at range.
+            const bool bBrass = Surface == EFBImpactSurface::Brass;
+            const FVector Shape = bBrass ? FVector(P, P, P * 2.7f) :
+                bHot ? FVector(P * .55f, P * .55f, P * 1.9f) : FVector(P, P, P);
+            const FRotator Aim = bBrass ? FRotationMatrix::MakeFromZ(Dir).Rotator() : Dir.Rotation();
+            if (AFBFx* F = Spawn(World, At + N * 4.f, Aim, Shape, Col, FMath::Min(Emis, 6.f),
                     Life * FMath::FRandRange(0.7f, 1.25f), 0.f, 0.f, Dir * Speed * FMath::FRandRange(0.55f, 1.15f), Grav, bHot))
             {
                 F->Mesh->SetStaticMesh(FBArt::Mesh(bHot ? TEXT("SM_FB_LightMote") : TEXT("SM_FB_AshShard")));
+                if (bBrass) F->Mesh->SetForcedLodModel(1);
                 F->Spin = FRotator(FMath::FRandRange(-240.f, 240.f), FMath::FRandRange(-240.f, 240.f), FMath::FRandRange(-200.f, 200.f));
             }
         }
@@ -98,8 +104,8 @@ void AFBFx::Impact(UWorld* World, const FVector& At, const FVector& Normal, EFBI
     {
     case EFBImpactSurface::Brass:
         // Bright gold-white helmet/armor ricochet sparks + quick hot glint
-        Spawn(World, At + N * 3.f, FRotator::ZeroRotator, FVector(10.f * S), FLinearColor(1.f, .88f, .52f), 5.f, .09f, 16.f * S, 260.f, FVector::ZeroVector, 0.f, true);
-        Spray(FMath::RoundToInt(9 * S), FLinearColor(1.f, .78f, .28f), 520.f * S, .34f, 2.6f, 820.f, 5.f, .75f);
+        Spawn(World, At + N * 3.f, FRotator::ZeroRotator, FVector(8.f * S), FLinearColor(1.f, .88f, .52f), 5.f, .14f, 16.f * S, 260.f, FVector::ZeroVector, 0.f, true);
+        Spray(FMath::RoundToInt(9 * S), FLinearColor(1.f, .67f, .19f), 520.f * S, .34f, 3.8f, 820.f, 5.f, .95f);
         break;
     case EFBImpactSurface::Glass:
         // Shattering amber/aether flask shards + bright flash

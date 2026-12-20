@@ -1,5 +1,7 @@
 # FIREBIRD: The 4.5-Star Bar & Four Upgrade Tracks
 
+For hands-on work on hits, dents, weapons, enemies, movement, sound or the level's response, take one task from the [game feel implementation guide](PRIMITIVES_REFERENCE.md#6-game-feel).
+
 Captured 2026-12-16 from Phoenix's question: *"what games in our lane get over 4.5 stars with 10k+ people grading, and how do we get on their level?"*
 
 This document tracks the **four concrete upgrade tracks** that bridge Firebird from a strong prototype to a **4.5+ star (93–98% positive)** household & multiplayer shooter. World/map architecture lives in [WORLD_PLAN.md](WORLD_PLAN.md); build & delivery rules live in [REBOOT_PLAN.md](REBOOT_PLAN.md).

@@ -1,6 +1,6 @@
 # FIREBIRD — Model Builder's Primitives Reference
 
-> **Purpose:** The single copy-paste engineering cookbook for any model or developer extending Ashgate. Every primitive below is **already implemented, tested, and guarded by automated gates**. Build *on top of* these primitives instead of inventing one-off systems.
+> Use this guide to extend Ashgate. For combat, movement, sound and environmental polish, start with [Game feel](#6-game-feel). That section distinguishes existing code, first implementations and future work. Check the latest [play evidence](REBOOT_LOG.md) before claiming a feature works.
 >
 > **Vision & Roadmap:** [MASTER_NODE_ROADMAP.md](MASTER_NODE_ROADMAP.md) · [WORLD_PLAN.md](WORLD_PLAN.md) · [CAMPAIGN_DESIGN.md](CAMPAIGN_DESIGN.md) · [MAP_LOGIC_BIBLE.md](MAP_LOGIC_BIBLE.md) · [ASHGATE_BIOMES_AND_CULTURES.md](ASHGATE_BIOMES_AND_CULTURES.md) · [ASHGATE_FACTIONS_AND_WORLD_SCALE.md](ASHGATE_FACTIONS_AND_WORLD_SCALE.md)
 
@@ -181,3 +181,97 @@ fire_kit.spawn_treaty_lantern(box_fn, light_fn, x, y, z, yaw=0, fire_mats=fm, na
    powershell -File tools/ue-canton.ps1   # or ue-harbor.ps1 / ue-twin-yards.ps1 / ue-subway.ps1 / ue-town.ps1
    ```
 3. **Human Playtest Sign-Off (Contract Q3):** Automated gates prove a slice *works*; Phoenix & Nix asking for *"one more round!"* proves it is *great*.
+
+## 6. Game feel
+
+**First playtest.** Walk up to a Torchman. Put a round into his coat. Read which shoulder took the blow, see fibres kick off that spot and find the worn patch again when he raises his arm. Hit his goggles and hear a short metal ping. Read the opening for the Ember Fist at combat distance. Repeat against a charging Clockhound. Its plate should catch the light around a dent and ring like brass. The two enemies should be easy to tell apart even with the HUD off. This is the target. The table below tracks individual pieces of it.
+
+### Give one task to a builder
+
+Copy this block and fill in the blanks. The lead chooses the task, reserves the files, reviews the before/after frames and integrates one change at a time. Two builders editing `Hollow.cpp` or regenerating the same material must work in sequence.
+
+~~~text
+Game = Firebird UE. Task = [one ID below]. Subject = [one enemy, weapon or location].
+Read the repo playbook, docs/PRIMITIVES_REFERENCE.md section 6 and latest docs/REBOOT_LOG.md.
+Start from [revision]. You own [paths]. Use [scenario] and capture the baseline before edits.
+Trace the existing event from source to screen. State what the player should notice in one sentence.
+Change only that response. Keep tuning, scores, collision, controls and attack times intact.
+Add a positive proof and a counterexample to the same harness. Rebuild and replay the same view.
+Return the handoff below. If the input or asset is absent, name it and give the exact failing probe.
+~~~
+
+### What is wired today
+
+Paths below are relative to `engine/Source/Firebird/Private` unless a different root is shown. Unreal distances are cm. Times are seconds. The host decides damage. A cosmetic response never calls damage, spends ammo, starts a second timer for a gameplay state or changes collision.
+
+| ID | Entry and input | Result and boundary |
+| --- | --- | --- |
+| I1 · surface | `FBHitZones.cpp` produces `Hit.BoneName` (part) and `Hit.Item` (anchor bone index). `FirebirdWeapons.cpp` groups pellets by victim. `Hollow.cpp` sends `Multi_Hit`. | `FBImpactResponse.cpp::Resolve` chooses one spray and sound profile by body, part and melee flag. Held ember takes precedence, then Clockhound brass, shell stone, human head brass, other coat cloth. A fist keeps its own sound. The shooter still draws tracers. Walls and PvP keep their own path. |
+| I2 · lasting marks | `AHollow::TakeShot` sees an HP decrease on a surviving human or Hound. `FBImpact::Record` takes the point, normal, valid anchor and mesh. | Move 5 mesh cm inside the capsule, invert the current bone transform and apply its reference pose. Store up to two centres in `ImpactMarks`, newest first. Merge distances under 6 cm. Ignore ember and missing anchors. A third distinct hit evicts the oldest. Fresh actors start clean. Melee, fatal shots and general area damage add no marks. |
+| I3 · material | `ApplyImpactMarks` updates existing material instances locally, on replication and when the shell is rebuilt. `tools/ue-import-torch-men.py` builds the shared graph. | `ImpactA/B.rgb` contain unposed XYZ, disabled at (10000,10000,10000). Sample interpolated pre-skinned position per pixel. Darken the centre and expose an irregular rim at roughly 8 cm. Hound vertices move inward at most 1.35 cm over an 11 cm radius. Glass, player dye, dissolve and hit boxes stay separate. |
+| Existing reactions | `FBHollowAnim.cpp` drives `KickZone`. `Hollow.cpp` owns limp, windup, crack and fist release. `FBFx.cpp` owns the spray. | Preserve the existing timings. A **scar** means a local hit. **Cracked** means the replicated opportunity to release an enemy. A bright scar must never look like that prompt. |
+
+Reference-space centres survive changes in pose and can be sent to a joining client. A world decal can float off a moving limb. A health-only material swap loses shot location. Single-bone projection still approximates skinning near joints. Coarse meshes may show the colour change more clearly than vertex displacement. Test both limitations in I4.
+
+### Next tasks in build order
+
+Every row below is **planned**. Values are starting points for a first pass. Each row extends an existing system. Use one observable change per commit. Finish I4 before expanding damage to the roster. G1 and G2 share a glass material and run in sequence. After I4 the weapon, world and audio rows can proceed independently in their own files.
+
+| ID and first subject | Start here and implement | Pass and counterexample |
+| --- | --- | --- |
+| I4 · moving contact | Extend `FirebirdAutomationBrains.cpp`, scenario `impacts`. Trace each upper arm during windup, then a Hound flank before a lunge. Capture contact, maximum bend and return. Compare the projected anchor with the patch in each frame. | Patch follows the same sleeve or plate through motion. Check grazing rays, a miss between legs and three spaced shots. No mark on a miss, no floating patch and no transfer to the opposite limb. |
+| G1 · Torchman goggles | Use the recipe below. Add one persistent chipped lens on a surviving headshot. | Inspect both sides with `impacts`. Torso, ember and fresh spawn keep both lenses clear. |
+| G2 · crack and release | In `Hollow.cpp` drive a separate seam mask from existing Cracked state. Ramp the seam over 0.10 s, pulse slowly through the window, extinguish on exit. Preserve the silhouette. | `feel` at 3 m and 12 m with HUD off. Read the opening before pressing F. Timeout clears the seam. Release still credits exactly once. |
+| H1 · plate reaction | In `FBHound.cpp` and `FBHollowAnim.cpp` bias the struck side through a short 0.12 s compression and 0.20 s recovery. Use the existing hit direction and pose layer. | `kinds`, shoot left and right during the locked lunge. Mirrored recoil, unchanged landing point and dodge window. No repeated stagger lock under automatic fire. |
+| D1 · fall and settle | Follow `AHollow::Multi_Break` into the physics and animated fallback paths. On first substantial ground contact play one material thump and a low dust puff. Use a floor trace for an animated fall. Stop sampling once settled or hidden. | Record a stair, a crate edge and a flat floor. The sound comes from the landing. No repeated thuds as limbs settle, no dust in midair and no stale collision after dissolve. Keep the gold release distinct. |
+| T1 · worn surfaces | In `tools/ue-import-torch-men.py` use the existing ORM channels for roughness and metal. Start with one buckle and adjacent coat panel. Wear the exposed rim, keep recessed dirt matte and preserve woven normals. | Use `brains -Portraits` and `town -Men -Views` at noon and dusk. Brass catches a moving glint. Wool stays diffuse. No white outline at distance or loss of the hit mark against dark cloth. |
+| W1 · firing feel | In `FirebirdWeapons.cpp` and `FirebirdWeaponView.cpp` drive sidearm slide from the accepted fire event. Start within one rendered frame, travel back over 0.04 s, settle by the next legal shot. | `gun` hip and aimed. One cycle per round. Blocked input produces no cycle. Reticle and trace stay aligned. No duplicate on host confirmation. |
+| W2 · handling | In `FBSixgun.cpp` and `FirebirdAutomationArms.cpp` tie cylinder index, empty chamber and latch click to existing reload milestones. Derive the pose from ammo on equip. | `arms`, interrupt before and after ammo credit and swap twice. Loaded count agrees with HUD. No free round, ghost click or stuck pose. |
+| E1 · enemy intent | In `FBTactics.cpp` and `FBHollowAnim.cpp` turn head toward the existing known threat before a cover peek. Limit yaw to 30 degrees and blend back over 0.20 s. | `brains`, alternate peeks from each side. A target never seen or heard gets no tracking cue. Preserve aim, cover selection and attack timing. |
+| L1 · level response | At one Ashgate timber doorway, route the wall result in `FirebirdWeapons.cpp` through `FBFx.cpp` using the hit component's surface. Orient splinters along the normal and pool eight short-lived nicks. | `town` plus a scripted shot at timber and adjacent stone from one camera. Grain chips only on wood. Ninth hit reuses oldest. No chips on sky or enemies. |
+| L2 · world life | In `FBAshgateWorld.cpp` or `FBWorldDrama.cpp` pick one forge vent. Drive low steam, light and a short hiss from the same forge event. Fade decoration beyond 20 m. | Compare `town -Town day` and `town -Town dusk` from the same `-Views`. No steam through walls, no lingering light after reset and no hidden attack silhouette. |
+| L3 · street texture | In `tools/editor/town_kit.py` start with a single doorway. Add a worn threshold aligned with foot traffic, grime at wall contact and subtle stone-scale variation. Reuse the existing material family. | Compare the same 2 m and 15 m views at day and dusk. Detail follows construction joints. No repeated dark stamp on adjoining walls, floating grime, texture stretching or new collision. |
+| M1 · grounded movement | In `FirebirdCharacter.cpp` and `FBPlayerAnimInstance.cpp` use the grounded transition and incoming vertical speed to scale a landing bend and one surface footfall. Start at 250 cm/s and clamp by 800. | `motion`, walk a stair, jump, dash and land. Exactly one cue per qualifying landing. No double step, forced input delay or horizon roll. |
+| S1 · hit sound | At `FBImpact::Resolve` and `FBAudio.cpp` replace borrowed mechanical sounds with short cloth, plate and lens samples. Start at contact. Limit repeated tails to two per victim and keep attack warnings audible. | Play with sound on, eyes closed. Identify cloth, plate and head across ten shuffled shots. Record the score. A miss has no body sound. Muted captures cannot prove this. |
+| B1 · boss damage | In `ForgeTitan.cpp` use the existing phase change to expose one damaged plate and vent. Keep the floor warning visible through smoke. Drive sustained visuals from phase state. | `solo`, compare above and below the threshold, cross twice by replay, reconnect mid-phase. One burst per transition, correct persistent plate, unchanged slam window. |
+| Q1 · comfort and cost | At `FBPlayMenu.cpp` and the local camera/effect callers, provide a reduced shake and flash path. Keep silhouette, reticle and directional sound. Compare the same crowded fight before/after. | Check two clients with different settings. Neither changes the other's cues. Capture frame times, allocations and actor counts after 100 hits. No unbounded growth. |
+
+### Worked handoff for G1
+
+1. **Prove the slot first.** In `AHollow::BuildShell` find `M_BG_Glow` and its `GlowCoat` instance. Inspect both Torchman lenses on the actual mesh. Confirm which reference-space axis runs between the eyes by temporarily colouring positive and negative halves differently. Check that other glass pieces remain untouched. Remove the debug colours before proceeding.
+2. **Represent the result.** Add a replicated byte `LensChips` to `Public/Hollow.h`. Use bits 1 and 2 for anatomical left and right. Zero on spawn. In `TakeShot` set a bit only for a surviving Torchman with a confirmed head hit near that lens. Use head-local position and the verified eye centres. A shot into the back of the helmet must leave the glass clear. Repeated hits on one side keep one bit. Never infer a lens hit from low HP.
+3. **Bind once per change.** Use a RepNotify and the same local apply function after `BuildShell`. Send the two bits as scalars to `GlowCoat`. Skip dedicated server rendering. The glass recipe is `glass()` in `tools/ue-import-torch-men.py`. Mask one short forked line and a small fleck near the contact using the measured lens coordinates. Raise roughness only along that line. Leave `GlowColor` and `Emissive` alone so a windup always reads.
+4. **Catch the easy mistakes.** Extend `impacts` with fixed left, right, rear and torso traces. Verify the byte and both material scalars on the actual instance. Save clean, left-only, both and windup frames under the same light. Confirm a fresh spawn has neither chip. On a second client verify a late join sees both chips without replaying the hit. If that test has not run, record LAN as unverified.
+
+### Replay and review
+
+From the UE repo in PowerShell, with the editor closed, use the project's build and GPU scheduling instructions. Only refresh materials when the recipe changed or the local character materials are stale. A clean checkout needs the [local human art setup](../art/source/torch_men/README.md) first. The refresh uses the TM, Officer, Risen, Titan and CH atlases.
+
+~~~powershell
+./tools/ue-build.ps1 -MaxParallelActions 3
+./tools/ue-refresh-impacts.ps1
+./tools/ue-capture.ps1 -Scenario impacts
+$run = Get-ChildItem captures/ue/impacts-* -Directory | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+python tools/compare_impacts.py $run.FullName
+./tools/ue-capture.ps1 -Scenario brains
+./tools/ue-capture.ps1 -Scenario feel
+# For Hound or Bellkeeper changes
+./tools/ue-capture.ps1 -Scenario kinds
+# Each player must see at least one live enemy with a bound mark.
+./tools/ue-coop-test.ps1 -Players 2 -ImpactMarks -Headless
+~~~
+
+- Read `captures/ue/<scenario>-<stamp>/summary.json`. Require `all_ok` and the expected named proofs. Check `game.log` for missing art, shader failures and fallback materials. A headless run can validate state with zero images. Only a rendered run can validate appearance.
+- The comparison measures the share of strongly changed pixels near the aim point versus a surrounding ring after compensating for exposure. Flag a settled difference of one percentage point or less, or a contact-to-settled change of 0.3% or less in the centre. This check cannot tell a good-looking dent from a blotch. The co-op proof `impact_mark_bound` checks the replicated array and a live material parameter on each machine. Check the actor name and coordinates when comparing the two reports.
+- In `impacts` compare `coat` and `hound` at `1-clean`, `2-contact` and `3-settled`. The subject holds still and whole-body wear is frozen. Inspect the same spot at full resolution. Look for a local change after the spray clears and unchanged surrounding detail. The capacity proof exercises the storage helper separately from the live shot. Follow with `brains` for hit zones and ember interruption and `feel` for crack and release.
+- Capture the real fight at normal speed too. A readable still can hide a one-frame pop, sliding contact, duplicate sound or obscured windup. Standard captures are muted and fixed at 30 fps. Listen during live play. Use `tools/ue-fps.ps1` for performance. Compare the same map, camera, hardware and enemies. First-pass target is under 1 ms extra frame time at the 95th percentile with no permanent FX actors, per-hit textures or per-frame mark RPCs.
+- In co-op compare the host, shooter and observer. A settled mark survives relevance changes. A late joiner sees current damage without an old sound or spray. An actor reset clears damage. A lost cosmetic event never changes health. Report which of these were actually exercised.
+
+~~~text
+ID / revision / paths changed
+Player-visible change and what stayed constant
+Commands run / named proofs / counterexample result
+Before, contact and settled capture paths / normal-speed observation
+Host, client, late join, sound and frame time = evidence or unverified for each
+Remaining defect / next smallest task
+~~~

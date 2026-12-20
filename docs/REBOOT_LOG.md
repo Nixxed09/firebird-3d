@@ -2,6 +2,41 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, first reusable impact responses
+
+**Asked.** Give the next builder small, testable tasks for game feel and start
+with how enemies react to hits.
+
+**Changed.** [Game feel](PRIMITIVES_REFERENCE.md#6-game-feel) describes the
+event path, test commands, task order and a worked example for chipped goggles.
+An enemy now owns its confirmed impact response. A Clockhound throws brass
+sparks. A coat throws dust. Two replicated reference-pose positions drive
+local wear and the Hound's shallow vertex dent. Rebuild local actor materials
+with `tools/ue-refresh-impacts.ps1` after updating the code.
+
+**Checked.** Development Editor built. Under `captures/ue/` the headless
+`null-impacts-094952`, `null-feel-100012`, `null-brains-100100` and
+`null-kinds-095330` runs passed 9, 6, 16 and 8 checks respectively. In
+`coop-20261220-095804` both local processes cleared the arena in 43 s and
+observed Hollow_0's first mark at matching coordinates within network rounding.
+Style 72/72, map logic 60/60, Firebird-only world data 592/592. The separate
+GamesOS comparison failed nine checks. Its world lacks canton_row and
+harbor_quay and differs from Firebird's copy. Neither world file changed.
+
+**Rendered.** The first comparison in `software-impacts-100220` showed the
+dent but almost no contact flash. Extended the glint to 0.14 s and aligned
+the brass fragments with travel. Rebuilt and reviewed all six frames in
+`software-impacts-100654` (DirectX 11 software rendering, 704 by 396, muted).
+All nine impact proofs and 79 style checks passed. `tools/compare_impacts.py`
+found a visible transient and lasting change for both subjects. After settling,
+11.09% of the coat's central pixels changed strongly against 2.11% around it.
+The Hound measured 13.72% against 1.46%. The initial DirectX 12 software
+attempt failed during shader setup. Normal GPU rendering remains unverified.
+
+**Next.** I4 checks moving sleeves, grazing hits and a lunging Hound. Test
+late joins, listen to the mix and measure frame times in a real fight. No
+packaged release or human playtest for this change.
+
 ## 2026-12-20, tougher giant bosses
 
 **Asked.** Make the bosses more powerful and harder to beat.
