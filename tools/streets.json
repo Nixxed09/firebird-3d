@@ -1,0 +1,40 @@
+{
+  "levels": {
+    "day":   {"map":"L_Town", "builder":"town"},
+    "fire":  {"map":"L_TownFire", "builder":"town"},
+    "ash":   {"map":"L_TownAsh", "builder":"town"},
+    "dusk":  {"map":"L_TownDusk", "builder":"town"},
+    "vault": {"map":"L_TownVault", "builder":"vault"},
+    "dawn":  {"map":"L_TownDawn", "builder":"town", "dressing":"breakfast"},
+    "road":  {"map":"L_TownRoad", "builder":"town", "dressing":"bookseller"},
+    "row":   {"map":"L_TownRow", "builder":"street", "layout":"bellfounders_row", "light":"row", "seed":71, "start":[-990,0,110,0]}
+  },
+  "streets": {
+    "torches": {
+      "title":"First Torches", "level":"dawn", "play":["-FBMoment=market_hound","-DisablePlugins=NiagaraToolsets"],
+      "uses":["town","sixgun","hound","impact","market"],
+      "tests":[
+        {"scenario":"market","checks":["bookmark","market_dressing","sixgun_leg","paving_skip","gear","mesh_contact","guard_pose","reduced_thrust","charge"]}
+      ]
+    },
+    "gate": {
+      "title":"Market Gate", "level":"road", "play":["-FBStory"],
+      "uses":["town","sixgun","hound","impact","market","routes","hud"],
+      "tests":[
+        {"scenario":"town","town":"march","checks":["enemy_places_clear","player_starts_clear","every_place_reached","no_way_out","market_stair","gallery_arch","wheelwright_exit","rear_lane","market_charge","market_dodge","blue_walk","blue_low","blue_requires_duck","mission_reaches_everywhere","low_road_works","mission_places_clear"]},
+        {"scenario":"solo","marketPass":true,"checks":["market_opener","market_leg","market_sparks","market_thrust","market_dodge","market_route"],"frames":["market-pings","market-sights","market-hit","market-charge","market-skid","market-clear"]}
+      ]
+    },
+    "row": {
+      "title":"Bellfounders' Row", "level":"row", "play":[],
+      "uses":["town","sixgun","wickman","impact","lanterns","hud"],
+      "tests":[
+        {"scenario":"row","checks":["street","locked_throw","live_brand","interrupt","release"],"frames":["00-mission","03-sight","06-return"]}
+      ]
+    },
+    "finishes": {
+      "title":"Holder finishes", "uses":["sixgun","skins","long-guns"],
+      "tests":[{"scenario":"finishes","checks":["inlays","roster","fittings"],"frames":["01-nix","02-odo"]}]
+    }
+  }
+}

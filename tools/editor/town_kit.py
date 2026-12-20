@@ -4,6 +4,7 @@ import math
 import os
 import random
 import unreal as u
+import street_kit
 
 MATS = "/Game/Firebird/Materials/Town"
 KIT = "/Game/Fab/Megascans"
@@ -479,18 +480,10 @@ def prop(name, x, y, z=0, yaw=0, scale=None, folder="Props", **kw):
 
 def resting_prop(name, x, y, surface, span, yaw, roll=0):
     """Set a scanned detail down by its rotated bounds. Return its top for stacking."""
-    mesh = u.load_asset(SAL + name + "/SM_" + name)
-    if not mesh:
-        raise RuntimeError("Missing market prop " + name)
-    half = mesh.get_bounds().box_extent
-    scale = span / (2 * max(half.x, half.y, half.z))
     # The book scan stands on end with its thickness on X.
     pitch = 90 if name == "Res_Book_Hardback_Paper_Brown_01" else 0
-    a = put(mesh, x, y, surface, yaw, "Workshop", (scale,) * 3, pitch=pitch, roll=roll, solid=False)
-    centre, extent = a.get_actor_bounds(False)
-    a.set_actor_location(a.get_actor_location() + u.Vector(x - centre.x, y - centre.y,
-                         surface + extent.z - centre.z), False, False)
-    return surface + 2 * extent.z
+    return street_kit.set_down(u, actors, SAL + name + "/SM_" + name, x, y, surface, span,
+                               yaw, [TAG], "Workshop", roll, pitch)
 
 
 def wheelwright(f):

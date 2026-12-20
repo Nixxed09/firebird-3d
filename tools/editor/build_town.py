@@ -15,6 +15,8 @@ import traceback
 import unreal as u
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.modules.pop("street_kit", None)
+import street_kit
 sys.modules.pop("town_kit", None)
 from town_kit import *                                          # noqa: E402,F403
 
@@ -334,7 +336,7 @@ def canal(burn):
     house(-4400, D + 560, 0, 4, 3, burning=burn)
 
 
-def market(burn):
+def market(burn, dressing=None):
     """Biome #5: Levantine / Ottoman Grand Spice Bazaar (docs/ASHGATE_BIOMES_AND_CULTURES.md).
     Cobalt & emerald ceramic tile friezes, overhead slatted saffron/crimson/indigo souk canopies,
     an overhanging 2nd-story merchant balcony, two walk-through shops, and a 120 cm bazaar slide-under cut."""
@@ -378,15 +380,21 @@ def market(burn):
     box(-8990, -8824, 548, 564, 120, 240, "saffron_cloth", "Market")
     for x, y, yaw, cloth in ((-10900, 250, 4, "blue"), (-10250, -365, 176, "red"), (-9500, 290, -3, "saffron_cloth"), (-8900, -280, 183, "blue"), (-8350, 260, 2, "red")):
         stall(x, y, yaw, cloth)
-    # Goods laid out for the morning trade. A spilled pair on the ground
-    # points toward the open arch and leaves the full dodge lane intact.
-    book = "Res_Book_Hardback_Paper_Brown_01"
-    for x, y, turn, count in ((-10972, 248, 8, 4), (-10925, 228, -6, 2), (-10867, 255, 20, 3)):
-        top = 94
-        for i in range(count):
-            top = resting_prop(book, x + 2 * i, y - i, top, 39 - 2 * i, turn + 6 * i)
-    resting_prop(book, -10812, 157, 0, 34, 38)
-    resting_prop(book, -10749, 129, 0, 30, -31)
+    # The two hours share this counter. Only one arrangement can occupy it.
+    if dressing == "breakfast":
+        sys.modules.pop("market_breakfast", None)
+        import market_breakfast
+        market_breakfast.dress()
+    elif dressing == "bookseller":
+        book = "Res_Book_Hardback_Paper_Brown_01"
+        for x, y, turn, count in ((-10972, 248, 8, 4), (-10925, 228, -6, 2), (-10867, 255, 20, 3)):
+            top = 94
+            for i in range(count):
+                top = resting_prop(book, x + 2 * i, y - i, top, 39 - 2 * i, turn + 6 * i)
+        resting_prop(book, -10812, 157, 0, 34, 38)
+        resting_prop(book, -10749, 129, 0, 30, -31)
+    elif dressing:
+        raise ValueError("Unknown market dressing " + dressing)
     wagon(-9950, 135, 78, False)
     for x, y, size, yaw, long in ((-10600, 60, 110, 20, 1.2), (-9150, 20, 115, 70, 1.4), (-8200, -150, 110, 12, 1.5), (-8500, 1580, 115, 80, 1.3)):
         crate(x, y, 0, size, yaw, long)
@@ -578,17 +586,11 @@ def closed(moment):
         barricade(1600, -3100, -2440)
 
 
-def build(moment, name):
+def build(moment, name, dressing=None):
     global MOMENT, LIGHT
     MOMENT, LIGHT = moment if moment in ("fire", "ash") else "day", "day" if moment == "road" else moment
     path = MAPS + name
-    if E.does_asset_exist(path):
-        levels.load_level(path)
-        for a in actors.get_all_level_actors():
-            if TAG in a.get_editor_property("tags"):
-                actors.destroy_actor(a)
-    elif not levels.new_level(path):
-        raise RuntimeError(path)
+    street_kit.open_level(path, E.does_asset_exist, levels, actors, TAG)
     random.seed(11)                                             # the same town every time
     r = random.Random(5)
     burn = {"fire": .75, "ash": 0, "dawn": .03, "dusk": .3}.get(moment, .12)
@@ -600,10 +602,7 @@ def build(moment, name):
     tower(3450, 3150, 2650)
     cover()
     canal(burn)
-    market(burn)
-    if moment == "dawn":
-        import market_breakfast
-        market_breakfast.dress()
+    market(burn, dressing)
     gate_road()
     if moment != "ash":
         green()
@@ -643,13 +642,7 @@ def build_vault(name="L_TownVault"):
     global MOMENT, LIGHT
     MOMENT, LIGHT = "fire", "dusk"
     path = MAPS + name
-    if E.does_asset_exist(path):
-        levels.load_level(path)
-        for a in actors.get_all_level_actors():
-            if TAG in a.get_editor_property("tags"):
-                actors.destroy_actor(a)
-    elif not levels.new_level(path):
-        raise RuntimeError(path)
+    street_kit.open_level(path, E.does_asset_exist, levels, actors, TAG)
     random.seed(19)
 
     HX, HY, CEIL, GAL = 2200, 1700, 1180, 360
@@ -794,19 +787,6 @@ def build_vault(name="L_TownVault"):
 
 def bellfounders_row():
     """A solo encounter at blue hour. Reuse the town kit and place the light circuits in the saved level."""
-    global LIGHT
-    LIGHT = "row"
-    path = MAPS + "L_TownRow"
-    if E.does_asset_exist(path):
-        if not levels.load_level(path):
-            raise RuntimeError(path)
-        for a in actors.get_all_level_actors():
-            if TAG in a.get_editor_property("tags"):
-                actors.destroy_actor(a)
-    elif not levels.new_level(path):
-        raise RuntimeError(path)
-    random.seed(71)
-    air()
     box(-2100, 2100, -1200, 1200, -80, 0, "street", "Ground")
     # A narrow wet carriageway. Face the interrupted delivery under the belfry.
     house(1575, -535, 180, 5, 2)
@@ -845,7 +825,23 @@ def bellfounders_row():
         relit(i, x, y, 0, strength=74, radius=735)
     lamp(-339, 95, 266, (.37, .60, 1.), 92, 785)
     lamp(170, -182, 240, (1., .64, .35), 34, 570, True)
-    spawn(u.PlayerStart, -990, 0, 110, "Starts")
+
+
+STREET_LAYOUTS = {"bellfounders_row": bellfounders_row}
+
+
+def build_street(spec):
+    """Standalone fights supply the composition. Own the level lifecycle here."""
+    global LIGHT, MOMENT
+    layout = STREET_LAYOUTS[spec["layout"]]
+    x, y, z, yaw = spec["start"]
+    LIGHT, MOMENT = spec["light"], "day"
+    path = MAPS + spec["map"]
+    street_kit.open_level(path, E.does_asset_exist, levels, actors, TAG)
+    random.seed(spec["seed"])
+    air()
+    layout()
+    spawn(u.PlayerStart, x, y, z, "Starts", yaw)
     flush()
     if not levels.save_current_level():
         raise RuntimeError(path)
@@ -853,6 +849,7 @@ def bellfounders_row():
 
 
 try:
+    jobs = street_kit.levels_for(os.environ.get("FB_TOWN", "road,dawn,day,dusk,fire,ash,vault").split(","))
     make_materials()
     # Load Venetian Canal & Levantine Grand Bazaar cultural biome PBR materials into M
     sys.modules.pop("biome_kit", None)
@@ -867,14 +864,15 @@ try:
     M["emerald_tile"] = _lev["emerald_tile"]
     M["saffron_cloth"] = _lev["saffron_cloth"]
     make_plants()
-    want = os.environ.get("FB_TOWN", "road,dawn,day,dusk,fire,ash,vault").split(",")
-    for moment, name in (("day", "L_Town"), ("road", "L_TownRoad"), ("dawn", "L_TownDawn"), ("dusk", "L_TownDusk"), ("fire", "L_TownFire"), ("ash", "L_TownAsh")):
-        if moment in want:
-            build(moment, name)
-    if "vault" in want:
-        build_vault("L_TownVault")
-    if "row" in want:
-        bellfounders_row()
+    for moment, spec in jobs:
+        if spec["builder"] == "town":
+            build(moment, spec["map"], spec.get("dressing"))
+        elif spec["builder"] == "vault":
+            build_vault(spec["map"])
+        elif spec["builder"] == "street":
+            build_street(spec)
+        else:
+            raise ValueError("Unknown builder for " + moment)
     log("DONE")
 except Exception:
     u.log_error("FB_TOWN " + traceback.format_exc())

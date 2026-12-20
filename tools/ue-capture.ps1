@@ -10,7 +10,8 @@
 # impacts freezes a coat and a clockwork hound for matched clean, contact and settled damage frames.
 # market fires the Sixgun into a Clockhound's near foreleg on the Dawn street, then dodges.
 param(
-  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'market','row')][string]$Scenario = 'feel',
+  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'market', 'row', 'finishes')][string]$Scenario = 'feel',
+  [switch]$LogicOnly,   # Editor checks without rendering. No visual or audio verdict.
   [switch]$Video,
   [switch]$MarketPass,  # solo march: open the story, take a leg shot, dodge and clear the gate
   [switch]$Visible,
@@ -26,10 +27,13 @@ param(
 )
 . "$PSScriptRoot\ue-common.ps1"
 if ($MarketPass) { $Scenario = 'solo'; $Town = 'march' }
+if ($LogicOnly -and ($Packaged -or $Visible -or $Video -or $SoftwareAdapter -ge 0)) {
+  throw 'LogicOnly runs in the headless editor. Omit render and packaged options.'
+}
 
-$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-$out = Join-Path $FBRoot "captures\ue\$Scenario-$stamp"
-New-Item -ItemType Directory -Force -Path $out | Out-Null
+$stamp = Get-Date -Format "yyyyMMdd-HHmmss-fff"
+$out = Join-Path $FBRoot "captures\ue\$Scenario-$stamp-$PID"
+New-Item -ItemType Directory -Path $out | Out-Null
 $log = Join-Path $out "game.log"
 $argList = @(
   "`"$FBProject`"", "-game", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-NoSplash", "-nosound",
@@ -56,6 +60,10 @@ if ($MarketPass) {
   $argList += @('-FBStory', '-FBMarketPass')
 }
 if (!$Visible -and $Town -eq 'march') { $argList += '-RenderOffscreen' }
+if ($LogicOnly) {
+  $captureExe = $FBEditorCmd
+  $argList += '-nullrhi'
+}
 if ($Packaged) {
   $captureExe = Join-Path $FBRoot 'builds\windows\Firebird.exe'
   if (!(Test-Path -LiteralPath $captureExe)) { throw "No packaged game at $captureExe" }
@@ -72,13 +80,14 @@ if ($SoftwareAdapter -ge 0) {
 }
 if ($Portraits) { $argList += "-FBPortraits" }
 $style = if ($Visible) { "Normal" } else { "Hidden" }
-Enter-FBLock
+Enter-FBLock -WaitSeconds 5400
 $p = $null
 try {
   $p = Start-Process -FilePath $captureExe -ArgumentList $argList -PassThru -WindowStyle $style
   $null = $p.Handle
   $minutes = if ($SoftwareAdapter -ge 0 -and $Scenario -eq 'market') { 45 } else { 10 }
   if (!$p.WaitForExit($minutes * 60000)) { Stop-FBProcessTree $p; throw "The run did not finish in $minutes minutes. See $log" }
+  if ($p.ExitCode -ne 0) { throw "Unreal exited with $($p.ExitCode). See $log" }
 } finally {
   Stop-FBProcessTree $p
   Exit-FBLock
@@ -99,7 +108,7 @@ if ($Video) {
 }
 if (!(Test-Path $summary)) { throw "No summary.json; the run failed early. See $log" }
 $styleGate = Join-Path $PSScriptRoot 'check_style_regression.py'
-if (Test-Path -LiteralPath $styleGate) {
+if (!$LogicOnly -and (Test-Path -LiteralPath $styleGate)) {
   $gateOut = & python $styleGate --log-only --log $log --shots-dir $out 2>&1
   if ($LASTEXITCODE -ne 0) {
     throw "Style/texture/pixel regression detected in capture ($out):`n$($gateOut -join "`n")"
@@ -109,5 +118,6 @@ if ($Scenario -eq 'timber' -and (Select-String -Path $log -Pattern 'Ember(Beam|P
   throw "Burning wood fell back to a default material. See $log"
 }
 Get-Content $summary
-Write-Output "FB_CAPTURE $out"
+if ($LogicOnly) { Write-Output "FB_LOGIC $out" }
+else { Write-Output "FB_CAPTURE $out" }
 if (-not (Get-Content -LiteralPath $summary -Raw | ConvertFrom-Json).all_ok) { throw "Capture checks failed; see $summary" }

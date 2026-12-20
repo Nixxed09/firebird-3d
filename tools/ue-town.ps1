@@ -9,10 +9,15 @@ param(
   [string]$Shots = '-2150,-250,170,6,5;-1750,1250,620,-32,-10;1500,-1700,170,150,6;2900,-600,420,195,-6;-900,-2650,170,20,4'
 )
 . "$PSScriptRoot\ue-common.ps1"
+$catalog = (Get-Content -Raw -LiteralPath "$PSScriptRoot/streets.json" | ConvertFrom-Json).levels
+$Moments = $Moments -split ','
+$maps = foreach ($moment in $Moments) {
+  if (!$catalog.$moment.map) { throw "Unknown town moment '$moment'. Check tools/streets.json" }
+  $catalog.$moment.map
+}
 Enter-FBLock
 try {
   if ((Get-FBProcesses).Count) { throw 'Close the Firebird editor first.' }
-  $Moments = $Moments -split ','
   $out = Join-Path $FBRoot ('captures\ue\town-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
   New-Item -ItemType Directory -Force -Path $out | Out-Null
   # the whole editor, with no window: the script-only mode cannot make or draw maps
@@ -34,11 +39,14 @@ try {
     Invoke-FBEditor 'build_town.py' "$out\build.log" $buildArgs
     Select-String -Path "$out\build.log" -Pattern 'FB_TOWN|LogPython: Error|Failed to compile' | ForEach-Object { $_.Line -replace '^\[.*?\]\[.*?\]', '' } | Select-Object -Unique -First 30
     if (-not (Select-String -Quiet -Path "$out\build.log" -Pattern 'FB_TOWN DONE')) { throw "The town did not finish; see $out\build.log" }
+    foreach ($map in $maps) {
+      if (!(Select-String -Quiet -Path "$out\build.log" -Pattern "FB_TOWN saved /Game/Firebird/Maps/$map\b")) {
+        throw "No save recorded for $map in $out\build.log"
+      }
+    }
   }
   if (-not $NoShots) {
-    $names = @{ day = 'L_Town'; fire = 'L_TownFire'; ash = 'L_TownAsh'; road = 'L_TownRoad'; dawn = 'L_TownDawn'; dusk = 'L_TownDusk'; vault = 'L_TownVault' }
-    $names.row = 'L_TownRow'
-    $env:FB_MAPS = ($Moments | ForEach-Object { $names[$_] }) -join ','
+    $env:FB_MAPS = $maps -join ','
     $env:FB_SHOTS = $Shots
     $env:FB_OUT = $out -replace '\\', '/'
     Invoke-FBEditor 'map_shots.py' "$out\shots.log" @()

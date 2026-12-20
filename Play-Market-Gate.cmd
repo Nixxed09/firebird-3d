@@ -1,6 +1,6 @@
 @echo off
 setlocal
 pushd "%~dp0"
-pwsh -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\ue-play.ps1" -Map /Game/Firebird/Maps/L_TownRoad -NoRecord -ExtraArgs "-FBStory"
+pwsh -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\ue-street.ps1" play gate -ResX 1600 -ResY 900
 if errorlevel 1 pause
 popd
