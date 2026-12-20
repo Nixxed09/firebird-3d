@@ -20,6 +20,7 @@ TARGETS = {
     "moves_per_min": (6.0, None),
     "stuck_share": (None, 0.10),
     "deaths_per_min": (None, 3.0),
+    "hurt_unseen_share": (None, 0.5),
 }
 
 
@@ -45,6 +46,7 @@ def signals(run):
     engaged = quiet_run = longest_quiet = stuck = 0.0
     last_score = (states[0]["score"], states[0]["rival"])
     lead, lead_changes = 0, 0
+    hurts = hurts_unseen = 0
     for a, b in zip(states, states[1:]):
         dt = b["seconds"] - a["seconds"]
         seen = bool(a["visible"]) and not a["dead"]
@@ -57,6 +59,10 @@ def signals(run):
         act = actions.get(a["turn"], {})
         if abs(act.get("forward", 0)) >= .5 and b["speed"] < 60 and not b["dead"]:
             stuck += dt
+        if b["hp"] < a["hp"] and not a["dead"]:
+            hurts += 1
+            if not a["visible"] and not b["visible"]:
+                hurts_unseen += 1  # hit by someone you could not see before or after
         d = b["score"] - b["rival"]
         now = (d > 0) - (d < 0)
         if now and lead and now != lead:
@@ -85,7 +91,12 @@ def signals(run):
         "moves_per_min": round((moves + jumps) / minutes, 1),
         "stuck_share": round(stuck / span, 2),
         "deaths_per_min": round(last["deaths"] / minutes, 2),
+        "hurts": hurts,
+        "hurt_unseen_share": round(hurts_unseen / hurts, 2) if hurts else None,
     }
+    if (folder / "build.json").exists():
+        build = json.loads((folder / "build.json").read_text(encoding="utf-8-sig"))
+        out["build"] = (build["dll_sha256"], build["map_sha256"])
     flags = []
     for k, (lo, hi) in TARGETS.items():
         v = out.get(k)
@@ -108,6 +119,8 @@ def panel(rows):
         notes.append(f"excluded {len(rows) - len(ok)} incomplete runs")
     if len({(r["map"], r["mode"]) for r in ok}) > 1:
         return notes + ["compare one mode and map at a time"]
+    if len({tuple(r.get("build", ())) for r in ok}) > 1:
+        return notes + ["different or missing game and map digests, compare like builds"]
     by_skill = {}
     for r in ok:
         by_skill.setdefault(r["skill"], []).append(r["outcome"] == "won")
