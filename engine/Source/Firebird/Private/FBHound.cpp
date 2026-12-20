@@ -53,6 +53,7 @@ void AFBHound::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetime
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AFBHound, Wound);
     DOREPLIFETIME(AFBHound, Wheel);
+    DOREPLIFETIME(AFBHound, Skips);
 }
 
 bool AFBHound::TakeShot(float Damage, const FHitResult& Hit, const FVector& Dir, AFirebirdCharacter* By)
@@ -73,6 +74,7 @@ bool AFBHound::TakeShot(float Damage, const FHitResult& Hit, const FVector& Dir,
             if (Dist < Best) { Best = Dist; Wheel = D.Upper; }
         }
     }
+    ++Skips;
     ForceNetUpdate();
     return bBroke;
 }
@@ -85,7 +87,7 @@ void AFBHound::Draw(float Dt)
     USkeletalMeshComponent* M = GetMesh();
     const int32 Index = M->GetBoneIndex(Wheel);
     if (!D || Index == INDEX_NONE) return;
-    if (Wheel != LastWheel) { SkipTime = 0.f; LastWheel = Wheel; }
+    if (Skips != LastSkips) { SkipTime = 0.f; LastSkips = Skips; }
     if (SkipTime < .145f && SkipTime + Dt >= .145f)
         FB::Sound(this, TEXT("caster_dry"), M->GetBoneLocation(Wheel), .7f, .78f);
     SkipTime += Dt;
@@ -98,7 +100,8 @@ void AFBHound::Draw(float Dt)
         Rest *= Skeleton.GetRefBonePose()[I];
     const FVector Seat = Rest.GetLocation();
     const FQuat ToWorld = M->GetBoneTransform(Index).GetRotation() * Rest.GetRotation().Inverse();
-    const FQuat Turn(FVector::XAxisVector, FMath::Sign(Seat.X) * FBClockwork::Skip(SkipTime) * 2. * PI / 22.);
+    const float Teeth = Skips - 1.f + FBClockwork::Skip(SkipTime);
+    const FQuat Turn(FVector::XAxisVector, FMath::Sign(Seat.X) * Teeth * 2. * PI / 22.);
     auto Colour = [](FVector V) { return FLinearColor(V.X, V.Y, V.Z, 1.f); };
     auto Delta = [&](FVector V) { return Colour(ToWorld.RotateVector(Turn.RotateVector(V) - V) * M->GetComponentScale().Z); };
     for (UMaterialInstanceDynamic* Mat : Coats)

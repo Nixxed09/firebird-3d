@@ -202,6 +202,24 @@ Return the handoff below. If the input or asset is absent, name it and give the 
 
 ### What is wired today
 
+The [market gate](LEVELS.md#market-gate-in-take-back-the-town) exercises
+these pieces together. Reuse them at their actual boundaries.
+
+* Use `town_kit.resting_prop` for small objects on a counter. It positions the
+  rotated mesh by its bounds and returns the top height for the next item.
+  `shop(..., gallery=True)` opens the middle upper bay of a two-storey shop.
+  Connect both ends to traversable surfaces at `TIER`.
+* A confirmed projectile hit owns the animated joint. A Clockhound keeps
+  the injured joint on the server. Its gait and charge share that choice.
+  A brass spark traces static surfaces and loses speed on the bounce.
+  A spark cannot hit a player or count as another shot.
+* `FBClockwork::Index` samples the cylinder catch by elapsed time.
+  `Skip` backs the wheel up before it advances one tooth. Visual recoil
+  moves the grip, muzzle and sights together without moving the shot trace.
+* The Story marker stays outside the central sight picture. Ping text uses
+  its measured width at the edge. Check a ping on a joint with irons up
+  and the radio playing when changing the HUD.
+
 Paths below are relative to `engine/Source/Firebird/Private` unless a different root is shown. Unreal distances are cm. Times are seconds. The host decides damage. A cosmetic response never calls damage, spends ammo, starts a second timer for a gameplay state or changes collision.
 
 | ID | Entry and input | Result and boundary |

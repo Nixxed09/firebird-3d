@@ -670,6 +670,7 @@ void AFirebirdHUD::DrawHUD()
     const UFirebirdSession* PadSes = UFirebirdSession::Get(this);
     const bool bPad = PadSes && PadSes->bUsingPad;
     const AFBHall* Hall = AFBHall::Get(GetWorld());
+    TArray<FBox2D, TInlineAllocator<5>> MarkerBounds;
     const float M = 30.f * S, PlH = 76.f * S, Base = H - 26.f * S;
     const float Now = GetWorld()->GetTimeSeconds();
     const FLinearColor Black(0.f, 0.f, 0.f);
@@ -983,10 +984,11 @@ void AFirebirdHUD::DrawHUD()
                 const bool OnScreen = Marker.Z > 0 && Marker.X >= 70 * S && Marker.X <= W - 70 * S;
                 const float X = OnScreen ? Marker.X : RightSide ? W - 70 * S : 70 * S;
                 const float Top = (BannerT > 0.f ? 132.f : 90.f) * S;
-                const float Bottom = Cy - (90.f + 36.f * P->AimBlend) * S;
+                const float Bottom = Cy - 132.f * S;
                 const float My = OnScreen ? FMath::Clamp(float(Marker.Y), Top, Bottom) : Bottom;
                 const FString Far = FString::Printf(TEXT("%s%dm"), OnScreen ? TEXT("") : RightSide ? TEXT(">> ") : TEXT("<< "), FMath::CeilToInt(Delta.Size2D() / 100));
                 const float Box = Measure(Far, 13.f).X + 24 * S;
+                MarkerBounds.Emplace(FVector2D(X - Box * .5f, My), FVector2D(X + Box * .5f, My + 26 * S));
                 Plaque(X - Box * 0.5f, My, Box, 26 * S, FBUI::Gold, 0.80f, false);
                 Txt(Far, 13.f, FBUI::Gold, X, My + 5 * S, 1);
             }
@@ -1120,7 +1122,26 @@ void AFirebirdHUD::DrawHUD()
         // above the sights. Never put a solid diamond on a head or a joint.
         if (FMath::Abs(ScPos.X - Cx) < Margin + 36.f * S && FMath::Abs(ScPos.Y - Cy) < 92.f * S)
             ScPos.Y = Cy - 66.f * S;
-        ScPos.Y = FMath::Max(double(ScPos.Y), double((BannerT > 0.f ? 160.f : 104.f) * S));
+        const float Top = (BannerT > 0.f ? 160.f : 104.f) * S;
+        ScPos.Y = FMath::Clamp(double(ScPos.Y), double(Top), double(H - 125.f * S));
+        // Newest ping wins its position. Stack older ones above or below
+        // it without drifting horizontally away from the target.
+        auto Free = [&](double Y) {
+            if (Y < Top || Y > H - 125.f * S) return false;
+            const FBox2D Bounds({ScPos.X - Margin, Y - 29 * S}, {ScPos.X + Margin, Y + 13 * S});
+            if (Bounds.Intersect(FBox2D({Cx - 36 * S, Cy - 46 * S}, {Cx + 36 * S, Cy + 58 * S}))) return false;
+            for (const auto& Existing : MarkerBounds) if (Bounds.Intersect(Existing)) return false;
+            MarkerBounds.Add(Bounds);
+            ScPos.Y = Y;
+            return true;
+        };
+        if (!Free(ScPos.Y))
+        {
+            bool Placed = false;
+            for (int Row = 1; Row <= 6 && !Placed; ++Row)
+                Placed = Free(ScPos.Y - Row * 48 * S) || Free(ScPos.Y + Row * 48 * S);
+            if (!Placed) continue;
+        }
         Diamond(ScPos.X, ScPos.Y, 9.5f * S * Pulse, FBUI::A(FBUI::IronDeep, 0.85f * Pa));
         Diamond(ScPos.X, ScPos.Y, 6.5f * S * Pulse, FBUI::A(Col, Pa));
         Txt(Tag, 11.5f, FBUI::A(Col, Pa), ScPos.X, ScPos.Y - 26.f * S, 1, true, true, true);

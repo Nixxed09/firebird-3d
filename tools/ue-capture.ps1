@@ -11,6 +11,7 @@
 param(
   [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld')][string]$Scenario = 'feel',
   [switch]$Video,
+  [switch]$MarketPass,  # solo march: open the story, take a leg shot, dodge and clear the gate
   [switch]$Visible,
   [int]$SoftwareAdapter = -1, # Microsoft Basic Render Driver index on this PC
   [switch]$Packaged,
@@ -23,6 +24,7 @@ param(
   [int]$ResY = 720
 )
 . "$PSScriptRoot\ue-common.ps1"
+if ($MarketPass) { $Scenario = 'solo'; $Town = 'march' }
 
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $out = Join-Path $FBRoot "captures\ue\$Scenario-$stamp"
@@ -43,6 +45,11 @@ if ($Scenario -eq 'town' -or $Scenario -eq 'ashgate' -or $Scenario -eq 'underwor
 elseif ($Town) { $argList += "-FBTown=$Town" }
 if ($Scenario -notin @('frontend','solo','rival','timber','town','ashgate','contract','underworld')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
 $captureExe = $FBEditor
+if ($MarketPass) {
+  $argList = @($argList[0], '/Game/Firebird/Maps/L_TownRoad') + $argList[1..($argList.Count-1)]
+  $argList += @('-FBStory', '-FBMarketPass')
+}
+if (!$Visible -and $Town -eq 'march') { $argList += '-RenderOffscreen' }
 if ($Packaged) {
   $captureExe = Join-Path $FBRoot 'builds\windows\Firebird.exe'
   if (!(Test-Path -LiteralPath $captureExe)) { throw "No packaged game at $captureExe" }

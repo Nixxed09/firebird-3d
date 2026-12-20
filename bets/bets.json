@@ -1,5 +1,14 @@
 {
   "target": "bets/TARGET.md",
+  "story_street": {
+    "bets": [
+      {"id":"gate","artifact":"Gate, wagon, shops and gallery in the town mission","wins_if":"A clear charge leads to a flank and a height advantage."},
+      {"id":"bridges","artifact":"Dusk canal, piers, barges and bank stairs","wins_if":"The low path lets the player cut behind a charge in time."},
+      {"id":"porches","artifact":"Twin Yards day, porches and stall lane","wins_if":"The porch roof provides a return loop above the fight."}
+    ],
+    "leader":"gate",
+    "review":"Independent layout review found an obstructed upper bay, a carpet against a window and no Hound in the market. Open the bay, split the arch and teach one charge at the gate. The barge detour takes over 26 metres. The connecting roof is absent by day."
+  },
   "golden_town": [
     {"id":"light","artifact":"Rake a warm light across each charging enemy. Raise the sky fill to open shadows in the arcades.","wins_if":"Coats stay legible from every angle without washing out the sunlit palace."},
     {"id":"craft","artifact":"Recover the leather grain and brass from the baked masks. Break reflections across small stone joints, age the copper dome and thin the white waterfall.","wins_if":"Buckles, paving courses and the oxidized crown read at combat distance with the existing lights."},

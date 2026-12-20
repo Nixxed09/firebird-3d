@@ -157,6 +157,8 @@ void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
     Proof(TEXT("market_stair"), Upper && FMath::Abs(*Upper - 401.f) < 8.f,
         FString::Printf(TEXT("balcony floor %.0f cm"), Upper ? *Upper : -1.f));
     Passage(TEXT("gallery_arch"), {-10240,1480,499}, {-10240,400,499}, 94);
+    Passage(TEXT("wheelwright_exit"), {-10115,1210,98}, {-10115,1730,98}, 94);
+    Passage(TEXT("rear_lane"), {-10115,1730,98}, {-9330,1730,98}, 94);
     Passage(TEXT("market_charge"), {-11320,-185,98}, {-9650,-185,98}, 94);
     Passage(TEXT("market_dodge"), {-11100,-185,98}, {-11100,100,98}, 94);
     Passage(TEXT("blue_walk"), {-8735,410,98}, {-8735,705,98}, 94);

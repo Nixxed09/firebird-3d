@@ -1,5 +1,13 @@
 # Firebird family night
 
+## Story street
+
+Reach the market from the gate in Story. See the owner's trade before the
+first shot. With one Sixgun round, change which leg bears the charge and
+leave a clear sidestep. Read the exit without losing the front sight. Walk
+the back lane, upper passage and low cut with the running game's collision.
+Keep the existing movement settings and use installed assets only.
+
 Launch Firebird. Two choices or fewer should open co-op and find a friend.
 Keep the course playable, give the hand-built hall a reason to return, and
 make the goal, other players, and result readable during a match. Nix liked

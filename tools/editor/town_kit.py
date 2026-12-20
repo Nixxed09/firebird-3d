@@ -679,6 +679,8 @@ def rail(f, a0, a1, o, z):
 
 def shop(x, y, yaw, floors=2, deep=850, awning="red", *, gallery=False):
     """A three-bay house you can walk through: an arch in front, a doorway behind, shelves and a lamp inside."""
+    if gallery and floors != 2:
+        raise ValueError("The upper passage is sized for a two-storey shop")
     f, w = Face(x, y, yaw), 3 * BAY
     window_bay(f, 0, 0, see=True)
     window_bay(f, 2 * BAY, 0, see=True)

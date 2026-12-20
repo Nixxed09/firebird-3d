@@ -570,6 +570,13 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         else if (Cmd.Contains(TEXT("L_TownTwin")) || Cmd.Contains(TEXT("L_TownSubway")) || Cmd.Contains(TEXT("L_Skylark"))) Activity = EFirebirdActivity::Duel;
         else if (Cmd.Contains(TEXT("?rush"))) Activity = EFirebirdActivity::Rush;
     }
+    else if (FParse::Param(*Cmd, TEXT("FBStory")) && Cmd.Contains(TEXT("/Game/Firebird/Maps/L_TownRoad")))
+    {
+        Mode = EFirebirdSessionMode::Solo;
+        Activity = EFirebirdActivity::March;
+        bSoloHall = true;
+        RivalSkill = 0;
+    }
     else if ((Cmd.Contains(TEXT("FBMoment=")) || Cmd.Contains(TEXT("FBSpot="))) && !FParse::Param(*Cmd, TEXT("FBAuto")))
     {
         // Playtest Moment Spawner: skip menus and spawn solo directly into the exact moment without duel bots interfering!

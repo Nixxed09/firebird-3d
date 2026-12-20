@@ -29,6 +29,36 @@ node archive/browser/tests/levels.contract.test.js
 
 ## One town, five hours (2026-12-16)
 
+### Market gate in Take Back the Town
+
+Open **Play > Story > Take Back the Town**. Enter with the Sixgun. Look past
+the scattered books to the cart. Fire low as the Clockhound plants its feet.
+Wait for the spring to catch, step off its line and move in while it skids.
+The first lamp pair comes back when the whole party's one Hound is down and
+someone reaches the entrance. The next push is through to the canal.
+
+The road combines three ideas in one Ashgate block. A string of short
+cover crossings leads to the wagon. Two open shops connect the street to
+a back lane for a flank. Take the rear stairs through the wheelwright's
+upper floor to shoot down across the wagon, then drop from the open end.
+At the blue arch, slide under the cloth or stay upright beside it.
+
+The wheelwright left a ledger, fittings and a matching wheel at the red
+shop. The cart blocks fire. Loose stock is scenery. Keep that distinction
+when reusing the shop in another ward. The Rebuilders have cut power to
+the lamps, and releasing light restores them by Resonance. The original
+town, era and alignment still apply.
+
+**Repeat the checks** from the Unreal project with the installed town packs.
+
+* `tools/ue-town.ps1 -Moments road -NoShots -NullRHI` rebuilds the saved level.
+* `tools/ue-capture.ps1 -Scenario town -Town march` checks connected floors,
+  clear spawns, overhead clearance and the two sides of the blue arch.
+* `tools/ue-capture.ps1 -MarketPass` drives the story opening with player input.
+  Two local marker calls test overlapping pings. The run ends at the
+  next checkpoint. The full campaign run is
+  `tools/ue-capture.ps1 -Scenario solo -Town march`.
+
 Where this is going (True-Earth `RealmSky` projection dome, fractal Ashgate cells, runtime gates, and hour-driven routes): [WORLD_PLAN.md](WORLD_PLAN.md).
 Living Port Campaign & playable Port Contracts (Hostage Rescue, Bank Heist, Fire Brigade Assist, Harbor Gold Raid): [CAMPAIGN_DESIGN.md](CAMPAIGN_DESIGN.md).
 Unified Master Roadmap, Fire & Rebuilding Lifecycle (`FBState:`), Cultural Biomes, Factions & Reusable Model Primitives: [MASTER_NODE_ROADMAP.md](MASTER_NODE_ROADMAP.md) · [PRIMITIVES_REFERENCE.md](PRIMITIVES_REFERENCE.md) · [MAP_LOGIC_BIBLE.md](MAP_LOGIC_BIBLE.md) · [ASHGATE_BIOMES_AND_CULTURES.md](ASHGATE_BIOMES_AND_CULTURES.md) · [ASHGATE_FACTIONS_AND_WORLD_SCALE.md](ASHGATE_FACTIONS_AND_WORLD_SCALE.md).
