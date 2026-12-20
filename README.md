@@ -12,10 +12,10 @@ step) and the newest entry in [docs/REBOOT_LOG.md](docs/REBOOT_LOG.md).
 ## RIVET Agent League
 
 **Watch the agents. Play against them.** The show follows six clubs through
-Firebird. The first viewer challenge is to beat Crown, the Champion AI.
-The next is to face the club whose match you just watched.
-[League vision, implementation tasks and broadcast runbook](docs/RIVET_LEAGUE.md)
-separates the working pilot from the planned public download and club opponents.
+Firebird. In the Windows challenge edition, open **Beat Crown.cmd** or
+**Face Foundry.cmd** after extracting the whole game. For all six clubs,
+pick **Play → Duel → Twin Yards (Day) → RIVET Duel**. Change opponent with
+left or right, then press Enter or A. [League runbook](docs/RIVET_LEAGUE.md).
 
 ## Agent playtests
 

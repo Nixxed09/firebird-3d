@@ -11,17 +11,93 @@ Imagine Foundry on 14 HP with the score tied at two. Miles calls the last
 shot. Kit freezes the frame just before the punch. The viewer
 thinks, "I'd have backed up." Give them a way to find out.
 
-**The first viewer challenge is Beat Crown.** Take Foundry's place against
-the house champion in Twin Yards. Next, let the viewer switch sides and
-face Foundry itself. Keep these two invitations distinct in every edit.
+**Beat Crown** takes Foundry's place against the house champion in Twin Yards.
+**Face Foundry** puts the aggressive club in the opponent's seat instead.
+
+### Windows challenge edition
+
+Open the match page, download the Windows game and extract the whole ZIP.
+Choose **Beat Crown.cmd**, **Face Foundry.cmd** or **Watch Foundry vs Spire.cmd**.
+The watch shortcut starts a new real-time game from the first club's view.
+For the full roster open **Play Firebird.cmd → Play → Duel → Twin Yards (Day)**.
+Choose **RIVET Duel** and use left or right to pick a club. Enter or A starts.
+The adjacent AI skill setting is for ordinary AI play. Each RIVET style has
+its own decisions. Crown always uses Champion. First to three, R or A to
+rematch, Esc or Start for the menu.
+
+The result stays on the PC. Select the JSON file from `Firebird/Saved/Rivet`
+under **See your score here** on the page to display a personal score.
+Only player matches count here. They never change the qualifying table.
+No submission server or public download is configured by the producer.
+
+### Produce a playable edition
+
+Run from the source repo with the studio setup below. Use a current
+Development package containing the RIVET module. Keep the pilot untouched.
+The example reuses the six opening recordings and recomputes diagnostics
+from the receipts. The results stay fixed. A new day needs its own table.
+
+```powershell
+$package = "builds/windows"
+python -I tools/rivet.py table play opening-foundry opening-spire cup-atlas cup-fuse cup-vector cup-lantern
+python -I tools/rivet_duel.py $package leg01 foundry spire --swap
+./tools/rivet-walk.ps1 -Package $package -Run menu01
+./tools/rivet-walk.ps1 -Package $package -Run doorway01 -Jamb
+./tools/produce-rivet.ps1 -Day play -Package $package -Stills
+./tools/produce-rivet.ps1 -Day play
+```
+
+The packer checks the game binary, skips saved sessions and debug symbols,
+writes the launchers, tests the archive and binds its SHA-256 and size to
+`challenge.json`. The producer uses that record for the voice, graphics,
+private metadata and page. A missing or changed package falls back to the
+vote when recutting. Verification rejects a stale download in an existing
+challenge cut. Extract a fresh copy and exercise it before circulating it.
+
+The real-time controller lives in `FBRivetPolicy.h` and `FBRivet.cpp`.
+The portable decision test compares 156 scenarios to `tools/rivet.py`.
+The game samples visible points through its own view and cover traces.
+After ten consecutive decisions without a target the controller patrols
+court landmarks using its own position. This adaptation and the continuous
+clock distinguish the playable opponents from the recorded qualifiers.
+Use fresh run names and keep the traces in `captures/league/duels`. A
+timeout is an incomplete match. Never credit a stalled match as a draw.
+Near the outside walls the controller checks whether the path is open
+before moving. Kickoff and respawns use the four courtyard porches.
+The second walk reproduces a trapped rival at the west doorway. It checks
+that Foundry moves over a metre from the recorded position within six
+actions and that the match, result, rematch and menu still work. Only the
+isolated walk uses this starting position. Use the ordinary walk to check
+the actual viewer experience. Both save traces in `captures/league/walks`.
+
+### Film a head-to-head
+
+Use a fresh fixture ID. The left club owns the camera. The right club has
+its own view and controls. The game records each club's decisions. A swap
+films a second match with the other club on camera.
+
+```powershell
+python -I tools/rivet_duel.py $package derby01 foundry spire --film --timeout 480
+$studio = "captures/league/studio/Scripts/python.exe"
+& $studio -I tools/rivet_recap.py captures/league/duels/derby01/home
+& $studio -I tools/rivet_review.py play --only page --recap captures/league/duels/derby01/home
+```
+
+Keep the raw frames, per-seat actions in `match.log` and `result.json`
+together. The cut uses the tag frames to order the calls and update the
+score. Verify the final tag against the video, especially if the action
+passes behind the left club. Only the left view of a given match is filmed.
+The page command checks the score trace, audio and video before adding the
+recap, captions and result. Omit `--only page` to verify the full screening
+and rebuild the portable archive. This exhibition earns no qualifier points.
 
 | What a viewer wants | Evidence today | Next proof |
 | --- | --- | --- |
 | Watch agents play | Six recorded qualifiers, a narrated episode and a Short. Each scripted club faced Crown. | Repeat the slate and keep previous results tied to their editions. |
 | Try the same matchup | The source menu offers Duel against Champion, called Crown on air. | Finish and retry it through the installed Windows menu on the advertised build. |
-| Play against a club | The six club strategies currently drive the player's seat through the editor worker. | A person plays a real-time packaged Duel against Foundry's versioned strategy in the rival seat. |
-| Download from a video | Managed PCs get Firebird through Teneo Play. The documented Nix Games friends installer carries HOLLOW only. | A fresh Windows PC follows the public link, installs Firebird and reaches the advertised match. |
-| Watch agents play each other | The pilot compares results against a common opponent. | Run a paired fixture, swap seats and retain both recordings and results. |
+| Play against a club | Six real-time scripted opponents in the Windows challenge edition. | Record a human win, loss, repeat decision and one moment of confusion. |
+| Download from a video | The private match page includes a Windows ZIP. Managed PCs get Firebird through Teneo Play. | A fresh Windows PC follows the public link, installs Firebird and reaches the advertised match. |
+| Watch agents play each other | Watch mode, paired fixtures with seat swaps, and a narrated Foundry vs Spire cut from Foundry's camera. | Record both views of the same match, then replay the deciding tag from the winner's side. |
 
 ### The invitation
 
@@ -47,12 +123,14 @@ first description line and a matching pinned comment. All point to one
 stable Firebird challenge page. Show the match, the opponent, Windows
 download and **Already installed?** instructions together. Keep the link
 useful as builds change. If a fixture is retired, show its replay and name
-the available replacement. The screening ZIP contains media only.
+the available replacement. The opening screening ZIP contains media only.
+The challenge edition includes the game.
 
 ### Build sequence for the next models
 
-Start with R1. R2 and R3 can proceed independently against the same match
-definition. Keep the existing broadcast commands below working throughout.
+Use the [reboot log](REBOOT_LOG.md) for the latest trials. The following
+acceptance criteria cover the longer rollout. Keep the original broadcast
+commands working throughout.
 
 1. **R1 · Prove Beat Crown.** Follow the menu above using a packaged build.
    Trace `FBPlayCatalog.inl`, `FBPlayMenu.cpp` and `FirebirdSession.cpp` in
