@@ -2,6 +2,26 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, One command for a local build and a Row playtest
+
+**Did.** Run `.\Build-Firebird.cmd` directly from the project folder. It waits
+for playtests before compiling, then plays the encounter from the menu.
+`-Status` locates the current job, compiler log and latest Row runs. Use
+`-CheckOnly` to play the saved build between matches. See the [options](../README.md#from-source).
+
+**Checked.** `pwsh -NoProfile -File tools/test-ue-queue.ps1` passed contention,
+nested calls, stale PID, cleanup and incomplete evidence cases. An initial
+compile stopped at FBDuelRules.cpp line 62. After the duel code was corrected,
+the default command waited 21m 39s for shared Unreal access, built in 29s
+and checked gameplay in 18s. See `captures/builds/editor-20261220-154704-972-80520.log`.
+
+**Bot-played.** All five checks passed in `captures/checks/row-20261220-154733-453-80520`.
+The earlier `-CheckOnly -SoftwareAdapter 1` run also passed and produced seven
+readable 960x540 PNGs in `captures/ue/row-20261220-150818-333-76732`.
+
+**Limits.** Local Windows tooling only. Used the saved map throughout. After
+editing the town generator, use `-RebuildRow` to regenerate it explicitly.
+
 ## 2026-12-20, Faster gameplay checks and complete impact recordings
 
 **Did.** The [build launcher](../README.md#from-source) can check gameplay
