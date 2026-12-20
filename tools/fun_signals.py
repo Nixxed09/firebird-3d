@@ -25,7 +25,7 @@ TARGETS = {
 
 
 def load(run):
-    folder = run if isinstance(run, Path) else RUNS / run
+    folder = run if isinstance(run, Path) else Path(run) if Path(run).is_dir() else RUNS / run  # a name or a folder
     states = []
     n = 0
     while (folder / f"state-{n}.json").is_file():
