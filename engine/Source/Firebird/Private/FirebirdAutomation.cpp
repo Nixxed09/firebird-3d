@@ -949,6 +949,13 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         return;
     }
     if (Scenario == TEXT("town")) { TickTown(P, DeltaSeconds); return; }
+    if (Scenario == TEXT("market"))
+    {
+        TickMarket(P, DeltaSeconds);
+        if (bFrames && !bShotTaken)
+            FScreenshotRequest::RequestScreenshot(OutDir / FString::Printf(TEXT("frames/f_%05d.png"), Frame++), true, false);
+        return;
+    }
     if (Scenario == TEXT("ashgate")) { TickAshgate(P, DeltaSeconds); return; }
     if (Scenario == TEXT("contract")) { TickContract(P, DeltaSeconds); return; }
     if (Scenario == TEXT("underworld")) { TickUnderworld(P, DeltaSeconds); return; }

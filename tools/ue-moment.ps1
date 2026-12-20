@@ -66,6 +66,7 @@ if ($running.Count -gt 0) {
 }
 
 $extra = @()
+if ($Moment -eq 'market_hound') { $extra += '-DisablePlugins=NiagaraToolsets' }
 if ($Moment) { $extra += "-FBMoment=$Moment" }
 if ($Spot)   { $extra += "-FBSpot=$Spot" }
 if ($Hour)   { $extra += "-FBHour=$Hour" }

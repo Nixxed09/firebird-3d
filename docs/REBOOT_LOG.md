@@ -2,6 +2,26 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, First Torches at the bookseller's stall
+
+**Local playtest.** Open `Play-First-Torches.cmd` in the development copy.
+The Dawn market has two unfinished place settings, a toppled chair and a
+bookseller's counter. A hit turns a real shoulder or hip wheel, raises a
+lip around the dent and throws sparks that skip off stone. Wounding a leg
+changes the next charge. The Sixgun shares the mechanical stop with the
+hound. See [First Torches](PRIMITIVES_REFERENCE.md#first-torches).
+
+**Bot-played on WhiteNova.** The first recording showed a pivot hiding
+the damaged side. The second build slows the first quarter-second of the
+pivot. All nine checks passed in a headless Dawn run. The Sixgun spent one
+round, the left foreleg took 12 damage, and the hound shifted its weight
+and launched at 1,320 cm/s. A dash after lock made it miss and skid open.
+The development copy keeps the run in `captures/logic/summary.json`.
+
+**Next.** Have Phoenix call out which leg was hit before the charge,
+with normal graphics and sound. No human verdict or network playtest
+has been recorded for this encounter.
+
 ## 2026-12-20, Brass and dust on Family Arcade
 
 **Asked.** Deploy the impact work and make fights, enemies and the town look
