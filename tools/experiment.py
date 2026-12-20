@@ -34,8 +34,10 @@ OUT = ROOT / "captures" / "experiments"
 DOCS = ROOT / "docs" / "experiments"
 BUILDERS = {"twin": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
                      str(ROOT / "tools" / "ue-twin-yards.ps1"), "-NoShots"]}
-# Builder dials an experiment may set. Anything else is refused, so a typo can't silently do nothing.
+# Map dials rebuild the map; game dials are read by the game at start (passed to every match).
+# Anything else is refused, so a typo can't silently do nothing.
 DIALS = {"twin": {"FB_TWIN_NO_PORCHES", "FB_TWIN_PORCH_X"}}
+GAME_DIALS = {"FB_DUEL_RESPAWN_MIN_CM"}   # FBRespawn.cpp: closest a duel respawn may be to the rival
 EXTRA = {"seconds": (None, None)}   # watched without a band unless the spec gives one
 
 
@@ -49,7 +51,7 @@ def load_spec(path):
     if spec["baseline"] not in spec["variants"] or len(spec["variants"]) < 2:
         raise SystemExit("need two or more variants, one of them the baseline")
     for name, env in spec["variants"].items():
-        bad = set(env) - DIALS[spec["map"]]
+        bad = set(env) - DIALS[spec["map"]] - GAME_DIALS
         if bad:
             raise SystemExit(f"variant {name}: unknown dials {sorted(bad)}")
         if len(f"{spec['name']}-{name}9") > 37:
@@ -59,7 +61,7 @@ def load_spec(path):
 
 def build_map(spec, env):
     full = {k: v for k, v in os.environ.items() if k not in DIALS[spec["map"]]}
-    full.update(env)
+    full.update({k: v for k, v in env.items() if k in DIALS[spec["map"]]})
     log = subprocess.run(BUILDERS[spec["map"]], env=full, capture_output=True, text=True, cwd=ROOT)
     if "DONE" not in log.stdout:
         raise SystemExit("map build failed:\n" + log.stdout[-2000:] + log.stderr[-2000:])
@@ -77,21 +79,29 @@ def run(spec, panels):
     hold.write_text(str(os.getpid()), encoding="utf-8")
     names = list(spec["variants"])
     start = 1 + max((r["round"] for r in runs), default=0)
+    built = None                                 # map dials of the map on disk; rebuild only when they change
     try:
         for rnd in range(start, start + panels):
             order = names if rnd % 2 else names[::-1]
             for variant in order:
-                build_map(spec, spec["variants"][variant])
+                env = spec["variants"][variant]
+                map_env = {k: v for k, v in env.items() if k in DIALS[spec["map"]]}
+                if map_env != built:
+                    build_map(spec, map_env)
+                    built = map_env
+                game_env = {k: v for k, v in os.environ.items() if k not in GAME_DIALS}
+                game_env.update({k: v for k, v in env.items() if k in GAME_DIALS})
                 panel = f"{spec['name']}-{variant}{rnd}"
                 print(f"EXPERIMENT round {rnd} {variant}: panel {panel}", flush=True)
                 subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "agent.py"), "panel", panel,
-                                "--map", spec["map"]], cwd=ROOT)
+                                "--map", spec["map"]], cwd=ROOT, env=game_env)
                 for driver in ("brawler", "marksman"):
                     for skill in (1, 4):
                         runs.append({"round": rnd, "variant": variant, "run": f"{panel}-{driver}-{skill}"})
                 ledger.write_text(json.dumps(runs, indent=1), encoding="utf-8")
     finally:
-        build_map(spec, {})      # leave the committed map, not a variant, in the working copy
+        if built:
+            build_map(spec, {})  # leave the committed map, not a variant, in the working copy
         hold.unlink(missing_ok=True)
     report(spec)
 
