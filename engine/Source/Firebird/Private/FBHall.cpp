@@ -83,6 +83,7 @@ void AFBHall::BeginPlay()
         bArena = S->Activity == EFirebirdActivity::Arena;
         bGiants = S->Activity == EFirebirdActivity::Giants;
         bDuel = bArena || S->Activity == EFirebirdActivity::Duel;
+        DuelTagGoal = FFBDuelRules::Get().Tags;
         if (Competitive() && GetNetMode() == NM_Standalone) RivalSkill = S->RivalSkill;
     }
     ShowStep();
@@ -91,7 +92,6 @@ void AFBHall::BeginPlay()
 // Offline Spark Rush uses a regular Firebird pawn. It has to see a Hollow,
 // turn, move, reload, respawn and earn every point through the usual hit path.
 FVector AFBHall::SteerDuelist(AFirebirdCharacter* Me, AFirebirdCharacter* Foe, float Dt, int32 Skill, FDuelMind& M, bool& bSees)
-        DuelTagGoal = FFBDuelRules::Get().Tags;
 {
     auto& I = Me->Input;
     I = FFirebirdInput();
@@ -339,6 +339,7 @@ void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(AFBHall, ContractIndex);
     DOREPLIFETIME(AFBHall, Step);
     DOREPLIFETIME(AFBHall, bArena);
+    DOREPLIFETIME(AFBHall, DuelTagGoal);
     DOREPLIFETIME(AFBHall, bGiants);
     DOREPLIFETIME(AFBHall, Charge);
     DOREPLIFETIME(AFBHall, bWaiting);
@@ -371,7 +372,6 @@ bool AFBHall::SpawnHollow(const TArray<AFirebirdCharacter*>& Players)
         {-1160,-260,118}, {920,260,118}, {-420,260,118}, {120,-260,118}
     };
     const bool bTown = IsTown(GetWorld());
-    DOREPLIFETIME(AFBHall, DuelTagGoal);
     const TArrayView<const FVector> Places = bTown ? MakeArrayView(TownPlace(GetWorld()).Sites) : MakeArrayView(Sites);
     for (int32 Pass = 0; Pass < 2; ++Pass)
     for (int32 i = 0; i < Places.Num(); ++i)
@@ -422,6 +422,8 @@ void AFBHall::Credit(AFirebirdCharacter* Player)
 {
     if (!HasAuthority() || !Player || Winner >= 0 || bWaiting) return;
     ++Player->HallScore;
+    // A fresh start for the next fight, so damage doesn't snowball the leader (rule set "fresh").
+    if (bDuel && !bArena && FFBDuelRules::Get().bHealOnTag) Player->Health = Player->MaxHealth;
     if (bFinale && Titan && !Titan->IsAlive()) ReleasedBy = Player->PlayerIndex + 1;
     Player->Sparks = FMath::Min(Player->MaxSparks, Player->Sparks + 3);
     if (Competitive() && Player->HallScore >= (bDuel ? TagGoal() : Goal)) EndRound(Player->PlayerIndex + 1);
@@ -454,8 +456,6 @@ void AFBHall::EndRound(int32 Result)
         FBWorldDrama::RecordOutcome(Contract().Id, Result == 0);
     }
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT hall_finished winner=%d wave=%d"), Winner, Wave);
-    // A fresh start for the next fight, so damage doesn't snowball the leader (rule set "fresh").
-    if (bDuel && !bArena && FFBDuelRules::Get().bHealOnTag) Player->Health = Player->MaxHealth;
     ForceNetUpdate();
 }
 
