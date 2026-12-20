@@ -70,7 +70,9 @@ def observe(folder, turn=None, worker=None):
     if turn is None:
         turn = max((int(p.stem[6:]) for p in folder.glob("state-*.json")), default=0)
     path = folder / f"state-{turn}.json"
-    end = time.monotonic() + (1020 if turn == 0 else 35)
+    # A busy workstation can stall mid-turn on asset streaming. Keep polling
+    # for exit or cancellation, with a ceiling below the game's idle timeout.
+    end = time.monotonic() + (1020 if turn == 0 else 150)
     while time.monotonic() < end:
         if path.exists():
             state = read(path)
