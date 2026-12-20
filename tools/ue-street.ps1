@@ -81,7 +81,20 @@ foreach ($id in $selected) {
           if (!$frame -or !(Test-Path -LiteralPath "$path/$frame.png" -PathType Leaf)) { throw "Missing image $frame in $path" }
         }
       }
-      Write-Output "PASS $name  $($case.checks.Count) checks  $path"
+      $proofs = @($result.proofs.PSObject.Properties)
+      foreach ($proof in $proofs) {
+        if ($proof.Value.ok -isnot [bool] -or !$proof.Value.ok) { throw "Invalid proof $($proof.Name) in $path" }
+      }
+      if (!$logic -and $case.scenario -eq 'finishes') {
+        $page = Get-Content -LiteralPath "$PSScriptRoot/compare-finishes.html" -Raw
+        foreach ($frame in $case.frames) {
+          $png = [IO.File]::ReadAllBytes("$path/$frame.png")
+          $page = $page.Replace("$frame.png", "data:image/png;base64," + [Convert]::ToBase64String($png))
+        }
+        Set-Content -LiteralPath "$path/compare.html" -Value $page -Encoding utf8
+        Write-Output "Compare holders in $path/compare.html"
+      }
+      Write-Output "PASS $name  $($proofs.Count) checks  $path"
     } catch {
       $failed += $name
       Write-Warning "$name  $_"

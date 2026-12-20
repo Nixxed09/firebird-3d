@@ -32,7 +32,10 @@ void AFirebirdCharacter::RefreshGunFinish()
     // The replicated hero drives both surfaces. Keep baked wood, bluing,
     // leather, sight contrast and weapon-specific energy colours intact.
     const FFBHeroDef& Hero = FBHeroes::Get(HeroIndex);
-    if (GunEnamel) GunEnamel->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(Hero.Coat, Hero.Trim, .16f));
+    // Darken the dye over steel. Using the cloth albedo straight clips
+    // the amber and ivory finishes in daylight.
+    if (GunEnamel) GunEnamel->SetVectorParameterValue(TEXT("Color"),
+        FMath::Lerp(Hero.Coat, Hero.Trim, .16f) * FLinearColor(.34f, .34f, .34f, 1.f));
     if (GunMetal) GunMetal->SetVectorParameterValue(TEXT("Color"), Hero.Metal);
 }
 
@@ -41,7 +44,7 @@ UMaterialInstanceDynamic* AFirebirdCharacter::GunFinish(bool bMetal)
     auto& Finish = bMetal ? GunMetal : GunEnamel;
     if (!Finish)
     {
-        Finish = FB::MakeSurface(this, FLinearColor::Black, 0.f, bMetal ? .30f : .22f, bMetal ? .88f : .12f);
+        Finish = FB::MakeSurface(this, FLinearColor::Black, 0.f, bMetal ? .30f : .36f, bMetal ? .88f : .54f);
         RefreshGunFinish();
     }
     return Finish.Get();

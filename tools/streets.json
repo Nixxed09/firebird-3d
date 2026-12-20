@@ -32,9 +32,16 @@
         {"scenario":"row","checks":["street","locked_throw","live_brand","interrupt","release"],"frames":["00-mission","03-sight","06-return"]}
       ]
     },
+    "armory": {
+      "title":"Weapon handling", "uses":["sixgun","long-guns","handling"],
+      "tests":[
+        {"scenario":"gun","checks":["aim_zooms","cylinder_counts_down","reload_refills","loads_six"]},
+        {"scenario":"arms","checks":["sixgun_aims","sixgun_one_shot_one_round","sixgun_climbs_and_settles","sixgun_reloads","repeater_reloads","coachgun_reloads","coil_reloads","longrifle_reloads","sunlance_reloads","reset_leaves_the_sixgun"]}
+      ]
+    },
     "finishes": {
       "title":"Holder finishes", "uses":["sixgun","skins","long-guns"],
-      "tests":[{"scenario":"finishes","checks":["inlays","roster","fittings"],"frames":["01-nix","02-odo"]}]
+      "tests":[{"scenario":"finishes","checks":["shield","inlays","roster","fittings"],"frames":["01-nix","02-odo","03-riley"]}]
     }
   }
 }

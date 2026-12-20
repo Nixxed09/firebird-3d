@@ -27,9 +27,11 @@
 void UFirebirdAutomation::TickFinishes(AFirebirdCharacter* P)
 {
     if (GetWorld()->GetNetMode() != NM_Standalone || StageT < .5f) return;
-    if (Stage == 0 || Stage == 2)
+    static const FName Holders[] = {TEXT("nix"), TEXT("odo"), TEXT("riley")};
+    constexpr int32 Last = 2 * UE_ARRAY_COUNT(Holders);
+    if (Stage < Last && Stage % 2 == 0)
     {
-        const FName Wanted(Stage == 0 ? TEXT("nix") : TEXT("odo"));
+        const FName Wanted = Holders[Stage / 2];
         for (int32 Index = 0; Index < FBHeroes::Count; ++Index)
             if (FName(FBHeroes::Get(Index).Id) == Wanted)
             {
@@ -57,18 +59,21 @@ void UFirebirdAutomation::TickFinishes(AFirebirdCharacter* P)
     auto* Body = P->BodyRoots.FindRef(0);
     if (Stage == 1)
     {
+        auto Coated = [&](UStaticMeshComponent* Part)
+        {
+            const int32 Slot = Part ? Part->GetMaterialIndex(TEXT("M_CaseSteel")) : INDEX_NONE;
+            return Slot != INDEX_NONE && Part->GetMaterial(Slot) == Enamel;
+        };
+        Proof(TEXT("shield"), Coated(P->GunBody) && Coated(P->GunGate),
+              TEXT("holder enamel on recoil shield and hinged loading gate"));
         Proof(TEXT("inlays"), HasFinish(P->GunCylinder, Enamel) && HasFinish(P->GunBody, Metal)
             && HasFinish(Body, Enamel) && HasFinish(Body, Metal) && View != Body && Body && View,
             TEXT("barrel and moving drum, both distances"));
-        Shot(FString(TEXT("01-")) + FBHeroes::Get(P->HeroIndex).Id);
-        P->Input.bAimHeld = false;
-        Next(2);
-        return;
     }
-    if (Stage == 3)
+    if (Stage < Last)
     {
-        Shot(FString(TEXT("02-")) + FBHeroes::Get(P->HeroIndex).Id);
-        Next(4);
+        Shot(FString::Printf(TEXT("%02d-%s"), 1 + Stage / 2, FBHeroes::Get(P->HeroIndex).Id));
+        Next(Stage + 1);
         return;
     }
     bool bMatches = true;
@@ -82,7 +87,8 @@ void UFirebirdAutomation::TickFinishes(AFirebirdCharacter* P)
         FLinearColor E = FLinearColor::Black, M = FLinearColor::Black;
         bMatches &= Enamel->GetVectorParameterValue(FName(TEXT("Color")), E)
             && Metal->GetVectorParameterValue(FName(TEXT("Color")), M)
-            && E.Equals(FMath::Lerp(Hero.Coat, Hero.Trim, .16f)) && M.Equals(Hero.Metal)
+            && E.Equals(FMath::Lerp(Hero.Coat, Hero.Trim, .16f) * FLinearColor(.34f, .34f, .34f, 1.f))
+            && M.Equals(Hero.Metal)
             && Enamel == P->GunFinish(false) && Metal == P->GunFinish(true);
         Dyes.Add(E.ToFColorSRGB());
     }

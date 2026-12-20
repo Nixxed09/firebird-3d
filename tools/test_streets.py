@@ -37,6 +37,13 @@ class StreetKitTests(unittest.TestCase):
         self.assertAlmostEqual(x, 106)
         self.assertAlmostEqual(y, 158)
 
+    def test_comparison_uses_the_recorded_holder_shots(self):
+        import re
+        template = (TOOLS / "compare-finishes.html").read_text(encoding="utf-8")
+        frames = BOOK["streets"]["finishes"]["tests"][0]["frames"]
+        self.assertEqual(re.findall(r'<img [^>]*src="([^"]+)"', template),
+                         [f"{name}.png" for name in frames])
+
     def test_level_load_failure_never_cleans_the_previous_world(self):
         levels, actors = Mock(), Mock()
         levels.load_level.return_value = False

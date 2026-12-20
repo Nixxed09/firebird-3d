@@ -187,6 +187,13 @@ void FBWeaponModel::BuildSixgun(AActor* Owner, USceneComponent* Root, FSixgun& O
     const bool Vesper = Owner->GetWorld()->GetMapName().EndsWith(TEXT("L_TownRow"));
     auto* Metal = Holder->GunFinish(true);
     auto* Enamel = Holder->GunFinish(false);
+    // The recoil shield is what the shooter sees at rest. Its hinged gate
+    // shares the same finish. Keep the bore, sights and fluted drum blued.
+    for (UStaticMeshComponent* PartMesh : {Out.Body, Out.Gate})
+    {
+        const int32 Frame = PartMesh->GetMaterialIndex(TEXT("M_CaseSteel"));
+        if (Frame != INDEX_NONE) PartMesh->SetMaterial(Frame, Enamel);
+    }
     UMaterialInterface* Edge = Vesper ? LoadObject<UMaterialInterface>(nullptr,
         TEXT("/Game/Firebird/ArtKitV01/Materials/M_FB_GoldEdge.M_FB_GoldEdge")) : Metal;
     if (!Edge) Edge = Metal;
