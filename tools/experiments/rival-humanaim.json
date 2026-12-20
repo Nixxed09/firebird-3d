@@ -1,0 +1,11 @@
+{
+  "name": "rival-humanaim",
+  "question": "Does a duel rival that reacts by skill (0.65/0.45/0.35/0.25 s), settles its aim over about a second and turns at human speed play fairer than the old instant snap?",
+  "why": "Screen duels called the rival a turret; bots read as bots mainly because they turn faster than people (docs/SHOOTER_RESEARCH.md lesson 2).",
+  "map": "twin",
+  "variants": {"old": {}, "human": {"FB_RIVAL_HUMANAIM": "1"}},
+  "baseline": "old",
+  "panels": 2,
+  "watch": ["deaths_per_min", "hurts", "hurt_unseen_share", "margin", "lead_changes", "seconds", "first_contact_s"],
+  "taste": "Does the rival feel like a person you can outplay, or like a turret?"
+}

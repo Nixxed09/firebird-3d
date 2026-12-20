@@ -14,6 +14,7 @@ param(
   [switch]$Status,
   [switch]$RebuildRow,
   [switch]$Render,
+  [switch]$Video,
   [int]$SoftwareAdapter = -1
 )
 if ($Help) {
@@ -22,7 +23,8 @@ Build-Firebird.cmd   Incremental build, then play Bellfounders' Row headlessly.
   -Status            Show the shared Unreal slot, playtest hold and local build.
   -CheckOnly         Test the current binary and saved map without rebuilding.
   -Check kinds       Run another headless scenario instead of Row.
-  -Render            Capture seven Row screenshots at 960x540.
+  -Render            Capture scenario screenshots at 960x540.
+  -Video             Include a verified 30 fps MP4. Try -Check impacts -Video.
   -SoftwareAdapter 1 Render using the software adapter on WhiteNova.
   -RebuildRow        Regenerate and save L_TownRow before testing it.
   -WaitSeconds 0     Exit immediately if busy. Default wait is 90 minutes.
@@ -39,6 +41,9 @@ if ($Status) {
   $dll = Get-Item -LiteralPath "$FBRoot\engine\Binaries\Win64\UnrealEditor-Firebird.dll" -ErrorAction SilentlyContinue
   if ($dll) { Write-Output "Editor module built $($dll.LastWriteTime)" }
   else { Write-Output 'No local editor module yet.' }
+  $compile = Get-ChildItem -LiteralPath "$FBRoot\captures\builds" -Filter '*.log' -File -ErrorAction SilentlyContinue |
+    Sort-Object Name -Descending | Select-Object -First 1
+  if ($compile) { Write-Output "Latest compiler log: $($compile.FullName)" }
   foreach ($folder in 'checks','ue') {
     $last = Get-ChildItem -LiteralPath "$FBRoot\captures\$folder" -Directory -Filter 'row-*' -ErrorAction SilentlyContinue |
       Sort-Object Name -Descending | Select-Object -First 1
@@ -51,10 +56,18 @@ if ($Quick) {
   if (!$PSBoundParameters.ContainsKey('MaxParallelActions')) { $MaxParallelActions = 3 }
   (Get-Process -Id $PID).PriorityClass = 'BelowNormal'
 }
-if ($SoftwareAdapter -ge 0) { $Render = $true }
+if ($SoftwareAdapter -ge 0 -or $Video) { $Render = $true }
 if ($RebuildRow -and $CheckOnly) { throw '-CheckOnly uses the saved level. Remove it to regenerate the map with -RebuildRow.' }
-if (($Render -or $RebuildRow) -and ($Check -ne 'row' -or $ProjectRoot -or $PSBoundParameters.ContainsKey('Map'))) {
-  throw 'Use -Check row on this checkout for -Render or -RebuildRow. For other rendered scenarios use ue-capture.ps1.'
+if ($RebuildRow -and $Check -ne 'row') { throw 'Use -Check row with -RebuildRow.' }
+if (($Render -or $RebuildRow) -and ($ProjectRoot -or $PSBoundParameters.ContainsKey('Map'))) {
+  throw 'Rendering and rebuilding use this checkout and the default scenario map.'
+}
+if ($Render) {
+  # Share the capture command's list so new scenarios need one registration.
+  $parameter = (Get-Command "$PSScriptRoot\ue-capture.ps1").Parameters['Scenario']
+  $choices = ($parameter.Attributes | Where-Object { $_ -is [Management.Automation.ValidateSetAttribute] }).ValidValues
+  if ($Check -cnotin $choices) { throw "Pick a rendered scenario with -Check from $($choices -join ', ')." }
+  if ($Video) { Assert-FBVideoTools }
 }
 if ($Check -eq 'row' -and !$PSBoundParameters.ContainsKey('Map')) {
   $Map = '/Game/Firebird/Maps/L_LookRoom' # exercise the menu and level travel
@@ -87,15 +100,25 @@ try {
     $open = Get-FBProcesses
     if ($open.Count -gt 0) { throw "Close the Firebird editor/game before building (PID $($open.ProcessId -join ', '))." }
     $buildBat = Join-Path $FBEngineRoot "Engine\Build\BatchFiles\Build.bat"
-    & $buildBat FirebirdEditor Win64 $Configuration "-Project=$FBProject" -WaitMutex -NoHotReloadFromIDE "-MaxParallelActions=$MaxParallelActions"
-    if ($LASTEXITCODE -ne 0) { throw "Build failed (exit $LASTEXITCODE)" }
+    # UnrealBuildTool reuses Log.txt, so keep this run's diagnostics across retries.
+    $logs = New-Item -ItemType Directory -Force -Path "$FBRoot\captures\builds"
+    $buildLog = Join-Path $logs.FullName ("editor-" + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + "-$PID.log")
+    Write-Output "Building FirebirdEditor (queue ${wait}s). Log: $buildLog"
+    & $buildBat FirebirdEditor Win64 $Configuration "-Project=$FBProject" -WaitMutex -NoHotReloadFromIDE "-MaxParallelActions=$MaxParallelActions" 2>&1 |
+      Tee-Object -FilePath $buildLog
+    $code = $LASTEXITCODE
+    if ($code -ne 0) {
+      $first = Select-String -LiteralPath $buildLog -Pattern '(^|: )(fatal )?error( [A-Z]+\d+)?:|^Unhandled exception' | Select-Object -First 1
+      if ($first) { Write-Output "First error: $($first.Line)" }
+      throw "Build failed (exit $code). See $buildLog"
+    }
     Write-Output "FB_BUILD ok"
   }
   if ($RebuildRow) {
     & "$PSScriptRoot\ue-town.ps1" -Moments row -NullRHI -NoShots
   }
   if ($Render) {
-    & "$PSScriptRoot\ue-capture.ps1" -Scenario row -SoftwareAdapter $SoftwareAdapter -ResX 960 -ResY 540
+    & "$PSScriptRoot\ue-capture.ps1" -Scenario $Check -Video:$Video -SoftwareAdapter $SoftwareAdapter -ResX 960 -ResY 540
   } elseif ($Check) {
     Assert-FBMemoryHeadroom
     $start = [int]$timer.Elapsed.TotalSeconds
@@ -116,6 +139,10 @@ try {
     $summary = Join-Path $out 'summary.json'
     if (!(Test-Path -LiteralPath $summary)) { throw "No gameplay summary. See $log" }
     $result = Get-Content -LiteralPath $summary -Raw | ConvertFrom-Json
+    # Older playable copies silently ran the movement course for unknown names.
+    if ($Check -notin 'feel','nodash' -and $result.proofs.coyote_jump) {
+      throw "This binary fell back to the movement course. Rebuild with support for '$Check'. See $summary"
+    }
     $proofs = @($result.proofs.PSObject.Properties | Where-Object MemberType -eq NoteProperty)
     $failed = @($proofs | Where-Object { $true -ne $_.Value.ok -or $_.Value.ok -isnot [bool] })
     if ($result.scenario -cne $Check -or $result.all_ok -isnot [bool] -or !$result.all_ok -or !$proofs.Count -or $failed.Count) {

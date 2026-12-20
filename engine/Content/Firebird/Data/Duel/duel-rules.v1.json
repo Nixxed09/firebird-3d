@@ -1,0 +1,10 @@
+{
+  "about": "Duel rule sets. Each one changes one thing from 'classic' (docs/SHOOTER_RESEARCH.md lesson 8). Pressing V on the end-of-match screen flips through family_test, showing only letters A, B, ... so players don't know which is which. Record what the family says in docs/experiments/duel-rules.md. Bots test the same sets with FB_DUEL_RULES=<name>, or single values with FB_DUEL_TAGS / FB_DUEL_HEAL / FB_DUEL_DAMAGE.",
+  "presets": {
+    "classic": {"tags": 3, "heal_on_tag": false, "damage": 1.0,  "why": "Today's duel: first to 3, health carries over, full damage."},
+    "longer":  {"tags": 5, "heal_on_tag": false, "damage": 1.0,  "why": "Matches ran 20-60 s; comparable modes run 2-5 min."},
+    "fresh":   {"tags": 3, "heal_on_tag": true,  "damage": 1.0,  "why": "Carried damage snowballs the leader; duels usually reset health."},
+    "slower":  {"tags": 3, "heal_on_tag": false, "damage": 0.7,  "why": "Longer fights give a dash or slide time to save you (research lesson 5)."}
+  },
+  "family_test": ["classic", "slower"]
+}

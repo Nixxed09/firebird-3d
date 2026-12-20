@@ -183,6 +183,13 @@ FVector2D AFirebirdCharacter::SightError() const
     return FVector2D(Off(D.SightRear), Off(D.Sight));
 }
 
+// Where the gloves sit on a long gun, from its root (the wrist of the stock, as the sixgun's grip) and from
+// its Support point under the forend. Tuned by eye on the arms capture.
+static const FVector RifleGloveAt(-0.2f, 0.3f, -0.2f);
+static const FRotator RifleGloveTurn(-4.f, 0.f, 0.f);
+static const FVector SupportGloveAt(-2.f, 2.5f, -0.5f);
+static const FRotator SupportGloveTurn(25.f, 20.f, 75.f);   // forearm back, down and left; palm rolled up under the forend
+
 // the model for a weapon in your own hands: built the first time you hold one
 USceneComponent* AFirebirdCharacter::ViewWeapon(uint8 Kind)
 {
@@ -194,6 +201,34 @@ USceneComponent* AFirebirdCharacter::ViewWeapon(uint8 Kind)
     // the gauntlets: one closed round the grip, one under the forend
     TArray<UPrimitiveComponent*> Mine;
     if (Model.Rig) Mine.Add(Model.Rig);
+    if (FBWeaponModel::HasGlove())
+    {
+        // The jointed period glove (FBSixgun.cpp) on the long guns too: one closed round the wrist of the stock,
+        // where the sixgun's grip sits, and its mirror turned on its side to cradle the forend.
+        TArray<UStaticMeshComponent*> Pieces;
+        TArray<TObjectPtr<UStaticMeshComponent>> Grip, Support;
+        auto Root = [&](const FVector& At, const FRotator& Turn, bool bMirror)
+        {
+            USceneComponent* R = NewObject<USceneComponent>(this);
+            R->SetupAttachment(Model.Root);
+            R->SetRelativeLocationAndRotation(At, Turn);
+            if (bMirror) R->SetRelativeScale3D(FVector(1.f, -1.f, 1.f));
+            R->RegisterComponent();
+            return R;
+        };
+        BuildSixgunHand(Root(RifleGloveAt, RifleGloveTurn, false), Grip, Pieces);
+        if (!D.Support.IsZero()) BuildSixgunHand(Root(D.Support + SupportGloveAt, SupportGloveTurn, true), Support, Pieces);
+        for (UStaticMeshComponent* C : Pieces) Mine.Add(C);
+        BuildSights(Kind, Model.Root, Mine);
+        for (UPrimitiveComponent* C : Mine)
+        {
+            C->SetCastShadow(false);
+            C->SetOnlyOwnerSee(true);
+            C->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
+            C->SetLightingChannels(true, true, false);   // takes the weapon fill light, as the sixgun's glove does
+        }
+        return Model.Root;
+    }
     const bool bLeather = HasLeatherHand();
     const float RifleHandScale = bLeather ? 0.95f : .52f;
     const FVector RifleGripPos = bLeather ? FVector(-2.0f, 0.5f, -4.8f) : FVector(-2.5f, .6f, -5.5f);

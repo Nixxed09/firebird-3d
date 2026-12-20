@@ -5,7 +5,9 @@
 fast Hollow Hound separately from a heavy that rewards flanking") and step 6 ("more reasons
 to return") without waiting for a second map. Where the two disagree, the plan wins.
 
-## The honest answer today
+For the five-game review build, current integration assignments and the next family checks, see [Play Together in the reboot plan](REBOOT_PLAN.md#play-together--december-20-integration).
+
+## December 14 baseline
 
 Nobody knows yet. Every play in the log is a bot, or two copies of the game on one PC.
 Before today Firebird had one arena (Ashgate hall), the training course, one enemy (the

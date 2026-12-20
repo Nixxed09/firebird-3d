@@ -50,10 +50,30 @@ function Get-FBSlotStatus {
     if ($available) { return 'free' }
     $owner = Get-Content -LiteralPath $script:FBOwnerFile -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($owner) { return "busy ($owner)" }
+    # Older checkouts take the same mutex without publishing an owner.
+    # Show active jobs as context only. The mutex still decides admission.
+    $filter = "Name='UnrealEditor.exe' OR Name='UnrealEditor-Cmd.exe' OR Name='dotnet.exe'"
+    $jobs = foreach ($job in Get-CimInstance Win32_Process -Filter $filter -ErrorAction SilentlyContinue) {
+      if ($job.CommandLine -notmatch '[\\/]Firebird\.uproject\b') { continue }
+      $task = if ($job.CommandLine -match '-FBScenario=([\w-]+)') { $Matches[1] }
+              elseif ($job.CommandLine -match 'UnrealBuildTool\.dll') { 'compile' }
+              elseif ($job.CommandLine -match '[\\/]([\w-]+\.py)\b') { $Matches[1] }
+              else { $job.Name }
+      "$task PID $($job.ProcessId)"
+    }
+    if ($jobs) { return "busy (active Firebird jobs: $($jobs -join ', '))" }
     return 'busy (owner unavailable)'
   } finally {
     if ($available) { $probe.ReleaseMutex() }
     $probe.Dispose()
+  }
+}
+
+function Assert-FBVideoTools {
+  foreach ($tool in 'python','ffmpeg','ffprobe') {
+    if (!(Get-Command $tool -CommandType Application -ErrorAction SilentlyContinue)) {
+      throw "Install $tool or capture without -Video."
+    }
   }
 }
 
@@ -93,11 +113,15 @@ function Enter-FBLock([ValidateRange(0,86400)][int]$WaitSeconds = 900, [double]$
     try {
       try {
         $script:FBMutexOwned = $script:FBMutex.WaitOne(0)
-        while (!$script:FBMutexOwned) {
+        if (!$script:FBMutexOwned -and $clock.ElapsedMilliseconds -lt $budget) {
+          # A timed poll drops us from the Windows wait list every minute.
+          # Stay queued while longer jobs run. -Status can inspect the owner.
+          $status = Get-FBSlotStatus
           $left = $budget - $clock.ElapsedMilliseconds
-          if ($left -le 0) { break }
-          Write-Output "Waiting for Unreal slot, $(Get-FBSlotStatus). $([Math]::Ceiling($left / 1000))s remaining."
-          $script:FBMutexOwned = $script:FBMutex.WaitOne([int][Math]::Min(60000L, $left))
+          if ($left -gt 0) {
+            Write-Output "Waiting for Unreal slot, $status. $([Math]::Ceiling($left / 1000))s remaining. Run Build-Firebird.cmd -Status for updates."
+            $script:FBMutexOwned = $script:FBMutex.WaitOne([int]$left)
+          }
         }
       } catch [System.Threading.AbandonedMutexException] { $script:FBMutexOwned = $true }
       if (!$script:FBMutexOwned) { throw "Timed out after ${WaitSeconds}s waiting for the Firebird Unreal slot." }

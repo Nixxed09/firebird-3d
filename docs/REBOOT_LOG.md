@@ -64,6 +64,58 @@ distance, read the bad leg on the next stride, and find the stairs while
 under fire? Human play and a two-PC run are open. This preview has no
 Family Arcade release.
 
+## 2026-12-20, One command for a local build and a Row playtest
+
+**Did.** Run `.\Build-Firebird.cmd` directly from the project folder. It waits
+for playtests before compiling, then plays the encounter from the menu.
+`-Status` locates the current job, compiler log and latest Row runs. Use
+`-CheckOnly` to play the saved build between matches. See the [options](../README.md#from-source).
+
+**Checked.** `pwsh -NoProfile -File tools/test-ue-queue.ps1` passed contention,
+nested calls, stale PID, cleanup and incomplete evidence cases. An initial
+compile stopped at FBDuelRules.cpp line 62. After the duel code was corrected,
+the default command waited 21m 39s for shared Unreal access, built in 29s
+and checked gameplay in 18s. See `captures/builds/editor-20261220-154704-972-80520.log`.
+
+**Bot-played.** All five checks passed in `captures/checks/row-20261220-154733-453-80520`.
+The earlier `-CheckOnly -SoftwareAdapter 1` run also passed and produced seven
+readable 960x540 PNGs in `captures/ue/row-20261220-150818-333-76732`.
+
+**Limits.** Local Windows tooling only. Used the saved map throughout. After
+editing the town generator, use `-RebuildRow` to regenerate it explicitly.
+
+## 2026-12-20, Faster gameplay checks and complete impact recordings
+
+**Did.** The [build launcher](../README.md#from-source) can check gameplay
+without rendering, or record a registered scenario with `-Video`. A waiting
+build stays in the Windows wait list while another job runs. The recorder
+tracks the ticks used for named stills across level changes. The encoder
+includes those ticks, checks the MP4 length and keeps raw frames on failure.
+
+**Bot-played.** First Torches passed nine checks in 35 seconds using the
+saved copy and the headless market scenario. On the development checkout,
+`-Check kinds -CheckOnly` passed eight Hound and Bellkeeper checks in
+15 seconds after the queue. The rendered run with
+`.\Build-Firebird.cmd -Check impacts -Video -SoftwareAdapter 1` passed nine checks.
+The WhiteNova capture in `captures/ue/impacts-20261220-153538-134-52708` has
+229 numbered frames and six stills in a 235-frame, 30 fps movie. Decoded
+frame 180 shows the Clockhound hit. The test used software rendering and no sound.
+
+**Checked.** A 65-second queue test acquired the slot with one wait. Ten
+encoder tests passed, including decoded frame order and failure recovery.
+No human playtest or release in this tooling pass.
+
+**Next.** Use `-Check gun -Video` after changing the Sixgun and compare the
+firing and reload ticks with their named stills.
+
+## 2026-12-20, Play Together handoff across the two repos
+
+**Asked.** Keep the family vision and parallel assignments in the specs so the next agents can pick up the existing build.
+
+**Recorded.** [Play Together integration](REBOOT_PLAN.md#play-together--december-20-integration) points to the GamesOS spec, the five-game branch pair and the WhiteNova review copy. Read that spec before merging the older branch into the current town.
+
+**Checked against saved results.** Windows development build `90da8bd5f871c34e` from `4847fd3` passed 34 frontend checks. The same-PC scripted host and guest recorded a 2-1 Party finish and an undefended core loss. Both source bundles verified. This documentation pass made no engine changes. Separate PCs, a Defense win, family play and managed delivery of these modes remain open.
+
 ## 2026-12-20, Bellfounders' Row
 
 **Asked.** Build one street, one enemy and one weapon that work together.

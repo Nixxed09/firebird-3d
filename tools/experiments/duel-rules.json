@@ -1,0 +1,17 @@
+{
+  "name": "duel-rules",
+  "question": "Which duel rules make a match last long enough to be fun: today's (classic), first to 5 (longer), health refills on a tag (fresh), or 70% damage (slower)?",
+  "why": "Every bot and screen duel so far ran 20-60 s; comparable modes run 2-5 min (docs/SHOOTER_RESEARCH.md). Moving spawns didn't change that (twin-pace, duel-respawn), so the rules are the lever.",
+  "map": "twin",
+  "variants": {
+    "classic": {"FB_DUEL_RULES": "classic"},
+    "longer":  {"FB_DUEL_RULES": "longer"},
+    "fresh":   {"FB_DUEL_RULES": "fresh"},
+    "slower":  {"FB_DUEL_RULES": "slower"}
+  },
+  "baseline": "classic",
+  "panels": 1,
+  "seconds": 300,
+  "watch": ["seconds", "lead_changes", "regain_s", "longest_quiet_s", "deaths_per_min", "quick_retags", "spawn_hurts", "engaged_share"],
+  "taste": "Family, blind: play a duel, press V on the end screen, play again. Which letter would you rather play next time, and was either one too long or too short?"
+}

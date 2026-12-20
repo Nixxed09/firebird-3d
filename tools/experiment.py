@@ -5,9 +5,10 @@
 
 A spec names a question, the map, two or more variants (environment dials the map builder
 reads, e.g. FB_TWIN_PORCH_X), which one is the baseline, the signals to watch and the taste
-question bots cannot answer. `run` holds off game rebuilds for the whole experiment
-(captures/agent/.build-hold), then for each round rebuilds the map per variant and plays one
-four-match panel (tools/agent.py panel). The variant order flips each round (A B, B A, ...)
+question bots cannot answer. `run` holds off game rebuilds for one round at a time
+(captures/agent/.build-hold), so every variant in a round plays on the same game build; between
+rounds it lets other sessions' queued builds through. Each round rebuilds the map per variant and
+plays one four-match panel (tools/agent.py panel). The variant order flips each round (A B, B A, ...)
 so slow drift on the machine doesn't favour one side. At the end it rebuilds the map with no
 dials, so the working map is the committed one. `report` scores every run with
 tools/fun_signals.py and writes docs/experiments/<name>.md. Why the bands are what they are:
@@ -22,6 +23,7 @@ import random
 import statistics
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,7 +39,10 @@ BUILDERS = {"twin": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "
 # Map dials rebuild the map; game dials are read by the game at start (passed to every match).
 # Anything else is refused, so a typo can't silently do nothing.
 DIALS = {"twin": {"FB_TWIN_NO_PORCHES", "FB_TWIN_PORCH_X"}}
-GAME_DIALS = {"FB_DUEL_RESPAWN_MIN_CM"}   # FBRespawn.cpp: closest a duel respawn may be to the rival
+GAME_DIALS = {"FB_DUEL_RESPAWN_MIN_CM",   # FBRespawn.cpp: closest a duel respawn may be to the rival
+              "FB_DUEL_RULES", "FB_DUEL_TAGS",          # FBDuelRules.cpp: a preset from duel-rules.v1.json,
+              "FB_DUEL_HEAL", "FB_DUEL_DAMAGE",         # or single values (tags to win, refill on tag, damage scale)
+              "FB_RIVAL_HUMANAIM"}        # FBHall.cpp: 0 = the old snap aim and reaction (from the enemy AI session)
 EXTRA = {"seconds": (None, None)}   # watched without a band unless the spec gives one
 
 
@@ -50,6 +55,8 @@ def load_spec(path):
         raise SystemExit(f"no map builder for {spec['map']!r}")
     if spec["baseline"] not in spec["variants"] or len(spec["variants"]) < 2:
         raise SystemExit("need two or more variants, one of them the baseline")
+    if not 1 <= int(spec.get("seconds", 120)) <= 900:
+        raise SystemExit("seconds must be 1 to 900")
     for name, env in spec["variants"].items():
         bad = set(env) - DIALS[spec["map"]] - GAME_DIALS
         if bad:
@@ -67,6 +74,30 @@ def build_map(spec, env):
         raise SystemExit("map build failed:\n" + log.stdout[-2000:] + log.stderr[-2000:])
 
 
+def builds_waiting():
+    """Other ue-build.ps1 runs on this machine, which wait while the build hold names us."""
+    out = subprocess.run(["powershell", "-NoProfile", "-Command",
+                          "@(Get-CimInstance Win32_Process -Filter \"Name='pwsh.exe' or Name='powershell.exe'\" | "
+                          "? { $_.CommandLine -match 'ue-build[.]ps1' }).Count"],
+                         capture_output=True, text=True)
+    try:
+        return int(out.stdout.strip() or 0)
+    except ValueError:
+        return 0
+
+
+def let_builds_through(hold, limit_s=1800):
+    """Between rounds: drop the hold until queued builds finish (up to 30 min), then take it back."""
+    hold.unlink(missing_ok=True)
+    clock = time.monotonic()
+    while builds_waiting() and time.monotonic() - clock < limit_s:
+        print(f"EXPERIMENT letting {builds_waiting()} queued build(s) through", flush=True)
+        time.sleep(20)
+    while hold_alive(hold):                      # another panel took it meanwhile
+        time.sleep(20)
+    hold.write_text(str(os.getpid()), encoding="utf-8")
+
+
 def run(spec, panels):
     folder = OUT / spec["name"]
     folder.mkdir(parents=True, exist_ok=True)
@@ -82,6 +113,8 @@ def run(spec, panels):
     built = None                                 # map dials of the map on disk; rebuild only when they change
     try:
         for rnd in range(start, start + panels):
+            if rnd > start:
+                let_builds_through(hold)
             order = names if rnd % 2 else names[::-1]
             for variant in order:
                 env = spec["variants"][variant]
@@ -94,7 +127,7 @@ def run(spec, panels):
                 panel = f"{spec['name']}-{variant}{rnd}"
                 print(f"EXPERIMENT round {rnd} {variant}: panel {panel}", flush=True)
                 subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "agent.py"), "panel", panel,
-                                "--map", spec["map"]], cwd=ROOT, env=game_env)
+                                "--map", spec["map"], "--seconds", str(spec.get("seconds", 120))], cwd=ROOT, env=game_env)
                 for driver in ("brawler", "marksman"):
                     for skill in (1, 4):
                         runs.append({"round": rnd, "variant": variant, "run": f"{panel}-{driver}-{skill}"})
@@ -131,13 +164,14 @@ def report(spec):
     runs = json.loads(ledger.read_text(encoding="utf-8"))
     bands = {**EXTRA, **fun_signals.TARGETS, **{k: tuple(v) for k, v in spec.get("bands", {}).items()}}
     rows, skipped = {}, []
-    games = set()
+    games, by_round = set(), {}
     for r in runs:
         s = fun_signals.signals(r["run"])
         if "error" in s or s["outcome"] == "unfinished":
             skipped.append(f'{r["run"]} ({s.get("error") or "unfinished"})')
             continue
         games.add(s.get("build", ("?",))[0])
+        by_round.setdefault(r["round"], set()).add(s.get("build", ("?",))[0])
         rows.setdefault(r["variant"], []).append(s)
     names = list(spec["variants"])
     base = spec["baseline"]
@@ -149,7 +183,10 @@ def report(spec):
         + (" (baseline)" if n == base else "") for n in names), ""]
     lines += [f"Finished matches per variant: " + ", ".join(f"{n} {len(rows.get(n, []))}" for n in names)
               + f". Rounds alternate the order. Game builds: {len(games)}"
-              + (" (mixed: treat every difference below as void)" if len(games) > 1 else "") + ".", ""]
+              + ("" if len(games) < 2 else
+                 " (changed between rounds, but each round played every variant on one build, so the comparison holds;"
+                 " a game change may still shift both sides)" if all(len(b) == 1 for b in by_round.values()) else
+                 " (mixed inside a round: treat every difference below as void)") + ".", ""]
     if skipped:
         lines += ["Left out: " + ", ".join(skipped) + ".", ""]
     head = "| Signal | Band | " + " | ".join(f"{n} median (range), in band" for n in names) + " | vs baseline |"

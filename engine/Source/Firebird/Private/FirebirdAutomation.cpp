@@ -32,6 +32,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/ScopeExit.h"
 #include "UnrealClient.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
@@ -43,6 +44,10 @@
 #include "GameFramework/WorldSettings.h"
 
 static bool GRanThisProcess = false;
+// The recorder survives level travel. The gameplay assertions and named
+// shots in the summary still belong to the world that finished the run.
+int32 UFirebirdAutomation::Frame = 0;
+TArray<FString> UFirebirdAutomation::VideoKeys;
 
 // Inject device-space stick events through the actual viewport (including its
 // right-Y inversion), then let normal ReadInput and character ticks respond.
@@ -409,6 +414,8 @@ void UFirebirdAutomation::Shot(const FString& Name)
     // a key shot and a video frame can't both be requested in one frame; the key shot wins
     FScreenshotRequest::RequestScreenshot(Path, true, false);
     bShotTaken = true;
+    if (bFrames)
+        VideoKeys.Add(FString::Printf(TEXT("[%d, \"%s\"]"), Frame, *Name));
     Shots.Add(Name);
     UE_LOG(LogFirebird, Display, TEXT("FB_SHOT %s"), *Path);
 }
@@ -450,8 +457,11 @@ void UFirebirdAutomation::Finish()
     GRanThisProcess = true;
     FString Json = TEXT("{\n");
     Json += FString::Printf(TEXT("  \"scenario\": \"%s\",\n  \"all_ok\": %s,\n  \"seconds\": %.2f,\n  \"frames\": %d,\n"), *Scenario, bAllOk ? TEXT("true") : TEXT("false"), TotalT, Frame);
+    if (bFrames)
+        Json += TEXT("  \"video_keys\": [") + FString::Join(VideoKeys, TEXT(", ")) + TEXT("],\n");
     Json += TEXT("  \"proofs\": {\n") + FString::Join(Proofs, TEXT(",\n")) + TEXT("\n  },\n");
-    Json += TEXT("  \"shots\": [\"") + FString::Join(Shots, TEXT("\", \"")) + TEXT("\"]\n}\n");
+    Json += Shots.IsEmpty() ? TEXT("  \"shots\": []\n}\n") :
+        TEXT("  \"shots\": [\"") + FString::Join(Shots, TEXT("\", \"")) + TEXT("\"]\n}\n");
     FFileHelper::SaveStringToFile(Json, *(OutDir / TEXT("summary.json")));
     UE_LOG(LogFirebird, Display, TEXT("FB_AUTO done all_ok=%d"), bAllOk ? 1 : 0);
     // let the last shot write, then quit; a co-op host lingers so every player hears ARENA CLEAR first
@@ -565,6 +575,14 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         return;
     }
     P->bAutoDriven = true;
+    // Every scenario returns from a different branch. Request one frame
+    // on the way out, leaving named stills in their own files. The video
+    // encoder puts those back in order using the summary's video_keys.
+    ON_SCOPE_EXIT
+    {
+        if (bFrames && !bShotTaken && FinishT < 0.f && !FScreenshotRequest::IsScreenshotRequested())
+            FScreenshotRequest::RequestScreenshot(OutDir / FString::Printf(TEXT("frames/f_%05d.png"), Frame++), true, false);
+    };
     if (Scenario == TEXT("hall") || Scenario == TEXT("solo") || Scenario == TEXT("rival"))
     {
         auto* S = UFirebirdSession::Get(P);
@@ -1206,8 +1224,6 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
     if (Scenario == TEXT("motion"))
     {
         TickMotion(P, DeltaSeconds);
-        if (bFrames && !bShotTaken)
-            FScreenshotRequest::RequestScreenshot(OutDir / FString::Printf(TEXT("frames/f_%05d.png"), Frame++), true, false);
         return;
     }
 
@@ -1327,8 +1343,13 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
     if (Scenario == TEXT("coop"))
     {
         TickCoop(P, DeltaSeconds);
-        if (bFrames && !bShotTaken)
-            FScreenshotRequest::RequestScreenshot(OutDir / FString::Printf(TEXT("frames/f_%05d.png"), Frame++), true, false);
+        return;
+    }
+    // A typo must not turn an unknown test into a passing feel run.
+    if (Scenario != TEXT("feel") && Scenario != TEXT("nodash"))
+    {
+        Proof(TEXT("known_scenario"), false, Scenario);
+        Finish();
         return;
     }
 
@@ -1520,9 +1541,6 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
     default: break;
     }
 
-    // the video: every frame, at a fixed 1/30 s step
-    if (bFrames && !bShotTaken)
-        FScreenshotRequest::RequestScreenshot(OutDir / FString::Printf(TEXT("frames/f_%05d.png"), Frame++), true, false);
 }
 
 // ---- co-op: each process plays its own Firebird through the arena ------------------------------

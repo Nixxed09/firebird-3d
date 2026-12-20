@@ -10,6 +10,7 @@
 #include "Hollow.h"
 #include "FBRange.h"
 #include "FBHall.h"
+#include "FBDuelRules.h"
 #include "FBAudio.h"
 #include "ForgeTitan.h"
 #include "FirebirdSession.h"
@@ -1020,7 +1021,7 @@ void AFirebirdHUD::DrawHUD()
         else if ((Hall->bMission || Hall->bHorde) && Hall->Countdown)
             Goal = FString::Printf(TEXT("%s   •   %d"), Hall->Wave ? TEXT("REGROUP") : Hall->bMission ? TEXT("HOLD EACH RELAY FOR 4 SECONDS") : TEXT("SURVIVE FIVE SWARMS"), Hall->Countdown);
         else if (Hall->bArena) Goal = Hall->Countdown ? FString::Printf(TEXT("%s   •   %d"), AFBHall::IsTown(GetWorld()) ? TEXT("ASHGATE FFA") : TEXT("CINDER YARD"), Hall->Countdown) : TEXT("FREE FOR ALL   •   FIRST TO 8 TAGS");
-        else if (Hall->bDuel) Goal = Hall->Countdown ? FString::Printf(TEXT("DUEL STARTS IN %d"), Hall->Countdown) : TEXT("FIRST TO 3 TAGS");
+        else if (Hall->bDuel) Goal = Hall->Countdown ? FString::Printf(TEXT("DUEL STARTS IN %d"), Hall->Countdown) : FString::Printf(TEXT("FIRST TO %d TAGS"), Hall->TagGoal());
         else if (Hall->Countdown > 0) Goal = FString::Printf(TEXT("%s   •   %d"), Rush ? TEXT("First to beat 10") : Hall->bGiants ? (Hall->Wave ? TEXT("Giant felled! Prepare for the next") : TEXT("Defeat the Giants and all 3 Bosses")) : Hall->Wave ? TEXT("Wave clear! Regroup") : TEXT("Defend the town for 3 waves"), Hall->Countdown);
         else if (Rush) Goal = FString::Printf(TEXT("FIRST TO %d   •   BEAT THE CREWS"), AFBHall::Goal);
         else Goal = FString::Printf(TEXT("WAVE  %d / %d   •   %d LEFT"), Hall->Wave, AFBHall::Waves, Hall->Left);
@@ -1063,6 +1064,11 @@ void AFirebirdHUD::DrawHUD()
                 ? (bPad ? TEXT("A: INSTANT REMATCH   •   Y: FLIP DAY / NIGHT   •   START: MENU") : TEXT("R: INSTANT REMATCH   •   N: FLIP DAY / NIGHT   •   ESC: MENU"))
                 : (bPad ? TEXT("A: INSTANT REMATCH   •   START: MENU") : TEXT("R: INSTANT REMATCH   •   ESC: MENU"));
             Txt(Prompt, 12.f, FBUI::Parchment, Cx, Cy + 130.f * S, 1, false);
+            // Family rule test: blind letters only, so nobody knows which set is which.
+            if (Hall->bDuel && !Hall->bArena)
+                if (const TCHAR Letter = FFBDuelRules::Letter())
+                    Txt(FString::Printf(TEXT("RULES %c   •   %s: TRY THE OTHER RULES"), Letter, bPad ? TEXT("D-PAD RIGHT") : TEXT("V")),
+                        12.f, FBUI::Gold, Cx, Cy + 150.f * S, 1, false);
         }
     }
     const bool bWave = R && R->Wave > 0 && !R->bArenaClear;

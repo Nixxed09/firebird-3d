@@ -2,17 +2,17 @@
 
 Audit `audit12201242`: bots played each map and mode, and `tools/fun_signals.py` scored the matches against the bands in [SHOOTER_RESEARCH.md](SHOOTER_RESEARCH.md). Rebuild with `python -I tools/fun_audit.py run`. A flag means a bot found something broken or slow; it doesn't mean the place isn't fun. Scripted bots aim from exact angles and sweep instead of tracking, so accuracy and time-in-sight are judged only in screen-played matches.
 
-**Mixed game builds (3):** compare places with care.
+**Mixed game builds (3):** other sessions changed the game while this audit ran, so compare places with care. The last column says which build each place was played on; `git log` of engine/Source around the audit time says what changed.
 
-| Place | Mode | Matches | Result | Problems found | Fix in |
-|---|---|---:|---|---|---|
-| Twin Yards (day) | duel | 2/2 | 3-0 won, 3-0 won | after a tag, finding each other again is too quick or too slow (2/2); the match is too short or too long (2/2); most hits come from a rival you can't see (1/2) | game, map |
-| Look Room hall | rush | 2/2 | 10-5 won, 10-9 won | the first fight comes too late or too early (2/2); hardly any dashes, slides or jumps (1/2); players get stuck on things (1/2) | map |
-| Look Room hall | siege | 2/2 | 16-0 won, 15-0 unfinished | players get stuck on things (1/2); the match didn't finish in time (stalled, stuck or out of bounds) (1/2) | map |
-| Skylark | duel | 2/2 | 2-3 lost, 3-0 won | most hits come from a rival you can't see (2/2); the match is too short or too long (2/2); long stretches with nobody to fight (1/2); after a tag, finding each other again is too quick or too slow (1/2); a tag lands seconds after the last one (1/2); hurt within 3 s of coming back (1/2); the first fight comes too late or too early (1/2); players get stuck on things (1/2) | game, map |
-| Ashgate town | duel | 2/2 | 2-3 lost, 0-3 lost | the first fight comes too late or too early (2/2); players go down too often (2/2); most hits come from a rival you can't see (2/2); the match is too short or too long (2/2) | game, map |
-| Twin Yards (night) | duel | 2/2 | 3-1 won, 3-1 won | the first fight comes too late or too early (2/2); players get stuck on things (2/2); most hits come from a rival you can't see (2/2); after a tag, finding each other again is too quick or too slow (2/2); the match is too short or too long (1/2); long stretches with nobody to fight (1/2); hurt within 3 s of coming back (1/2) | game, map |
-| Look Room hall | duel | 2/2 | 3-1 won, 3-2 won | the first fight comes too late or too early (2/2); the match is too short or too long (2/2); after a tag, finding each other again is too quick or too slow (1/2); a tag lands seconds after the last one (1/2); players go down too often (1/2); hurt within 3 s of coming back (1/2) | game, map |
+| Place | Mode | Matches | Result | Problems found | Fix in | Game build |
+|---|---|---:|---|---|---|---|
+| Twin Yards (day) | duel | 2/2 | 3-0 won, 3-0 won | after a tag, finding each other again is too quick or too slow (2/2); the match is too short or too long (2/2); most hits come from a rival you can't see (1/2) | game, map | 05f53c43, 838ada2e |
+| Look Room hall | rush | 2/2 | 10-5 won, 10-9 won | the first fight comes too late or too early (2/2); hardly any dashes, slides or jumps (1/2); players get stuck on things (1/2) | map | 97d65cf9 |
+| Look Room hall | siege | 2/2 | 16-0 won, 15-0 unfinished | players get stuck on things (1/2); the match didn't finish in time (stalled, stuck or out of bounds) (1/2) | map | 97d65cf9 |
+| Skylark | duel | 2/2 | 2-3 lost, 3-0 won | most hits come from a rival you can't see (2/2); the match is too short or too long (2/2); long stretches with nobody to fight (1/2); after a tag, finding each other again is too quick or too slow (1/2); a tag lands seconds after the last one (1/2); hurt within 3 s of coming back (1/2); the first fight comes too late or too early (1/2); players get stuck on things (1/2) | game, map | 05f53c43 |
+| Ashgate town | duel | 2/2 | 2-3 lost, 0-3 lost | the first fight comes too late or too early (2/2); players go down too often (2/2); most hits come from a rival you can't see (2/2); the match is too short or too long (2/2) | game, map | 05f53c43 |
+| Twin Yards (night) | duel | 2/2 | 3-1 won, 3-1 won | the first fight comes too late or too early (2/2); players get stuck on things (2/2); most hits come from a rival you can't see (2/2); after a tag, finding each other again is too quick or too slow (2/2); the match is too short or too long (1/2); long stretches with nobody to fight (1/2); hurt within 3 s of coming back (1/2) | game, map | 05f53c43 |
+| Look Room hall | duel | 2/2 | 3-1 won, 3-2 won | the first fight comes too late or too early (2/2); the match is too short or too long (2/2); after a tag, finding each other again is too quick or too slow (1/2); a tag lands seconds after the last one (1/2); players go down too often (1/2); hurt within 3 s of coming back (1/2) | game, map | 05f53c43 |
 
 ## Questions only the family can answer
 

@@ -265,6 +265,7 @@ def main():
     panel = commands.add_parser("panel", help="Play four Duel matches and compare pacing and difficulty")
     panel.add_argument("run")
     panel.add_argument("--map", choices=MAPS, default="twin")
+    panel.add_argument("--seconds", type=int, default=120, help="time budget per match (longer rule sets need more)")
     p = commands.add_parser("play")
     p.add_argument("--screen", action="store_true", help="Interactive PNG-only observations")
     p.add_argument("--film", action="store_true", help="Save every rendered gameplay frame")
@@ -290,6 +291,8 @@ def main():
         parser.error("Use a short run name with letters, digits, - or _")
     folder = RUNS / args.run
     if args.cmd == "panel":
+        if not 1 <= args.seconds <= 900:
+            parser.error("Use a scripted time budget of 1 to 900 seconds")
         runs = []
         status = 0
         # The UE lock is released between matches, so a game rebuild could slip in and split
@@ -307,7 +310,7 @@ def main():
                     if len(name) > 48:
                         parser.error("Panel names must leave room for the driver and skill")
                     runs.append(name)
-                    match = argparse.Namespace(mode="duel", map=args.map, driver=driver, skill=skill, seconds=120)
+                    match = argparse.Namespace(mode="duel", map=args.map, driver=driver, skill=skill, seconds=args.seconds)
                     status = max(status, play(RUNS / name, match))
         finally:
             if mine:

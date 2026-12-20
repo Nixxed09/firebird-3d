@@ -51,7 +51,9 @@ public:
     UPROPERTY(Replicated) bool bGiants = false;
     UPROPERTY(Replicated) int32 Charge = 0;
     static constexpr int32 HordeWaves = 5;
-    int32 TagGoal() const { return bArena ? 8 : DuelGoal; }
+    // Duel tags to win come from FFBDuelRules (set on the server, replicated for the HUD).
+    UPROPERTY(Replicated) int32 DuelTagGoal = DuelGoal;
+    int32 TagGoal() const { return bArena ? 8 : DuelTagGoal; }
     static const TArray<FFBStop>& Stops();          // the town mission, from the gate road to the burning palace
     UPROPERTY(Replicated) bool bMarch = false;
     UPROPERTY(Replicated) bool bContract = false;

@@ -9,6 +9,14 @@ through Family Arcade, then asked to document and build the expanded game. The s
 supersedes the November step order and its look and distribution holds for this work.
 See [the latest build and test results](REBOOT_LOG.md) before deciding what is playable.
 
+## Play Together · December 20 integration
+
+Read the [family modes and parallel work spec](https://github.com/Traviseric/ProductOS/blob/master/GamesOS/projects/firebird-coop/PLAY_TOGETHER_SPEC.md) before taking a family game, menu, boss or networking task. The WhiteNova review copy is at `builds/play-together-1220/GamesOS/projects/firebird-coop/PLAY_TOGETHER_SPEC.md`. The GamesOS source owns the rule table, preview brief, tests and assignments. Refresh the current Arcade pin and both repo tips before starting.
+
+**PT-01 owns integration.** Firebird `feature/together-1220` at `4847fd3` and ProductOS `feature/firebird-together-1220` at `190089b0` already implement Party Night, Capture the Flag, Hide and Seek, Infection and Base Defense. Bring them forward alongside the latest Twin Yards, Quick Play and Bellfounders' Row changes. Keep the stronger Gauntlet. Recheck flag access on foot on the newer porch geometry. Earlier Capture the Flame ideas remain separate.
+
+**In parallel** PT-02 can prepare real gameplay pictures and first moves, PT-03 can run paired PC checks and PT-04 can observe fairness and boss difficulty. Give shared HUD, automation and generated files one writer at a time. PT-05 takes result and role feedback after integration. PT-06 verifies the package through the managed Arcade. The family goal is an unprompted choice, a successful join, a result everyone can explain and a request to play again.
+
 ## The game we want to come back to
 
 Dad opens Firebird and hosts Siege. A second player presses his room in Playing now.

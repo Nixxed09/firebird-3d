@@ -16,12 +16,22 @@
 #include "AIController.h"
 #include "FBTactics.h"
 #include "FBHeroes.h"
+#include "FBDuelRules.h"
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 // Twin Yards kickoff: start at the open porch near mid on your side (tagged FBBack), not the far
 // back alley, which faced a rock wall and a dark stairwell (screen-duel-3, turns 1-16).
 // Falls back to the old far start on a map built without porches.
+// FB_RIVAL_HUMANAIM=1 gives the duel rival a reaction time by skill, aim that settles over about a
+// second and a human turn rate. Off by default: in bot panels it made the rival harder, not fairer
+// (docs/experiments/rival-humanaim.md), so it waits for a family test before it changes play.
+static bool FBRivalHumanAim()
+{
+    static const bool bOn = FPlatformMisc::GetEnvironmentVariable(TEXT("FB_RIVAL_HUMANAIM")) == TEXT("1");
+    return bOn;
+}
+
 static FVector FBTwinKickoff(UWorld* W, const FVector& Far)
 {
     // The porch on this side: the FBBack whose X and Y signs match the far start, nearest to it.
@@ -73,6 +83,7 @@ void AFBHall::BeginPlay()
         bArena = S->Activity == EFirebirdActivity::Arena;
         bGiants = S->Activity == EFirebirdActivity::Giants;
         bDuel = bArena || S->Activity == EFirebirdActivity::Duel;
+        DuelTagGoal = FFBDuelRules::Get().Tags;
         if (Competitive() && GetNetMode() == NM_Standalone) RivalSkill = S->RivalSkill;
     }
     ShowStep();
@@ -111,9 +122,12 @@ FVector AFBHall::SteerDuelist(AFirebirdCharacter* Me, AFirebirdCharacter* Foe, f
         I.bDash = Skill == 4 && FMath::Fmod(M.Side, 3.f) < Dt;
         M.Seen += Dt;
         I.bAimHeld = Skill >= 3;
-        // Only the easy rivals were seen freezing; the hard ones already answer in a quarter second.
-        const float FirstShot = 1.65f - .35f * Skill;
-        const float Answer = Skill <= 2 ? FMath::Max(.45f, FirstShot * (1.f - .5f * Near)) : FirstShot;
+        // Reaction before the first shot, from shooter research (docs/SHOOTER_RESEARCH.md #2):
+        // easy 0.5-0.7 s, medium 0.3-0.4 s, hard 0.22-0.28 s and never under 0.2 s.
+        static const float Reaction[] = { .65f, .45f, .35f, .25f };
+        const float OldFirst = 1.65f - .35f * Skill;   // before 2026-12-20: easy rivals waited ~1 s
+        const float Answer = FBRivalHumanAim() ? Reaction[FMath::Clamp(Skill, 1, 4) - 1]
+            : Skill <= 2 ? FMath::Max(.45f, OldFirst * (1.f - .5f * Near)) : OldFirst;
         I.bFireHeld = M.Seen > Answer && FMath::Fmod(M.Seen, 2.5f) < .48f + .51f * Skill;
         I.bFist = Distance < 160;
     }
@@ -231,8 +245,29 @@ void AFBHall::DriveOneBot(AFirebirdCharacter*& Slot, int32 BotSeat, FDuelMind& M
         }
         bool bSees = false;
         const FVector Look = SteerDuelist(Slot, Target, Dt, RivalSkill, Mind, bSees);
-        if (bSees) Brain->SetFocus(Target);
-        else Brain->SetFocalPoint(Look);
+        // Aim like a person (docs/SHOOTER_RESEARCH.md #2): on first sight the aim is off and settles
+        // over about a second, so an easy rival's first shot misses; and the turn is rate-limited,
+        // since bots read as bots mainly because they snap faster than people can turn.
+        if (!FBRivalHumanAim())
+        {
+            if (bSees) Brain->SetFocus(Target);
+            else Brain->SetFocalPoint(Look);
+            return;
+        }
+        FVector Aim = Look;
+        if (bSees)
+        {
+            const int32 S = FMath::Clamp(RivalSkill, 1, 4);
+            const float Settle = FMath::Clamp(1.f - Mind.Seen / 1.1f, 0.f, 1.f);
+            const float Spread = (170.f - 30.f * S) * Settle + 6.f * (4 - S);
+            const FVector Wobble(FMath::Sin(Mind.Side * 1.9f), FMath::Cos(Mind.Side * 1.3f), .6f * FMath::Sin(Mind.Side * 2.7f));
+            Aim = Target->GetActorLocation() + Wobble * Spread;
+        }
+        Brain->bSetControlRotationFromPawnOrientation = false;
+        Brain->ClearFocus(EAIFocusPriority::Gameplay);
+        const FRotator Want = (Aim - Slot->GetPawnViewLocation()).Rotation();
+        const float TurnRate = 300.f + 90.f * FMath::Clamp(RivalSkill, 1, 4);   // degrees a second
+        Brain->SetControlRotation(FMath::RInterpConstantTo(Brain->GetControlRotation(), Want, Dt, TurnRate));
         return;
     }
     AHollow* Pick = nullptr;
@@ -304,6 +339,7 @@ void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(AFBHall, ContractIndex);
     DOREPLIFETIME(AFBHall, Step);
     DOREPLIFETIME(AFBHall, bArena);
+    DOREPLIFETIME(AFBHall, DuelTagGoal);
     DOREPLIFETIME(AFBHall, bGiants);
     DOREPLIFETIME(AFBHall, Charge);
     DOREPLIFETIME(AFBHall, bWaiting);
@@ -386,6 +422,8 @@ void AFBHall::Credit(AFirebirdCharacter* Player)
 {
     if (!HasAuthority() || !Player || Winner >= 0 || bWaiting) return;
     ++Player->HallScore;
+    // A fresh start for the next fight, so damage doesn't snowball the leader (rule set "fresh").
+    if (bDuel && !bArena && FFBDuelRules::Get().bHealOnTag) Player->Health = Player->MaxHealth;
     if (bFinale && Titan && !Titan->IsAlive()) ReleasedBy = Player->PlayerIndex + 1;
     Player->Sparks = FMath::Min(Player->MaxSparks, Player->Sparks + 3);
     if (Competitive() && Player->HallScore >= (bDuel ? TagGoal() : Goal)) EndRound(Player->PlayerIndex + 1);
