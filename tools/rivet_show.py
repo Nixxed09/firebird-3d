@@ -275,7 +275,7 @@ def tc(n):
     return f"{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}"
 
 
-def render(dest, scenes, rows, footage, vertical):
+def render(dest, scenes, rows, footage, vertical, draw=frame):
     stem = "short-9x16" if vertical else "episode"
     save(dest/(stem+".json"),scenes)
     subs = []
@@ -295,7 +295,7 @@ def render(dest, scenes, rows, footage, vertical):
         for s in scenes:
             print(stem,s["kind"],s["club"],s["line"],flush=True)
             for i in range(s["length"]):
-                proc.stdin.write(frame(s,i,rows,footage,vertical).tobytes())
+                proc.stdin.write(draw(s,i,rows,footage,vertical).tobytes())
         proc.stdin.close()
         if proc.wait():
             raise RuntimeError("Encode failed")

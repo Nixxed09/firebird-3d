@@ -34,6 +34,12 @@ class Season(unittest.TestCase):
         self.assertEqual(s.rivalries(games)[0]["deciders"],2)
         self.assertEqual(sum(r["points"] for r in ranks.values()),12)
 
+    def test_featured_pair_uses_standings_for_equal_finishes(self):
+        games=[f|dict(score=[3,2],tags="11221") for f in list(s.schedule())[:4]]
+        first,second=s.rivalries(games)
+        table=[dict(club=second["clubs"][0],rank=1),dict(club=first["clubs"][0],rank=2)]
+        self.assertEqual(s.rivalries(games,table),[second,first])
+
     def test_unfinished_season_and_joint_title(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)

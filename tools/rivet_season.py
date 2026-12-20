@@ -100,7 +100,7 @@ def standings(games):
     return rows
 
 
-def rivalries(games):
+def rivalries(games,table=()):
     pairs={}
     for g in games:
         clubs=tuple(sorted([g["left"],g["right"]]))
@@ -111,8 +111,10 @@ def rivalries(games):
             pair["wins"][i]+=int(n==3)
             pair["tags"][i]+=n
         pair["deciders"]+=int(len(g["tags"])==5)
+    rank={row["club"]:row["rank"] for row in table}
     return sorted(pairs.values(),key=lambda r:(r["wins"]!=[1,1],-r["deciders"],
-                  abs(r["tags"][0]-r["tags"][1]),r["clubs"]))
+                  abs(r["tags"][0]-r["tags"][1]),
+                  min(rank.get(c,7) for c in r["clubs"]),r["clubs"]))
 
 
 def report(root,through=5):
@@ -136,11 +138,12 @@ def report(root,through=5):
                 raise ValueError("Incomplete match "+fixture["id"])
             slate.append(leg)
         games.extend(slate)
-        weeks.append(dict(week=week,games=slate,table=standings(games),rivals=rivalries(slate)))
+        table=standings(games)
+        weeks.append(dict(week=week,games=slate,table=table,rivals=rivalries(slate,table)))
     first=sum(g["score"][0]==3 for g in games)
     champs=[r["club"] for r in weeks[-1]["table"] if r["rank"]==1] if through==5 else []
     return dict(season=root.name,build=manifest["build"],weeks=weeks,champions=champs,
-                rivalries=rivalries(games),seatWins=[first,len(games)-first],
+                rivalries=rivalries(games,table),seatWins=[first,len(games)-first],
                 deciders=sum(len(g["tags"])==5 for g in games))
 
 
