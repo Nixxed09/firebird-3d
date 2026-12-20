@@ -22,6 +22,9 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/PointLight.h"
+#include "Engine/DirectionalLight.h"
+#include "Components/DirectionalLightComponent.h"
+#include "FBRange.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "EngineUtils.h"
@@ -70,6 +73,17 @@ AFirebirdCharacter::AFirebirdCharacter()
     Camera->SetRelativeLocation(FVector(0.f, 0.f, CamZ));
     Camera->bUsePawnControlRotation = true;
     Camera->SetFieldOfView(Fov);
+    // Keep sights and enemy silhouettes readable through rapid pans. Let
+    // the level own its exposure and time-of-day colour grade.
+    FPostProcessSettings& Lens = Camera->PostProcessSettings;
+    Lens.bOverride_MotionBlurAmount = true;
+    Lens.MotionBlurAmount = .12f;
+    Lens.bOverride_MotionBlurMax = true;
+    Lens.MotionBlurMax = 1.25f;
+    Lens.bOverride_LensFlareIntensity = true;
+    Lens.LensFlareIntensity = .025f;
+    Lens.bOverride_BloomThreshold = true;
+    Lens.BloomThreshold = 1.4f;
 
     ViewRig = CreateDefaultSubobject<USceneComponent>(TEXT("ViewRig"));
     ViewRig->SetupAttachment(Camera);
@@ -80,6 +94,8 @@ AFirebirdCharacter::AFirebirdCharacter()
     MuzzleLight->SetIntensityUnits(ELightUnits::Candelas);
     MuzzleLight->SetIntensity(0.f);
     MuzzleLight->SetAttenuationRadius(900.f);
+    MuzzleLight->SetSourceRadius(4.f);
+    MuzzleLight->SetVolumetricScatteringIntensity(.25f);
     MuzzleLight->SetLightColor(FLinearColor(1.f, 0.62f, 0.28f));   // powder flash
     MuzzleLight->SetCastShadows(false);
 
@@ -559,7 +575,25 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
     // the figure and the weapon are built once we know who we are (PlayerIndex arrives by replication)
     // (replicated properties arrive before BeginPlay, but whether this one is ours can take a frame)
     if (!bBuilt) { bBuilt = true; BuildBody(); }
-    if (!GunBody && IsLocallyControlled() && Cast<APlayerController>(GetController())) BuildViewModel();
+    if (!GunBody && IsLocallyControlled() && Cast<APlayerController>(GetController()))
+    {
+        BuildViewModel();
+        // A short world-space trace grounds boots, cobbles and railings
+        // without darkening distant facades. Preserve authored contact shadows.
+        auto Ground = [](UDirectionalLightComponent* Sun)
+        {
+            if (!Sun || !Sun->CastShadows || Sun->ContactShadowLength > 0.f) return;
+            Sun->ContactShadowLengthInWS = true;
+            Sun->ContactShadowLength = 9.f;
+            Sun->ContactShadowCastingIntensity = .72f;
+            Sun->MarkRenderStateDirty();
+            UE_LOG(LogFirebird, Display, TEXT("FB_LIGHT contact_cm=9 sun=%s"), *Sun->GetPathName());
+        };
+        for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It)
+            Ground(Cast<UDirectionalLightComponent>(It->GetLightComponent()));
+        if (AFBRange* Range = AFBRange::Get(GetWorld()))
+            Ground(Range->FindComponentByClass<UDirectionalLightComponent>());
+    }
     UpdateBody(DeltaSeconds);
 
     HitMarker = FMath::Max(0.f, HitMarker - DeltaSeconds);

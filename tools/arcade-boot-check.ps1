@@ -3,7 +3,7 @@
 # ue-package.ps1 copies it beside Firebird.exe, so every pack carries it; the updater
 # runs it as  arcade-boot-check.ps1 -Folder <installed folder> -Root <arcade root>.
 #   powershell -File arcade-boot-check.ps1 [-GameDir <folder with Firebird.exe>]
-param([string]$GameDir = '', [string]$Folder = '', [string]$Root = '')
+param([string]$GameDir = '', [string]$Folder = '', [string]$Root = '', [int]$SoftwareAdapter = -1)
 $ErrorActionPreference = "Stop"
 if (-not $GameDir) { $GameDir = $Folder }
 if (-not $GameDir) {
@@ -18,7 +18,9 @@ $log = Join-Path $out "boot.log"
 # the check's tiny window must not become the kids' saved settings
 $saved = Join-Path $GameDir "Firebird\Saved"
 $hadSaved = Test-Path $saved
-$p = Start-Process -FilePath $exe -ArgumentList @("-windowed", "-ResX=640", "-ResY=360", "-nosound", "-abslog=`"$log`"", "-FBAuto", "-FBScenario=boot", "-FBOut=`"$out`"") -PassThru -WindowStyle Hidden
+$bootArgs = @("-windowed", "-ResX=640", "-ResY=360", "-nosound", "-abslog=`"$log`"", "-FBAuto", "-FBScenario=boot", "-FBOut=`"$out`"")
+if ($SoftwareAdapter -ge 0) { $bootArgs += @('-d3d11','-sm5','-AllowSoftwareRendering',"-graphicsadapter=$SoftwareAdapter",'-RenderOffscreen','-unattended') }
+$p = Start-Process -FilePath $exe -ArgumentList $bootArgs -PassThru -WindowStyle Hidden
 $null = $p.Handle
 $done = $p.WaitForExit(120000)
 if (!$done) { Stop-Process -Id $p.Id -Force; $p.WaitForExit() }

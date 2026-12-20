@@ -916,9 +916,12 @@ void AHollow::Multi_Hit_Implementation(bool bMelee, FVector_NetQuantize At, FVec
     const float InvScale = 1.f / FMath::Max(1.f, float(GetActorScale3D().Z));
     if (Anim)
     {
-        const float SideSign = FVector::DotProduct(FVector(At) - GetActorLocation(), GetActorRightVector()) >= 0.f ? 1.f : -1.f;
+        // Signed moment about the body axis. A shot from behind twists the
+        // same shoulder the other way. Scale the lever arm for larger enemies.
+        const FVector Arm = FVector(At) - GetActorLocation();
+        const float Torque = FMath::Clamp(float(FVector::CrossProduct(Arm, FVector(Dir)).Z) * InvScale / 28.f, -1.f, 1.f);
         const float Deg = (bMelee ? 26.f : (Part == TEXT("head") ? 18.f : 11.f)) * InvScale;
-        Anim->KickZone(Dir, Part, Deg, SideSign);
+        Anim->KickZone(Dir, Part, Deg, Torque);
     }
     if (bMelee) FB::Sound(this, TEXT("fist_hit"), GetActorLocation());
     const auto BodyType = IsA<AFBHound>() ? FBImpact::EBody::Clockwork :

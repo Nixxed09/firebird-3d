@@ -44,7 +44,7 @@ public:
     // Clips are A_<Who>_<Name>. Strides in metres per whole cycle: forward, and sideways.
     void Wear(const TCHAR* Folder, const TCHAR* Who, float FwdMetres, float SideMetres);
     void Kick(const FVector& WorldDir, float Degrees);
-    void KickZone(const FVector& WorldDir, FName Part, float Degrees, float SideSign = 1.f);
+    void KickZone(const FVector& WorldDir, FName Part, float Degrees, float Torque = 0.f);
     float Length(EFBAct Act) const;
     FFBHollowPose Pose;
     float Stepped = 0.f;   // whole footfalls so far (two a cycle), for sounds

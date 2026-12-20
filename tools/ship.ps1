@@ -23,6 +23,9 @@ param(
   # Maps or bodies the last sent version had that this one drops on purpose (wildcards). See Test-FirebirdContent.ps1.
   [string[]]$AllowRemoved = @(),
   [switch]$PackOnly,
+  # Optional CPU path. Use the Microsoft Basic Render Driver index from the
+  # D3D11 log. Render boot and impact captures, simulate both LAN seats.
+  [int]$SoftwareAdapter = -1,
   # Use the build already in the ship copy if it was packaged from this exact commit.
   [switch]$ReuseBuild
 )
@@ -145,6 +148,16 @@ $checks = @(
   @{ name = 'LAN duel'; ok = 'FB_HALL_PASS'; file = 'tools\ue-hall-test.ps1'; args = @('-Packaged', '-Duel'); said = 'a two-player LAN duel (FB_HALL_PASS)' },
   @{ name = 'golden-town fight, every gun'; ok = 'FB_HALL_PASS'; file = 'tools\ue-hall-test.ps1'; args = @('-Packaged', '-Town', 'day', '-Carry'); said = 'the golden-town LAN fight with every gun, host and guest (FB_HALL_PASS)' }
 )
+if ($SoftwareAdapter -ge 0) {
+  $checks[0].args += @('-SoftwareAdapter', "$SoftwareAdapter")
+  foreach ($check in $checks[1..2]) {
+    $check.args += @('-HeadlessRole','both')
+    $check.said += ' (headless)'
+  }
+  $checks += @{ name = 'rendered impacts'; ok = 'FB_CAPTURE'; file = 'tools\ue-capture.ps1'
+    args = @('-Packaged','-Scenario','impacts','-SoftwareAdapter',"$SoftwareAdapter",'-ResX','704','-ResY','396')
+    said = 'software-rendered coat and Clockhound impacts' }
+}
 $passed = @()
 foreach ($c in $checks) {
   $ok = $false
@@ -153,7 +166,13 @@ foreach ($c in $checks) {
     Say "check: $($c.name), try $try"
     $out = & pwsh -NoProfile -File (Join-Path $copy $c.file) @($c.args) 2>&1
     $out | Add-Content -LiteralPath $log
-    $ok = [bool]($out -match $c.ok)
+    $ok = $LASTEXITCODE -eq 0 -and [bool]($out -match $c.ok)
+    if ($ok -and $c.name -eq 'rendered impacts') {
+      $shots = (($out -match '^FB_CAPTURE ' | Select-Object -Last 1) -replace '^FB_CAPTURE ', '').Trim()
+      $comparison = & python (Join-Path $copy 'tools\compare_impacts.py') $shots 2>&1
+      $ok = $LASTEXITCODE -eq 0
+      $comparison | Add-Content -LiteralPath $log
+    }
   }
   if (!$ok) { Stop-Ship 'SHIP_FAILED' "the packaged check '$($c.name)' failed twice; nothing was sent." }
   $passed += $c.said

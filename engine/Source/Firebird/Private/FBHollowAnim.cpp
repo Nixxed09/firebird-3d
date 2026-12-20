@@ -31,7 +31,7 @@ void UFBHollowAnim::Kick(const FVector& WorldDir, float Degrees)
     LeanSpeed += FVector2f(D.X, D.Y) * Degrees * 22.f;
 }
 
-void UFBHollowAnim::KickZone(const FVector& WorldDir, FName Part, float Degrees, float SideSign)
+void UFBHollowAnim::KickZone(const FVector& WorldDir, FName Part, float Degrees, float Torque)
 {
     const FVector D = GetSkelMeshComponent()->GetComponentTransform().InverseTransformVectorNoScale(WorldDir).GetSafeNormal2D();
     if (Part == TEXT("head"))
@@ -41,7 +41,7 @@ void UFBHollowAnim::KickZone(const FVector& WorldDir, FName Part, float Degrees,
     }
     else if (Part == TEXT("arm"))
     {
-        TwistSpeed += (SideSign >= 0.f ? 1.f : -1.f) * Degrees * 34.f;
+        TwistSpeed += Torque * Degrees * 32.f;
         LeanSpeed += FVector2f(D.X, D.Y) * Degrees * 15.f;
     }
     else if (Part == TEXT("leg"))
@@ -51,6 +51,8 @@ void UFBHollowAnim::KickZone(const FVector& WorldDir, FName Part, float Degrees,
     }
     else
     {
+        // A glancing hit rolls the near shoulder. A centre hit drives straight back.
+        TwistSpeed += Torque * Degrees * 16.f;
         LeanSpeed += FVector2f(D.X, D.Y) * Degrees * 26.f;
         HeadSnapSpeed += FVector2f(D.X, D.Y) * Degrees * 12.f;
     }
@@ -117,23 +119,29 @@ void UFBHollowAnim::NativeUpdateAnimation(float Dt)
     const FVector Push = H->GetMesh()->GetComponentTransform().InverseTransformVectorNoScale((V - LastVelocity).GetClampedToMaxSize(900.f));
     LastVelocity = V;
     LeanSpeed += FVector2f(Push.X, Push.Y) * .16f;
-    LeanSpeed += (-Lean * 130.f - LeanSpeed * 13.f) * Dt;
-    Lean += LeanSpeed * Dt;
+    // Integrate all four springs on the same short step. A slow frame used to
+    // reverse a head impulse before the first visible frame of the reaction.
+    const float Elapsed = FMath::Min(Dt, .25f);
+    const int32 Steps = FMath::Max(1, FMath::CeilToInt(Elapsed * 120.f));
+    const float Step = Elapsed / Steps;
+    for (int32 I = 0; I < Steps; ++I)
+    {
+        LeanSpeed += (-Lean * 130.f - LeanSpeed * 13.f) * Step;
+        Lean += LeanSpeed * Step;
+        HeadSnapSpeed += (-HeadSnap * 210.f - HeadSnapSpeed * 16.f) * Step;
+        HeadSnap += HeadSnapSpeed * Step;
+        TwistSpeed += (-TwistYaw * 160.f - TwistSpeed * 14.f) * Step;
+        TwistYaw += TwistSpeed * Step;
+        BuckleSpeed += (-LegBuckle * 145.f - BuckleSpeed * 13.f) * Step;
+        LegBuckle += BuckleSpeed * Step;
+    }
     Lean = Lean.GetSafeNormal() * FMath::Min(Lean.Size(), 28.f);
     Pose.Lean = Lean;
-
-    // Localized hurt springs: sharp head snap, arm shoulder-twist, and leg knee-buckle
-    HeadSnapSpeed += (-HeadSnap * 210.f - HeadSnapSpeed * 16.f) * Dt;
-    HeadSnap += HeadSnapSpeed * Dt;
     HeadSnap = HeadSnap.GetSafeNormal() * FMath::Min(HeadSnap.Size(), 42.f);
     Pose.HeadSnap = HeadSnap;
-
-    TwistSpeed += (-TwistYaw * 160.f - TwistSpeed * 14.f) * Dt;
-    TwistYaw = FMath::Clamp(TwistYaw + TwistSpeed * Dt, -38.f, 38.f);
+    TwistYaw = FMath::Clamp(TwistYaw, -38.f, 38.f);
     Pose.TwistYaw = TwistYaw;
-
-    BuckleSpeed += (-LegBuckle * 145.f - BuckleSpeed * 13.f) * Dt;
-    LegBuckle = FMath::Clamp(LegBuckle + BuckleSpeed * Dt, -12.f, 28.f);
+    LegBuckle = FMath::Clamp(LegBuckle, -12.f, 28.f);
     Pose.LegBuckle = LegBuckle;
 }
 

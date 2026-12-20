@@ -12,6 +12,7 @@ param(
   [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld')][string]$Scenario = 'feel',
   [switch]$Video,
   [switch]$Visible,
+  [int]$SoftwareAdapter = -1, # Microsoft Basic Render Driver index on this PC
   [switch]$Packaged,
   [switch]$Portraits,   # with -Scenario brains: only clean close-ups of each enemy, for the Game Studio
   [ValidateSet('', 'day', 'fire', 'ash', 'march', 'dawn', 'dusk', 'vault')][string]$Town = '',   # town: pictures of that moment; solo: the round played there
@@ -48,6 +49,10 @@ if ($Packaged) {
   $argList = $argList | Where-Object { $_ -ne "`"$FBProject`"" -and $_ -ne '-game' }
 }
 if ($Video) { $argList += "-FBFrames" }
+if ($SoftwareAdapter -ge 0) {
+  $argList += @('-d3d11','-sm5','-AllowSoftwareRendering',"-graphicsadapter=$SoftwareAdapter",'-RenderOffscreen',
+    '-ini:Engine:[/Script/Engine.RendererSettings]:r.AntiAliasingMethod=1,[/Script/Engine.RendererSettings]:r.DynamicGlobalIlluminationMethod=0,[/Script/Engine.RendererSettings]:r.ReflectionMethod=0')
+}
 if ($Portraits) { $argList += "-FBPortraits" }
 $style = if ($Visible) { "Normal" } else { "Hidden" }
 Enter-FBLock

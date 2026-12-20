@@ -1,7 +1,7 @@
 # Two independent clients use the actual LAN menu entries and compare round results.
 param([switch]$Packaged, [switch]$Rush, [switch]$Duel, [ValidateSet("Furnace","Horde","Arena")][string]$Foundry, [switch]$Private, [switch]$Carry, [ValidateSet('','day','fire','ash','march','dawn','dusk')][string]$Town='', [int]$BeaconPort=27542, [string]$Extra='',   # more switches for both games, e.g. '-FBDie=6'
    
-    [ValidateSet('host','guest','none')][string]$HeadlessRole='none')
+    [ValidateSet('host','guest','none','both')][string]$HeadlessRole='none')
 . "$PSScriptRoot\ue-common.ps1"
 $mode = if ($Foundry) { $Foundry } elseif ($Duel) { "duel" } elseif ($Rush) { 'rush' } else { 'siege' }
 if ($Private) { $mode += '-private' }
@@ -25,7 +25,7 @@ try {
         if ($Carry) { $a += '-FBCarry' }   # both fight with every gun in turn
         if ($Town) { $a += "-FBTown=$Town" }   # the golden town at that moment
         if ($Private) { $a += '-FBPrivate' }
-        if ($role -eq $HeadlessRole) { $a += '-nullrhi' }
+        if ($role -eq $HeadlessRole -or $HeadlessRole -eq 'both') { $a += '-nullrhi' }
         if ($role -eq 'guest') { $a += '-FBGuest' }
         if ($Extra) { $a += $Extra.Split(' ') }
         $game = Start-Process -FilePath $exe -ArgumentList $a -PassThru -WindowStyle Hidden
