@@ -342,6 +342,14 @@ void AFirebirdCharacter::PoseWeapon(float Dt)
         At += FVector(-1.f, -4.f, 2.5f) * Tip + FVector(-1.5f, 0.f, -1.2f) * Working;
         Rot += FRotator(13.f * Tip - 4.f * Working, -14.f * Tip, -24.f * Tip - 7.f * Working);
     }
+    if (D.HoldUnder > 0.f)
+    {
+        // A six o'clock hold, as period pistol shots aimed: eye, rear and front sight stay in one line, tipped
+        // HoldUnder degrees under the aim point about the eye, so the target stands above the front blade.
+        const FRotator Hold(-D.HoldUnder * A, 0.f, 0.f);
+        At = Hold.RotateVector(At);
+        Rot.Pitch += Hold.Pitch;
+    }
     GunPivot->SetRelativeLocationAndRotation(At, Rot);
     // the fill light hangs where the gun rests; raised to the eye, brass would burn out white
     if (ViewFill) ViewFill->SetIntensity(ViewFillFull * FMath::Lerp(1.f, bSixgun ? .35f : .03f, FMath::Max(A, bSixgun ? 0.f : Tip)));

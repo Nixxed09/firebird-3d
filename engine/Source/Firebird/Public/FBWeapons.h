@@ -66,6 +66,9 @@ struct FFBWeaponDef
     // your view, Relief cm from the eye. Putting it above the gun's top keeps the gun out of the picture.
     FVector SightRear = FVector::ZeroVector;
     float Relief = 26.f;
+    // A six o'clock hold: aimed, the sights line up on a point this many degrees under the aim point, so the
+    // target stands above the gun instead of behind it. The HUD then keeps its aim dot. 0: the sights cover it.
+    float HoldUnder = 0.f;
     float SightRing = 0.f;          // a fold-up rear sight: above 0 a ring of this radius, below 0 a notch this wide
     float SightPost = 0.f;          // a lit front post this tall, ending at Sight
     FVector Muzzle = FVector(25.4f, 0.f, 6.2f);

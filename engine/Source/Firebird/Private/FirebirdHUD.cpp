@@ -558,8 +558,9 @@ void AFirebirdHUD::DrawHUD()
         const float Behind = FMath::Clamp((FMath::Abs(RelA) - HALF_PI) / HALF_PI, 0.f, 1.f);   // 0 at the side, 1 dead behind
         const float Fresh = FMath::Clamp((P->HurtDirT - 0.85f) / 0.15f, 0.f, 1.f);              // a pop on each new hit
         const float Sz = S * (1.f + 0.3f * Behind) * (1.f + 0.12f * Fresh);
-        const float R0 = 150.f * S, R1 = R0 + 20.f * Sz, Tip = R1 + 26.f * Sz;
-        const float Span = FMath::DegreesToRadians(24.f) * (1.f + 0.25f * Behind);
+        // narrow, with a long tip: a wide wedge read as an arc on a ring, and one duel turned the wrong way
+        const float R0 = 150.f * S, R1 = R0 + 18.f * Sz, Tip = R1 + 44.f * Sz;
+        const float Span = FMath::DegreesToRadians(13.f) * (1.f + 0.25f * Behind);
         const FVector2D C0(Cx, Cy);
         auto Dir = [](float T) { return FVector2D(FMath::Sin(T), -FMath::Cos(T)); };
         auto Tri = [&](const FVector2D& A, const FVector2D& B, const FVector2D& Cc, const FLinearColor& Col)
@@ -581,7 +582,7 @@ void AFirebirdHUD::DrawHUD()
                 const FVector2D I0 = C0 + Dir(T0) * In, I1 = C0 + Dir(T1) * In, O0 = C0 + Dir(T0) * Out, O1 = C0 + Dir(T1) * Out;
                 Tri(I0, O0, O1, Col); Tri(I0, O1, I1, Col);
             }
-            const float W2 = FMath::DegreesToRadians(11.f) + Grow / R0;
+            const float W2 = FMath::DegreesToRadians(17.f) + Grow / R0;   // the head is wider than the shaft
             Tri(C0 + Dir(RelA - W2) * Out, C0 + Dir(RelA) * (Tip + Grow * 1.6f), C0 + Dir(RelA + W2) * Out, Col);
         };
         Mark(3.f * S, FLinearColor(0.02f, 0.f, 0.f, 0.55f * Alpha));

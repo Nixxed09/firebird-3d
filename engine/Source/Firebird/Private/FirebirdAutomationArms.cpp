@@ -215,8 +215,10 @@ void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
                 FString::Printf(TEXT("aim %.2f, cone %.2f deg"), P->AimBlend, P->SpreadDeg));
             if (!D.SightRear.IsZero())
             {
-                const FVector2D Off = P->SightError();   // both ends of the sights must sit on the crosshair
-                Proof(FString::Printf(TEXT("%s_sights_line_up"), D.Id), Off.X < .4f && Off.Y < .4f, FString::Printf(TEXT("rear %.2f deg, front %.2f deg off"), Off.X, Off.Y));
+                // both ends of the sights must sit on the crosshair, or both the same hold under it (D.HoldUnder)
+                const FVector2D Off = P->SightError();
+                Proof(FString::Printf(TEXT("%s_sights_line_up"), D.Id), FMath::Abs(Off.X - D.HoldUnder) < .4f && FMath::Abs(Off.Y - D.HoldUnder) < .4f,
+                    FString::Printf(TEXT("rear %.2f deg, front %.2f deg off (hold %.1f)"), Off.X, Off.Y, D.HoldUnder));
             }
             Shot(Name(TEXT("c-aim")));
             Next(4);

@@ -79,7 +79,8 @@ void AFirebirdHUD::DrawAim(AFirebirdCharacter* P, bool bRescue)
     const float Ring = bShot ? Pixels(D.PelletCone + P->SpreadDeg) : 9.f * S + Pixels(P->SpreadDeg);
     const float Span = bShot ? 62.f : D.bAuto ? 34.f : D.BoltSpeed > 0.f ? 66.f : 50.f;
     for (int32 q = 0; q < 4; ++q) Arc(Ring, q * 90.f, Span, Ch, .88f * Fade, Hair);
-    if (const float Dot = FMath::Max(0.f, 1.f - 1.4f * P->AimBlend); Dot > 0.f)
+    // a gun aimed with a six o'clock hold (D.HoldUnder) keeps its dot, just above the front blade
+    if (const float Dot = D.HoldUnder > 0.f ? 1.f - .15f * P->AimBlend : FMath::Max(0.f, 1.f - 1.4f * P->AimBlend); Dot > 0.f)
     {
         const float E = FMath::Max(2.5f, FMath::RoundToFloat(2.5f * S)), X = FMath::RoundToFloat(Cx - E * .5f), Y = FMath::RoundToFloat(Cy - E * .5f);
         const float Pad = FMath::Max(1.5f, FMath::RoundToFloat(1.5f * S));
