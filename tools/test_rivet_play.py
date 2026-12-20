@@ -11,6 +11,12 @@ import rivet_recap
 
 
 class PlayEdition(unittest.TestCase):
+    def test_finish_distances_require_a_matching_death_per_scorer(self):
+        log="FB_EVENT death P1 at (-538, 602) from (-280, -195)"
+        self.assertEqual(rivet_recap.finishes(log,"2"),[8.4])
+        self.assertEqual(rivet_recap.finishes(log,"1"),[])
+        self.assertEqual(rivet_recap.finishes(log,"22"),[])
+
     def test_edit_is_bound_to_complete_frame_and_score_traces(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder=Path(tmp)

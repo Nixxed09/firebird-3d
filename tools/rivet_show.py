@@ -172,6 +172,11 @@ def plan(cuts, rows):
         wav = sound.speak(s["line"], s["role"])
         s["wav"] = str(wav)
         s["speech"] = math.ceil(sf.info(wav).duration*30)
+        if "call_lead" in s:
+            approach = min(84, round(s["end"]/s["speed"]))
+            s["offset"] = max(0, approach-s["call_lead"])
+            s["hold"] = max(26, s["speech"]+s["offset"]+10-approach)
+            s["minimum"] = approach+1+s["hold"]
         length = max(s["minimum"], s["offset"]+s["speech"]+10)
         s.update(start=start,length=length)
         start += length

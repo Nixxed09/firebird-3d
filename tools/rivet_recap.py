@@ -1,6 +1,7 @@
 """Call real tags from one filmed head-to-head, retaining single-seat perspective."""
 import argparse
 import json
+import math
 from pathlib import Path
 import re
 import sys
@@ -8,6 +9,15 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import rivet
 import rivet_duel
+
+
+def finishes(log, tags):
+    """Map the recorded death positions to tag order, in horizontal metres."""
+    hits = re.findall(r"FB_EVENT death P([12]) at \((-?\d+), (-?\d+)\) from \((-?\d+), (-?\d+)\)", log)
+    if len(hits) != len(tags) or any(dead == tag for (dead,*_), tag in zip(hits,tags)):
+        return []
+    return [round(math.hypot(int(x)-int(a),int(y)-int(b))/100,1)
+            for _,x,y,a,b in hits]
 
 
 def cut(folder):
@@ -34,7 +44,11 @@ def cut(folder):
             opposition=rivet.CLUBS[right].upper()+" AGENT",line=line,
             role="Kit" if kind=="card" else "Miles",source="duel" if end is not None else None,
             end=end,label=left.upper()+" VIEW    /    HALF SPEED",speed=.5,
-            offset=8,minimum=117 if end is not None else 105,hold=22))
+            offset=8,minimum=105,hold=22))
+        if end is not None:
+            # "Match point" leads the play. Otherwise the name starts just
+            # before the score changes.
+            scenes[-1]["call_lead"]=26 if line.startswith("Match point.") else 5
     add("card",f"{left.title()} against {right.title()}. First to three. We're riding with {left.title()}.")
     for index,(frame,seq) in enumerate(events):
         at=int(frame)-first

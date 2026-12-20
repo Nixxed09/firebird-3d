@@ -6,6 +6,7 @@ import html
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -119,6 +120,22 @@ The episode used an earlier build.</p></details>
 }</script>""".replace("__SIZE__",f"{offer['size']/1e9:.2f}").replace("__BUILD__",html.escape(offer['build']))
 
 
+def attach_recap(dest, leg):
+    import rivet_recap
+    _, scenes, _ = rivet_recap.cut(leg)
+    cuts = agent.read(leg/"episode.json")
+    keys = ("club","rival","line","end")
+    if [[s[k] for k in keys] for s in scenes] != [[s[k] for k in keys] for s in cuts]:
+        raise ValueError("Recap does not match the recorded fixture")
+    if not review(leg, "episode"):
+        raise ValueError("Recap failed media review")
+    for ext in ("mp4","srt"):
+        shutil.copyfile(leg/("episode."+ext), dest/("derby."+ext))
+    record=agent.read(leg/"result.json")
+    record["metres"]=rivet_recap.finishes((leg/"match.log").read_text(errors="replace"),record["tags"])
+    (dest/"derby.json").write_text(json.dumps(record,indent=2))
+
+
 def page(dest):
     upload=agent.read(dest/"upload.json")
     offer=rivet_pack.offer(dest)
@@ -127,6 +144,30 @@ def page(dest):
     play=""
     if offer:
         play=challenge_panel(offer)
+    derby=""
+    if (dest/"derby.json").exists():
+        import rivet_duel
+        record=agent.read(dest/"derby.json")
+        left,right=record["left"].lower(),record["right"].lower()
+        rivet_duel.check(record,left,right)
+        if left not in rivet.CLUBS or right not in rivet.CLUBS or left==right:
+            raise ValueError("Invalid club names")
+        derby=f"""<h2>{left.upper()} vs {right.upper()}</h2>
+<p>Head-to-head in Twin Yards. All the tags from {left.title()}'s point of view, at half speed.</p>
+<video controls playsinline preload="metadata" src="derby.mp4"></video>
+<nav><a href="derby.mp4">Match highlights</a><a href="derby.srt">Captions</a>
+<a href="derby.json">Match result</a></nav>"""
+        if record.get("metres") and len(record["metres"])==len(record["tags"]):
+            plays=[]
+            for n,(tag, distance) in enumerate(zip(record["tags"],record["metres"]),1):
+                seq=record["tags"][:n]
+                scorer=left if tag=="1" else right
+                plays.append(f'<tr><td>{n}</td><th>{scorer.title()}</th><td>{float(distance):.1f} m</td>'
+                             f'<td>{seq.count("1")} – {seq.count("2")}</td></tr>')
+            derby+=('<details><summary>How far away was each finish?</summary>'
+                    '<p>Ground distance between the two players at the tag. Scores follow the order on screen.</p>'
+                    '<table><thead><tr><th>#</th><th>Scorer</th><th>Range</th><th>Score</th></tr></thead>'
+                    '<tbody>'+"".join(plays)+'</tbody></table></details>')
     rows=agent.read(dest/"ground.json")
     cuts=agent.read(dest/"episode.json")
     tr=[]
@@ -172,13 +213,14 @@ __PLAY__<h1>__TITLE__</h1><nav>__CHAPTERS__</nav>
 <p>Three points for a win. Ties go to tag difference, then tags scored. Equal records share the same rank.</p>
 <a href="ground.json">Match events and playtest findings</a></details>
 <details><summary>Commentary and timing</summary><pre>__SCRIPT__</pre></details>
+__DERBY__
 </article><aside><h2>THE SHORT</h2><video controls playsinline preload="metadata" src="short-9x16.mp4"></video>
 <nav><a href="short-9x16.mp4">Vertical cut</a><a href="short-9x16.srt">Captions</a></nav></aside></main>
 <footer><div class="links"><a href="avatar.png">Channel icon</a><a href="banner.png">Channel banner</a><a href="thumbnail.jpg">Thumbnail</a></div>
 <p>Local screening copy. Captured in Unreal at 30 simulation frames per second with pauses between decisions omitted. The agents use contact angles. Voices are synthetic. Music and effects were added in the edit.</p></footer>
 <script>const vid=document.getElementById('match');for(const b of document.querySelectorAll('button'))b.onclick=()=>{vid.currentTime=Number(b.dataset.t);vid.play()};
 for(const v of document.querySelectorAll('video'))v.onplay=()=>{for(const other of document.querySelectorAll('video'))if(other!==v)other.pause()}</script></html>"""
-    (dest/"index.html").write_text(layout.replace("__PLAY__",play).replace("__TITLE__",title).replace("__ROWS__","".join(tr))
+    (dest/"index.html").write_text(layout.replace("__PLAY__",play).replace("__DERBY__",derby).replace("__TITLE__",title).replace("__ROWS__","".join(tr))
                                  .replace("__CHAPTERS__","".join(chapters)).replace("__SCRIPT__",script),encoding="utf8")
 
 
@@ -191,6 +233,8 @@ def bundle(dest):
              "banner.png", "thumbnail.jpg", "upload.json", "ground.json", "table.json")
     if rivet_pack.offer(dest):
         files += ("challenge.json",rivet_pack.ARCHIVE)
+    if (dest/"derby.json").exists():
+        files += ("derby.json","derby.mp4","derby.srt")
     temp = target.with_suffix(".zip.part")
     with zipfile.ZipFile(temp, "w") as archive:
         for name in files:
@@ -207,8 +251,13 @@ if __name__=="__main__":
     args=argparse.ArgumentParser()
     args.add_argument("day",type=rivet.name)
     args.add_argument("--only",choices=["episode","short-9x16","page"])
+    args.add_argument("--recap",type=Path,help="Verify and add a filmed duel to the screening")
     opt=args.parse_args()
     dest=rivet.OUT/opt.day
+    if opt.recap:
+        if opt.only not in (None,"page"):
+            args.error("--recap needs a page build")
+        attach_recap(dest,opt.recap.resolve())
     if opt.only!="short-9x16":
         page(dest)
     if opt.only!="page":
