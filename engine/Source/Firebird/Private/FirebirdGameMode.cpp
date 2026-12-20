@@ -122,8 +122,9 @@ void AFirebirdGameMode::RestartPlayer(AController* NewPlayer)
         {
             const bool bSunSide = (Seat % 2) == 0;
             const FVector At = bSunSide ? FVector(1460.f, Seat >= 2 ? 220.f : -180.f, 110.f) : FVector(-1460.f, Seat >= 2 ? -220.f : 180.f, 110.f);
-            // The privacy screen blocks the centre. Face the lane beside it at kickoff.
-            const FRotator Rot(0.f, At.Y < 0 ? -90.f : 90.f, 0.f);
+            // Face the middle of the yard: the old sideways facing looked into a dead-end alley
+            // (screen-duel-2, turns 1-3). The privacy screen is ~15 m off, with open ground around it.
+            const FRotator Rot(0.f, (-At).Rotation().Yaw, 0.f);
             RestartPlayerAtTransform(NewPlayer, FTransform(Rot, At));
             if (auto* P = Cast<AFirebirdCharacter>(NewPlayer->GetPawn())) P->PlayerIndex = Seat;
             return;

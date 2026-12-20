@@ -80,7 +80,12 @@ FVector AFBHall::SteerDuelist(AFirebirdCharacter* Me, AFirebirdCharacter* Foe, f
         // the nearer the foe, the quicker the first shot and the harder the sidestep. The pause
         // between bursts stays, so the rhythm can still be read and dodged.
         const float Near = 1.f - FMath::Clamp((Distance - 300.f) / 900.f, 0.f, 1.f);
-        I.Move.X = FMath::Sin(M.Side * 2.f) * FMath::Max(.12f + .15f * Skill, .55f * Near);
+        // A smooth sway is easy to track (screen-duel-2: the player hit 75% while the rival swayed).
+        // From skill 2 up, close in, the rival runs a full sidestep and flips at uneven moments:
+        // two out-of-step waves decide the side, so the next flip can't be timed.
+        const float Sway = FMath::Sin(M.Side * 2.f) * FMath::Max(.12f + .15f * Skill, .55f * Near);
+        const float Side = FMath::Sin(M.Side * 1.7f) + .8f * FMath::Sin(M.Side * 4.3f + 1.f);
+        I.Move.X = Skill >= 2 && Near > .4f ? (Side >= 0.f ? 1.f : -1.f) * FMath::Lerp(.6f, 1.f, Near) : Sway;
         I.bDash = Skill == 4 && FMath::Fmod(M.Side, 3.f) < Dt;
         M.Seen += Dt;
         I.bAimHeld = Skill >= 3;
