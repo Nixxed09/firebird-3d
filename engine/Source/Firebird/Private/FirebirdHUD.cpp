@@ -10,6 +10,7 @@
 #include "Hollow.h"
 #include "FBRange.h"
 #include "FBHall.h"
+#include "FBRivet.h"
 #include "FBAudio.h"
 #include "ForgeTitan.h"
 #include "FirebirdSession.h"
@@ -603,9 +604,10 @@ void AFirebirdHUD::DrawHUD()
         Txt(FString::Printf(TEXT("+%.0f HEALTH   •   +%d SPARKS"), P->LastReleaseHeal, P->ReleaseSparks), 15.f, FBUI::A(FBUI::Cream, A), Cx, Ty + 49.f * S, 1);
     }
 
-    if (P->bDead)
+    const AFBHall* Hall = AFBHall::Get(GetWorld());
+    if (P->bDead && !(Hall && Hall->IsRivet() && Hall->Winner > 0))
     {
-        const AFBHall* DeadHall = AFBHall::Get(GetWorld());
+        const AFBHall* DeadHall = Hall;
         const bool bCanLift = DeadHall && DeadHall->Holding(P->PlayerIndex);
         if (bCanLift)
         {
@@ -669,7 +671,6 @@ void AFirebirdHUD::DrawHUD()
     // plaques for objectives and blessings.
     const UFirebirdSession* PadSes = UFirebirdSession::Get(this);
     const bool bPad = PadSes && PadSes->bUsingPad;
-    const AFBHall* Hall = AFBHall::Get(GetWorld());
     const float M = 30.f * S, PlH = 76.f * S, Base = H - 26.f * S;
     const float Now = GetWorld()->GetTimeSeconds();
     const FLinearColor Black(0.f, 0.f, 0.f);
@@ -745,13 +746,14 @@ void AFirebirdHUD::DrawHUD()
             Plaque(M, Y, 204 * S, 26 * S, bHeldDown ? (LiftFrac > 0.01f ? FBUI::Gold : FBUI::Blood) : Tint, 0.80f, false);
             DrawRect(Tint, M + 1.5f * S, Y + 1.5f * S, 3.5f * S, 23 * S);
             DrawHeroEmblem(M + 17.f * S, Y + 13.f * S, 7.5f * S, THero.Crest, THero.Coat, THero.Metal, 0.95f);
-            const FString TagName = Hall->Rival == T ? TEXT("AI") : FString(T->HeroName());
+            const FString TagName = Hall->IsRivet() ? FString(FBRivet::Name(Hall->RivetSeats[T == Hall->Rival ? 1 : 0])) :
+                Hall->Rival == T ? TEXT("AI") : FString(T->HeroName());
             Txt(FString::Printf(TEXT("P%d  %s"), T->PlayerIndex + 1, *TagName), 13.f, Tint, M + 30 * S, Y + 4 * S);
             FString RightTag;
             FLinearColor RightCol = FBUI::Gold;
             if (bHeldDown && LiftFrac > 0.01f) { RightTag = FString::Printf(TEXT("LIFT %d%%"), FMath::RoundToInt(LiftFrac * 100.f)); RightCol = FBUI::Gold; }
             else if (bHeldDown) { RightTag = FString::Printf(TEXT("DOWN %ds"), FMath::CeilToInt(BleedFrac * AFBHall::BleedOut)); RightCol = FBUI::Blood; }
-            else if (T->bDead) { RightTag = TEXT("DOWN"); RightCol = FBUI::Blood; }
+            else if (T->bDead && !Hall->IsRivet()) { RightTag = TEXT("DOWN"); RightCol = FBUI::Blood; }
             else RightTag = FString::FromInt(T->HallScore);
             Txt(RightTag, 13.f, RightCol, M + 194 * S, Y + 4 * S, 2);
         }
@@ -879,6 +881,13 @@ void AFirebirdHUD::DrawHUD()
             Goal = PadSes ? PadSes->HostDetails() : FString();
             if (Goal.IsEmpty()) Goal = TEXT("Waiting for a friend   •   Join from Play LAN");
             else Goal += PadSes->bPrivate ? TEXT("   •   Join by Code") : TEXT("   •   Waiting for a friend");
+        }
+        else if (Hall->IsRivet() && Hall->Winner > 0)
+        {
+            int32 Left = 0;
+            for (const TCHAR Tag : Hall->RivetTags) Left += Tag == '1' ? 1 : 0;
+            Goal = FString::Printf(TEXT("FULL TIME   /   %s  %d - %d  %s"),
+                FBRivet::Name(Hall->RivetSeats[0]), Left, Hall->RivetTags.Len() - Left, FBRivet::Name(Hall->RivetSeats[1]));
         }
         else if (Hall->Winner >= 0) Goal = FString::Printf(TEXT("Next round in %d   •   %s for menu"), Hall->Countdown, bPad ? TEXT("START") : TEXT("ESC"));
         else if (Hall->bFinale)
@@ -1013,6 +1022,8 @@ void AFirebirdHUD::DrawHUD()
         else if ((Hall->bMission || Hall->bHorde) && Hall->Countdown)
             Goal = FString::Printf(TEXT("%s   •   %d"), Hall->Wave ? TEXT("REGROUP") : Hall->bMission ? TEXT("HOLD EACH RELAY FOR 4 SECONDS") : TEXT("SURVIVE FIVE SWARMS"), Hall->Countdown);
         else if (Hall->bArena) Goal = Hall->Countdown ? FString::Printf(TEXT("%s   •   %d"), AFBHall::IsTown(GetWorld()) ? TEXT("ASHGATE FFA") : TEXT("CINDER YARD"), Hall->Countdown) : TEXT("FREE FOR ALL   •   FIRST TO 8 TAGS");
+        else if (Hall->IsRivet()) Goal = FString::Printf(TEXT("RIVET   /   %s  vs  %s   /   FIRST TO 3"),
+            FBRivet::Name(Hall->RivetSeats[0]), FBRivet::Name(Hall->RivetSeats[1]));
         else if (Hall->bDuel) Goal = Hall->Countdown ? FString::Printf(TEXT("DUEL STARTS IN %d"), Hall->Countdown) : TEXT("FIRST TO 3 TAGS");
         else if (Hall->Countdown > 0) Goal = FString::Printf(TEXT("%s   •   %d"), Rush ? TEXT("First to beat 10") : Hall->bGiants ? (Hall->Wave ? TEXT("Giant felled! Prepare for the next") : TEXT("Defeat the Giants and all 3 Bosses")) : Hall->Wave ? TEXT("Wave clear! Regroup") : TEXT("Defend the town for 3 waves"), Hall->Countdown);
         else if (Rush) Goal = FString::Printf(TEXT("FIRST TO %d   •   BEAT THE CREWS"), AFBHall::Goal);
@@ -1024,7 +1035,9 @@ void AFirebirdHUD::DrawHUD()
         Txt(Goal, 15.f, FBUI::Cream, Cx, Y + 10 * S, 1, true, true, true);
         if (Hall->Winner >= 0)
         {
-            const FString Result = Hall->RivalSkill ? (Hall->Winner == 1 ? TEXT("YOU WIN") : TEXT("RIVAL WINS")) :
+            const FString Result = Hall->IsRivet() && Hall->Winner >= 1 && Hall->Winner <= 2 && Hall->RivetSeats[Hall->Winner-1] >= 0 ?
+                FString::Printf(TEXT("%s WINS"), FBRivet::Name(Hall->RivetSeats[Hall->Winner-1])) :
+                Hall->RivalSkill ? (Hall->Winner == 1 ? TEXT("YOU WIN") : TEXT("RIVAL WINS")) :
                 Hall->bHorde ? (Hall->Winner == 5 ? TEXT("OVERRUN") : TEXT("SURVIVED")) :
                 Hall->bContract ? FString(Hall->Contract().VictoryTitle) :
                 Hall->bGiants ? TEXT("GIANTS VANQUISHED") :
@@ -1051,7 +1064,7 @@ void AFirebirdHUD::DrawHUD()
             const float Hw = FMath::Clamp(Measure(HonorLine, 13.f, true, true).X + 64.f * S, 360.f * S, W - 80.f * S);
             Plaque(Cx - Hw * 0.5f, Cy + 92.f * S, Hw, 64.f * S, FBUI::Brass, 0.90f, true);
             Txt(HonorLine, 13.f, FBUI::Gold, Cx, Cy + 104.f * S, 1, true, true, true);
-            const bool bHasPair = AFirebirdCharacter::DayNightPairMap(GetWorld()) != nullptr;
+            const bool bHasPair = !Hall->IsRivet() && AFirebirdCharacter::DayNightPairMap(GetWorld()) != nullptr;
             const FString Prompt = bHasPair
                 ? (bPad ? TEXT("A: INSTANT REMATCH   •   Y: FLIP DAY / NIGHT   •   START: MENU") : TEXT("R: INSTANT REMATCH   •   N: FLIP DAY / NIGHT   •   ESC: MENU"))
                 : (bPad ? TEXT("A: INSTANT REMATCH   •   START: MENU") : TEXT("R: INSTANT REMATCH   •   ESC: MENU"));

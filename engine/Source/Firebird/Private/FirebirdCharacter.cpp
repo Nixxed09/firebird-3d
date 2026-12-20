@@ -10,6 +10,7 @@
 #include "FBFx.h"
 #include "FBMoment.h"
 #include "FBHall.h"
+#include "FBRivet.h"
 #include "FBAshgateWorld.h"
 #include "FBUnderworldDirector.h"
 #include "FBLaunchVent.h"
@@ -477,7 +478,7 @@ void AFirebirdCharacter::ReadInput()
             else if (AFBHall* MutHall = AFBHall::Get(GetWorld())) MutHall->Countdown = 0;
             return;
         }
-        if (const TCHAR* PairMap = DayNightPairMap(GetWorld()))
+        if (const TCHAR* PairMap = Hall->IsRivet() ? nullptr : DayNightPairMap(GetWorld()))
         {
             if (PC->WasInputKeyJustPressed(EKeys::N) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top))
             {
@@ -640,6 +641,8 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
     }
 
     if (!bAutoDriven) ReadInput();
+    if (const auto* Match = UFirebirdSession::Get(this); Match && Match->RivetOpponent >= 0)
+        FBRivet::Drive(this, DeltaSeconds);
     FFirebirdInput I = Input;
     // one-shot presses are consumed this frame
     Input.bJump = Input.bDash = Input.bFist = Input.bCrouchPressed = Input.bFirePressed = Input.bReload = Input.bBell = Input.bUse = Input.bPing = Input.bSalute = Input.bThrow = false;

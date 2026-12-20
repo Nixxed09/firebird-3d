@@ -1,5 +1,6 @@
 #include "FirebirdHUD.h"
 #include "FBPlay.h"
+#include "FBRivet.h"
 #include "PictureRail.h"
 #include "Engine/Canvas.h"
 #include "Misc/Paths.h"
@@ -107,6 +108,12 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
             auto& Skill = Item(TEXT("AI skill"),TEXT("town_ai"),TEXT("Change how tough the computer plays."));
             Skill.Value = S->AISkillName(S->TownAISkill);
             Skill.bAdjust = true;
+            if (Place.Rules == 3 && FCString::Strcmp(Place.Local, TEXT("town_twin_day")) == 0)
+            {
+                auto& Challenge = Item(TEXT("RIVET Duel"), TEXT("rivet"), FBRivet::Tip(S->RivetPick));
+                Challenge.bAdjust = true;
+                Challenge.Value = FBRivet::Name(S->RivetPick);
+            }
         }
         Item(TEXT("Host for friends"),TEXT("pick_host"),TEXT("Give your game a name and choose public or private."));
         Item(TEXT("Join a friend"),TEXT("multiplayer"),TEXT("Browse nearby games or enter a code. The host picks the map and rules."));
@@ -121,7 +128,7 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
             DrawRect(Active?PlateSel:IronTop,X,Row,Right-X,HRow);
             Frame(X,Row,Right-X,HRow,Active?Gold:BrassDark,Active?2*U:U);
             if (Active) Diamond(X+17*U,CY,5*U,Gold);
-            Label(It.Label,25,Active?Gold:Cream,X+34*U,CY-16*U,Right-X-60*U);
+            Label(It.Label,25,Active?Gold:Cream,X+34*U,CY-16*U,Right-X-(It.bAdjust?300:60)*U);
             if (It.bAdjust)
             {
                 It.LessMin={Right-255*U,Row}; It.LessMax={Right-199*U,Row+HRow};
@@ -144,7 +151,7 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
     float HX = KeyHint(Pad?TEXT("D-pad"):Players?TEXT("W S"):TEXT("A D"),TEXT("Move"),Left,FY,1);
     HX = KeyHint(Pad?TEXT("A"):TEXT("Enter"),TEXT("Select"),HX,FY,1);
     if (Players && MenuItems[S->SelectedItem].bAdjust)
-        KeyHint(Pad?TEXT("Left / Right"):TEXT("A D"),TEXT("Change skill"),HX,FY,1);
+        KeyHint(Pad?TEXT("Left / Right"):TEXT("A D"),MenuItems[S->SelectedItem].Action == "rivet" ? TEXT("Change club") : TEXT("Change skill"),HX,FY,1);
     if (S->SelectedItem == MenuItems.Num()-1) Frame(Back.Min.X,Back.Min.Y,132*U,54*U,Gold,2*U);
     KeyHint(Pad?TEXT("B"):TEXT("Esc"),TEXT("Back"),Right-120*U,FY,1);
 }

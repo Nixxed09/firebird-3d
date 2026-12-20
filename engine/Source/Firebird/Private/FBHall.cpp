@@ -1,4 +1,5 @@
 #include "FBHall.h"
+#include "FBRivet.h"
 #include "FBWorldDrama.h"
 #include "FBAshgateWorld.h"
 #include "Firebird.h"
@@ -65,6 +66,13 @@ void AFBHall::BeginPlay()
         bGiants = S->Activity == EFirebirdActivity::Giants;
         bDuel = bArena || S->Activity == EFirebirdActivity::Duel;
         if (Competitive() && GetNetMode() == NM_Standalone) RivalSkill = S->RivalSkill;
+        if (RivalSkill && bDuel && !bArena && GetWorld()->GetMapName().EndsWith(TEXT("L_TownTwinDay")) && S->RivetOpponent >= 0)
+        {
+            RivetSeats[0] = S->RivetWatch;
+            RivetSeats[1] = S->RivetOpponent;
+            UE_LOG(LogFirebird, Display, TEXT("RIVET_START map=L_TownTwinDay left=%s right=%s skill=%d goal=%d"),
+                FBRivet::Name(RivetSeats[0]), FBRivet::Name(RivetSeats[1]), RivalSkill, TagGoal());
+        }
     }
     ShowStep();
 }
@@ -191,7 +199,10 @@ void AFBHall::DriveOneBot(AFirebirdCharacter*& Slot, int32 BotSeat, FDuelMind& M
         auto* Brain = W->SpawnActor<AAIController>();
         if (!Brain) { Slot->Destroy(); Slot = nullptr; return; }
         Brain->Possess(Slot);
+        // The club controls its own view, including pitch. No AI focus tracking.
+        if (RivetSeats[1] > FBRivet::Crown) Brain->SetActorTickEnabled(false);
     }
+    if (RivetSeats[1] > FBRivet::Crown) return;
     auto* Brain = Cast<AAIController>(Slot->GetController());
     if (!Brain) return;
     auto& I = Slot->Input;
@@ -377,6 +388,11 @@ void AFBHall::Credit(AFirebirdCharacter* Player)
 {
     if (!HasAuthority() || !Player || Winner >= 0 || bWaiting) return;
     ++Player->HallScore;
+    if (IsRivet())
+    {
+        RivetTags.AppendChar(Player == Rival ? '2' : '1');
+        UE_LOG(LogFirebird, Display, TEXT("RIVET_TAG frame=%llu tags=%s"), GFrameCounter, *RivetTags);
+    }
     if (bFinale && Titan && !Titan->IsAlive()) ReleasedBy = Player->PlayerIndex + 1;
     Player->Sparks = FMath::Min(Player->MaxSparks, Player->Sparks + 3);
     if (Competitive() && Player->HallScore >= (bDuel ? TagGoal() : Goal)) EndRound(Player->PlayerIndex + 1);
@@ -394,6 +410,7 @@ void AFBHall::ResetField()
 void AFBHall::EndRound(int32 Result)
 {
     Winner = Result;
+    if (IsRivet()) FBRivet::Finish(this);
     Delay = 10.f;
     Countdown = 10;
     ResetField();
@@ -434,6 +451,7 @@ void AFBHall::Tick(float Dt)
     const bool bPair = N >= 2 || (!bDuel && GetNetMode() == NM_Standalone);
     if (Winner >= 0)
     {
+        if (IsRivet()) return; // Keep the score up until the player chooses rematch or menu.
         Delay -= Dt;
         Countdown = FMath::Max(0, FMath::CeilToInt(Delay));
         if (Delay > 0) return;
@@ -463,6 +481,24 @@ void AFBHall::Tick(float Dt)
     {
         if (!bPair || !N) return;
         bWaiting = false;
+        if (IsRivet())
+        {
+            // A cooked yard may lack its editor-only FBBack markers. Start
+            // both seats on opposing porches instead of inside the houses.
+            for (auto* P : Players)
+            {
+                const float Side = P == Rival ? -1.f : 1.f;
+                FVector At(650.f * Side, -585.f * Side, 110.f);
+                FRotator Face(0, Side * 100.f, 0);
+                if (GetWorld()->FindTeleportSpot(P, At, Face))
+                {
+                    P->Checkpoint = At;
+                    P->CheckpointYaw = Face.Yaw;
+                    P->TeleportOwned(At, Face.Yaw);
+                }
+                UE_LOG(LogFirebird, Display, TEXT("RIVET_START_POS seat=%d at=%s"), P->PlayerIndex, *P->GetActorLocation().ToString());
+            }
+        }
         Delay = (bMarch || bContract) ? 0.f : 4.f;
         if (bContract)
         {
