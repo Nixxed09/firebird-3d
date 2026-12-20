@@ -65,7 +65,7 @@ void AFirebirdCharacter::BuildViewModel()
     MuzzlePoint->SetRelativeLocation(FBWeapons::Get(0).Muzzle);
     MuzzlePoint->RegisterComponent();
     MuzzleLight->AttachToComponent(MuzzlePoint, FAttachmentTransformRules::KeepRelativeTransform);
-    MuzzleLight->SetRelativeLocation(FVector(3.f, 0.f, 0.f));
+    MuzzleLight->SetRelativeLocation(FVector(40.f, 0.f, 0.f));   // the flash blooms ahead of the muzzle; 3 cm out it lit the glove white
 
     // A sculpted 1890s stitched leather glove wraps the grip and takes the active hero's sleeve/leather tint.
     // SM_FB_LeatherHand has fingers along -Y and a 32 cm cuffed sleeve along +Y, so Yaw=+90 points fingers forward
@@ -334,7 +334,7 @@ void AFirebirdCharacter::PoseWeapon(float Dt)
     if (bSixgun)
     {
         // rolled so the loading gate faces you; muzzle up while the cases drop out, level to load
-        At += FVector(-5.f, -9.f, 8.5f) * Tip + FVector(0.f, 0.f, -4.5f) * Loading.Y;
+        At += FVector(6.f, -7.f, 2.5f) * Tip + FVector(0.f, 0.f, -4.5f) * Loading.Y;   // at chest height, a forearm away: closer, the hands filled the view
         Rot += FRotator(6.f * Tip + 30.f * Loading.Y, -16.f * Tip, -48.f * Tip);
     }
     else

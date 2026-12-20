@@ -18,8 +18,8 @@ CUFF = material("M_CuffLeather", (0.046, 0.024, 0.012), 0.0, 0.58)
 WELT = material("M_GloveWelt", (0.030, 0.015, 0.008), 0.0, 0.60)
 WOOL = material("M_CoatWool", (0.022, 0.018, 0.016), 0.0, 0.92)
 BRASS = material("M_Brass", (0.50, 0.33, 0.13), 1.0, 0.40, grain="metal")
-for m in (CUFF, WELT):                         # the bake has no leather kind: rough-out hide for the cuff, smooth oiled hide for the hand
-    m["surface"] = "stone"
+for m in (LEATHER, CUFF, WELT):               # pebbled hide, creases, rubbed edges (GamesOS bake kind "leather")
+    m["surface"] = "leather"
 
 
 def c(*pts):                                   # (x, y, z, half across, half in plane) in cm
