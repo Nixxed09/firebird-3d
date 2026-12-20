@@ -2,6 +2,14 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, Play Together handoff across the two repos
+
+**Asked.** Keep the family vision and parallel assignments in the specs so the next agents can pick up the existing build.
+
+**Recorded.** [Play Together integration](REBOOT_PLAN.md#play-together--december-20-integration) points to the GamesOS spec, the five-game branch pair and the WhiteNova review copy. Read that spec before merging the older branch into the current town.
+
+**Checked against saved results.** Windows development build `90da8bd5f871c34e` from `4847fd3` passed 34 frontend checks. The same-PC scripted host and guest recorded a 2-1 Party finish and an undefended core loss. Both source bundles verified. This documentation pass made no engine changes. Separate PCs, a Defense win, family play and managed delivery of these modes remain open.
+
 ## 2026-12-20, Bellfounders' Row
 
 **Asked.** Build one street, one enemy and one weapon that work together.
