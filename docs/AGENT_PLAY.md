@@ -64,8 +64,11 @@ python -I tools/agent.py panel yard-a --map twin
 python -I tools/agent.py report first-duel
 python -I tools/agent.py verify first-duel
 python -I tools/agent.py review first-duel yes --turn 16 --highlight "Describe the play" --friction "Cite a specific snag" --next "Name a change to test"
+python -I tools/agent_recap.py first-duel hall-race hall-rescue
 ```
 
+The recap opens locally from the HTML path printed by the command. It links the
+selected rounds, reviews and screenshots. Keep the file beside the run directories.
 Replace the sample review with a real decision and observed turn. Choose yes,
 no or unsure for a rematch. Compare the opening, best choice and worst delay
 with [the fun check](FUN_CHECK.md). A missing review stays unknown.

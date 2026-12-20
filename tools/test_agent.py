@@ -18,7 +18,7 @@ class AgentTests(unittest.TestCase):
     def state(self, n, **values):
         s = dict(turn=n, seconds=n / 5, map="test", mode="duel", skill=1, hero="test",
                  score=0, rival=0, seat=1, winner=-1, wave=1, shots=0, hits=0, breaks=0,
-                 deaths=0, releases=0, visible=[], picture=False, speed=0, dead=False,
+                 deaths=0, releases=0, visible=[], picture=False, speed=0, dead=False, hp=100,
                  dashes=0, slides=0, countdown=0, pick=False, pitch=0, ammo=6, reload=0,
                  dash=2, bell=0, tinder=0, instant_hits=0, instant_shots=0)
         s.update(values)
@@ -79,6 +79,15 @@ class AgentTests(unittest.TestCase):
         self.assertIsNone(row["accuracy"])
         self.assertEqual(fun_signals.panel([row]), ["excluded 1 incomplete runs"])
 
+    def test_damage_before_and_during_contact(self):
+        self.state(0)
+        self.state(1, hp=80)
+        self.state(2, hp=60, visible=[dict(kind="rival")])
+        self.state(3, hp=50)
+        row = fun_signals.signals(self.folder)
+        self.assertEqual(row["hurts"], 3)
+        self.assertEqual(row["hurt_unseen_share"], .33)
+
     def test_punch_does_not_inflate_accuracy(self):
         self.state(0)
         self.state(1, hits=1)
@@ -93,6 +102,11 @@ class AgentTests(unittest.TestCase):
         self.state(1, seconds=0)
         with self.assertRaises(ValueError):
             agent.report(self.folder)
+
+    def test_no_difficulty_conclusion_across_different_builds(self):
+        old = dict(outcome="won", mode="duel", map="town", skill=1, build=("v1", "map"))
+        new = dict(old, skill=4, build=("v2", "map"))
+        self.assertIn("digests", fun_signals.panel([old, new])[0])
 
     def test_verification_needs_matching_engine_result_and_inputs(self):
         self.state(0)

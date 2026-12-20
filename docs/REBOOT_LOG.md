@@ -2,6 +2,25 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-19, night - Agent play before the family session
+
+The request was to play as an agent and decide whether to come back.
+[Agent play](AGENT_PLAY.md) runs standalone Unreal with a pause after each
+input, a picture and a record of the decision. The recap links scores to frames.
+Checked on WhiteNova with UE 5.8, the movement check and 11 Python tests.
+
+Bot-played in `captures/agent`. In two interactive Twin Yards duels the
+agent chose a rematch both times. In scout1 (3-0), the starting view faced
+masonry. Turned the start toward the side lane and checked the new view in
+champion (3-1). At turn 18 holding the stall angle with 11 HP earned a tag.
+At turn 27 a rival label showed through cover. Check that sightline next.
+The different builds and skills rule out a timing comparison.
+
+The scripted marksman won rush3 by 10-8 with two lead changes. The brawler
+cleared siege1 after one death. All four results matched the Unreal logs.
+Silent play with contact angles leaves audio and real-time gun feel open.
+No human played in this session.
+
 ## 2026-12-19, night: Taste check, agents graded against Phoenix's own votes (Claude)
 
 **Asked.** *"phoenix isnt here, we need agents playing this and getting better at taste and having fun themselves"*

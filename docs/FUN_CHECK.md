@@ -47,14 +47,17 @@ Look at the frames the run saved, then answer with `tools/agent.py review`:
 A flag in most runs becomes one fix, named with the map, the signal and the run folder.
 After the fix, rerun the same panel and compare. Before a map is called fun, a person plays it.
 
-## First findings (2026-12-19, scripted drivers, small sample)
+## First findings (2026-12-19, small sample)
+
+An agent played champion and scout1 interactively with contact angles and
+screenshots. The scripted marksman played rush3 and the brawler played siege1.
 
 | Run | Map, mode | What stood out |
 |---|---|---|
-| champion | Twin Yards day, duel, Champion | Whole match 18.5 s (3-1). Rival in sight 8% of the time; 2 of 6 hits came from a rival behind pillars, plinths or crates while only its name tag showed. |
+| champion | Twin Yards day, duel, Champion | Whole match 18.5 s (3-1). A rival contact registered 8% of the time. Two of six damage steps had no contact at either end. At turn 27 the rival label showed through a barricade. |
 | scout1 | Twin Yards day, duel, skill 2 | First contact after 10.3 s; the only hit taken came from an unseen rival; pushing without moving 19% (start facing, since fixed in 9347fac). |
 | rush3 | Look room, Spark Rush | Healthy: contact 4.9 s, in sight 69%, two lead changes, 10-8. Movement barely used (5.3 a minute). |
-| siege1 | Look room, Siege | Pushing without moving 28% of the time; 16-0, no threat. |
+| siege1 | Look room, Siege | Pushing without moving 28% of the time. Cleared three waves with 12 releases and one death. |
 
 What to look at first: Twin Yards' middle has so much head-high cover that duels are short peeks
 and hits from nowhere. Try fewer, lower pieces in the middle so fights last and can be read,
