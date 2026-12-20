@@ -62,3 +62,22 @@ screenshots. The scripted marksman played rush3 and the brawler played siege1.
 What to look at first: Twin Yards' middle has so much head-high cover that duels are short peeks
 and hits from nowhere. Try fewer, lower pieces in the middle so fights last and can be read,
 then rerun the duel panel. Accuracy near 100% is the scripted aim, not the game.
+
+## Twin Yards day, scripted duels
+
+2026-12-19 on WhiteNova. The four completed games share the same DLL and map
+digests. First sighting includes the countdown. The fraction in sight estimates
+how long a contact registered at the start of each step.
+
+| Run | Result | First sighting | In sight | Immediate shots that hit |
+|---|---|---:|---:|---:|
+| yardsE-brawler-1 | 3-2 | 25.1 s | 4% | 15/15 |
+| yardsF-brawler-4 | 3-2 | 25.4 s | 3% | 13/13 |
+| yardsF-marksman-1 | 3-1 | 19.7 s | 5% | 15/15 |
+| yardsF-marksman-4 | 3-2 | 23.3 s | 5% | 10/12 |
+
+Each game had a lead change. In 30 of 33 steps with health loss, neither
+end of the step registered a rival. Quick peeks can fall between samples.
+Both scripts sweep in the same direction while searching and use precise
+angles when firing. Try a different search route on the same map before
+changing the cover or difficulty. No scripted run supplied a rematch vote.
