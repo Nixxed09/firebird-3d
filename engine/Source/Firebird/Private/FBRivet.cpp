@@ -5,6 +5,7 @@
 #include "FBHall.h"
 #include "FBTactics.h"
 #include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -122,16 +123,25 @@ namespace FBRivet
         const double Heading = (Next-Origin).Rotation().Yaw;
         double Chosen = Heading;
         FCollisionQueryParams Q(SCENE_QUERY_STAT(RivetRoute), false, Me);
-        const auto Shape = FCollisionShape::MakeSphere(39.f);
+        // A 39 cm probe overlaps a wall while the 34 cm player is touching
+        // it. Leave clearance at the origin so the exit can actually pass.
+        const auto Shape = FCollisionShape::MakeSphere(Me->GetCapsuleComponent()->GetScaledCapsuleRadius() * .94f);
+        // If every sweep starts blocked, vary the exit instead of repeating
+        // the last rejected sweep straight into the wall.
+        Chosen += (M.Misses % 8) * 45. * Direction;
         // Prefer a clear step along the path, then try either side of a
         // blocked arch. Ignore moving actors and never query the opponent.
         const int32 Turn = (M.Misses / 17) % 2 ? -Direction : Direction;
         for (const double Offset : {0., 35., -35., 70., -70., 100., -100., 145., -145., 180.})
         {
-            Chosen = Heading + Offset * Turn;
-            const FVector End = Origin + FRotator(0, Chosen, 0).Vector() * 190;
+            const double Candidate = Heading + Offset * Turn;
+            const FVector End = Origin + FRotator(0, Candidate, 0).Vector() * 190;
             if (!Me->GetWorld()->SweepTestByObjectType(Origin, End, FQuat::Identity,
-                FCollisionObjectQueryParams(ECC_WorldStatic), Shape, Q)) break;
+                FCollisionObjectQueryParams(ECC_WorldStatic), Shape, Q))
+            {
+                Chosen = Candidate;
+                break;
+            }
         }
         A.Yaw = FRotator::NormalizeAxis(Chosen - Me->GetControlRotation().Yaw);
         A.Dash = false;
@@ -154,6 +164,16 @@ namespace FBRivet
         }
         auto& M = Hall->RivetMinds[Seat];
         auto& I = Me->Input;
+        // Reproduce the recorded jam on an isolated menu walk only.
+        if (Seat == 1 && Hall->DuelLive() && M.Search == 0 && M.Lock == 0 && !M.Respawned &&
+            FParse::Param(FCommandLine::Get(), TEXT("FBRivetWalk")) &&
+            FParse::Param(FCommandLine::Get(), TEXT("FBRivetJamb")))
+        {
+            Me->TeleportOwned(FVector(-805.905, 287.712, 94.15), 180.f);
+            M.Misses = 11;
+            M.Search = 11;
+            UE_LOG(LogFirebird, Display, TEXT("RIVET_JAMB start=%s"), *Me->GetActorLocation().ToString());
+        }
         if (!Hall->DuelLive() || Me->bDead || UFirebirdSession::Get(Me)->MenuOpen())
         {
             if (Me->bDead) { M = Mind(); M.Respawned = true; }
