@@ -76,11 +76,18 @@ FVector AFBHall::SteerDuelist(AFirebirdCharacter* Me, AFirebirdCharacter* Foe, f
     if (bSees)
     {
         I.Move.Y = Distance > 900 ? .85f : Distance < 360 ? -.5f : 0.f;
-        I.Move.X = FMath::Sin(M.Side * 2.f) * (.12f + .15f * Skill);
+        // Up close a duelist who stands still and silent reads as broken (agent duels, 2026-12-20):
+        // the nearer the foe, the quicker the first shot and the harder the sidestep. The pause
+        // between bursts stays, so the rhythm can still be read and dodged.
+        const float Near = 1.f - FMath::Clamp((Distance - 300.f) / 900.f, 0.f, 1.f);
+        I.Move.X = FMath::Sin(M.Side * 2.f) * FMath::Max(.12f + .15f * Skill, .55f * Near);
         I.bDash = Skill == 4 && FMath::Fmod(M.Side, 3.f) < Dt;
         M.Seen += Dt;
         I.bAimHeld = Skill >= 3;
-        I.bFireHeld = M.Seen > 1.65f - .35f * Skill && FMath::Fmod(M.Seen, 2.5f) < .48f + .51f * Skill;
+        // Only the easy rivals were seen freezing; the hard ones already answer in a quarter second.
+        const float FirstShot = 1.65f - .35f * Skill;
+        const float Answer = Skill <= 2 ? FMath::Max(.45f, FirstShot * (1.f - .5f * Near)) : FirstShot;
+        I.bFireHeld = M.Seen > Answer && FMath::Fmod(M.Seen, 2.5f) < .48f + .51f * Skill;
         I.bFist = Distance < 160;
     }
     else
