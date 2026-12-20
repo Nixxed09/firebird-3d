@@ -1436,6 +1436,7 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
     switch (S->Screen)
     {
     case EFirebirdScreen::Foundry:
+        Add(TEXT("BELLFOUNDERS' ROW"), TEXT("solo_row"), TEXT("One sixgun. Shoot the Wickman's ember, then close in for the release.")).Value = TEXT("SOLO DUEL");
         Add(TEXT("FURNACE MISSION"),TEXT("furnace"),TEXT("Capture three relays and clear the Furnace with friends.")).Value = TEXT("HOST CO-OP");
         Add(TEXT("ZOMBIE SWARMS"),TEXT("horde"),TEXT("Hold out for five waves. Keep at least one player standing.")).Value = TEXT("HOST CO-OP");
         Add(TEXT("FREE FOR ALL"),TEXT("arena"),TEXT("Fight friends in Cinder Yard. First to eight tags wins.")).Value = TEXT("HOST 2-4");
@@ -1637,7 +1638,7 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
     case EFirebirdScreen::QuickPlay:
         Add(TEXT("THE GOLDEN TOWN"), TEXT("town"), TEXT("All districts, port contracts and custom rules.")).Value = TEXT("CUSTOM GAME");
         Add(TEXT("THE OLD HALL"), TEXT("play"), TEXT("The first level. Defend the hall for three waves, then face the Forge Titan."));
-        Add(TEXT("NEW MISSIONS"),TEXT("foundry"),TEXT("Play solo or host for friends. Capture relays, survive zombies or battle each other.")).Value = TEXT("FURNACE + YARD");
+        Add(TEXT("NEW MISSIONS"),TEXT("foundry"),TEXT("Duel the Wickman on Bellfounders' Row, capture relays or survive the swarms.")).Value = TEXT("SOLO + CO-OP");
         Add(TEXT("DUEL"), TEXT("duel"), TEXT("Fight an AI or a friend. First to three tags wins.")).Value = TEXT("AI OR FRIEND");
         Add(TEXT("SPARK RUSH VS AI"), TEXT("rival"), TEXT("Race a computer rival to ten enemies. No connection needed."));
         Add(TEXT("TRAINING COURSE"), TEXT("course"), TEXT("Learn to jump, dash and slide on the way to the arena."));

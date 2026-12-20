@@ -4,6 +4,7 @@
 #include "FBHall.h"
 #include "FBRealmSkyActor.h"
 #include "FBAshgateWorld.h"
+#include "FBBellRow.h"
 #include "FBUnderworldDirector.h"
 #include "FirebirdSession.h"
 #include "FirebirdArcadeLan.h"
@@ -75,6 +76,8 @@ void AFirebirdGameMode::StartPlay()
     // player is placed on it.
     if (!FBMapIsHandBuilt(GetWorld()))
         GetWorld()->SpawnActor<AFBRange>(AFBRange::StaticClass(), FTransform::Identity);
+    else if (GetWorld()->GetMapName().EndsWith(TEXT("L_TownRow")))
+        GetWorld()->SpawnActor<AFBBellRow>();
     else if (GetWorld()->GetMapName().EndsWith(TEXT("L_LookRoom")) || GetWorld()->GetMapName().EndsWith(TEXT("L_Furnace")) || GetWorld()->GetMapName().EndsWith(TEXT("L_CinderYard")) || GetWorld()->GetMapName().EndsWith(TEXT("L_Solstice")) || GetWorld()->GetMapName().EndsWith(TEXT("L_Skylark")) || AFBHall::IsTown(GetWorld()))
     {
         const auto* Session = UFirebirdSession::Get(this);

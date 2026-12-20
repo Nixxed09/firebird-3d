@@ -2,6 +2,7 @@
 // is lying in front of you. Styled for 1870-1910 Ashgate: antique brass scope, upright brass
 // cartridges, parchment/brass plaques, and zero neon.
 #include "FirebirdHUD.h"
+#include "FBBellRow.h"
 #include "FBHudStyle.h"
 #include "FBWeaponPickup.h"
 #include "FirebirdCharacter.h"
@@ -110,6 +111,35 @@ void AFirebirdHUD::DrawArms(AFirebirdCharacter* P, bool bPad, bool bRescue)
     const FFBWeaponDef& D = P->Weapon();
     const FFBHeld& Gun = P->Held[P->Slot];
     const float Now = GetWorld()->GetTimeSeconds();
+
+    if (const AFBBellRow* Row = AFBBellRow::Get(GetWorld()))
+    {
+        const AFBWickman* Man = Row->Wickman;
+        const bool Won = Row->Victory > 0.f;
+        const float Y = 28.f * S;
+        const bool Intro = Row->Elapsed < 1.5f;
+        const FString Title = Won ? (Row->bReleased ? TEXT("THE WICKMAN RELEASED") : TEXT("THE STREET IS CLEAR"))
+            : Intro ? TEXT("BELLFOUNDERS' ROW") : TEXT("THE WICKMAN");
+        Txt(Title, 23.f, FBUI::Cream, Cx, Y, 1);
+        FString Tip;
+        if (Won)
+        {
+            Tip = FString::Printf(TEXT("%s%d %s    /    %.1f s    /    F5  REPLAY"),
+                Row->bParried ? TEXT("EMBER SHOT    /    ") : TEXT(""), Row->Shots,
+                Row->Shots == 1 ? TEXT("SHOT") : TEXT("SHOTS"), Row->Elapsed);
+        }
+        else if (IsValid(Man))
+        {
+            const float K = Man->IsCracked() ? Man->Opening() : FMath::Clamp(Man->Hp / Man->MaxHp, 0.f, 1.f);
+            DrawRect(FLinearColor(.01f,.008f,.004f,.8f), Cx - 91*S, Y + 29*S, 182*S, 5*S);
+            DrawRect(Man->IsCracked() ? FBUI::Cream : FBUI::Brass, Cx - 90*S, Y + 30*S, 180*S*K, 3*S);
+            if (Man->IsCracked()) Tip = bPad ? TEXT("CLOSE IN    /    LB  RELEASE") : TEXT("CLOSE IN    /    F  RELEASE");
+            else if (Man->HoldsEmber() && Man->bCommitted) Tip = TEXT("DODGE NOW");
+            else if (Man->HoldsEmber() || Intro) Tip = TEXT("SHOOT THE FLAME IN HIS HAND");
+        }
+        Txt(Tip, 15.f, FBUI::BrassBright, Cx, Y + 40*S, 1);
+        Txt(TEXT("VESPER"), 14.f, FBUI::BrassBright, Rx, Base - 66*S, 2);
+    }
 
     // Bottom-right period ammo cluster (modeled on golden-day.jpg / night-fire.jpg):
     // upright brass cartridges beside bold serif "6 / 54" with subtle engraved brass underline.

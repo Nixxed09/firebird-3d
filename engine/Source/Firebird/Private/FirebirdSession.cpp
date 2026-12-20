@@ -351,6 +351,15 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     }
     else if (Action == Play) PlayAlone();
     else if (Action == "foundry") Go(EFirebirdScreen::Foundry);
+    else if (Action == "solo_row")
+    {
+        Activity = EFirebirdActivity::Patrol;
+        Mode = EFirebirdSessionMode::Solo;
+        bSoloHall = false;
+        RivalSkill = 0;
+        Status.Reset();
+        UGameplayStatics::OpenLevel(GetGameInstance(), TEXT("/Game/Firebird/Maps/L_TownRow"));
+    }
     else if (Action == "solo_furnace" || Action == "solo_horde")
     {
         Activity = Action == "solo_furnace" ? EFirebirdActivity::Furnace : EFirebirdActivity::Horde;
@@ -578,6 +587,12 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         bSoloHall = false;
         RivalSkill = 0;
     }
+    else if (Cmd.Contains(TEXT("L_TownRow")))
+    {
+        Mode = EFirebirdSessionMode::Solo;
+        Activity = EFirebirdActivity::Patrol;
+        bSoloHall = false;
+    }
     else if ((Cmd.Contains(TEXT("L_TownTwin")) || Cmd.Contains(TEXT("L_TownSubway")) || Cmd.Contains(TEXT("L_Skylark"))) && !FParse::Param(*Cmd, TEXT("FBAuto")))
     {
         Mode = EFirebirdSessionMode::Solo;
@@ -586,7 +601,7 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         RivalSkill = 2;
     }
     else if (!FPlatformMisc::GetEnvironmentVariable(TEXT("ARCADE_JOIN")).IsEmpty()) Mode = EFirebirdSessionMode::Menu;   // joins at once (Tick)
-    else if (FParse::Param(*Cmd, TEXT("FBAuto")) && !Cmd.Contains(TEXT("FBScenario=menu")) && !Cmd.Contains(TEXT("FBScenario=frontend")) && !Cmd.Contains(TEXT("FBScenario=hall")) && !Cmd.Contains(TEXT("FBScenario=rival")) && !Cmd.Contains(TEXT("FBScenario=contract"))) Mode = EFirebirdSessionMode::Solo;
+    else if (FParse::Param(*Cmd, TEXT("FBAuto")) && !Cmd.Contains(TEXT("FBScenario=menu")) && !Cmd.Contains(TEXT("FBScenario=frontend")) && !Cmd.Contains(TEXT("FBScenario=hall")) && !Cmd.Contains(TEXT("FBScenario=rival")) && !Cmd.Contains(TEXT("FBScenario=contract")) && !Cmd.Contains(TEXT("FBScenario=row"))) Mode = EFirebirdSessionMode::Solo;
     else
     {
         // a bare address to join (e.g. 192.168.1.20:27705) as the first word
@@ -721,7 +736,7 @@ void UFirebirdSession::BackToMenu(const FString& Why)
     Remembered[(int32)EFirebirdScreen::Main] = 0;
     Go(EFirebirdScreen::Main);
     UE_LOG(LogFirebird, Display, TEXT("FB_SESSION menu: %s"), *Why);
-    if (bWasNetworked || Activity == EFirebirdActivity::Course || AFBHall::Get(GetGameInstance()->GetWorld()))
+    if (bWasNetworked || Activity == EFirebirdActivity::Course || GetGameInstance()->GetWorld()->GetMapName().EndsWith(TEXT("L_TownRow")) || AFBHall::Get(GetGameInstance()->GetWorld()))
         UGameplayStatics::OpenLevel(GetGameInstance(), TEXT("/Game/Firebird/Maps/L_LookRoom"), true);
     Activity = EFirebirdActivity::Siege;
 }

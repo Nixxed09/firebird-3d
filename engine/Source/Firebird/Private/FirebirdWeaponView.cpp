@@ -138,6 +138,14 @@ void AFirebirdCharacter::BuildSights(uint8 Kind, USceneComponent* Root, TArray<U
     }
     else if (Kind == uint8(EFBWeapon::Sixgun))
     {
+        if (GetWorld()->GetMapName().EndsWith(TEXT("L_TownRow")))
+        {
+            // Vesper's two dimmer rear pins flank the actual groove. Keep the
+            // original blade and six o'clock hold so the aim ray never changes.
+            for (float Side : {-1.f, 1.f})
+                Bit(Root, FVector(.16f), FVector(1.12f, .36f * Side, 5.68f), 0, GoldBead, FB::Sphere());
+            GoldBead = FB::MakeSurface(this, FLinearColor(1.f, .39f, .06f), 2.8f, .23f, .82f);
+        }
         // Period Lyman inlaid gold front bead backed by matte blued-steel rim on the Sixgun's front blade
         Bit(Root, FVector(.34f, .36f, .36f), D.Sight + FVector(-.06f, 0, -.02f), 0, Dark, FB::Sphere());
         Bit(Root, FVector(.26f), D.Sight + FVector(.04f, 0, -.02f), 0, GoldBead, FB::Sphere());
