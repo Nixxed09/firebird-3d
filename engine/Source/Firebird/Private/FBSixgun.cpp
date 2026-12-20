@@ -14,6 +14,7 @@
 #include "FBWeaponModel.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Misc/PackageName.h"
 
 namespace
 {
@@ -29,6 +30,49 @@ namespace
     UStaticMesh* SixgunPart(const TCHAR* Part)
     {
         return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Firebird/Packs/PeriodArms/Sixgun/SM_sixgun_%s.SM_sixgun_%s"), Part, Part));
+    }
+
+    // ---- the gloved hands (tools/blender/packs/period_arms/glove.py; joints from its parts.json, in cm) ----
+    // The right hand is modelled shut round this grip, so its pieces sit at the gun's own origin.
+    const FVector GloveIndexAt(.6f, 2.30f, -.95f), GloveIndexJoint(3.05f, 1.75f, -1.15f), GloveIndexTip(3.30f, -.55f, -1.70f),
+        GloveThumbAt(-2.2f, -1.35f, -.5f), GloveThumbJoint(.1f, -2.0f, .25f), GloveThumbTip(2.6f, -1.75f, .5f);
+    const FVector HammerSpurAt(-1.26f, 0.f, 3.98f);       // the spur with the hammer down
+    const FVector GlovePinch(3.2f, -.75f, -1.2f);         // where thumb and finger meet
+    const FVector GloveHold(-2.4f, 0.f, -3.0f);           // the middle of what the shut hand holds
+    const FVector GloveAway(-4.f, -26.f, -20.f);          // the other hand before it comes up, out of sight low on the left
+    const FRotator GloveLoadTurn(0.f, 8.f, -25.f);        // the loading hand turned palm down over the gate
+
+    // To load, the gun changes hands as it does in life: the left comes up from low on the left and takes it round the
+    // frame under the cylinder, and the right lets go of the grip to work the rod and feed the cartridges.
+    FQuat GloveCradleTurn()
+    {
+        const FVector ArmIs = FVector(-.93f, -.16f, -.33f).GetSafeNormal(), HoldIs(-.39f, 0.f, -.92f);   // the mirrored glove as modelled
+        const FVector ArmTo = FVector(-.15f, -.85f, -.50f).GetSafeNormal(), HoldTo(1.f, 0.f, 0.f);        // in the gun's own space
+        return FRotationMatrix::MakeFromXY(ArmTo, HoldTo).ToQuat() * FRotationMatrix::MakeFromXY(ArmIs, HoldIs).ToQuat().Inverse();
+    }
+
+    UStaticMesh* GlovePart(const TCHAR* Part)
+    {
+        return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Firebird/Packs/PeriodArms/Glove/SM_glove_%s.SM_glove_%s"), Part, Part));
+    }
+
+    // A thumb of two pieces reaching for a point: the first piece turns at the base, the second at the joint.
+    void ReachThumb(USceneComponent* First, USceneComponent* Second, const FVector& Target, float Weight)
+    {
+        const FVector B1 = GloveThumbJoint - GloveThumbAt, B2 = GloveThumbTip - GloveThumbJoint;
+        const float L1 = B1.Size(), L2 = B2.Size();
+        FVector To = Target - GloveThumbAt;
+        const float D = FMath::Clamp(To.Size(), FMath::Abs(L1 - L2) + .15f, L1 + L2 - .02f);
+        To = To.GetSafeNormal();
+        const float A = FMath::Acos(FMath::Clamp((L1 * L1 + D * D - L2 * L2) / (2.f * L1 * D), -1.f, 1.f));
+        const FVector Out(-.25f, -1.f, .35f);                     // the joint stands out to the left and up, never into the frame
+        const FVector Axis = FVector::CrossProduct(To, Out).GetSafeNormal();
+        const FVector Dir1 = FQuat(Axis, -A).RotateVector(To);
+        const FVector Dir2 = (GloveThumbAt + To * D - (GloveThumbAt + Dir1 * L1)).GetSafeNormal();
+        const FQuat Q1 = FQuat::FindBetweenNormals(B1.GetSafeNormal(), Dir1);
+        const FQuat Q2 = FQuat::FindBetweenNormals(B2.GetSafeNormal(), Q1.UnrotateVector(Dir2));
+        First->SetRelativeRotation(FQuat::Slerp(FQuat::Identity, Q1, Weight));
+        Second->SetRelativeRotation(FQuat::Slerp(FQuat::Identity, Q2, Weight));
     }
 
     FVector OnChamberRing(float Degrees, float X)
@@ -50,6 +94,7 @@ namespace
     {
         float Tip = 0.f, Up = 0.f, Gate = 0.f, Rod = 0.f, Roll = 0.f, Hammer = HalfCock;
         float Slide = 0.f;       // the cartridge going in: 0 outside, 1 home
+        float Mix = 0.f;         // the loading hand: 0 at the ejector rod, 1 at the gate
         int32 Ejected = 0;       // cases pushed out so far
         int32 Started = 0;       // cartridges at the gate or in
         int32 Loaded = 0;        // cartridges home
@@ -67,6 +112,7 @@ namespace
         const float LoadFrom = EjectTo + Plan.Spin, LoadTo = LoadFrom + Plan.In * Plan.Load;
         P.Up = LoadEase(.08f, Plan.Open, T) * (1.f - LoadEase(EjectTo - .02f, LoadFrom + .06f, T));
         P.Gate = LoadEase(.14f, Plan.Open, T) * (1.f - LoadEase(LoadTo, LoadTo + .10f, T));
+        P.Mix = LoadEase(EjectTo - .02f, LoadFrom + .06f, T);
         const float Half = GateAngle - 60.f;
         P.Roll = Half * LoadEase(.06f, .2f, T) + S * LoadEase(Plan.Open - .04f, EjectFrom, T);
         if (T >= EjectFrom)
@@ -130,6 +176,36 @@ void FBWeaponModel::BuildSixgun(AActor* Owner, USceneComponent* Root, FSixgun& O
     Out.Hammer->SetRelativeRotation(FRotator(FullCock, 0, 0));
 }
 
+bool FBWeaponModel::HasGlove()
+{
+    static const bool bThere = FPackageName::DoesPackageExist(TEXT("/Game/Firebird/Packs/PeriodArms/Glove/SM_glove_body"));
+    return bThere;
+}
+
+// One gloved hand, piece by piece: body (hand, cuff and sleeve), index1 > index2, thumb1 > thumb2.
+void AFirebirdCharacter::BuildSixgunHand(USceneComponent* To, TArray<TObjectPtr<UStaticMeshComponent>>& Hand, TArray<UStaticMeshComponent*>& Parts)
+{
+    auto Piece = [&](USceneComponent* Parent, const TCHAR* Name, const FVector& At)
+    {
+        UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+        C->SetStaticMesh(GlovePart(Name));
+        C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        C->SetCanEverAffectNavigation(false);
+        C->SetupAttachment(Parent);
+        C->SetRelativeLocation(At);
+        C->RegisterComponent();
+        Hand.Add(C);
+        Parts.Add(C);
+        return C;
+    };
+    Hand.Reset();
+    Piece(To, TEXT("body"), FVector::ZeroVector);
+    UStaticMeshComponent* Index = Piece(To, TEXT("index1"), GloveIndexAt);
+    Piece(Index, TEXT("index2"), GloveIndexJoint - GloveIndexAt);
+    UStaticMeshComponent* Thumb = Piece(To, TEXT("thumb1"), GloveThumbAt);
+    Piece(Thumb, TEXT("thumb2"), GloveThumbJoint - GloveThumbAt);
+}
+
 void AFirebirdCharacter::BuildSixgunView(USceneComponent* Root, TArray<UStaticMeshComponent*>& Parts)
 {
     FBWeaponModel::FSixgun Gun;
@@ -164,6 +240,19 @@ void AFirebirdCharacter::BuildSixgunView(USceneComponent* Root, TArray<UStaticMe
         Loose.Add(FFBLooseCase());
     }
     SyncChambers(EFBChamber::Spent);
+    if (FBWeaponModel::HasGlove())
+    {
+        GloveRRoot = NewObject<USceneComponent>(this);
+        GloveRRoot->SetupAttachment(Root);
+        GloveRRoot->RegisterComponent();
+        BuildSixgunHand(GloveRRoot, GloveR, Parts);
+        // the other hand is the same glove seen in a mirror; it comes up only to load
+        GloveLRoot = NewObject<USceneComponent>(this);
+        GloveLRoot->SetupAttachment(Root);
+        GloveLRoot->SetRelativeScale3D(FVector(1.f, -1.f, 1.f));
+        GloveLRoot->RegisterComponent();
+        BuildSixgunHand(GloveLRoot, GloveL, Parts);
+    }
 }
 
 // ---- what is in each chamber -------------------------------------------------------------------
@@ -285,5 +374,32 @@ FVector2D AFirebirdCharacter::PoseSixgun(float Dt)
     GunTrigger->SetRelativeRotation(FRotator(-14.f * (1.f - LoadEase(HammerFall, .5f, HammerT)), 0, 0));
     GunGate->SetRelativeRotation(FRotator(0, 0, 80.f * P.Gate));
     GunRod->SetRelativeLocation(SixgunRodAt - FVector(5.4f * P.Rod, 0, 0));
+    if (GloveR.Num() == 5 && GloveL.Num() == 5 && GloveRRoot && GloveLRoot)
+    {
+        const float In = ReloadT > 0.f ? P.Gate : 0.f;      // 0 shooting, 1 the gun in the left hand and the right hand loading
+        // shooting: the trigger finger follows the trigger; the thumb goes up for the spur and draws the hammer back with it
+        const float Pull = 1.f - LoadEase(HammerFall, .5f, HammerT);
+        GloveR[2]->SetRelativeRotation(FRotator(0.f, FMath::Lerp(-13.f * Pull, -22.f, In), 0.f));
+        const float Thumbing = ReloadT > 0.f ? 0.f : LoadEase(.03f, HammerFall + .04f, HammerT) * (1.f - LoadEase(.86f, 1.f, HammerT));
+        const FVector Spur = SixgunHammerAt + FRotator(P.Hammer, 0, 0).RotateVector(HammerSpurAt - SixgunHammerAt) + FVector(-.2f, -.15f, .55f);
+        const FVector ThumbTo = FMath::Lerp(FMath::Lerp(GloveThumbTip, Spur, Thumbing), GlovePinch + FVector(-.3f, -.2f, .4f), In);
+        ReachThumb(GloveR[3], GloveR[4], ThumbTo, FMath::Max(Thumbing, In));
+        // loading: thumb and finger on the rod for each case, then at the gate with each cartridge
+        const FVector AtRod = SixgunRodAt + FVector(-5.4f * P.Rod, .9f, .5f);
+        const FVector AtGate = SixgunCylinderAt + OnChamberRing(GateAngle, ChamberBack - .9f - 3.3f * (1.f - P.Slide)) + FVector(0.f, .7f, .3f);
+        const FQuat Turn = FQuat::Slerp(FQuat::Identity, GloveLoadTurn.Quaternion(), In);
+        const FVector Want = FMath::Lerp(AtRod, AtGate, P.Mix);
+        GloveRRoot->SetRelativeLocationAndRotation(FMath::Lerp(FVector::ZeroVector, Want - Turn.RotateVector(GlovePinch), In), Turn);
+
+        const bool bShow = In > .01f;
+        if (GloveL[0]->IsVisible() != bShow) GloveLRoot->SetVisibility(bShow, true);
+        if (bShow)
+        {
+            static const FQuat Cradle = GloveCradleTurn();
+            // the root mirrors across Y first, so the point it holds by is mirrored too (its Y is 0 anyway)
+            const FVector CradleAt = FVector(5.0f, -.2f, 1.6f) - Cradle.RotateVector(GloveHold * FVector(1.f, -1.f, 1.f));
+            GloveLRoot->SetRelativeLocationAndRotation(FMath::Lerp(CradleAt + GloveAway, CradleAt, LoadEase(0.f, .85f, In)), Cradle);
+        }
+    }
     return FVector2D(P.Tip, P.Up);
 }

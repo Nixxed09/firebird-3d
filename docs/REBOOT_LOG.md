@@ -2,6 +2,28 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-19, late: working hands on the sixgun (first pass)
+
+**Asked.** "what do you most want to lead the way on next" then "lets do it": real hands on the revolver.
+
+**Built.**
+- `tools/blender/packs/period_arms/glove.py`: a gloved right hand of the 1870s shut round the sixgun's grip
+  (oiled riding glove, three stitched points, flared cuff with a brass stud, wool sleeve), in five pieces with
+  their origins on the joints: body, index1 > index2, thumb1 > thumb2. `tools/editor/import_glove.py` brings it
+  into `/Game/Firebird/Packs/PeriodArms/Glove`. The left hand is the same glove mirrored.
+- `FBSixgun.cpp`: the thumb reaches for the hammer spur and draws it back as the gun cocks (two-piece reach,
+  `ReachThumb`); the trigger finger follows the trigger. To load, the gun changes hands as it does in life: the
+  left comes up and takes it round the frame, the right leaves the grip to work the rod and feed the cartridges.
+  The old lump glove is used only when the new one is not imported.
+- The weapon fill light now lights only the guns (lighting channel 1). A hand that close to it burned out pale.
+
+**Checked (bots, editor build at b2b6056 plus these files, in a side copy).** `ue-capture.ps1 -Scenario arms`:
+all_ok. Picture: `docs/evidence/pack-forge/glove-on-sixgun-round3.jpg` (hip, aim, fire, reload).
+
+**Not checked.** No person has judged the look. Known rough edges: the leather is smooth (the bake has no
+leather grain); the loading hand's finger positions are a first guess; the other five guns still wear the old
+glove; the hip view barely shows the hand. Not in a packaged build yet.
+
 ## 2026-12-20, early: the Firebird bench (which model's work holds up)
 
 **Asked.** "you see patterns in how the other agents are building things? ... if we're able to benchmark it

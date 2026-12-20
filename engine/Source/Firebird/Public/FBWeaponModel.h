@@ -23,6 +23,7 @@ namespace FBWeaponModel
         TArray<UStaticMeshComponent*> All;
     };
     void BuildSixgun(AActor* Owner, USceneComponent* Root, FSixgun& Out);
+    bool HasGlove();   // the jointed period glove is imported (tools/editor/import_glove.py): the sixgun wears it
     // bClose: the one in your own hands (first person, never casts a shadow)
     FParts Build(AActor* Owner, USceneComponent* Parent, uint8 Kind, bool bClose);
     // hold the working parts at a point of their cycle, 0..1

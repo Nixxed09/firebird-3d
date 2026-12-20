@@ -276,6 +276,7 @@ private:
     void UpdateWeapon(float DeltaSeconds);
     // the sixgun's works (FBSixgun.cpp)
     void BuildSixgunView(USceneComponent* Root, TArray<UStaticMeshComponent*>& Parts);
+    void BuildSixgunHand(USceneComponent* To, TArray<TObjectPtr<UStaticMeshComponent>>& Hand, TArray<UStaticMeshComponent*>& Parts);
     int32 ChamberAt(float Degrees) const;
     void SetChamber(int32 Index, EFBChamber What);
     void SyncChambers(EFBChamber Rest);
@@ -326,6 +327,11 @@ private:
     UPROPERTY() USceneComponent* Body;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> HeroProps;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ViewGloves;
+    // the sixgun's own gloved hands, piece by piece: body, index1, index2, thumb1, thumb2 (FBSixgun.cpp)
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> GloveR;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> GloveL;
+    UPROPERTY() TObjectPtr<USceneComponent> GloveLRoot;
+    UPROPERTY() TObjectPtr<USceneComponent> GloveRRoot;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ViewSleeves;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ViewCuffs;
     bool bHeroSynced = false;

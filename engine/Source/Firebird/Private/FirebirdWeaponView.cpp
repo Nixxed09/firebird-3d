@@ -74,7 +74,8 @@ void AFirebirdCharacter::BuildViewModel()
     const float GripScale = bLeather ? 0.92f : .40f;
     const FVector SixgunHandPos = bLeather ? FVector(-1.8f, 0.2f, -4.6f) : FVector(-3.4f, .3f, -5.2f);
     const FRotator SixgunHandRot = bLeather ? FRotator(14.f, 90.f, -8.f) : FRotator(-70, -90, 0);
-    if (UStaticMeshComponent* GripHand = FBArt::Attach(this, Sixgun, HandMeshName(), SixgunHandPos, SixgunHandRot, FVector(GripScale)))
+    // with the jointed glove imported, FBSixgun.cpp has already put working hands on the gun
+    if (UStaticMeshComponent* GripHand = FBWeaponModel::HasGlove() ? nullptr : FBArt::Attach(this, Sixgun, HandMeshName(), SixgunHandPos, SixgunHandRot, FVector(GripScale)))
     {
         Parts.Add(GripHand);
         ViewGloves.Add(GripHand);
@@ -92,6 +93,8 @@ void AFirebirdCharacter::BuildViewModel()
         C->SetCastShadow(false);
         C->SetOnlyOwnerSee(true);
         C->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
+        // the fill light below is for the gun (channel 1); a hand that close to it burns out pale
+        C->SetLightingChannels(true, !GloveR.Contains(C) && !GloveL.Contains(C), false);
     }
     // a soft warm fill on the weapon, so it never reads as a black block in shadow
     UPointLightComponent* Fill = NewObject<UPointLightComponent>(this, TEXT("ViewFill"));
@@ -104,6 +107,7 @@ void AFirebirdCharacter::BuildViewModel()
     Fill->SetAttenuationRadius(90.f);
     Fill->SetLightColor(FLinearColor(1.f, 0.75f, 0.5f));
     Fill->SetCastShadows(false);
+    Fill->SetLightingChannels(false, true, false);
     Fill->RegisterComponent();
 }
 
@@ -221,6 +225,7 @@ USceneComponent* AFirebirdCharacter::ViewWeapon(uint8 Kind)
         C->SetCastShadow(false);
         C->SetOnlyOwnerSee(true);
         C->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
+        C->SetLightingChannels(true, true, false);   // takes the weapon fill light
     }
     TintViewHands();
     return Model.Root;
