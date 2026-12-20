@@ -1,0 +1,11 @@
+{
+  "name": "twin-porches",
+  "question": "Do respawn spots nearer the middle of Twin Yards cut the long walk back after a tag without dropping players on top of the rival?",
+  "why": "Agent duels went 20-56 s without contact after a tag (docs/FUN_CHECK.md, 2026-12-20).",
+  "map": "twin",
+  "variants": {"without": {"FB_TWIN_NO_PORCHES": "1"}, "with": {}},
+  "baseline": "without",
+  "panels": 2,
+  "watch": ["longest_quiet_s", "regain_s", "regain_metres", "quick_retags", "engaged_share", "stuck_share", "seconds"],
+  "taste": "Does coming back closer to the fight feel better, or does it take away the hunt?"
+}

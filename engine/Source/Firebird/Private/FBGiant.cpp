@@ -143,7 +143,7 @@ void AFBGiant::Think(float Dt)
                 if (It->bDead) continue;
                 const float D = FVector::Dist2D(GetActorLocation(), It->GetActorLocation());
                 const bool bJumped = It->GetCharacterMovement()->IsFalling() && It->GetActorLocation().Z > GetActorLocation().Z + 35.f;
-                if (D <= StompRadius && !bJumped) It->Hurt(16.f, GetActorLocation());
+                if (D <= StompRadius && !bJumped) It->Hurt(16.f, GetActorLocation(), this);
             }
             SlamCooldown = 3.2f;
         }

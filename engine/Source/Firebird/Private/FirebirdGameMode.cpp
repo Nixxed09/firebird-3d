@@ -24,7 +24,7 @@ static FVector FBTwinKickoffSeat(UWorld* W, const FVector& Far)
     const FVector Porch(FMath::Sign(Far.X) * 720.f, FMath::Sign(Far.Y) * 640.f, Far.Z);
     if (W)
         for (TActorIterator<AActor> It(W); It; ++It)
-            if (It->ActorHasTag(TEXT("FBBack")) && FVector::Dist2D(It->GetActorLocation(), Porch) < 60.f)
+            if (It->ActorHasTag(TEXT("FBBack")) && FVector::Dist2D(It->GetActorLocation(), Porch) < 150.f)
             {
                 // The porch boards touch a capsule at Z 110 and a blocked kickoff spawns no pawn at all,
                 // so slide to the nearest free spot the way a respawn lands.

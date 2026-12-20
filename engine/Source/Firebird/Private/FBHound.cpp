@@ -71,7 +71,7 @@ void AFBHound::Think(float Dt)
                 FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(HoundBite), false, this)))
         {
             bBit = true;
-            P->Hurt(Bite, GetActorLocation());
+            P->Hurt(Bite, GetActorLocation(), this);
             FB::Sound(this, TEXT("fist_hit"), GetActorLocation(), .9f, .6f);
         }
         if (LungeT <= 0.f)

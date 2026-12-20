@@ -527,7 +527,7 @@ bool AFirebirdCharacter::DuelHit(AActor* Other, float Amount, const FVector& At,
     auto* Hall = AFBHall::Get(GetWorld());
     if (!Hall || !Hall->DuelLive() || GetWorld()->GetTimeSeconds() < Target->ProtectedUntil) return false;
     ProtectedUntil = 0.f;
-    Target->Hurt(Amount, GetActorLocation());
+    Target->Hurt(Amount, GetActorLocation(), this);
     if (Target->bDead) Hall->Credit(this);
     Client_HitConfirm(Target->bDead);
     Client_ShotHit(Target, At.IsZero() ? Target->GetActorLocation() + FVector(0, 0, 40) : At, Amount, bWeak, Target->bDead);

@@ -552,9 +552,14 @@ void AFirebirdHUD::DrawHUD()
         // Which way the hit came from: a filled crimson wedge and arrowhead on a ring round the crosshair,
         // on a dark backing so it reads on the golden town. Full strength for 0.4 s, then it fades.
         // Hits from behind get a bigger mark: they are the ones a player cannot see (agent duels, Dec 2026).
-        const FVector To = (P->LastHurtFrom - P->GetActorLocation()).GetSafeNormal2D();
+        // Point at the shooter where they are now, not where they stood: a rival who dashed after the shot
+        // left the arrow pointing at empty air (screen duel 4). Once they are in front of you, fade it right
+        // down: you can see them, and the arrow must not argue with your eyes.
+        const FVector From = P->LastHurtBy.IsValid() ? P->LastHurtBy->GetActorLocation() : P->LastHurtFrom;
+        const FVector To = (From - P->GetActorLocation()).GetSafeNormal2D();
         const float RelA = FMath::DegreesToRadians(FRotator::NormalizeAxis(To.Rotation().Yaw - P->GetControlRotation().Yaw));
-        const float Alpha = FMath::Clamp(P->HurtDirT / 0.6f, 0.f, 1.f);
+        const float InView = 1.f - FMath::Clamp((FMath::Abs(FMath::RadiansToDegrees(RelA)) - 22.f) / 10.f, 0.f, 1.f);
+        const float Alpha = FMath::Clamp(P->HurtDirT / 0.6f, 0.f, 1.f) * (1.f - 0.8f * InView);
         const float Behind = FMath::Clamp((FMath::Abs(RelA) - HALF_PI) / HALF_PI, 0.f, 1.f);   // 0 at the side, 1 dead behind
         const float Fresh = FMath::Clamp((P->HurtDirT - 0.85f) / 0.15f, 0.f, 1.f);              // a pop on each new hit
         const float Sz = S * (1.f + 0.3f * Behind) * (1.f + 0.12f * Fresh);
