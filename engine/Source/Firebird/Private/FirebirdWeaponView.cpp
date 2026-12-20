@@ -342,7 +342,7 @@ void AFirebirdCharacter::PoseWeapon(float Dt)
     if (bSixgun)
     {
         // rolled so the loading gate faces you; muzzle up while the cases drop out, level to load
-        At += FVector(6.f, -7.f, 2.5f) * Tip + FVector(0.f, 0.f, -4.5f) * Loading.Y;   // at chest height, a forearm away: closer, the hands filled the view
+        At += FVector(8.f, -5.f, -2.5f) * Tip + FVector(0.f, 0.f, -4.5f) * Loading.Y;   // to (35, 6, -11.5): chest height, a forearm away; closer, the hands filled the view
         Rot += FRotator(6.f * Tip + 30.f * Loading.Y, -16.f * Tip, -48.f * Tip);
     }
     else

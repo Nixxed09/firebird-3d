@@ -20,6 +20,7 @@ WOOL = material("M_CoatWool", (0.022, 0.018, 0.016), 0.0, 0.92)
 BRASS = material("M_Brass", (0.50, 0.33, 0.13), 1.0, 0.40, grain="metal")
 for m in (LEATHER, CUFF, WELT):               # pebbled hide, creases, rubbed edges (GamesOS bake kind "leather")
     m["surface"] = "leather"
+WOOL["surface"] = "cloth"                      # a twill coat sleeve, not a smooth grey tube
 
 
 def c(*pts):                                   # (x, y, z, half across, half in plane) in cm
