@@ -22,7 +22,7 @@ namespace
                 D.KickUp = .55f; D.KickSide = .18f;
                 D.Reload = 2.1f;                // all six; fewer take less (FBSixgun.cpp)
                 // its own sights: the groove in the top strap and the blade
-                D.Hip = FVector(29.f, 13.f, -14.f); D.Sight = FVector(17.5f, 0, 6.25f); D.SightRear = FVector(2.5f, 0, 5.95f); D.Relief = 34;
+                D.Hip = FVector(29.f, 13.f, -14.f); D.Sight = FVector(17.5f, 0, 6.25f); D.SightRear = FVector(2.5f, 0, 5.95f); D.Relief = 46;   // out at arm's length: closer, the cylinder hid a rival at 10-15 m
                 D.Muzzle = FVector(19.2f, 0, 4.64f);
                 D.Report = { { TEXT("spark_fire"), .75f, 1.f } };
             }
