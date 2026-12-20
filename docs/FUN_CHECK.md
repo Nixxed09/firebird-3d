@@ -161,3 +161,13 @@ spots stay.
 waits (up to 60 minutes) while that names a live process. Before this, the UE
 lock was free between matches and rebuilds slipped in. Three panels today were
 split that way.
+
+## Research-based targets and design experiments (2026-12-20)
+
+The bands above were first guesses. They now come from what other shooters learned, in
+[SHOOTER_RESEARCH.md](SHOOTER_RESEARCH.md). For a design choice, such as how far respawns
+sit from the middle, run an experiment instead of a single panel:
+`python -I tools/experiment.py run tools/experiments/twin-pace.json`. The report goes to
+`docs/experiments/`, and the family check at its end is filled in by hand. `twin-porches`
+re-reads today's before/after: over three game builds, the respawn-spot "lean" had p≈0.57,
+so on its own it proved nothing.

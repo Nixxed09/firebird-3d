@@ -19,6 +19,23 @@ LIMITS = dict(frames=(1, 90), right=(-1, 1), forward=(-1, 1), yaw=(-180, 180),
               pitch=(-90, 90), slot=(0, 3), blessing=(0, 3))
 
 
+def hold_alive(hold):
+    """True if the build hold names a process that is still running (Windows; no signals sent)."""
+    try:
+        pid = int(hold.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return False
+    import ctypes
+    k = ctypes.windll.kernel32
+    h = k.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return False
+    code = ctypes.c_ulong()
+    k.GetExitCodeProcess(h, ctypes.byref(code))
+    k.CloseHandle(h)
+    return code.value == 259  # STILL_ACTIVE
+
+
 def read(path):
     # Windows may expose the destination while Unreal still holds the rename handle.
     deadline = time.monotonic() + 2
@@ -279,7 +296,10 @@ def main():
         # the panel across two builds. tools/ue-build.ps1 waits while this hold names a live process.
         hold = RUNS / ".build-hold"
         RUNS.mkdir(parents=True, exist_ok=True)
-        hold.write_text(str(os.getpid()), encoding="utf-8")
+        # An experiment (tools/experiment.py) may already hold it across several panels: leave that alone.
+        mine = not hold_alive(hold)
+        if mine:
+            hold.write_text(str(os.getpid()), encoding="utf-8")
         try:
             for driver in ("brawler", "marksman"):
                 for skill in (1, 4):
@@ -290,7 +310,8 @@ def main():
                     match = argparse.Namespace(mode="duel", map=args.map, driver=driver, skill=skill, seconds=120)
                     status = max(status, play(RUNS / name, match))
         finally:
-            hold.unlink(missing_ok=True)
+            if mine:
+                hold.unlink(missing_ok=True)
         result = subprocess.run([sys.executable, "-I", str(ROOT / "tools/fun_signals.py"), *runs])
         return result.returncode or status
     if args.cmd == "play":

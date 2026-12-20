@@ -1,0 +1,11 @@
+{
+  "name": "twin-pace",
+  "question": "Should Twin Yards be a fast brawl (respawn 7 m from the middle) or leave time to hunt (11 m)?",
+  "why": "After the respawn spots, a screen-played duel lasted 14 s with 3 s comebacks at 12.8 m (screen-duel-4); before them, bots hunted 20-56 s. Phoenix has to choose the feel; this measures each side.",
+  "map": "twin",
+  "variants": {"near": {"FB_TWIN_PORCH_X": "720"}, "far": {"FB_TWIN_PORCH_X": "1100"}},
+  "baseline": "near",
+  "panels": 2,
+  "watch": ["seconds", "first_contact_s", "regain_s", "regain_metres", "longest_quiet_s", "quick_retags", "spawn_hurts", "engaged_share", "lead_changes", "stuck_share"],
+  "taste": "Fast brawl or a short hunt between fights: which one makes Phoenix want a rematch?"
+}

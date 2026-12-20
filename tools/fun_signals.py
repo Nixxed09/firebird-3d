@@ -12,17 +12,20 @@ from pathlib import Path
 RUNS = Path(__file__).resolve().parents[1] / "captures" / "agent"
 
 # (low, high) the healthy band; None = no bound on that side. See docs/FUN_CHECK.md.
+# Sources and reasoning for each band: docs/SHOOTER_RESEARCH.md (2026-12-20).
 TARGETS = {
-    "first_contact_s": (None, 8.0),
-    "engaged_share": (0.35, 0.80),
-    "longest_quiet_s": (None, 15.0),
-    "accuracy": (0.15, 0.70),
+    "first_contact_s": (5.0, 12.0),    # a breather, then contact; no hunt at kickoff
+    "engaged_share": (0.30, 0.60),     # waves, not a flat line (scripted bots read low)
+    "longest_quiet_s": (None, 20.0),   # a lull in a duel is a reset, not a rest
+    "accuracy": (0.35, 0.60),          # scripted bots aim from exact angles and read ~1.0
     "moves_per_min": (6.0, None),
     "stuck_share": (None, 0.10),
     "deaths_per_min": (None, 3.0),
     "hurt_unseen_share": (None, 0.5),
-    "regain_s": (3.0, 12.0),       # median, tag to next sighting: not on top of each other, not a long walk
-    "quick_retags": (None, 0),     # a tag within 3 s of the last one
+    "regain_s": (6.0, 15.0),           # median, tag to next sighting: fair, but no long walk
+    "quick_retags": (None, 0),         # a tag within 3 s of the last one
+    "spawn_hurts": (None, 0),          # hurt within 3 s of coming back (Treyarch's bad spawn)
+    "seconds": (120.0, 300.0),         # match length for first to 3
 }
 
 
@@ -93,6 +96,13 @@ def signals(run):
             regain_m.append(min(v["metres"] for v in later[0]["visible"]))
         if any(t < u <= t + 3.0 for u in all_tags):
             quick_retags += 1
+    # Bad spawns: health lost within 3 s of coming back from being downed.
+    spawn_hurts = 0
+    backs = [b["seconds"] for a, b in zip(states, states[1:]) if a["dead"] and not b["dead"]]
+    for t in backs:
+        window = [s for s in states if t <= s["seconds"] <= t + 3.0 and not s["dead"]]
+        if any(b["hp"] < a["hp"] for a, b in zip(window, window[1:])):
+            spawn_hurts += 1
     out = {
         "run": folder.name, "map": last["map"], "mode": last["mode"], "skill": last["skill"],
         "seconds": round(t1, 1),
@@ -112,6 +122,7 @@ def signals(run):
         "regain_s": round(sorted(regain)[len(regain) // 2], 1) if regain else None,
         "regain_metres": round(sorted(regain_m)[len(regain_m) // 2], 1) if regain_m else None,
         "quick_retags": quick_retags,
+        "spawn_hurts": spawn_hurts,
     }
     if (folder / "build.json").exists():
         build = json.loads((folder / "build.json").read_text(encoding="utf-8-sig"))

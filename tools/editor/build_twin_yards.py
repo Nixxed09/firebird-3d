@@ -1017,7 +1017,11 @@ def build_starts():
     # walking back from the far starts after each tag (docs/FUN_CHECK.md, 2026-12-20).
     # The duel picker still keeps 9 m clear of the rival and out of its sight.
     # FB_TWIN_NO_PORCHES=1 builds without them, for a before/after panel on one game build.
-    for bx in (() if os.environ.get("FB_TWIN_NO_PORCHES") else (-720, 720)):
+    # Experiment dials (tools/experiment.py): FB_TWIN_PORCH_X moves them toward (<720) or away
+    # from (>720) the middle. Keep it within 560-1250 cm: open floor beside the house; past 840
+    # the north spots sit under the balcony and the south ones in the wagon alley.
+    porch_x = float(os.environ.get("FB_TWIN_PORCH_X", "720"))
+    for bx in (() if os.environ.get("FB_TWIN_NO_PORCHES") else (-porch_x, porch_x)):
         # y ±590 keeps a 42 cm capsule clear of the south-lane step (y -650) and the
         # flank stairs (y 530); at ±640 a kickoff there failed to spawn the player.
         for by in (-590, 590):
