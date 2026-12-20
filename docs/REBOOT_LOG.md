@@ -18,6 +18,14 @@ round, the left foreleg took 12 damage, and the hound shifted its weight
 and launched at 1,320 cm/s. A dash after lock made it miss and skid open.
 The development copy keeps the run in `captures/logic/summary.json`.
 
+**Checked on screen.** The rendered repeat passed the same nine checks
+and eight style checks. See `captures/FirstTorches/First-Torches.mp4`
+on WhiteNova for real speed and a half-speed replay. The seven stills
+and measurements are under `captures/ue/market-20261220-135609` in that
+copy. The shot now holds the shoulder in view while sparks scatter
+across the paving. The individual tooth and dent are small at 960 by
+540. The software capture uses reduced shadows and no audio.
+
 **Next.** Have Phoenix call out which leg was hit before the charge,
 with normal graphics and sound. No human verdict or network playtest
 has been recorded for this encounter.
