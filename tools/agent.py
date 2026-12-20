@@ -20,7 +20,15 @@ LIMITS = dict(frames=(1, 90), right=(-1, 1), forward=(-1, 1), yaw=(-180, 180),
 
 
 def read(path):
-    return json.loads(path.read_text(encoding="utf-8-sig"))
+    # Windows may expose the destination while Unreal still holds the rename handle.
+    deadline = time.monotonic() + 2
+    while True:
+        try:
+            return json.loads(path.read_text(encoding="utf-8-sig"))
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(.025)
 
 
 def publish(path, obj):

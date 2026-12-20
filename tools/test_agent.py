@@ -50,6 +50,14 @@ class AgentTests(unittest.TestCase):
             agent.publish(path, {"fire": False})
         self.assertEqual(agent.read(path), {"fire": True})
 
+    def test_renamed_state_can_be_briefly_locked(self):
+        with patch.object(Path, "read_text", side_effect=[PermissionError, '{"turn":15}']):
+            self.assertEqual(agent.read(self.folder / "state-15.json"), {"turn": 15})
+        with patch.object(Path, "read_text", side_effect=PermissionError), \
+             patch.object(agent.time, "monotonic", side_effect=[0, 3]):
+            with self.assertRaises(PermissionError):
+                agent.read(self.folder / "state-15.json")
+
     def test_locked_or_incomplete_screenshot_is_not_ready(self):
         png = self.folder / "frame-1.png"
         with patch.object(Path, "open", side_effect=PermissionError):
