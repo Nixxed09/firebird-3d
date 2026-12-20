@@ -1,0 +1,142 @@
+"""Fun signals for Firebird agent runs. Reads captures/agent/<run>/ (from tools/agent.py); changes nothing.
+
+    python -I tools/fun_signals.py <run> [<run> ...]      # one line per run, then a panel verdict
+    python -I tools/fun_signals.py <run> --json
+
+The numbers are proxies a person still has to confirm by playing. Targets and why: docs/FUN_CHECK.md.
+"""
+import json
+import sys
+from pathlib import Path
+
+RUNS = Path(__file__).resolve().parents[1] / "captures" / "agent"
+
+# (low, high) the healthy band; None = no bound on that side. See docs/FUN_CHECK.md.
+TARGETS = {
+    "first_contact_s": (None, 8.0),
+    "engaged_share": (0.35, 0.80),
+    "longest_quiet_s": (None, 15.0),
+    "accuracy": (0.15, 0.70),
+    "moves_per_min": (6.0, None),
+    "stuck_share": (None, 0.10),
+    "deaths_per_min": (None, 3.0),
+}
+
+
+def load(run):
+    folder = run if isinstance(run, Path) else RUNS / run
+    states = []
+    n = 0
+    while (folder / f"state-{n}.json").is_file():
+        states.append(json.loads((folder / f"state-{n}.json").read_text(encoding="utf-8-sig")))
+        n += 1
+    actions = {}
+    for p in folder.glob("action-*.json"):
+        actions[int(p.stem[7:])] = json.loads(p.read_text(encoding="utf-8-sig"))
+    return folder, states, actions
+
+
+def signals(run):
+    folder, states, actions = load(run)
+    if len(states) < 3:
+        return {"run": folder.name, "error": f"only {len(states)} observations"}
+    t0, t1 = states[0]["seconds"], states[-1]["seconds"]
+    span = max(t1 - t0, 1e-6)
+    engaged = quiet_run = longest_quiet = stuck = 0.0
+    last_score = (states[0]["score"], states[0]["rival"])
+    lead, lead_changes = 0, 0
+    for a, b in zip(states, states[1:]):
+        dt = b["seconds"] - a["seconds"]
+        seen = bool(a["visible"]) and not a["dead"]
+        scored = (b["score"], b["rival"]) != last_score
+        last_score = (b["score"], b["rival"])
+        if seen:
+            engaged += dt
+        quiet_run = 0.0 if (seen or scored or a["dead"]) else quiet_run + dt
+        longest_quiet = max(longest_quiet, quiet_run)
+        act = actions.get(a["turn"], {})
+        if abs(act.get("forward", 0)) >= .5 and b["speed"] < 60 and not b["dead"]:
+            stuck += dt
+        d = b["score"] - b["rival"]
+        now = (d > 0) - (d < 0)
+        if now and lead and now != lead:
+            lead_changes += 1
+        lead = now or lead
+    last, first = states[-1], states[0]
+    minutes = span / 60
+    moves = sum(last[k] - first[k] for k in ("dashes", "slides"))
+    jumps = sum(1 for t, a in actions.items() if a.get("jump"))
+    shots = last["shots"] - first["shots"]
+    first_contact = next((s["seconds"] - t0 for s in states if s["visible"]), None)
+    out = {
+        "run": folder.name, "map": last["map"], "mode": last["mode"], "skill": last["skill"],
+        "seconds": round(span, 1),
+        "outcome": "unfinished" if last["winner"] < 0 else ("won" if last["winner"] in (0, last["seat"]) else "lost"),
+        "score": f'{last["score"]}-{last["rival"]}',
+        "margin": abs(last["score"] - last["rival"]),
+        "lead_changes": lead_changes,
+        "first_contact_s": None if first_contact is None else round(first_contact, 1),
+        "engaged_share": round(engaged / span, 2),
+        "longest_quiet_s": round(longest_quiet, 1),
+        "accuracy": round((last["hits"] - first["hits"]) / shots, 2) if shots else None,
+        "moves_per_min": round((moves + jumps) / minutes, 1),
+        "stuck_share": round(stuck / span, 2),
+        "deaths_per_min": round(last["deaths"] / minutes, 2),
+    }
+    flags = []
+    for k, (lo, hi) in TARGETS.items():
+        v = out.get(k)
+        if v is None:
+            flags.append(f"{k}: none" if k == "first_contact_s" else None)
+            continue
+        if lo is not None and v < lo:
+            flags.append(f"{k} {v} < {lo}")
+        if hi is not None and v > hi:
+            flags.append(f"{k} {v} > {hi}")
+    out["flags"] = [f for f in flags if f]
+    return out
+
+
+def panel(rows):
+    """Across runs: does skill change the result, and is anything flagged in most runs?"""
+    ok = [r for r in rows if "error" not in r]
+    notes = []
+    by_skill = {}
+    for r in ok:
+        by_skill.setdefault(r["skill"], []).append(r["outcome"] == "won")
+    if len(by_skill) > 1:
+        rates = {k: sum(v) / len(v) for k, v in sorted(by_skill.items())}
+        notes.append("win rate by skill " + ", ".join(f"{k}:{v:.0%}" for k, v in rates.items()))
+        if len(set(rates.values())) == 1:
+            notes.append("skill does not change the result: difficulty is not working")
+    counts = {}
+    for r in ok:
+        for f in r["flags"]:
+            key = f.split(" ")[0].rstrip(":")
+            counts[key] = counts.get(key, 0) + 1
+    for k, c in sorted(counts.items(), key=lambda x: -x[1]):
+        if c * 2 >= len(ok):
+            notes.append(f"{k} flagged in {c} of {len(ok)} runs")
+    return notes
+
+
+def main(argv):
+    as_json = "--json" in argv
+    runs = [a for a in argv if a != "--json"]
+    if not runs:
+        print(__doc__)
+        return 2
+    rows = [signals(r) for r in runs]
+    notes = panel(rows) if len(rows) > 1 else []
+    if as_json:
+        print(json.dumps({"runs": rows, "panel": notes}, indent=2))
+    else:
+        for r in rows:
+            print(json.dumps(r))
+        for n in notes:
+            print("PANEL", n)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
