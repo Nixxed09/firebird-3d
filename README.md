@@ -65,6 +65,15 @@ out, you get Quicksilver. Replay starts fresh.
 | 2 / down | Echo | Ring the bell 1.5 seconds sooner |
 | 3 / right | Dawnheart | Your rescues heal you for 10 extra HP and each ally for 5 extra HP |
 
+### Giant bosses
+
+At half health the Forge Titan throws five embers instead of three. Dodge
+past the edge of the fan. The Iron Colossus slams twice. Watch for the second
+windup and jump again as the next ring reaches you. The Belfry Giant calls
+reinforcements and sends a slower bouncing charge between its two flasks.
+Keep moving after the flasks land. When a boss turns gold, close in and
+use **F / LB** to free it.
+
 ### Weapons
 
 You always have the sixgun. Five more guns stand around the hall and change every wave.

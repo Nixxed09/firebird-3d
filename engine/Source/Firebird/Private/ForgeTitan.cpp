@@ -60,7 +60,7 @@ FFBBody AForgeTitan::Body() const
 
 AForgeTitan::AForgeTitan()
 {
-    MaxHp = Hp = 720.f;
+    MaxHp = Hp = 840.f;
     CrackBelow = 0.f;
     CrackTime = 9999.f;
     WindupTime = .72f;
@@ -90,7 +90,7 @@ void AForgeTitan::ConfigureBoss(EFBGiantBoss Kind, int32 Players)
     switch (Kind)
     {
     case EFBGiantBoss::IronColossus:
-        MaxHp = Hp = 960.f + 500.f * Extra;
+        MaxHp = Hp = 1120.f + 600.f * Extra;
         Speed = 132.f;
         WindupTime = 0.78f;
         ShellTint = FLinearColor(0.072f, 0.068f, 0.064f);
@@ -98,7 +98,7 @@ void AForgeTitan::ConfigureBoss(EFBGiantBoss Kind, int32 Players)
         SetActorScale3D(FVector(2.15f));
         break;
     case EFBGiantBoss::BellGiant:
-        MaxHp = Hp = 900.f + 460.f * Extra;
+        MaxHp = Hp = 1050.f + 550.f * Extra;
         Speed = 162.f;
         WindupTime = 0.70f;
         ShellTint = FLinearColor(0.135f, 0.095f, 0.056f);
@@ -108,7 +108,7 @@ void AForgeTitan::ConfigureBoss(EFBGiantBoss Kind, int32 Players)
         SetActorScale3D(FVector(2.25f));
         break;
     default:
-        MaxHp = Hp = 720.f + 420.f * Extra;
+        MaxHp = Hp = 840.f + 500.f * Extra;
         Speed = 145.f;
         WindupTime = 0.72f;
         ShellTint = FLinearColor(0.10f, 0.078f, 0.062f);
@@ -316,14 +316,18 @@ bool AForgeTitan::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFi
         WindupT = 0;
         Multi_Cracked();
     }
-    else if (LifeFraction <= .5f && !Pulses && !bPulse)
+    else if (LifeFraction <= .5f)
     {
-        State = EHollowState::Chase;
-        WindupT = 0;
-        bNextRing = true;
-        Cooldown = .8f;
-        bPulse = true;
+        // An early slam against someone at its feet must not skip the bell toll.
         if (BossKind == EFBGiantBoss::BellGiant) SummonEscorts();
+        if (!Pulses && !bPulse)
+        {
+            State = EHollowState::Chase;
+            WindupT = 0;
+            bNextRing = true;
+            Cooldown = .6f;
+            bPulse = true;
+        }
     }
     ForceNetUpdate();
     return false;
@@ -356,11 +360,17 @@ void AForgeTitan::SweepPulse()
         Passed.Add(*It);
         const bool Jumped = It->GetCharacterMovement()->IsFalling() &&
             It->GetActorLocation().Z > GetActorLocation().Z - 184.f + 130.f;
-        if (!Jumped) It->Hurt(BossKind == EFBGiantBoss::IronColossus ? 20.f : 18.f, GetActorLocation());
+        if (!Jumped) It->Hurt(BossKind == EFBGiantBoss::IronColossus ? 28.f : 24.f, GetActorLocation());
         UE_LOG(LogFirebird,Display,TEXT("FB_TITAN pulse P%d %s"), It->PlayerIndex+1, Jumped ? TEXT("jumped") : TEXT("hit"));
     }
     PrevRadius = R;
-    if (R > 3000.f) { PulseAt = -1.f; bPulse = false; Cooldown = BossKind == EFBGiantBoss::IronColossus ? .38f : .5f; }
+    if (R > 3000.f)
+    {
+        PulseAt = -1.f;
+        bPulse = false;
+        bNextRing = bEchoPending;
+        Cooldown = bEchoPending ? .12f : .32f;
+    }
 }
 
 void AForgeTitan::Think(float Dt)
@@ -377,6 +387,8 @@ void AForgeTitan::Think(float Dt)
             PrevRadius = 0;
             PulseAt = Clock();
             ++Pulses;
+            // A pair starts only on a new phase-two slam. Never chain off the echo itself.
+            bEchoPending = BossKind == EFBGiantBoss::IronColossus && LifeFraction <= .5f && !bEchoPending;
             bNextRing = false;
             if (BossKind == EFBGiantBoss::BellGiant) FB::Sound(this, TEXT("hollow_break"), GetActorLocation(), 1.f, 0.55f);
         }
@@ -391,7 +403,7 @@ void AForgeTitan::Think(float Dt)
                 {
                     const EFBProjectileKind PK = (FMath::Abs(i) == 2) ? EFBProjectileKind::ArcCharge : EFBProjectileKind::IronCobble;
                     const FVector V = AEmberProjectile::BallisticVelocity(Origin, AimPoint, 1120.f, PK).RotateAngleAxis(14.f * i, FVector::UpVector);
-                    AEmberProjectile::LaunchKind(GetWorld(), Origin, V, this, 13.f, PK, false);
+                    AEmberProjectile::LaunchKind(GetWorld(), Origin, V, this, 16.f, PK, false);
                 }
             }
             else if (BossKind == EFBGiantBoss::BellGiant)
@@ -399,21 +411,28 @@ void AForgeTitan::Think(float Dt)
                 // Twin arcing Aether Flasks at marked player + bouncing ArcCharge at a second co-op teammate
                 const FVector BaseV = AEmberProjectile::BallisticVelocity(Origin, AimPoint, 1280.f, EFBProjectileKind::AetherFlask);
                 for (float Off : { -5.f, 5.f })
-                    AEmberProjectile::LaunchKind(GetWorld(), Origin, BaseV.RotateAngleAxis(Off, FVector::UpVector), this, 13.f, EFBProjectileKind::AetherFlask, false);
+                    AEmberProjectile::LaunchKind(GetWorld(), Origin, BaseV.RotateAngleAxis(Off, FVector::UpVector), this, 16.f, EFBProjectileKind::AetherFlask, false);
+                // A slower bouncing charge follows between the flasks. Keep moving after the first dodge.
+                if (LifeFraction <= .5f)
+                {
+                    const FVector Charge = AEmberProjectile::BallisticVelocity(Origin, AimPoint, 940.f, EFBProjectileKind::ArcCharge);
+                    AEmberProjectile::LaunchKind(GetWorld(), Origin, Charge, this, 14.f, EFBProjectileKind::ArcCharge, false);
+                }
                 for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
                     if (!It->bDead && It->GetController() && It->PlayerIndex != MarkedSeat && Sees(*It))
                     {
                         const FVector V2 = AEmberProjectile::BallisticVelocity(Origin, It->GetActorLocation(), 1160.f, EFBProjectileKind::ArcCharge);
-                        AEmberProjectile::LaunchKind(GetWorld(), Origin, V2, this, 12.f, EFBProjectileKind::ArcCharge, false);
+                        AEmberProjectile::LaunchKind(GetWorld(), Origin, V2, this, 14.f, EFBProjectileKind::ArcCharge, false);
                         break;
                     }
             }
             else
             {
-                // Classic Forge Titan 3-brand arcing fan
+                // Fill the gaps at half health, keeping the same outer dodge lanes.
                 const FVector BaseV = AEmberProjectile::BallisticVelocity(Origin, AimPoint, 1120.f, EFBProjectileKind::Brand);
-                for (int32 i = -1; i <= 1; ++i)
-                    AEmberProjectile::LaunchKind(GetWorld(), Origin, BaseV.RotateAngleAxis(19.f * i, FVector::UpVector), this, 12.f, EFBProjectileKind::Brand, false);
+                const int32 EachSide = LifeFraction <= .5f ? 2 : 1;
+                for (int32 i = -EachSide; i <= EachSide; ++i)
+                    AEmberProjectile::LaunchKind(GetWorld(), Origin, BaseV.RotateAngleAxis(19.f * i / EachSide, FVector::UpVector), this, 15.f, EFBProjectileKind::Brand, false);
             }
             ++Fans;
             // A longer fight should still be winnable after a player runs dry.
@@ -423,7 +442,7 @@ void AForgeTitan::Think(float Dt)
         }
         WindupT = 0;
         State = EHollowState::Chase;
-        Cooldown = BossKind == EFBGiantBoss::BellGiant ? 1.45f : 1.65f;
+        Cooldown = BossKind == EFBGiantBoss::BellGiant ? 1.15f : 1.30f;
         ForceNetUpdate();
         return;
     }

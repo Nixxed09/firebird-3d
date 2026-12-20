@@ -2,6 +2,26 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, tougher giant bosses
+
+**Asked.** Make the bosses more powerful and harder to beat.
+
+**Changed.** Raised solo health by one sixth and scaled the extra health per
+teammate. Shortened recovery and increased projectile and ring damage. At half
+health the Titan fills the gaps in its fan, the Colossus slams twice with two
+windups, and the Belfry Giant adds a slow charge. An early slam no longer skips
+the bell's call for escorts. Kept the jump warnings, spark refills and gold finish.
+
+**Checked.** A local MSVC harness ran the combat methods against simulated actors
+and a clock. All 24 cases passed across three bosses, one to four players and
+both early and normal slams. Checks included attack counts, damage, jump
+avoidance, a single escort call and the melee finish. Physics, replication,
+actual escort placement and player difficulty need Unreal play. Memory Watch
+blocked the build during this check.
+
+**Next.** Play Giants' Gauntlet solo and in co-op. Check the second jump cue
+and the space to dodge between the Belfry Giant's escorts.
+
 ## 2026-12-20, RIVET opening qualifiers and the first Firebird broadcast
 
 **Asked.** Give agents a way to play and improve Firebird, then make a sports show from the games.

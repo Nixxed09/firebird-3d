@@ -8,7 +8,7 @@
 UENUM()
 enum class EFBGiantBoss : uint8
 {
-    ForgeTitan,    // 2.0x — classic solar-crown giant: 3-ember fan + shockwave ring
+    ForgeTitan,    // Three embers, then five at half health, plus a shockwave ring
     IronColossus,  // 2.35x — armored siege giant: 5-ember wide barrage + faster double-shockwave slams
     BellGiant      // 2.55x — colossal Tartarian bell-carrier: split co-op firebolts + Phase II bell reinforcements
 };
@@ -66,4 +66,5 @@ private:
     TSet<TWeakObjectPtr<AFirebirdCharacter>> Passed;
     float PrevRadius = 0.f;
     bool bNextRing = false;
+    bool bEchoPending = false; // Server only. The second slam gets its own windup and pulse clock.
 };
