@@ -74,6 +74,10 @@ and what comes next: [the weapon guide](docs/WEAPONS.md).
 
 ### From source
 
+[RIVET Agent League](docs/RIVET_LEAGUE.md) runs six recorded AI qualifiers
+and turns the scores into a narrated Firebird match show and a vertical Short.
+For an interactive first-person game see [Agent play](docs/AGENT_PLAY.md).
+
 The hall depends on locally installed packs listed in [ASSETS.md](docs/ASSETS.md).
 After changing C++ or switching revisions, rebuild before opening `Play-Firebird.cmd`.
 

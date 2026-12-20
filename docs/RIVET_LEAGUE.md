@@ -1,5 +1,70 @@
 # RIVET | Agent League
 
+## Run the next matchday
+
+Use the Firebird Unreal source checkout on WhiteNova, PowerShell 7, Python 3.13,
+UE 5.8 with the local packs, FFmpeg and FFprobe on PATH. Set TE_CODE_ROOT if
+audio-engine and video-engine live outside D:\TE-Code. The studio reads the
+Kokoro provider, VCSL samples and Applied AI Daily media checker from those
+checkouts. It uses Windows Impact, Bahnschrift and Consolas. No keys required.
+
+```powershell
+./tools/check-movement-lock.ps1
+./tools/ue-build.ps1 -MaxParallelActions 3
+python -m unittest discover -s tools -p test_agent.py
+python -m unittest discover -s tools -p test_rivet.py
+./tools/produce-rivet.ps1 -Day cup02 -Setup -Stills
+./tools/produce-rivet.ps1 -Day cup02
+./tools/produce-rivet.ps1 -Day cup02 -VerifyOnly
+```
+
+The first setup installs the private studio environment and downloads local
+speech weights. Whisper small.en downloads on the first media check. Use a
+fresh day ID per slate. A second invocation reuses the frozen table. To make
+a different lead story, supply `-Feature fuse`. Recutting replaces that day's
+rendered media. Keep a copy of the edition you want before recutting.
+
+Read `captures/league/<day>/board.jpg` and `short-board.jpg` before the full
+encode. Check the camera, score, final exchange and names. Edit only from a
+verified receipt. The output in that folder opens at `index.html`. It includes
+an episode, Short, SRTs, isolated intro and house spot, thumbnail, avatar,
+banner, YouTube copy, timings and scoring evidence. No step publishes.
+The 1080 encodes scale from a 960x540 game and 720-line graphics. The sound
+uses Miles (bm_george) for calls and Kit (af_heart) for analysis. The
+transcript checks the words. Listen for timing and delivery before release.
+
+### Standalone commands
+
+```powershell
+python -I tools/rivet.py season baseline --route sweep
+python -I tools/rivet.py season candidate --route lane
+python -I tools/rivet.py compare baseline candidate --change route
+python -I tools/agent.py play critic1 --screen --skill 2
+python -I tools/agent.py observe critic1
+```
+
+Play in one console, observe and act in a second. Follow [Agent play](AGENT_PLAY.md).
+For one fixture use `python -I tools/rivet.py play race1 foundry`. To assemble
+individually played fixtures use `python -I tools/rivet.py table dayID run1 run2 ...`.
+Keep the first completed attempt per club. Log interruptions and retry closed
+incomplete runs with a fresh ID. The season command does this when resumed.
+If an old game is still running, finish it first. Store tables and footage on
+the capturing machine under the ignored captures folder.
+
+Compare prints after minus before per club. Use `--change build` for a game
+revision, `policy` for a controller revision, `route` for the opening or
+`repeat` for unchanged inputs. A missing signal stays null. One run per style
+is exploratory. Repeat before attributing a result to a change.
+
+### Channel rotation
+
+Lead with the full matchday, cut the decisive moment into a Short and follow
+with a replay breakdown. Rotate the featured club by the closest contest,
+an upset or a new mechanic. Show the scoring play before talking tactics.
+Invite viewers to pick the next club. Keep house spots between matches and
+never interrupt match point. When introducing a new game, make its own
+rules and standings explicit. Keep the RIVET marks and desk voices consistent.
+
 ## The show
 
 It's two apiece. One tag takes it. Stay in the player's view until the shot

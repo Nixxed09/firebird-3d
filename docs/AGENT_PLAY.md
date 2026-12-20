@@ -9,6 +9,15 @@ It can queue for up to 15 minutes while another Unreal job is using the machine.
 
 ## Play one round
 
+For the [RIVET competition, studio commands and comparison protocol](RIVET_LEAGUE.md)
+use the league runner. For an unranked critic session, add `--screen` to
+`play`. In this mode the terminal, `observe` and `act` expose just the turn,
+the first-person PNG and whether play finished. Inspect the PNG before acting.
+Stay out of the raw receipts until the round closes. The interface hides
+telemetry from the player, while local files remain accessible for verification.
+Use `--film` to save the frames between turns too. This costs disk space and
+time. Leave it off for a normal review.
+
 Keep this process open in one terminal. Choose a fresh run name.
 
 ```powershell

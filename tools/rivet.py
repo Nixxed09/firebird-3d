@@ -189,6 +189,13 @@ def main():
         runs = []
         for club in CLUBS:
             run = name(args.id + "-" + club)
+            retry = 0
+            while (agent.RUNS / run / "closed.json").exists():
+                prior = agent.RUNS / run
+                if (prior / "state-0.json").is_file() and agent.report(prior)["outcome"] != "unfinished":
+                    break
+                retry += 1
+                run = name(f"{args.id}-{club}-{retry}")
             if not (agent.RUNS / run).exists():
                 play(run, club, args.route)
             row = fixture(run)

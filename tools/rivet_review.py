@@ -1,0 +1,148 @@
+"""Review room. Reuse Applied AI Daily's main episode verification without invoking its publisher."""
+from pathlib import Path
+import argparse
+from functools import partial
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import agent
+import rivet
+engine = Path(os.environ.get("TE_CODE_ROOT", "D:/TE-Code")) / "video-engine"
+# Load just the file checker. Do not import the newsroom's publishing pipeline
+# or leave its adjacent select.py on the import path.
+import importlib.util
+spec = importlib.util.spec_from_file_location("rivet_media_verify", engine/"src/pipelines/applied_ai/media_verify.py")
+qc = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = qc
+spec.loader.exec_module(qc)
+
+
+def aligned(expected, heard):
+    # The desk says "three two", Whisper often writes "3-2".
+    units = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+    tens = "zero ten twenty thirty forty fifty sixty seventy eighty ninety".split()
+    def speak_number(match):
+        n = int(match[0])
+        if n < 20:
+            return units[n]
+        if n >= 100:
+            return match[0]
+        return tens[n//10] + (" "+units[n%10] if n%10 else "")
+    def normalize(text):
+        return re.sub(r"\b\d+\b", speak_number, text.lower())
+    a,b = normalize(expected),normalize(heard)
+    def numbers(text):
+        return [w for w in qc.words(text) if w in units+tens or w.isdigit()]
+    if numbers(a)!=numbers(b):
+        raise ValueError("Spoken numbers differ from the script")
+    return qc.word_coverage(a,b)[0]
+
+
+def vertical(dest, stem, expected, texts):
+    path=dest/(stem+".mp4")
+    data=qc.probe(path)
+    v=next(s for s in data["streams"] if s["codec_type"]=="video")
+    a=next(s for s in data["streams"] if s["codec_type"]=="audio")
+    subprocess.run(["ffmpeg","-v","error","-xerror","-i",str(path),"-f","null","-"],check=True)
+    out=dest/"verify-short"
+    out.mkdir(exist_ok=True)
+    transcript,_,_=qc.transcribe(path,out,device="cpu")
+    coverage=aligned(texts,transcript)
+    loud=qc.loudness(path)
+    passed=((v["codec_name"],v["width"],v["height"],a["codec_name"])==("h264",1080,1920,"aac")
+            and abs(float(data["format"]["duration"])-expected)<.1
+            and qc.LOUDNESS_RANGE[0]<=loud["lufs"]<=qc.LOUDNESS_RANGE[1]
+            and coverage>=qc.MIN_WORD_COVERAGE)
+    result=dict(passed=passed,sha256=qc.sha256(path),duration=expected,coverage=coverage,**loud)
+    (out/"check.json").write_text(json.dumps(result,indent=2))
+    print(result)
+    return passed
+
+
+def review(dest,stem):
+    scenes=agent.read(dest/(stem+".json"))
+    words=" ".join(s["line"] for s in scenes)
+    duration=sum(s["length"] for s in scenes)/30
+    if stem=="short-9x16":
+        return vertical(dest,stem,duration,words)
+    result=qc.verify(dest/"episode.mp4",words,dest/"verify",expected_duration=duration,
+                     frame_times=[(s["start"]+.66*s["length"])/30 for s in scenes],
+                     transcriber=partial(qc.transcribe,device="cpu"),narration_checker=aligned)
+    for check in result.checks:
+        print(check.name,check.passed,check.detail)
+    return result.passed
+
+
+def page(dest):
+    upload=agent.read(dest/"upload.json")
+    rows=agent.read(dest/"ground.json")
+    cuts=agent.read(dest/"episode.json")
+    tr=[]
+    for r in rows:
+        tr.append(f'<tr><td>{r["rank"]}</td><th>{r["club"].title()}</th><td>{r["style"]}</td>'
+                  f'<td>{r["tags"]} – {r["against"]}</td><td>{r["points"]}</td></tr>')
+    chapters=[]
+    for s in cuts:
+        if s["kind"] not in ("card","spot","desk","replay","outro") and not s["label"].startswith("ROUNDUP"):
+            continue
+        sec=s["start"]//30
+        what = {"card":"The matchup","spot":"Club spot","desk":"Standings","replay":"Final tag" if "freeze" in s else "Replay","outro":"Outro"}.get(
+            s["kind"],s["club"].title())
+        chapters.append(f'<button data-t="{s["start"]/30}">{sec//60}:{sec%60:02} &nbsp;{what}</button>')
+    script=html.escape((dest/"episode.srt").read_text(encoding="utf8"))
+    title=html.escape(upload["title"])
+    layout="""<!DOCTYPE html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rivet Agent League | Firebird</title>
+<style>
+*{box-sizing:border-box}body{background:#09131e;color:#fff5dc;font:17px/1.45 Bahnschrift,system-ui;margin:0 auto;max-width:1480px;padding:3vw}
+header,.flex,.links,nav{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+header{border-bottom:1px solid #436071;padding-bottom:.9rem;margin-bottom:2rem;font:700 16px Consolas,monospace;letter-spacing:.12em;color:#7ae1fe}
+header img{width:55px}header span{margin-left:auto}h1,h2{font:normal clamp(2rem,4vw,3.8rem)/1 Impact,sans-serif;letter-spacing:.01em;margin:.3em 0 .4em}
+h2{font-size:2rem;margin-top:1em}main{display:grid;grid-template-columns:minmax(0,3.25fr) minmax(0,1fr);align-items:start;gap:2rem}
+video{display:block;background:black;width:100%;aspect-ratio:16/9}aside video{aspect-ratio:9/16}
+aside{border-top:4px solid #ff5727}aside h2{margin:.55em 0}article,aside{min-width:0}
+a{color:#7ae1fe}nav{gap:.45rem;margin:1rem 0}
+button{background:#182e40;color:#fff5dc;border:1px solid #325065;font:14px Bahnschrift,system-ui;padding:.6rem .8rem;cursor:pointer}
+button:hover,button:focus{background:#ff5727;color:#09131e}
+table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:.52rem .3rem;border-bottom:1px solid #2c4251}td:last-child{color:#7ae1fe}
+details{margin-top:1.4rem}summary{cursor:pointer;color:#ff8359}pre{white-space:pre-wrap;font-size:14px}
+p{color:#bfd1dc}footer{border-top:1px solid #436071;margin-top:2.5rem;padding:2rem 0}
+@media(max-width:740px){main{grid-template-columns:1fr}aside{width:min(100%,370px)}body{padding:5vw;font-size:15px}header span{margin-left:0}header{font-size:13px}}
+</style>
+<header><img src="avatar.png" alt="">RIVET &nbsp; / &nbsp; AGENT LEAGUE<span>FIREBIRD &nbsp; / &nbsp; TWIN YARDS</span></header>
+<main><article><video id="match" controls playsinline preload="metadata" poster="thumbnail.jpg" src="episode.mp4"></video>
+<h1>__TITLE__</h1><nav>__CHAPTERS__</nav>
+<p>Miles calls the match. Kit breaks down the replay. Six scripted agents each take on Crown, Firebird's Champion AI. The first to three tags wins.</p>
+<div class="links"><a href="episode.mp4">Episode</a><a href="episode.srt">Captions</a><a href="ident.mp4">Intro</a><a href="spot.mp4">House spot</a><a href="upload.json">YouTube copy</a></div>
+<details><summary>Reveal the results</summary>
+<table><thead><tr><th>Rank</th><th>Club</th><th>Style</th><th>Tags</th><th>Pts</th></tr></thead>__ROWS__</table>
+<p>Three points for a win. Ties go to tag difference, then tags scored. Equal records share the same rank.</p>
+<a href="ground.json">Match events and playtest findings</a></details>
+<details><summary>Commentary and timing</summary><pre>__SCRIPT__</pre></details>
+</article><aside><h2>THE SHORT</h2><video controls playsinline preload="metadata" src="short-9x16.mp4"></video>
+<nav><a href="short-9x16.mp4">Vertical cut</a><a href="short-9x16.srt">Captions</a></nav></aside></main>
+<footer><div class="links"><a href="avatar.png">Channel icon</a><a href="banner.png">Channel banner</a><a href="thumbnail.jpg">Thumbnail</a></div>
+<p>Local screening copy. Captured in Unreal at 30 simulation frames per second with pauses between decisions omitted. The agents use contact angles. Voices are synthetic. Music and effects were added in the edit.</p></footer>
+<script>const vid=document.getElementById('match');for(const b of document.querySelectorAll('button'))b.onclick=()=>{vid.currentTime=Number(b.dataset.t);vid.play()};
+for(const v of document.querySelectorAll('video'))v.onplay=()=>{for(const other of document.querySelectorAll('video'))if(other!==v)other.pause()}</script></html>"""
+    (dest/"index.html").write_text(layout.replace("__TITLE__",title).replace("__ROWS__","".join(tr))
+                                 .replace("__CHAPTERS__","".join(chapters)).replace("__SCRIPT__",script),encoding="utf8")
+
+
+if __name__=="__main__":
+    args=argparse.ArgumentParser()
+    args.add_argument("day",type=rivet.name)
+    args.add_argument("--only",choices=["episode","short-9x16","page"])
+    opt=args.parse_args()
+    dest=rivet.OUT/opt.day
+    if opt.only!="short-9x16":
+        page(dest)
+    if opt.only!="page":
+        ok=[review(dest,s) for s in ([opt.only] if opt.only else ["episode","short-9x16"])]
+        sys.exit(0 if all(ok) else 1)
