@@ -549,18 +549,43 @@ void AFirebirdHUD::DrawHUD()
     }
     if (P->HurtDirT > 0.f)
     {
+        // Which way the hit came from: a filled crimson wedge and arrowhead on a ring round the crosshair,
+        // on a dark backing so it reads on the golden town. Full strength for 0.4 s, then it fades.
+        // Hits from behind get a bigger mark: they are the ones a player cannot see (agent duels, Dec 2026).
         const FVector To = (P->LastHurtFrom - P->GetActorLocation()).GetSafeNormal2D();
-        const float RelA = FMath::DegreesToRadians(To.Rotation().Yaw - P->GetControlRotation().Yaw);
-        const FVector2D D(FMath::Sin(RelA), -FMath::Cos(RelA));
-        const FVector2D At = FVector2D(Cx, Cy) + D * 110.f * S;
-        const FVector2D Side(-D.Y, D.X);
-        const FLinearColor C(1.f, 0.15f, 0.05f, P->HurtDirT);
-        for (int32 k = -3; k <= 3; ++k)   // a short arc facing the attacker
+        const float RelA = FMath::DegreesToRadians(FRotator::NormalizeAxis(To.Rotation().Yaw - P->GetControlRotation().Yaw));
+        const float Alpha = FMath::Clamp(P->HurtDirT / 0.6f, 0.f, 1.f);
+        const float Behind = FMath::Clamp((FMath::Abs(RelA) - HALF_PI) / HALF_PI, 0.f, 1.f);   // 0 at the side, 1 dead behind
+        const float Fresh = FMath::Clamp((P->HurtDirT - 0.85f) / 0.15f, 0.f, 1.f);              // a pop on each new hit
+        const float Sz = S * (1.f + 0.3f * Behind) * (1.f + 0.12f * Fresh);
+        const float R0 = 150.f * S, R1 = R0 + 20.f * Sz, Tip = R1 + 26.f * Sz;
+        const float Span = FMath::DegreesToRadians(24.f) * (1.f + 0.25f * Behind);
+        const FVector2D C0(Cx, Cy);
+        auto Dir = [](float T) { return FVector2D(FMath::Sin(T), -FMath::Cos(T)); };
+        auto Tri = [&](const FVector2D& A, const FVector2D& B, const FVector2D& Cc, const FLinearColor& Col)
         {
-            const FVector2D A0 = At + Side * (k * 9.f * S) - D * (FMath::Abs(k) * 2.f * S);
-            const FVector2D A1 = At + Side * ((k + 1) * 9.f * S) - D * (FMath::Abs(k + 1) * 2.f * S);
-            if (k < 3) DrawLine(A0.X, A0.Y, A1.X, A1.Y, C, 5.f * S);
-        }
+            FCanvasUVTri T;
+            T.V0_Pos = A; T.V1_Pos = B; T.V2_Pos = Cc;
+            T.V0_Color = T.V1_Color = T.V2_Color = Col;
+            FCanvasTriangleItem Item(T, GWhiteTexture);
+            Item.BlendMode = SE_BLEND_Translucent;
+            Canvas->DrawItem(Item);
+        };
+        auto Mark = [&](float Grow, const FLinearColor& Col)
+        {
+            const float In = R0 - Grow, Out = R1 + Grow, Sp = Span + Grow / R0;
+            const int32 N = 8;
+            for (int32 k = 0; k < N; ++k)
+            {
+                const float T0 = RelA - Sp + 2.f * Sp * k / N, T1 = RelA - Sp + 2.f * Sp * (k + 1) / N;
+                const FVector2D I0 = C0 + Dir(T0) * In, I1 = C0 + Dir(T1) * In, O0 = C0 + Dir(T0) * Out, O1 = C0 + Dir(T1) * Out;
+                Tri(I0, O0, O1, Col); Tri(I0, O1, I1, Col);
+            }
+            const float W2 = FMath::DegreesToRadians(11.f) + Grow / R0;
+            Tri(C0 + Dir(RelA - W2) * Out, C0 + Dir(RelA) * (Tip + Grow * 1.6f), C0 + Dir(RelA + W2) * Out, Col);
+        };
+        Mark(3.f * S, FLinearColor(0.02f, 0.f, 0.f, 0.55f * Alpha));
+        Mark(0.f, FLinearColor(0.95f, 0.08f, 0.03f, 0.92f * Alpha));
     }
     // a release: a warm solar gilt flush, and the heal announced near the top (never over the target)
     if (P->ReleaseFlash > 0.f)

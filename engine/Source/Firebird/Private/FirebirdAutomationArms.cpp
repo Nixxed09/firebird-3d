@@ -154,6 +154,15 @@ void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
             for (TActorIterator<AFBRange> It(GetWorld()); It; ++It) It->SetActorTickEnabled(false);   // no waves while we measure
             P->TeleportOwned(Here, 0);
         }
+        // The damage-direction mark, once: a hit from behind, then one from the front-left (no health is taken).
+        if (Kind == 0)
+        {
+            const FVector Fwd = P->GetControlRotation().Vector().GetSafeNormal2D(), Left(Fwd.Y, -Fwd.X, 0.f);   // +Y is right in Unreal
+            if (At(1.0f)) { P->LastHurtFrom = P->GetActorLocation() - Fwd * 600.f; P->HurtDirT = 1.f; P->DamageFlash = .45f; }
+            if (At(1.15f)) Shot(TEXT("0-hurt-behind"));
+            if (At(1.7f)) { P->LastHurtFrom = P->GetActorLocation() + (Fwd + Left) * 500.f; P->HurtDirT = 1.f; }
+            if (At(1.85f)) Shot(TEXT("0-hurt-front-left"));
+        }
         if (StageT > 2.5f) Next(1);
         return;
     }
