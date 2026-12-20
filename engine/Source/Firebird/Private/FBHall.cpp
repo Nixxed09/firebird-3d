@@ -16,6 +16,7 @@
 #include "AIController.h"
 #include "FBTactics.h"
 #include "FBHeroes.h"
+#include "FBDuelRules.h"
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
@@ -81,6 +82,7 @@ void AFBHall::BeginPlay()
 // Offline Spark Rush uses a regular Firebird pawn. It has to see a Hollow,
 // turn, move, reload, respawn and earn every point through the usual hit path.
 FVector AFBHall::SteerDuelist(AFirebirdCharacter* Me, AFirebirdCharacter* Foe, float Dt, int32 Skill, FDuelMind& M, bool& bSees)
+        DuelTagGoal = FFBDuelRules::Get().Tags;
 {
     auto& I = Me->Input;
     I = FFirebirdInput();
@@ -336,6 +338,7 @@ bool AFBHall::SpawnHollow(const TArray<AFirebirdCharacter*>& Players)
         {-1160,-260,118}, {920,260,118}, {-420,260,118}, {120,-260,118}
     };
     const bool bTown = IsTown(GetWorld());
+    DOREPLIFETIME(AFBHall, DuelTagGoal);
     const TArrayView<const FVector> Places = bTown ? MakeArrayView(TownPlace(GetWorld()).Sites) : MakeArrayView(Sites);
     for (int32 Pass = 0; Pass < 2; ++Pass)
     for (int32 i = 0; i < Places.Num(); ++i)
@@ -418,6 +421,8 @@ void AFBHall::EndRound(int32 Result)
         FBWorldDrama::RecordOutcome(Contract().Id, Result == 0);
     }
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT hall_finished winner=%d wave=%d"), Winner, Wave);
+    // A fresh start for the next fight, so damage doesn't snowball the leader (rule set "fresh").
+    if (bDuel && !bArena && FFBDuelRules::Get().bHealOnTag) Player->Health = Player->MaxHealth;
     ForceNetUpdate();
 }
 

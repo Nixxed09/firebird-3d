@@ -10,6 +10,7 @@
 #include "FBFx.h"
 #include "FBMoment.h"
 #include "FBHall.h"
+#include "FBDuelRules.h"
 #include "FBAshgateWorld.h"
 #include "FBUnderworldDirector.h"
 #include "FBLaunchVent.h"
@@ -476,6 +477,15 @@ void AFirebirdCharacter::ReadInput()
             if (GetNetMode() == NM_Standalone) PC->RestartLevel();
             else if (AFBHall* MutHall = AFBHall::Get(GetWorld())) MutHall->Countdown = 0;
             return;
+        }
+        // V / d-pad right: flip the duel rule set for the next match (blind letters, docs/SHOOTER_RESEARCH.md)
+        if (Hall->bDuel && !Hall->bArena && (PC->WasInputKeyJustPressed(EKeys::V) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right)))
+        {
+            if (FFBDuelRules::Flip())
+            {
+                FB::Sound2D(this, TEXT("ui_tick"), 0.8f, 1.7f);
+                if (AFBHall* RulesHall = AFBHall::Get(GetWorld())) RulesHall->DuelTagGoal = FFBDuelRules::Get().Tags;
+            }
         }
         if (const TCHAR* PairMap = DayNightPairMap(GetWorld()))
         {
@@ -1190,6 +1200,10 @@ void AFirebirdCharacter::Hurt(float Amount, const FVector& From, AActor* By)
 {
     if (!HasAuthority() || bDead) return;
     if (GetWorld()->GetTimeSeconds() < ProtectedUntil) return;   // just back on your feet
+    // Duel rule set "slower" etc.: scale player-on-player damage so a fight lasts long enough to move.
+    if (Cast<AFirebirdCharacter>(By))
+        if (const AFBHall* DuelHall = AFBHall::Get(GetWorld()); DuelHall && DuelHall->bDuel && !DuelHall->bArena)
+            Amount *= FFBDuelRules::Get().Damage;
     Health -= Amount;
     const FVector At = GetActorLocation();
     UE_LOG(LogFirebird, Display, TEXT("FB_EVENT hurt P%d amount=%.0f health=%.0f at (%.0f, %.0f) from (%.0f, %.0f)"),
