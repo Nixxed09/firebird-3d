@@ -670,6 +670,12 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                         }
                         AimAt(P,It->GetActorLocation()+FVector(0,0,20));
                         P->Input.bFireHeld = P->Input.bAimHeld = true;
+                        // -FBTinder: open with a bomb whenever one is ready and the rival is close (proves bombs hurt rivals)
+                        if (FParse::Param(FCommandLine::Get(), TEXT("FBTinder")) && P->GetDistanceTo(*It) < 900.f && P->TinderCooldown <= 0.f)
+                        {
+                            P->Input.bThrow = true;
+                            P->Input.bFireHeld = false;
+                        }
                         P->Input.Move.Y = P->GetDistanceTo(*It)>650 ? .7f : 0.f;
                     }
             return;

@@ -255,6 +255,7 @@ public:
 
 private:
     friend class AFBSunBolt;
+    friend class AEmberProjectile;   // a thrown Tinder Bomb hurts rivals in Duel and Free for All
     bool DuelHit(AActor* Other, float Amount, const FVector& At = FVector::ZeroVector, bool bWeak = false);
     void BlastAt(const FVector& At, const FFBWeaponDef& D, uint8 Rarity);   // host
     void ReadInput();

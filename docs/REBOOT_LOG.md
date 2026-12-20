@@ -2,6 +2,24 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-19, night: the Tinder Bomb hurts rivals in versus
+
+**Asked.** "whats left to do to turn this into an epic cod level shooter", then "you pick".
+
+**Found.** Grenade (Tinder Bomb, X / 4 / D-pad right) and melee (Ember Fist, F) already exist. The fist
+hurts rivals through `DuelHit`, but a thrown bomb only ever hurt Hollows: in Duel and Free for All it did
+nothing to the other player.
+
+**Changed.** `AEmberProjectile::Detonate` also sends player-owned bomb blasts through `DuelHit`
+(friend of `AFirebirdCharacter`): 1.25 x damage with the same falloff, capped at 85, walls block it, a
+direct hit lands in full. `DuelHit` keeps it out of co-op and respects spawn protection. Log line
+`FB_EVENT tinder_hit`. Test switch `-FBTinder`: the Duel guest bot throws whenever a bomb is ready and
+the rival is within 9 m.
+
+**Proof (bot-played, two copies, headless guest).** `ue-hall-test -Duel -HeadlessRole guest -Extra
+'-FBTinder'` passed (`captures/ue/duel-20261219-220114`): `tinder_hit by=P2 on=P1 direct=1` on the host,
+round_finished winner=2, guest_scores. Not played by a person; co-op not rerun (unchanged path).
+
 ## 2026-12-19, night: the golden look put back (grade and Twin Yards stone)
 
 **Asked.** Check every update since 12-16, then "agents decide".

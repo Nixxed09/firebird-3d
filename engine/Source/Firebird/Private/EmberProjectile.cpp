@@ -348,6 +348,27 @@ void AEmberProjectile::Detonate(const FVector& At, const FVector& Normal, AActor
             // TinderBomb hits hard enough to launch KO'd enemies in ragdoll!
             It->TakeHit(Damage * Falloff, BlastDir, true, OwnerPlayer);
         }
+        // Versus: the same bomb hurts rivals, through DuelHit like every gun, so it never touches a
+        // co-op friend and respects spawn protection. Walls stop the blast; a direct hit lands in full.
+        if (OwnerPlayer && OwnerPlayer->HasAuthority())
+        {
+            FCollisionQueryParams Q(SCENE_QUERY_STAT(TinderVersus), false, this);
+            const FVector From = At + Normal * 12.f;
+            for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
+            {
+                if (*It == OwnerPlayer || It->bDead) continue;
+                const FVector Body = It->GetActorLocation() + FVector(0.f, 0.f, 30.f);
+                const float Dist = FVector::Dist(Body, At);
+                const bool bDirect = (*It == DirectHit);
+                if (!bDirect && Dist > BlastR) continue;
+                FHitResult Wall;
+                if (!bDirect && GetWorld()->LineTraceSingleByObjectType(Wall, From, Body, FCollisionObjectQueryParams(ECC_WorldStatic), Q)) continue;
+                const float Falloff = bDirect ? 1.f : FMath::Clamp(1.f - Dist / BlastR * 0.65f, 0.35f, 1.f);
+                if (OwnerPlayer->DuelHit(*It, FMath::Min(85.f, Damage * 1.25f * Falloff), Body))
+                    UE_LOG(LogFirebird, Display, TEXT("FB_EVENT tinder_hit by=P%d on=P%d dist=%.0f direct=%d dead=%d"),
+                        OwnerPlayer->PlayerIndex + 1, It->PlayerIndex + 1, Dist, bDirect ? 1 : 0, It->bDead ? 1 : 0);
+            }
+        }
     }
     else
     {
