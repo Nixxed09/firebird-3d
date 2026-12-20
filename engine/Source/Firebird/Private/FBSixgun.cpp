@@ -15,6 +15,7 @@
 #include "FBWeaponModel.h"
 #include "FBBellRow.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "TimerManager.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -156,7 +157,7 @@ namespace
 
 // ---- building it -------------------------------------------------------------------------------
 
-void FBWeaponModel::BuildSixgun(AActor* Owner, USceneComponent* Root, FSixgun& Out)
+void FBWeaponModel::BuildSixgun(AActor* Owner, USceneComponent* Root, FSixgun& Out, bool bClose)
 {
     auto Part = [&](USceneComponent* To, const TCHAR* Name, const FVector& At)
     {
@@ -178,6 +179,48 @@ void FBWeaponModel::BuildSixgun(AActor* Owner, USceneComponent* Root, FSixgun& O
     Out.Gate = Part(Root, TEXT("gate"), SixgunGateAt);
     Out.Rod = Part(Root, TEXT("rod"), SixgunRodAt);
     Out.Hammer->SetRelativeRotation(FRotator(FullCock, 0, 0));
+    auto* Holder = Cast<AFirebirdCharacter>(Owner);
+    if (!Holder || Owner->GetNetMode() == NM_DedicatedServer) return;
+
+    // Same model at both distances. The external model only needs the
+    // broad bands. Fine indexing travels with the drum in the hand view.
+    const bool Vesper = Owner->GetWorld()->GetMapName().EndsWith(TEXT("L_TownRow"));
+    auto* Metal = Holder->GunFinish(true);
+    auto* Enamel = Holder->GunFinish(false);
+    UMaterialInterface* Edge = Vesper ? LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Game/Firebird/ArtKitV01/Materials/M_FB_GoldEdge.M_FB_GoldEdge")) : Metal;
+    if (!Edge) Edge = Metal;
+    auto* Disc = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    auto Inlay = [&](USceneComponent* Parent, UStaticMesh* Form, const FVector& At, const FVector& Size,
+                     const FRotator& Turn, UMaterialInterface* Finish)
+    {
+        auto* C = NewObject<UStaticMeshComponent>(Owner);
+        C->SetStaticMesh(Form);
+        C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        C->SetCanEverAffectNavigation(false);
+        C->SetupAttachment(Parent);
+        C->SetRelativeTransform(FTransform(Turn, At, Size * .01f));
+        C->SetMaterial(0, Finish);
+        C->SetCastShadow(false);
+        C->RegisterComponent();
+        Out.All.Add(C);
+    };
+    const FRotator Along(90, 0, 0);
+    Inlay(Out.Body, Disc, FVector(9.39f,0,4.645f), FVector(1.92f,1.92f,.32f), Along, Metal);
+    Inlay(Out.Cylinder, Disc, FVector(-1.39f,0,0), FVector(4.22f,4.22f,.32f), Along, Enamel);
+    if (!bClose) return;
+    Inlay(Out.Cylinder, Disc, FVector(-1.63f,0,0), FVector(4.22f,4.22f,.105f), Along, Edge);
+    Inlay(Out.Body, Disc, FVector(16.32f,0,4.645f), FVector(1.92f,1.92f,.20f), Along, Enamel);
+    if (Vesper)
+        for (float X : {9.1f, 16.58f})
+            Inlay(Out.Body, Disc, FVector(X,0,4.645f), FVector(1.92f,1.92f,.125f), Along, Edge);
+    auto* Cut = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    for (int32 I = 0; I < 6; ++I)
+    {
+        const FRotator Clock(0,0,I * 60.f);
+        const FRotator CutAngle = (Clock.Quaternion() * FRotator(0,45,0).Quaternion()).Rotator();
+        Inlay(Out.Cylinder, Cut, Clock.RotateVector(FVector(-.18f,0,2.075f)), FVector(.36f,.36f,.052f), CutAngle, Edge);
+    }
 }
 
 bool FBWeaponModel::HasGlove()
@@ -213,41 +256,9 @@ void AFirebirdCharacter::BuildSixgunHand(USceneComponent* To, TArray<TObjectPtr<
 void AFirebirdCharacter::BuildSixgunView(USceneComponent* Root, TArray<UStaticMeshComponent*>& Parts)
 {
     FBWeaponModel::FSixgun Gun;
-    FBWeaponModel::BuildSixgun(this, Root, Gun);
+    FBWeaponModel::BuildSixgun(this, Root, Gun, true);
     GunBody = Gun.Body; GunCylinder = Gun.Cylinder; GunHammer = Gun.Hammer; GunTrigger = Gun.Trigger; GunGate = Gun.Gate; GunRod = Gun.Rod;
     Parts.Append(Gun.All);
-    if (GetWorld()->GetMapName().EndsWith(TEXT("L_TownRow")))
-    {
-        // Vesper. Inlay dimensions in cm from the period model. Keep the groove and
-        // chamber mouths open, and parent the index diamonds to the moving steel.
-        auto* Gold = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Firebird/ArtKitV01/Materials/M_FB_GoldEdge.M_FB_GoldEdge"));
-        auto* Disc = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-        auto* Cut = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-        auto Inlay = [&](USceneComponent* Parent, UStaticMesh* Form, const FVector& At, const FVector& Size,
-                         const FRotator& Turn, UMaterialInterface* Finish)
-        {
-            auto* C = NewObject<UStaticMeshComponent>(this);
-            C->SetStaticMesh(Form);
-            C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            C->SetCanEverAffectNavigation(false);
-            C->SetupAttachment(Parent);
-            C->SetRelativeTransform(FTransform(Turn, At, Size * .01f));
-            C->SetMaterial(0, Finish);
-            C->RegisterComponent();
-            Parts.Add(C);
-        };
-        const FRotator Along(90, 0, 0);
-        for (float X : {9.1f, 9.39f, 16.32f, 16.58f})
-            Inlay(GunBody, Disc, FVector(X,0,4.645f), FVector(1.92f,1.92f,.125f), Along, Gold);
-        for (float X : {-1.63f, -1.39f})
-            Inlay(GunCylinder, Disc, FVector(X,0,0), FVector(4.22f,4.22f,.105f), Along, Gold);
-        for (int32 I = 0; I < 6; ++I)
-        {
-            const FRotator Clock(0,0,I * 60.f);
-            const FRotator CutAngle = (Clock.Quaternion() * FRotator(0,45,0).Quaternion()).Rotator();
-            Inlay(GunCylinder, Cut, Clock.RotateVector(FVector(-.18f,0,2.075f)), FVector(.36f,.36f,.052f), CutAngle, Gold);
-        }
-    }
     RoundMesh = SixgunPart(TEXT("round"));
     CaseMesh = SixgunPart(TEXT("case"));
     auto Brass = [&](USceneComponent* To, UStaticMesh* Shape)

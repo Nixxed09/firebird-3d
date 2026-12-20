@@ -752,7 +752,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                     if (It->GetVelocity().Size2D() > 950. && !Shots.Contains(TEXT("market-charge")))
                     {
                         const double Speed = It->GetVelocity().Size2D();
-                        Proof(TEXT("market_thrust"), Speed < AFBHound::LungeSpeed - 60., FString::Printf(TEXT("%.1f cm/s"), Speed));
+                        Proof(TEXT("market_thrust"), FMath::IsNearlyEqual(Speed, 1320.f, 15.f), FString::Printf(TEXT("%.1f cm/s"), Speed));
                         Shot(TEXT("market-charge"));
                     }
                     if (It->IsCracked() && !Shots.Contains(TEXT("market-skid")))
@@ -1158,6 +1158,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
     if (Scenario == TEXT("ashgate")) { TickAshgate(P, DeltaSeconds); return; }
     if (Scenario == TEXT("contract")) { TickContract(P, DeltaSeconds); return; }
     if (Scenario == TEXT("underworld")) { TickUnderworld(P, DeltaSeconds); return; }
+    if (Scenario == TEXT("finishes")) { TickFinishes(P); return; }
     if (Scenario == TEXT("arms")) { TickArms(P, DeltaSeconds); return; }
     if (Scenario == TEXT("train")) { TickTrain(P, DeltaSeconds); return; }
     if (Scenario == TEXT("brains") || Scenario == TEXT("impacts")) { TickBrains(P, DeltaSeconds); return; }

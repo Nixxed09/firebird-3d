@@ -1,4 +1,5 @@
 #include "FBWeaponModel.h"
+#include "FirebirdCharacter.h"
 #include "FBWeapons.h"
 #include "Firebird.h"
 #include "FBArt.h"
@@ -24,6 +25,26 @@ namespace
         return A;
     }
 
+}
+
+void AFirebirdCharacter::RefreshGunFinish()
+{
+    // The replicated hero drives both surfaces. Keep baked wood, bluing,
+    // leather, sight contrast and weapon-specific energy colours intact.
+    const FFBHeroDef& Hero = FBHeroes::Get(HeroIndex);
+    if (GunEnamel) GunEnamel->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(Hero.Coat, Hero.Trim, .16f));
+    if (GunMetal) GunMetal->SetVectorParameterValue(TEXT("Color"), Hero.Metal);
+}
+
+UMaterialInstanceDynamic* AFirebirdCharacter::GunFinish(bool bMetal)
+{
+    auto& Finish = bMetal ? GunMetal : GunEnamel;
+    if (!Finish)
+    {
+        Finish = FB::MakeSurface(this, FLinearColor::Black, 0.f, bMetal ? .30f : .22f, bMetal ? .88f : .12f);
+        RefreshGunFinish();
+    }
+    return Finish.Get();
 }
 
 FBWeaponModel::FParts FBWeaponModel::Build(AActor* Owner, USceneComponent* Parent, uint8 Kind, bool bClose)
@@ -61,6 +82,18 @@ FBWeaponModel::FParts FBWeaponModel::Build(AActor* Owner, USceneComponent* Paren
     C->RegisterComponent();
     const int32 GlowSlot = C->GetMaterialIndex(TEXT("M_AetherGlow"));
     if (GlowSlot != INDEX_NONE) C->SetMaterial(GlowSlot, FB::MakeSurface(Owner, D.Glow, 0.f, .3f, .9f));
+    // Pickups have no holder. Only change a named fittings slot, never
+    // material zero on a new model with an unknown layout.
+    if (auto* Holder = Cast<AFirebirdCharacter>(Owner))
+    {
+        for (FName Fitting : {FName(TEXT("M_Brass")), FName(TEXT("M_PolishedBrass")), FName(TEXT("M_SatinSteel"))})
+        {
+            const int32 Slot = C->GetMaterialIndex(Fitting);
+            if (Slot == INDEX_NONE) continue;
+            C->SetMaterial(Slot, Holder->GunFinish(true));
+            break;
+        }
+    }
     if (Anim)
     {
         C->SetAnimationMode(EAnimationMode::AnimationSingleNode);

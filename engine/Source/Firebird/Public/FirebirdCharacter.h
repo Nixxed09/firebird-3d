@@ -9,6 +9,7 @@
 class UCameraComponent;
 class UPointLightComponent;
 class UStaticMeshComponent;
+class UMaterialInstanceDynamic;
 class AHollow;
 
 // What the player is pressing this frame. Real input fills it from the
@@ -126,6 +127,8 @@ public:
     UFUNCTION() void OnRep_HeroIndex();
     UFUNCTION(Server, Reliable) void Server_SetHero(uint8 Index);
     void ApplyHeroTraits(bool bRestoreHealth = false);
+    // Shared by the view, body and cached weapons of this holder only.
+    UMaterialInstanceDynamic* GunFinish(bool bMetal);
     FLinearColor HeroColor() const { return FBHeroes::Get(HeroIndex).Coat; }
     const TCHAR* HeroName() const { return FBHeroes::Get(HeroIndex).Name; }
     float MaxHealth = 100.f;
@@ -256,6 +259,7 @@ public:
 
 private:
     friend class AFBSunBolt;
+    friend class UFirebirdAutomation; // inspect the actual cached view and body models
     friend class AEmberProjectile;   // a thrown Tinder Bomb hurts rivals in Duel and Free for All
     bool DuelHit(AActor* Other, float Amount, const FVector& At = FVector::ZeroVector, bool bWeak = false);
     void BlastAt(const FVector& At, const FFBWeaponDef& D, uint8 Rarity);   // host
@@ -327,6 +331,9 @@ private:
     // the figure other players see
     UPROPERTY() USceneComponent* Body;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> HeroProps;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GunEnamel;
+    UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GunMetal;
+    void RefreshGunFinish();
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ViewGloves;
     // the sixgun's own gloved hands, piece by piece: body, index1, index2, thumb1, thumb2 (FBSixgun.cpp)
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> GloveR;
