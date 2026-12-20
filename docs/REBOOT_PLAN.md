@@ -25,7 +25,10 @@ the same fight. A frame rate over the title menu cannot answer those questions.
 
 **The look, decided by Phoenix on December 16, 2026.** The golden town in `evidence/look-target/golden-day.jpg`
 is the whole game, seen at different moments. The torch men in that picture are the enemies; they replace
-the stone ones. Do not design new stone enemies. Levels: [LEVELS.md](LEVELS.md). Connected Ashgate world & subway blueprint: [WORLD_PLAN.md](WORLD_PLAN.md). Master Node Roadmap (`N0`–`N9`), Fire & Rebuilding Lifecycle, Cultural Biomes, Factions & Reusable Model Primitives: [MASTER_NODE_ROADMAP.md](MASTER_NODE_ROADMAP.md) · [PRIMITIVES_REFERENCE.md](PRIMITIVES_REFERENCE.md). The four 4.5-star quality tracks: [QUALITY_TRACKS.md](QUALITY_TRACKS.md).
+the stone ones. Do not design new stone enemies. **Warm gold stone and full colour, not white marble or a grey film grade**:
+on 2026-12-18 a monochrome grade (saturation 0.42) and white Carrara Twin Yards slipped in and measured 41 colour
+strength against the picture's 131; on 2026-12-19 both were put back (grade in `sky-lighting.v1.json`, stone in
+`build_twin_yards.py`). Compare any new map with the picture before committing it. Levels: [LEVELS.md](LEVELS.md). Connected Ashgate world & subway blueprint: [WORLD_PLAN.md](WORLD_PLAN.md). Master Node Roadmap (`N0`–`N9`), Fire & Rebuilding Lifecycle, Cultural Biomes, Factions & Reusable Model Primitives: [MASTER_NODE_ROADMAP.md](MASTER_NODE_ROADMAP.md) · [PRIMITIVES_REFERENCE.md](PRIMITIVES_REFERENCE.md). The four 4.5-star quality tracks: [QUALITY_TRACKS.md](QUALITY_TRACKS.md).
 
 ### Build order and proof
 

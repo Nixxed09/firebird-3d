@@ -2,6 +2,26 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-19, night: the golden look put back (grade and Twin Yards stone)
+
+**Asked.** Check every update since 12-16, then "agents decide".
+
+**Found.** On 12-18 a monochrome film grade (saturation 0.42) and white Carrara Twin Yards had moved the game away
+from Phoenix's 12-16 pick (picture C, golden town). Colour strength: picture 131, golden square in game 116,
+Twin Yards 41 (`docs/evidence/look-target/look-drift-20261218.jpg`).
+
+**Did.**
+- `sky-lighting.v1.json` film grade: saturation 1.08, contrast 1.05, bloom 0.45, vignette 0.28, warmer day gains;
+  exposure +0.6 to +0.7 at night, twilight and golden hour (the darker stone lost about 40% brightness there).
+- `build_twin_yards.py`: walls, floor, trim, steps and plaster use the golden town's M_TW_Wall/Floor/Cut/Step/Smooth.
+  Marble columns and cellar stone stay.
+- REBOOT_PLAN: the look paragraph now says warm gold stone, not white marble or a grey grade.
+
+**Checked.** `check_style_regression.py` 72/72. Twin Yards rebuilt, REALMSKY_GOLDEN 440/0. Live capture
+`captures/ue/ashgate-20261219-220019` all_ok 9/9. Day colour 124 (picture 131), bright 121
+(`docs/evidence/look-target/twin-yards-golden-20261219.jpg`). Dawn and dusk are still dim (66 and 78) and orange.
+Not checked: other maps under the new grade; no person has looked yet.
+
 ## 2026-12-19: The World Bell, a mythic arena at two hours (branch `claude/world-bell`, not merged yet)
 
 **Asked.** *"build this map for firebird, and the other games use it eventually, get much more in the spirit of this and stay out of the realistic ness, lets build this as epic as we can"*, then *"keep building this out ... go"*.

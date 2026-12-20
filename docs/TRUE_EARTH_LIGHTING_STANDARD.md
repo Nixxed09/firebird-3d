@@ -20,7 +20,7 @@ Previously, every game — and every individual map — invented its own directi
    - Disciplined Sky Ambient (`SkyLight` `0.16..1.00`, NEVER `4.8`!)
    - Sky Zenith / Horizon & Atmosphere Luminance (Charter rule: *a lit ceiling, never black*)
    - Exponential & Volumetric Fog (Charter rule: *horizon at eye level, by haze*)
-   - Locked Camera Exposure & Editorial Monochrome Film Grade (`saturation 0.42`, `contrast 1.12`, `bloom 0.28`)
+   - Locked Camera Exposure & Golden Town Film Grade (`saturation 1.08`, `contrast 1.05`, `bloom 0.45`, warm day gains; set 2026-12-19 back to Phoenix's 12-16 look pick, picture C `docs/evidence/look-target/golden-day.jpg`)
    - Practical Lamp Threshold (`sun_alt_deg < 11.5°` turns street lanterns, chandeliers, and backlit windows ON automatically)
 
 ---

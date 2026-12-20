@@ -145,12 +145,14 @@ def init_materials():
     if bronze_asset:
         M["brass"] = bronze_asset
     # Unified Chiseled Luxury Marble Architectural Palette (Law A2: One committed material grammar — zero unfinished rubble!)
-    M["stone"] = load_town_mat("M_TW_CarraraMarble")
-    M["floor"] = load_town_mat("M_TW_InlaidMarbleFloor")
-    M["cut"] = load_town_mat("M_TW_CarraraMarble")
-    M["trim"] = load_town_mat("M_TW_CarraraMarble")
-    M["step"] = load_town_mat("M_TW_CarraraMarble")
-    M["plaster"] = load_town_mat("M_TW_CarraraMarble")
+    # 2026-12-19: back to the golden town's own warm stone (Phoenix's look pick, picture C,
+    # docs/evidence/look-target/golden-day.jpg). The white Carrara pass read as a grey museum.
+    M["stone"] = load_town_mat("M_TW_Wall")
+    M["floor"] = load_town_mat("M_TW_Floor")
+    M["cut"] = load_town_mat("M_TW_Cut")
+    M["trim"] = load_town_mat("M_TW_Cut")
+    M["step"] = load_town_mat("M_TW_Step")
+    M["plaster"] = load_town_mat("M_TW_Smooth")
     M["dado"] = load_town_mat("M_TW_RomanBrick")
     M["skyline"] = load_town_mat("M_TW_RomanBrick")
     M["cellar"] = load_town_mat("M_TW_NeroMarble")
