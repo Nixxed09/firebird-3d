@@ -28,5 +28,7 @@ private:
     int32 Deaths = 0;
     bool bWasDead = false;
     bool bPicture = true;
+    bool bFilm = false;
+    int32 FilmFrame = 0;
     double Deadline = 0;
 };

@@ -27,6 +27,7 @@ TStatId UFBAgent::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_STAT(UFBAgent, 
 void UFBAgent::OnWorldBeginPlay(UWorld& World)
 {
     Super::OnWorldBeginPlay(World);
+    bFilm = FParse::Param(FCommandLine::Get(), TEXT("FBFilm"));
     Deadline = FPlatformTime::Seconds() + 180;
     if (World.GetNetMode() != NM_Standalone || !FParse::Value(FCommandLine::Get(), TEXT("FBOut="), Dir) || Dir.IsEmpty())
         FPlatformMisc::RequestExit(false, TEXT("Agent needs a standalone game and an output directory"));
@@ -70,6 +71,7 @@ void UFBAgent::Observe(AFirebirdCharacter* P, AFBHall* Hall)
     S->SetNumberField(TEXT("pitch"), FRotator::NormalizeAxis(P->GetControlRotation().Pitch));
     S->SetNumberField(TEXT("yaw"), P->GetControlRotation().Yaw);
     S->SetBoolField(TEXT("picture"), bPicture);
+    if (bFilm) S->SetNumberField(TEXT("film_frame"), FilmFrame);
 
     // Only screen-space contacts with line of sight. No enemy roster, navigation,
     // hidden health, aim assist or omniscient target coordinates.
@@ -165,7 +167,15 @@ void UFBAgent::Tick(float Dt)
     {
         if (P->bDead && !bWasDead) ++Deaths;
         bWasDead = P->bDead;
-        if (--FramesLeft > 0 && Hall->Winner < 0) return;
+        // One rendered view per simulation tick, never a frame while waiting for a decision.
+        // On decision boundaries use the regular observation PNG for that frame.
+        if (bFilm && Turn > 0) ++FilmFrame;
+        if (--FramesLeft > 0 && Hall->Winner < 0)
+        {
+            if (bFilm && Turn > 0)
+                FScreenshotRequest::RequestScreenshot(Dir / FString::Printf(TEXT("film-%d.png"), FilmFrame), true, false);
+            return;
+        }
         FramesLeft = 0;
         P->Input = FFirebirdInput();
         if (!UGameplayStatics::SetGamePaused(this, true))
@@ -174,7 +184,7 @@ void UFBAgent::Tick(float Dt)
             return;
         }
         Deadline = FPlatformTime::Seconds() + 180;
-        bPicture |= Hall->Winner >= 0;
+        bPicture |= bFilm || Hall->Winner >= 0;
         Observe(P, Hall);
         return;
     }

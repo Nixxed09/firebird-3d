@@ -184,15 +184,26 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def play(folder, args):
+def player_view(state, screen):
+    if not screen:
+        return state
+    return dict(turn=state["turn"], image=state["image"], finished=state["winner"] >= 0)
+
+
+def play(folder, args, controller=decide, metadata=None):
     level = MAPS[args.map or ("twin" if args.mode == "duel" else "hall")]
     folder.mkdir(parents=True)
     show({"run": folder.name, "folder": folder})
-    publish(folder / "match.json", dict(driver=args.driver))
+    screen = getattr(args, "screen", False)
+    film = getattr(args, "film", False)
+    if screen and args.driver != "interactive":
+        raise ValueError("Screen play needs an interactive driver")
+    publish(folder / "match.json", dict(driver=args.driver, screen=screen, film=film, **(metadata or {})))
     with (folder / "worker.log").open("w") as log:
         worker = subprocess.Popen(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
             "-File", str(ROOT / "tools/ue-agent.ps1"), "-RunDir", str(folder), "-Mode", args.mode,
-            "-Level", level, "-Skill", str(args.skill)], stdout=log, stderr=subprocess.STDOUT)
+            "-Level", level, "-Skill", str(args.skill)] + (["-Film"] if film else []),
+            stdout=log, stderr=subprocess.STDOUT)
         try:
             state = observe(folder, 0, worker)
             publish(folder / "build.json", dict(
@@ -201,7 +212,9 @@ def play(folder, args):
             if (state["mode"], state["map"], state["skill"]) != (
                     args.mode, level, 0 if args.mode == "siege" else args.skill):
                 raise RuntimeError(f"Wrong match: {state}")
-            show(state)
+            if film and state.get("film_frame") != 0:
+                raise RuntimeError("Rebuild the editor for continuous frame capture")
+            show(player_view(state, screen))
             if args.driver == "interactive":
                 while worker.poll() is None and not (folder / "stop").exists():
                     if (folder / f"state-{state['turn']+1}.json").exists():
@@ -211,8 +224,8 @@ def play(folder, args):
                     time.sleep(.1)
             else:
                 while state["winner"] < 0 and state["seconds"] < args.seconds:
-                    action = decide(state, args.driver)
-                    action["picture"] = state["turn"] % 25 == 0
+                    action = controller(state, args.driver)
+                    action["picture"] = film or state["turn"] % 25 == 0
                     state = act(folder, state["turn"], action, worker)
         finally:
             (folder / "stop").touch()
@@ -236,6 +249,8 @@ def main():
     panel.add_argument("run")
     panel.add_argument("--map", choices=MAPS, default="twin")
     p = commands.add_parser("play")
+    p.add_argument("--screen", action="store_true", help="Interactive PNG-only observations")
+    p.add_argument("--film", action="store_true", help="Save every rendered gameplay frame")
     p.add_argument("run")
     p.add_argument("--mode", choices=["duel", "rush", "siege"], default="duel")
     p.add_argument("--map", choices=MAPS)
@@ -276,15 +291,21 @@ def main():
         return play(folder, args)
     if not (folder / "match.json").is_file():
         parser.error("Unknown run")
+    screen = read(folder / "match.json").get("screen", False)
     if args.cmd == "observe":
-        show(observe(folder))
+        show(player_view(observe(folder), screen))
     elif args.cmd == "act":
-        show(act(folder, args.turn, json.loads(sys.stdin.read() if args.action == "-" else args.action)))
+        action = validate(json.loads(sys.stdin.read() if args.action == "-" else args.action))
+        if screen:
+            action["picture"] = True
+        show(player_view(act(folder, args.turn, action), screen))
     elif args.cmd == "stop":
         (folder / "stop").touch()
     elif args.cmd == "verify":
         show(verify(folder))
     else:
+        if screen and not (folder / "closed.json").exists():
+            raise ValueError("Screen-only match in progress")
         if args.cmd == "review":
             if args.turn < 1 or not (folder / f"state-{args.turn}.json").is_file():
                 parser.error("Cite an observed turn after a move")

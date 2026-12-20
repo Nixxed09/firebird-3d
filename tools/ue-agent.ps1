@@ -3,7 +3,8 @@ param(
   [Parameter(Mandatory)][string]$RunDir,
   [ValidateSet('duel','rush','siege')][string]$Mode,
   [ValidateSet('L_TownTwinDay','L_TownTwinNight','L_LookRoom','L_Town','L_Skylark')][string]$Level,
-  [ValidateRange(1,4)][int]$Skill
+  [ValidateRange(1,4)][int]$Skill,
+  [switch]$Film
 )
 . "$PSScriptRoot\ue-common.ps1"
 $game = $null
@@ -19,6 +20,7 @@ try {
     "-DisablePlugins=NiagaraToolsets",
     "-FBSkill=$Skill", "-FBOut=`"$RunDir`"", "-abslog=`"$RunDir\game.log`"", "-ExecCmds=DisableAllScreenMessages"
   )
+  if ($Film) { $argsUE += '-FBFilm' }
   $game = Start-Process -FilePath $FBEditor -ArgumentList $argsUE -PassThru -WindowStyle Hidden
   $game.PriorityClass = 'BelowNormal'
   if (!$game.WaitForExit(1800000)) { throw "Agent match exceeded 30 minutes." }

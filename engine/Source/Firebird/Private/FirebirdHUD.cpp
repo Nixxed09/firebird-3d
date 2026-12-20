@@ -751,6 +751,22 @@ void AFirebirdHUD::DrawHUD()
             continue;
         }
         if (Sp.Z <= 0.f) continue;   // behind the camera
+        // In Duel the roster is public, but the floating tag must not give away a flank.
+        // Trace the body, not the label anchor high above a wall.
+        if (Hall && Hall->bDuel)
+        {
+            APlayerController* Viewer = GetOwningPlayerController();
+            if (!Viewer || T->bDead || T->IsHidden()) continue;
+            FVector Eye; FRotator ViewRotation;
+            Viewer->GetPlayerViewPoint(Eye, ViewRotation);
+            FCollisionQueryParams Sight(SCENE_QUERY_STAT(FBDuelTag), false, P);
+            Sight.AddIgnoredActor(T);
+            const auto Blocked = [&](double Height)
+            {
+                return GetWorld()->LineTraceTestByChannel(Eye, T->GetActorLocation() + FVector(0, 0, Height), ECC_Visibility, Sight);
+            };
+            if (Blocked(0.) && Blocked(42.) && Blocked(70.)) continue;
+        }
         const FString Name = T->bDead ? FString::Printf(TEXT("P%d %s  DOWN"), T->PlayerIndex + 1, T->HeroName()) : FString::Printf(TEXT("P%d %s"), T->PlayerIndex + 1, T->HeroName());
         Txt(Name, 15.f, C, Sp.X, Sp.Y - 28 * S, 1);
         BrassBar(Sp.X - 28 * S, Sp.Y - 2 * S, 56 * S, 6 * S, FMath::Clamp(T->Health / T->MaxHealth, 0.f, 1.f), 0.f, C, 0.92f, 1);
