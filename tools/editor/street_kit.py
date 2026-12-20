@@ -6,6 +6,12 @@ from pathlib import Path
 
 def levels_for(keys):
     levels = json.loads((Path(__file__).parents[1] / "streets.json").read_text(encoding="utf-8"))["levels"]
+    destinations = set()
+    for spec in levels.values():
+        name = spec["map"].casefold()
+        if name in destinations:
+            raise ValueError(f"Two town moments would overwrite {spec['map']}")
+        destinations.add(name)
     if len(set(keys)) != len(keys) or not keys or any(k not in levels for k in keys):
         raise ValueError(f"Choose distinct town keys from {', '.join(levels)}. Got {keys!r}")
     return [(key, levels[key]) for key in keys]

@@ -51,23 +51,29 @@ $argList = @(
   "-BENCHMARK", "-FPS=30", "-unattended", "-abslog=`"$log`"",
   "-ExecCmds=`"DisableAllScreenMessages, r.Streaming.FullyLoadUsedTextures 1`"", "-FBAuto", "-FBScenario=$Scenario", "-FBOut=`"$out`""
 )
+function Get-StreetMap([string]$Key) {
+  if ($Key -eq 'march') { $Key = 'road' }
+  $levels = (Get-Content -Raw -LiteralPath "$PSScriptRoot/streets.json" | ConvertFrom-Json).levels
+  if (!$levels.$Key.map) { throw "Unknown town moment $Key" }
+  return "/Game/Firebird/Maps/$($levels.$Key.map)"
+}
 if ($Scenario -eq 'market') {
-  $argList = @($argList[0], '/Game/Firebird/Maps/L_TownDawn') + $argList[1..($argList.Count-1)]
+  $argList = @($argList[0], (Get-StreetMap dawn)) + $argList[1..($argList.Count-1)]
   if (!$Packaged) { $argList += '-DisablePlugins=NiagaraToolsets' }
 }
 elseif ($Scenario -eq 'town' -or $Scenario -eq 'ashgate' -or $Scenario -eq 'underworld') {
   if ($Views) { $argList += "-FBViews=$Views" }
   if ($Men) { $argList += "-FBMen" }
   $defaultTown = if ($Scenario -eq 'underworld') { 'dusk' } else { 'day' }
-  $level = @{ day = 'L_Town'; fire = 'L_TownFire'; ash = 'L_TownAsh'; march = 'L_TownRoad'; dawn = 'L_TownDawn'; dusk = 'L_TownDusk'; vault = 'L_TownVault' }[$(if ($Town) { $Town } else { $defaultTown })]
-  $argList = @($argList[0], $(if ($Map) { $Map } else { "/Game/Firebird/Maps/$level" })) + $argList[1..($argList.Count-1)]
+  $path = if ($Map) { $Map } elseif ($Town) { Get-StreetMap $Town } else { Get-StreetMap $defaultTown }
+  $argList = @($argList[0], $path) + $argList[1..($argList.Count-1)]
 }
 elseif ($Town) { $argList += "-FBTown=$Town" }
 if ($Scenario -notin @('frontend','solo','rival','timber','town','ashgate','contract','underworld','market','row')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
 if (!$Visible -and $Scenario -in @('market','row')) { $argList += '-RenderOffscreen' }
 $captureExe = $FBEditor
 if ($MarketPass) {
-  $argList = @($argList[0], '/Game/Firebird/Maps/L_TownRoad') + $argList[1..($argList.Count-1)]
+  $argList = @($argList[0], (Get-StreetMap road)) + $argList[1..($argList.Count-1)]
   $argList += @('-FBStory', '-FBMarketPass')
 }
 if (!$Visible -and $Town -eq 'march') { $argList += '-RenderOffscreen' }
@@ -82,7 +88,7 @@ if ($Packaged) {
 }
 if ($Video) { $argList += "-FBFrames" }
 if ($SoftwareAdapter -ge 0) {
-  if ($Scenario -eq 'market') {
+  if ($Scenario -in @('market','finishes')) {
     # The CPU renderer spends most of its time on the whole town's shadow maps.
     $argList = $argList -replace 'r.Streaming.FullyLoadUsedTextures 1', 'r.Streaming.PoolSize 640, r.Streaming.LimitPoolSizeToVRAM 0, r.Shadow.MaxResolution 256, r.Shadow.CSM.MaxCascades 1, r.Shadow.MaxCSMResolution 512, r.VolumetricFog 0, r.MotionBlurQuality 0, r.ShadowQuality 2'
   }

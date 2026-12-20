@@ -3,6 +3,8 @@ param(
   [ValidateSet('list','plan','build','play','check','capture')][string]$Action = 'list',
   [string]$Street = 'all',
   [string]$Uses = '',
+  [ValidateRange(0,19)][int]$Hero,
+  [switch]$Compile,
   [int]$SoftwareAdapter = -1,
   [int]$ResX = 1280,
   [int]$ResY = 720
@@ -18,6 +20,11 @@ if ($Action -in 'play','build' -and ($selected.Count -ne 1 -or !$book.streets[$s
   throw 'Pick one playable street by name.'
 }
 if ($Action -eq 'check' -and $SoftwareAdapter -ge 0) { throw 'Use capture for a rendered run.' }
+if ($PSBoundParameters.ContainsKey('Hero') -and $Action -ne 'play') { throw 'Use -Hero with play.' }
+if ($Compile) {
+  if ($Action -notin 'play','check','capture') { throw 'Use -Compile with play, check or capture.' }
+  & "$PSScriptRoot/ue-build.ps1" -MaxParallelActions 3
+}
 $failed = @()
 foreach ($id in $selected) {
   $streetDef = $book.streets[$id]
@@ -34,7 +41,9 @@ foreach ($id in $selected) {
     throw "Missing $map. Run ue-street.ps1 build $id."
   }
   if ($Action -eq 'play') {
-    & "$PSScriptRoot/ue-play.ps1" -Map "/Game/Firebird/Maps/$map" -ExtraArgs $streetDef.play -NoRecord -ResX $ResX -ResY $ResY
+    $options = @($streetDef.play)
+    if ($PSBoundParameters.ContainsKey('Hero')) { $options += "-FBHero=$Hero" }
+    & "$PSScriptRoot/ue-play.ps1" -Map "/Game/Firebird/Maps/$map" -ExtraArgs $options -NoRecord -ResX $ResX -ResY $ResY
     continue
   }
   if (!$streetDef.tests.Count) { throw "No tests for $id" }

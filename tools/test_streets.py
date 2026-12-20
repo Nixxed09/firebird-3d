@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from editor import street_kit
 
@@ -20,6 +20,12 @@ class StreetKitTests(unittest.TestCase):
         for keys in ([], ["road", "bogus"], ["road", "road"]):
             with self.assertRaises(ValueError):
                 street_kit.levels_for(keys)
+
+    def test_new_hour_cannot_overwrite_an_existing_map(self):
+        bad = {"levels": {"day": {"map": "L_Town"}, "new": {"map": "l_town"}}}
+        with patch.object(Path, "read_text", return_value=json.dumps(bad)):
+            with self.assertRaisesRegex(ValueError, "overwrite"):
+                street_kit.levels_for(["new"])
 
     def test_no_double_dressing(self):
         levels = BOOK["levels"]
