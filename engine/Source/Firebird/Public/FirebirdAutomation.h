@@ -44,7 +44,8 @@ private:
     bool bEmptying = true;      // the gun test: firing the cylinder empty
     int32 LoadShots = 0;
     float TotalT = 0.f;
-    int32 Frame = 0;
+    static int32 Frame;
+    static TArray<FString> VideoKeys;
     int32 HurtsAtWindup = 0;
     float HealthBeforeRelease = 0.f;
     float DodgeWatchT = -1.f;
