@@ -21,6 +21,8 @@ TARGETS = {
     "stuck_share": (None, 0.10),
     "deaths_per_min": (None, 3.0),
     "hurt_unseen_share": (None, 0.5),
+    "regain_s": (3.0, 12.0),       # median, tag to next sighting: not on top of each other, not a long walk
+    "quick_retags": (None, 0),     # a tag within 3 s of the last one
 }
 
 
@@ -77,6 +79,20 @@ def signals(run):
     shots = last.get("instant_shots", 0) - first.get("instant_shots", 0)
     hits = last.get("instant_hits", 0) - first.get("instant_hits", 0)
     first_contact = next((s["seconds"] for s in states if s["visible"]), None)
+    # After each tag: how long until the two find each other again, how far apart, and
+    # whether the next tag came straight away (a respawn too near the rival).
+    regain, regain_m, quick_retags = [], [], 0
+    tag_times = [b["seconds"] for a, b in zip(states, states[1:])
+                 if (b["score"], b["rival"]) != (a["score"], a["rival"]) and b["winner"] < 0]
+    all_tags = [b["seconds"] for a, b in zip(states, states[1:])
+                if (b["score"], b["rival"]) != (a["score"], a["rival"])]
+    for t in tag_times:
+        later = [s for s in states if s["seconds"] > t + 0.5 and s["visible"] and not s["dead"]]
+        if later:
+            regain.append(later[0]["seconds"] - t)
+            regain_m.append(min(v["metres"] for v in later[0]["visible"]))
+        if any(t < u <= t + 3.0 for u in all_tags):
+            quick_retags += 1
     out = {
         "run": folder.name, "map": last["map"], "mode": last["mode"], "skill": last["skill"],
         "seconds": round(t1, 1),
@@ -93,6 +109,9 @@ def signals(run):
         "deaths_per_min": round(last["deaths"] / minutes, 2),
         "hurts": hurts,
         "hurt_unseen_share": round(hurts_unseen / hurts, 2) if hurts else None,
+        "regain_s": round(sorted(regain)[len(regain) // 2], 1) if regain else None,
+        "regain_metres": round(sorted(regain_m)[len(regain_m) // 2], 1) if regain_m else None,
+        "quick_retags": quick_retags,
     }
     if (folder / "build.json").exists():
         build = json.loads((folder / "build.json").read_text(encoding="utf-8-sig"))
