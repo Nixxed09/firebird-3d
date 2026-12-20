@@ -2,6 +2,33 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, Brass and dust on Family Arcade
+
+**Asked.** Deploy the impact work and make fights, enemies and the town look
+more natural in the playable game.
+
+**Shipped.** Firebird `3d23bbb`, build `a1c5d9fbcd286b25`, ProductOS pin
+`ca5d6db7`. Shots now twist the torso according to where the blow lands and
+which way it travels. Short animation steps keep the reaction stable during
+slow frames. Short contact shadows help ground boots and props. Softened
+muzzle lighting and reduced flare and motion blur keep sights readable.
+The game keeps its existing collision, scoring and combat timing.
+
+**Checked.** The first town run used Ada Spark's saved bell bonus, conflicting
+with the baseline six-second check. Runner fix `8bc166b` selects Nix for
+that test only. Reused the same package and kept the original assertions.
+On WhiteNova the packaged boot, two-seat duel and three-wave town fight
+with all six weapons passed. Both seats recorded P2 freeing the Titan.
+See `C:/fb-ship/captures/ship/ship-20261220-113902.txt`. Both LAN games
+used headless seats on one PC. Reviewed all six software-rendered frames in
+`C:/fb-ship/captures/ue/impacts-20261220-114334`. Both bursts and both
+lasting marks passed. The updater verified the two-part download, installed
+the pinned revision and launched into L_LookRoom on the floor at z=94.
+See `captures/ue/arcade-3d23bbb-115246/summary.json`.
+
+**Next.** Check fast motion, sound and normal GPU lighting during a human
+two-PC playtest. Later Twin Yards and weapon changes are outside this pin.
+
 ## 2026-12-20, first reusable impact responses
 
 **Asked.** Give the next builder small, testable tasks for game feel and start
