@@ -2,6 +2,40 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, Market Gate in Take Back the Town
+
+**Playable locally.** Use `Play-Market-Gate.cmd` on WhiteNova with the UE
+5.8 editor and town packs installed. The story opens on the gate road.
+The first fight pairs one Clockhound with the starting Sixgun. The red
+shop leads to a rear stair, a firing gallery and a drop back to the wagon.
+See [LEVELS](LEVELS.md) for the route and repeatable checks, and
+[PRIMITIVES_REFERENCE](PRIMITIVES_REFERENCE.md) for the shared parts.
+
+**Checked.** Editor build passed. The road saved with 4,573 pieces. All
+16 town checks passed on the saved map, including the connected 401 cm
+gallery, the standing and crouching paths and the canal route.
+
+**Bot-played.** In the WhiteNova preview, six checks passed in the
+opening 6.63 seconds. A single shot registered on fore_upper_R. The
+Hound launched at 1,320 cm/s, down from 1,500. Debris bounced at street
+height. The bot dodged with 100 health and advanced to Clear the Market
+with one kill. Headless records are in the preview under
+`captures/ue/null-solo-20261220-133119` and `null-town-20261220-133152`.
+
+**Seen.** The same six checks passed in 7.23 seconds in the rendered run.
+Reviewed nine 960 by 540 frames from `captures/ue/solo-20261220-134551`.
+Two local pings at one point separate from one another and from the sights.
+Riley and the objective remain legible through the shot and the transition
+to the next group. The lateral dodge puts a crate between the camera and
+the start of the charge. The Hound slides out to the left of it. The gear
+movement is small at this scale. The software renderer used reduced detail
+and shadows off for the check. The launcher uses normal player settings.
+
+**Still to judge.** Can a player see the buckle and gear skip at combat
+distance, read the bad leg on the next stride, and find the stairs while
+under fire? Human play and a two-PC run are open. This preview has no
+Family Arcade release.
+
 ## 2026-12-20, Brass and dust on Family Arcade
 
 **Asked.** Deploy the impact work and make fights, enemies and the town look
