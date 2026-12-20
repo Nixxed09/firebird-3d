@@ -2,6 +2,16 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-19: The World Bell, a mythic arena at two hours (branch `claude/world-bell`, not merged yet)
+
+**Asked.** *"build this map for firebird, and the other games use it eventually, get much more in the spirit of this and stay out of the realistic ness, lets build this as epic as we can"*, then *"keep building this out ... go"*.
+
+**Did.** A star fort on a giant stump under the firmament, a 22 m bell in the middle; day (`L_TownBell`) and night (`L_TownBellNight`) in `/Game/FirebirdBell` (not cooked). On the day map the bell comes down live when the Titan arrives (`FBBellDrop`): the sun sets, the Low Road opens, the High Walk gap closes. Won waves keep lanterns lit. All on the branch; the doc is `docs/WORLD_BELL.md` there.
+
+**Checked.** Before the rebase onto `60bed22`: walk checks, solo Siege and two-player LAN pass on both hours. After it: build passes, but the solo bot round **times out on both bell maps** (reaches the Titan, cannot finish the last enemies); `L_Town` still passes.
+
+**Next.** Fix the bot timeout (start with `ue-capture -Scenario solo -Town bellnight`), then land the menu rows together with the cook lines and a ZIP size check. Then Nix plays five rounds on each hour.
+
 ## 2026-12-18, late evening: Unified `human-forge` v1 Tool (Riley Identity Logic + UE 5.8 MetaHuman Lift) & Wave 11 Photoreal Stage 1 Anchors
 
 **Phoenix said.** *"still no, we need to research how to make this better"* → *"you pick"* → *"look how this relates to the riley video logic and how we're generating realistic people videos, and how we could use that logic and the tools logic for making agent tools to generate a realistic builder that does human faces perfect, and we can copy any look we want and change it anyway we want"* → *"sure"*.
