@@ -164,13 +164,14 @@ def report(spec):
     runs = json.loads(ledger.read_text(encoding="utf-8"))
     bands = {**EXTRA, **fun_signals.TARGETS, **{k: tuple(v) for k, v in spec.get("bands", {}).items()}}
     rows, skipped = {}, []
-    games = set()
+    games, by_round = set(), {}
     for r in runs:
         s = fun_signals.signals(r["run"])
         if "error" in s or s["outcome"] == "unfinished":
             skipped.append(f'{r["run"]} ({s.get("error") or "unfinished"})')
             continue
         games.add(s.get("build", ("?",))[0])
+        by_round.setdefault(r["round"], set()).add(s.get("build", ("?",))[0])
         rows.setdefault(r["variant"], []).append(s)
     names = list(spec["variants"])
     base = spec["baseline"]
@@ -182,7 +183,10 @@ def report(spec):
         + (" (baseline)" if n == base else "") for n in names), ""]
     lines += [f"Finished matches per variant: " + ", ".join(f"{n} {len(rows.get(n, []))}" for n in names)
               + f". Rounds alternate the order. Game builds: {len(games)}"
-              + (" (mixed: treat every difference below as void)" if len(games) > 1 else "") + ".", ""]
+              + ("" if len(games) < 2 else
+                 " (changed between rounds, but each round played every variant on one build, so the comparison holds;"
+                 " a game change may still shift both sides)" if all(len(b) == 1 for b in by_round.values()) else
+                 " (mixed inside a round: treat every difference below as void)") + ".", ""]
     if skipped:
         lines += ["Left out: " + ", ".join(skipped) + ".", ""]
     head = "| Signal | Band | " + " | ".join(f"{n} median (range), in band" for n in names) + " | vs baseline |"
