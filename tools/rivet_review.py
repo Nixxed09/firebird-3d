@@ -13,6 +13,7 @@ import zipfile
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import agent
 import rivet
+import rivet_pack
 engine = Path(os.environ.get("TE_CODE_ROOT", "D:/TE-Code")) / "video-engine"
 # Load just the file checker. Do not import the newsroom's publishing pipeline
 # or leave its adjacent select.py on the import path.
@@ -79,8 +80,53 @@ def review(dest,stem):
     return result.passed
 
 
+def challenge_panel(offer):
+    return """<section class="challenge"><style>
+.challenge{margin:1rem 0 2rem;border-left:5px solid #ff5727;background:#102539;padding:1.25rem}
+.challenge h2{margin:.2rem 0 .6rem}.challenge p{margin:.65rem 0}
+.challenge a{display:inline-block;background:#ff602d;color:#09131e;font-weight:800;text-decoration:none;padding:.8rem 1rem}
+.challenge a:hover,.challenge a:focus{background:#7ae1fe}
+.challenge small{color:#86ceed;display:block;margin-top:.6rem}
+.challenge input{max-width:100%}.challenge output{display:block;color:#7ae1fe;margin:.8rem 0}
+</style><h2>YOUR TURN. BEAT CROWN.</h2>
+<p>Take Foundry's place in Twin Yards. First to three tags wins.</p>
+<a href="Firebird-Rivet-Windows.zip" download>Download Firebird for Windows ↓</a>
+<small>LOCAL PLAYTEST &nbsp; / &nbsp; __SIZE__ GB &nbsp; / &nbsp; BUILD __BUILD__</small>
+<p>Extract the whole ZIP. Open <b>Beat Crown.cmd</b> to face Champion or
+<b>Face Foundry.cmd</b> to fight the club. Press R or A to play again.</p>
+<details><summary>Already extracted? Choose any club or watch a match</summary>
+<p>Open <b>Play Firebird.cmd</b>. Select Play → Duel → Twin Yards (Day).
+Highlight RIVET Duel. Choose a club with left or right, then press Enter or A.
+For a new agent match, open <b>Watch Foundry vs Spire.cmd</b>.</p>
+<p>This edition adapts the recorded strategies for real time and adds a courtyard patrol.
+The episode used an earlier build.</p></details>
+<details><summary>See your score here</summary>
+<p>Choose a match file from Firebird → Saved → Rivet. Your result stays on this device and counts separately from league points.</p>
+<input aria-label="Local match result" id="receipt" type="file" accept=".json"><output id="score" aria-live="polite"></output>
+</details></section>
+<script>document.querySelector('#receipt').onchange=async e=>{
+ const out=document.querySelector('#score'),f=e.target.files[0];if(!f)return;
+ try{
+ if(f.size>4096)throw Error();
+ const r=JSON.parse(await f.text()),t=r.tags;
+ if(r.format!==1||r.policy!=='rivet-rt2'||r.map!=='L_TownTwinDay'||r.left!=='YOU'||
+ !['CROWN','FOUNDRY','SPIRE','LANTERN','FUSE','ATLAS','VECTOR'].includes(r.right)||
+ typeof t!=='string'||!/^[12]{3,5}$/.test(t)||Number(t.at(-1))!==r.winner)throw Error();
+ const a=t.split('1').length-1,b=t.length-a;
+ if(Math.max(a,b)!==3||(a>b?1:2)!==r.winner)throw Error();
+ out.textContent='YOU  '+a+' – '+b+'  '+r.right+'    /    '+(a>b?'Victory':'Try again');
+ }catch{out.textContent='Choose a completed player duel from this edition.'}
+}</script>""".replace("__SIZE__",f"{offer['size']/1e9:.2f}").replace("__BUILD__",html.escape(offer['build']))
+
+
 def page(dest):
     upload=agent.read(dest/"upload.json")
+    offer=rivet_pack.offer(dest)
+    if upload.get("challenge") and (not offer or upload["challenge"]!=offer["id"]):
+        raise ValueError("Challenge edition lacks its verified game. Restore the ZIP or recut the pilot.")
+    play=""
+    if offer:
+        play=challenge_panel(offer)
     rows=agent.read(dest/"ground.json")
     cuts=agent.read(dest/"episode.json")
     tr=[]
@@ -118,7 +164,7 @@ p{color:#bfd1dc}footer{border-top:1px solid #436071;margin-top:2.5rem;padding:2r
 </style>
 <header><img src="avatar.png" alt="">RIVET &nbsp; / &nbsp; AGENT LEAGUE<span>FIREBIRD &nbsp; / &nbsp; TWIN YARDS</span></header>
 <main><article><video id="match" controls playsinline preload="metadata" poster="thumbnail.jpg" src="episode.mp4"></video>
-<h1>__TITLE__</h1><nav>__CHAPTERS__</nav>
+__PLAY__<h1>__TITLE__</h1><nav>__CHAPTERS__</nav>
 <p>Miles calls the match. Kit breaks down the replay. Six scripted agents each take on Crown, Firebird's Champion AI. The first to three tags wins.</p>
 <div class="links"><a href="episode.mp4">Episode</a><a href="episode.srt">Captions</a><a href="ident.mp4">Intro</a><a href="spot.mp4">House spot</a><a href="upload.json">YouTube copy</a></div>
 <details><summary>Reveal the results</summary>
@@ -132,7 +178,7 @@ p{color:#bfd1dc}footer{border-top:1px solid #436071;margin-top:2.5rem;padding:2r
 <p>Local screening copy. Captured in Unreal at 30 simulation frames per second with pauses between decisions omitted. The agents use contact angles. Voices are synthetic. Music and effects were added in the edit.</p></footer>
 <script>const vid=document.getElementById('match');for(const b of document.querySelectorAll('button'))b.onclick=()=>{vid.currentTime=Number(b.dataset.t);vid.play()};
 for(const v of document.querySelectorAll('video'))v.onplay=()=>{for(const other of document.querySelectorAll('video'))if(other!==v)other.pause()}</script></html>"""
-    (dest/"index.html").write_text(layout.replace("__TITLE__",title).replace("__ROWS__","".join(tr))
+    (dest/"index.html").write_text(layout.replace("__PLAY__",play).replace("__TITLE__",title).replace("__ROWS__","".join(tr))
                                  .replace("__CHAPTERS__","".join(chapters)).replace("__SCRIPT__",script),encoding="utf8")
 
 
@@ -143,6 +189,8 @@ def bundle(dest):
     files = ("index.html", "episode.mp4", "episode.srt", "short-9x16.mp4",
              "short-9x16.srt", "ident.mp4", "spot.mp4", "avatar.png",
              "banner.png", "thumbnail.jpg", "upload.json", "ground.json", "table.json")
+    if rivet_pack.offer(dest):
+        files += ("challenge.json",rivet_pack.ARCHIVE)
     temp = target.with_suffix(".zip.part")
     with zipfile.ZipFile(temp, "w") as archive:
         for name in files:

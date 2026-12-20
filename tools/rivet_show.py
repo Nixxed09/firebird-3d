@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw, ImageOps
 import soundfile as sf
 import agent
 import rivet
+import rivet_pack
 import rivet_art as art
 import rivet_audio as sound
 
@@ -58,7 +59,7 @@ def broadcast_record(row):
                 hp=int(last["hp"]), punch=punch), images
 
 
-def story(rows, feature, short=False):
+def story(rows, feature, short=False, challenge=None):
     home = next(r for r in rows if r["club"] == feature)
     team = feature.title()
     last = home["scores"][-1]
@@ -156,7 +157,12 @@ def story(rows, feature, short=False):
         desk = (f"{top[0]} heads the table." if len(top)==1 else
                 "It's a tie at the top. " + ", ".join(top[:-1])+" and "+top[-1]+" share first place.")
         add("desk","Kit",desk+" Three points for a win, then tag difference breaks the tie.",minimum=210)
-    add("outro","Miles","Which club should we follow next?",minimum=85,delay=13)
+    if challenge:
+        line = ("Can you beat Crown? Play Firebird from the match page." if short else
+                "Your turn. Download Firebird on the match page. Beat Crown, then face Foundry.")
+        add("outro","Miles",line,label="BEAT CROWN    /    PLAY FIREBIRD",minimum=126,delay=13)
+    else:
+        add("outro","Miles","Which club should we follow next?",minimum=85,delay=13)
     return hook, cuts
 
 
@@ -318,22 +324,25 @@ def main():
         rows.append(row)
     save(dest/"ground.json",rows)
     feature=next(r for r in rows if r["club"]==args.feature)
-    hook,cuts=story(rows,args.feature)
+    challenge=rivet_pack.offer(dest)
+    hook,cuts=story(rows,args.feature,challenge=challenge)
     src=footage[feature["run"]][1177 if feature["run"]=="opening-foundry"
                                 else feature["scores"][0]["frame"]-3]
     with Image.open(src) as im:
         art.brand(dest,im.convert("RGB"),args.feature,hook)
     title=(f"{feature['hp']} HP and one punch left" if hook.endswith("HP") else
            f"Can {args.feature.title()} beat the Champion AI?")
+    invitation="Download Firebird on the local match page. Beat Crown, then face Foundry." if challenge else "Which club should we follow next?"
     save(dest/"upload.json",dict(title=title+" | Firebird • Rivet Agent League",visibility="private",
-        description="Six scripted AI clubs face Firebird's Champion bot in Twin Yards. First to three tags. "
+        pinned_comment=invitation, challenge=challenge["id"] if challenge else None,
+        description=invitation+"\n\nSix scripted AI clubs face Firebird's Champion bot in Twin Yards. First to three tags. "
         "Which club do you want to follow next?\n\nRecorded in Unreal Engine. AI voices call actual match footage. "
         "Broadcast music and effects added in post. Agents use target angles and pause between inputs.",
         tags=["Firebird","AI gaming","Rivet Agent League","Unreal Engine","agent tournament"]))
     for vertical in (False,True):
         if (args.format=="full" and vertical) or (args.format=="short" and not vertical):
             continue
-        _,scenes=story(rows,args.feature,vertical)
+        _,scenes=story(rows,args.feature,vertical,challenge)
         plan(scenes,rows)
         if args.stills:
             w,h=(180,320) if vertical else (384,216)

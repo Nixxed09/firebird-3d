@@ -122,7 +122,7 @@ def studio(s, i, rows):
             poly(d,[(x,0),(x+106,0),(x-210,720),(x-316,720)],["#1C3544","#2A4756",ORANGE][j])
         text(d,(90,170),"F I R E B I R D    /    M A T C H D A Y",22,ICE,MONO)
         lockup(d,90-slide,233,237)
-        text(d,(94,559),"TWIN YARDS     /     OPEN QUALIFIERS" if k=="ident" else "WHO GETS YOUR VOTE?",32)
+        text(d,(94,559),"TWIN YARDS     /     OPEN QUALIFIERS" if k=="ident" else s.get("label") or "WHO GETS YOUR VOTE?",32)
         bars(d,t,97,599,18,ORANGE)
     elif k=="desk":
         lockup(d,62,90,73)

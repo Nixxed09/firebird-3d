@@ -43,6 +43,15 @@ class ShowTests(unittest.TestCase):
                 self.assertLess(s["end"],self.row["frames"])
             elapsed+=s["length"]
 
+    def test_both_edits_offer_the_challenge_only_with_a_game(self):
+        for short in [True, False]:
+            _, pilot = show.story([self.row], "foundry", short)
+            _, play = show.story([self.row], "foundry", short, {"id":"opening-beat-crown"})
+            self.assertIn("follow next",pilot[-1]["line"])
+            self.assertIn("match page",play[-1]["line"])
+            self.assertIn("BEAT CROWN",play[-1]["label"])
+            self.assertEqual(pilot[:-1],play[:-1])
+
     def test_number_check_accepts_notation_and_rejects_changed_result(self):
         self.assertEqual(review.aligned("Three two. Fourteen health.","3-2. 14 health."),1)
         with self.assertRaises(ValueError):
