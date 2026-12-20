@@ -46,6 +46,7 @@ private:
     UPROPERTY(Replicated) uint8 Skips = 0;
     uint8 LastSkips = 0;
     float SkipTime = 0.f;
+    float RecoilT = 0.f;
     FVector LungeDir = FVector::ForwardVector;
     float LungeT = 0.f;     // > 0 while the lunge is live
     float BackOffT = 0.f;

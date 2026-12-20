@@ -111,7 +111,7 @@ void AFBFx::Impact(UWorld* World, const FVector& At, const FVector& Normal, EFBI
     case EFBImpactSurface::Brass:
         // Bright gold-white helmet/armor ricochet sparks + quick hot glint
         Spawn(World, At + N * 3.f, FRotator::ZeroRotator, FVector(8.f * S), FLinearColor(1.f, .88f, .52f), 5.f, .14f, 16.f * S, 260.f, FVector::ZeroVector, 0.f, true);
-        Spray(FMath::RoundToInt(9 * S), FLinearColor(1.f, .67f, .19f), 520.f * S, .58f, 3.4f, 980.f, 5.f, .95f);
+        Spray(FMath::RoundToInt(12 * S), FLinearColor(1.f, .59f, .12f), 560.f * S, .58f, 4.8f, 980.f, 6.f, .95f);
         break;
     case EFBImpactSurface::Glass:
         // Shattering amber/aether flask shards + bright flash

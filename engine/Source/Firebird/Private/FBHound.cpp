@@ -75,6 +75,9 @@ bool AFBHound::TakeShot(float Damage, const FHitResult& Hit, const FVector& Dir,
         }
     }
     ++Skips;
+    // Keep the feet carrying their existing momentum while the pawl
+    // catches. An attack already committed still has its original timing.
+    RecoilT = .26f;
     ForceNetUpdate();
     return bBroke;
 }
@@ -146,6 +149,7 @@ FVector AFBHound::Circle(const FFBSense& S, float Far) const
 
 void AFBHound::Think(float Dt)
 {
+    RecoilT = FMath::Max(0.f, RecoilT - Dt);
     FFBSense S;
     if (!Sense(S, Dt)) return;
     AFirebirdCharacter* P = S.P;
@@ -202,7 +206,13 @@ void AFBHound::Think(float Dt)
         else if (S.Dist > 820.f || !S.bSees) Go(S.Known->At, Dt);
         else Go(Circle(S, 560.f), Dt, .85f);
         // it runs the way it faces, like a dog; only its head follows you
-        Face(Heading.Rotation().Yaw, Dt, 9.f);
+        if (RecoilT > 0.f)
+        {
+            const float Recover = FMath::SmoothStep(.1f, .26f, .26f - RecoilT);
+            const float Turn = Dt * FMath::Lerp(48.f, 510.f, Recover);
+            SetActorRotation(FRotator(0, FMath::FixedTurn(GetActorRotation().Yaw, Heading.Rotation().Yaw, Turn), 0));
+        }
+        else Face(Heading.Rotation().Yaw, Dt, 9.f);
         if (AttackCooldown <= 0.f && BackOffT <= 0.f && S.bSees && !bHoldFire && S.Dist < 800.f && S.Dist > 300.f && FMath::Abs(S.To.Z) < 150.f
             && (!T->Ready() || T->Straight(GetActorLocation(), P->GetActorLocation())) && T->Claim(this, WindupTime + .6f))
         {
