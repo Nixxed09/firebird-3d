@@ -20,13 +20,14 @@ param(
   [switch]$Men,           # with -Views: a Torchman and a Warden stand in front of each camera
   [string]$Map = '',      # with -Scenario town: any other map, /Game/...
   [int]$ResX = 1280,
-  [int]$ResY = 720
+  [int]$ResY = 720,
+  [ValidateRange(0,86400)][int]$WaitSeconds = 5400
 )
 . "$PSScriptRoot\ue-common.ps1"
 
-$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-$out = Join-Path $FBRoot "captures\ue\$Scenario-$stamp"
-New-Item -ItemType Directory -Force -Path $out | Out-Null
+$stamp = Get-Date -Format "yyyyMMdd-HHmmss-fff"
+$out = Join-Path $FBRoot "captures\ue\$Scenario-$stamp-$PID"
+New-Item -ItemType Directory -Path $out | Out-Null
 $log = Join-Path $out "game.log"
 $argList = @(
   "`"$FBProject`"", "-game", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-NoSplash", "-nosound",
@@ -55,12 +56,15 @@ if ($SoftwareAdapter -ge 0) {
 }
 if ($Portraits) { $argList += "-FBPortraits" }
 $style = if ($Visible) { "Normal" } else { "Hidden" }
-Enter-FBLock
+Enter-FBLock -WaitSeconds $WaitSeconds
 $p = $null
 try {
+  Write-Output "ue-capture: $Scenario at ${ResX}x${ResY}. Log: $log"
   $p = Start-Process -FilePath $captureExe -ArgumentList $argList -PassThru -WindowStyle $style
   $null = $p.Handle
+  if (!$p.HasExited) { $p.PriorityClass = 'BelowNormal' }
   if (!$p.WaitForExit(600000)) { Stop-FBProcessTree $p; throw "The run did not finish in 10 minutes; see $log" }
+  if ($p.ExitCode -ne 0) { throw "Capture exited with code $($p.ExitCode). See $log" }
 } finally {
   Stop-FBProcessTree $p
   Exit-FBLock
@@ -90,6 +94,9 @@ if (Test-Path -LiteralPath $styleGate) {
 if ($Scenario -eq 'timber' -and (Select-String -Path $log -Pattern 'Ember(Beam|Plank).*([Ff]ailed to compile|default material)' -Quiet)) {
   throw "Burning wood fell back to a default material. See $log"
 }
-Get-Content $summary
+$json = Get-Content -LiteralPath $summary -Raw
+Write-Output $json
+$result = $json | ConvertFrom-Json
+if (-not $result.all_ok) { throw "Capture checks failed. See $summary" }
+if ($Scenario -eq 'row') { Assert-FBRowResult -Summary $summary -Result $result -Rendered }
 Write-Output "FB_CAPTURE $out"
-if (-not (Get-Content -LiteralPath $summary -Raw | ConvertFrom-Json).all_ok) { throw "Capture checks failed; see $summary" }

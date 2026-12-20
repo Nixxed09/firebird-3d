@@ -22,7 +22,9 @@ try {
     try {
       $p = Start-Process $FBEditorCmd -PassThru -WindowStyle Hidden -ArgumentList (@("`"$FBProject`"", "-ExecCmds=`"py $py`"", '-unattended', '-nosplash', '-RenderOffscreen', '-ResX=1600', '-ResY=900', "-abslog=`"$Log`"") + $More)
       $null = $p.Handle
-      if (-not $p.WaitForExit(3000000)) { Stop-FBProcessTree $p; Write-Output "$Name ran out of time." }
+      if (!$p.HasExited) { $p.PriorityClass = 'BelowNormal' }
+      if (-not $p.WaitForExit(3000000)) { throw "$Name ran out of time. See $Log" }
+      if ($p.ExitCode -ne 0) { throw "$Name exited with code $($p.ExitCode). See $Log" }
     } finally {
       Stop-FBProcessTree $p
     }
@@ -34,6 +36,9 @@ try {
     Invoke-FBEditor 'build_town.py' "$out\build.log" $buildArgs
     Select-String -Path "$out\build.log" -Pattern 'FB_TOWN|LogPython: Error|Failed to compile' | ForEach-Object { $_.Line -replace '^\[.*?\]\[.*?\]', '' } | Select-Object -Unique -First 30
     if (-not (Select-String -Quiet -Path "$out\build.log" -Pattern 'FB_TOWN DONE')) { throw "The town did not finish; see $out\build.log" }
+    if ('row' -in $Moments -and !(Select-String -Quiet -Path "$out\build.log" -SimpleMatch 'FB_TOWN saved /Game/Firebird/Maps/L_TownRow')) {
+      throw "No save confirmation for Bellfounders' Row. See $out\build.log"
+    }
   }
   if (-not $NoShots) {
     $names = @{ day = 'L_Town'; fire = 'L_TownFire'; ash = 'L_TownAsh'; road = 'L_TownRoad'; dawn = 'L_TownDawn'; dusk = 'L_TownDusk'; vault = 'L_TownVault' }

@@ -99,6 +99,25 @@ For an interactive first-person game see [Agent play](docs/AGENT_PLAY.md).
 The hall depends on locally installed packs listed in [ASSETS.md](docs/ASSETS.md).
 After changing C++ or switching revisions, rebuild before opening `Play-Firebird.cmd`.
 
+**Fast local build** (Windows, Unreal 5.8, PowerShell 7). Close the editor and run
+`.\Build-Firebird.cmd` from this folder. It compiles changed code, starts the menu
+without graphics, then plays Bellfounders' Row. Look for `FB_CHECK row PASS`
+and the path to `summary.json`. The five checks cover street entry, a locked throw,
+damage, an interruption and the release. Play it yourself with `.\Play-Firebird.cmd row`.
+
+| Add to `.\Build-Firebird.cmd` | When to use it |
+|---|---|
+| `-Status` | See who has Unreal, the build time and the latest Row run folders. |
+| `-CheckOnly` | Test the existing build between matches. Uncompiled edits won't be included. |
+| `-Render` | Check the encounter and save seven 960×540 screenshots. Combine with `-CheckOnly` to skip compilation. On WhiteNova, `-SoftwareAdapter 1` selects software rendering and implies `-Render`. |
+| `-RebuildRow` | After changing the town generator, regenerate and save `L_TownRow` before the test. Ordinary builds reuse the saved map. |
+| `-Check kinds` | Exercise another headless scenario. |
+| `-WaitSeconds 0` | Return immediately if busy. The default queue limit is 90 minutes. |
+
+The command manages its own Unreal lock. Call it directly so a waiting build
+leaves the slot open for active playtests. Use `-Help` for options. For a quick
+check of the queue itself run `pwsh -NoProfile -File tools/test-ue-queue.ps1`.
+
 | Do | Command |
 |---|---|
 | Build (close the editor first) | `.\tools\ue-build.ps1` |

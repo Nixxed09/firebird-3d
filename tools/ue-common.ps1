@@ -22,6 +22,40 @@ function Get-FBProcesses {
 # UnrealEditor(-Cmd) runs never pile up and exhaust virtual memory or GPU contexts.
 $script:FBMutex = $null
 $script:FBMutexOwned = $false
+$script:FBMutexName = 'Local\FirebirdUEToolLock'
+$script:FBPanelFile = Join-Path $FBRoot 'captures\agent\.build-hold'
+$script:FBOwnerFile = Join-Path ([IO.Path]::GetTempPath()) "FirebirdUE-$([Diagnostics.Process]::GetCurrentProcess().SessionId).txt"
+$script:FBJob = [IO.Path]::GetFileName($MyInvocation.ScriptName)
+if (!$script:FBJob) { $script:FBJob = 'PowerShell' }
+
+function Get-FBPanelPid {
+  $file = Get-Item -LiteralPath $script:FBPanelFile -Force -ErrorAction SilentlyContinue
+  if (!$file) { return }
+  $holder = 0
+  if (![int]::TryParse((Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue), [ref]$holder) -or $holder -le 0) { return }
+  $process = Get-Process -Id $holder -ErrorAction SilentlyContinue
+  # A dead panel may have left a PID which Windows has since reassigned.
+  if ($process -and $process.StartTime.ToUniversalTime() -le $file.LastWriteTimeUtc) { return $holder }
+}
+
+function Get-FBSlotStatus {
+  if ([Threading.Thread]::GetData([Threading.Thread]::GetNamedDataSlot($script:FBMutexName))) {
+    return "owned by this thread (PID $PID)"
+  }
+  $probe = New-Object System.Threading.Mutex($false, $script:FBMutexName)
+  $available = $false
+  try {
+    try { $available = $probe.WaitOne(0) }
+    catch [System.Threading.AbandonedMutexException] { $available = $true }
+    if ($available) { return 'free' }
+    $owner = Get-Content -LiteralPath $script:FBOwnerFile -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($owner) { return "busy ($owner)" }
+    return 'busy (owner unavailable)'
+  } finally {
+    if ($available) { $probe.ReleaseMutex() }
+    $probe.Dispose()
+  }
+}
 
 function Assert-FBMemoryHeadroom([double]$MinFreeCommitGB = 8.0) {
   $os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
@@ -33,35 +67,67 @@ function Assert-FBMemoryHeadroom([double]$MinFreeCommitGB = 8.0) {
   }
 }
 
-function Enter-FBLock([int]$WaitSeconds = 900, [double]$MinFreeCommitGB = 8.0) {
-  if ($script:FBMutexOwned) { return }
-  $script:FBMutex = New-Object System.Threading.Mutex($false, 'Local\FirebirdUEToolLock')
-  try {
-    $acquired = $script:FBMutex.WaitOne(0)
-    if (-not $acquired) {
-      Write-Output "ue-common: waiting for another Firebird UE5 job to finish (timeout ${WaitSeconds}s)..."
-      $acquired = $script:FBMutex.WaitOne($WaitSeconds * 1000)
+function Enter-FBLock([ValidateRange(0,86400)][int]$WaitSeconds = 900, [double]$MinFreeCommitGB = 8.0, [switch]$ForBuild) {
+  # Script scopes differ when ue-build invokes ue-capture. The thread, and
+  # therefore ownership of the Windows mutex, stays the same.
+  $slot = [Threading.Thread]::GetNamedDataSlot($script:FBMutexName)
+  $nested = [bool][Threading.Thread]::GetData($slot)
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  $budget = $WaitSeconds * 1000
+  $nextNotice = 0
+  while ($true) {
+    # A panel needs the mutex between matches. Never sleep on it while owning the mutex.
+    if ($ForBuild -and ($panel = Get-FBPanelPid)) {
+      if ($nested -or $script:FBMutexOwned) { throw "Panel PID $panel needs the Unreal slot. Run ue-build without an outer Enter-FBLock." }
+      $left = $budget - $clock.ElapsedMilliseconds
+      if ($left -le 0) { throw "Build wait expired after ${WaitSeconds}s. Playtest PID $panel still active." }
+      if ($clock.ElapsedMilliseconds -ge $nextNotice) {
+        Write-Output "Waiting for playtest PID $panel ($([Math]::Ceiling($left / 1000))s left). Unreal slot left open for matches."
+        $nextNotice = $clock.ElapsedMilliseconds + 60000
+      }
+      Start-Sleep -Milliseconds ([Math]::Min(2000L, $left))
+      continue
     }
-    if (-not $acquired) {
-      $script:FBMutex.Dispose()
-      $script:FBMutex = $null
-      throw "Timed out after ${WaitSeconds}s waiting for another Firebird UE5 job (Local\FirebirdUEToolLock)."
+    if ($script:FBMutexOwned) { return }
+    $script:FBMutex = New-Object System.Threading.Mutex($false, $script:FBMutexName)
+    try {
+      try {
+        $script:FBMutexOwned = $script:FBMutex.WaitOne(0)
+        while (!$script:FBMutexOwned) {
+          $left = $budget - $clock.ElapsedMilliseconds
+          if ($left -le 0) { break }
+          Write-Output "Waiting for Unreal slot, $(Get-FBSlotStatus). $([Math]::Ceiling($left / 1000))s remaining."
+          $script:FBMutexOwned = $script:FBMutex.WaitOne([int][Math]::Min(60000L, $left))
+        }
+      } catch [System.Threading.AbandonedMutexException] { $script:FBMutexOwned = $true }
+      if (!$script:FBMutexOwned) { throw "Timed out after ${WaitSeconds}s waiting for the Firebird Unreal slot." }
+      $script:FBOutermost = !$nested
+      if (!$nested) {
+        [Threading.Thread]::SetData($slot, $true)
+        # Advisory only. The mutex remains authoritative across worktrees.
+        Set-Content -LiteralPath $script:FBOwnerFile -Value "$script:FBJob PID $PID since $(Get-Date -Format HH:mm:ss) in $FBRoot" -ErrorAction SilentlyContinue
+      }
+      # A panel may have started while this build was in the queue.
+      if ($ForBuild -and (Get-FBPanelPid)) {
+        Exit-FBLock
+        continue
+      }
+      Assert-FBMemoryHeadroom -MinFreeCommitGB $MinFreeCommitGB
+      return
+    } catch {
+      Exit-FBLock
+      throw
     }
-    $script:FBMutexOwned = $true
-  } catch [System.Threading.AbandonedMutexException] {
-    $script:FBMutexOwned = $true
-  }
-  try {
-    Assert-FBMemoryHeadroom -MinFreeCommitGB $MinFreeCommitGB
-  } catch {
-    Exit-FBLock
-    throw
   }
 }
 
 function Exit-FBLock {
   if ($script:FBMutex) {
     if ($script:FBMutexOwned) {
+      if ($script:FBOutermost) {
+        [Threading.Thread]::SetData([Threading.Thread]::GetNamedDataSlot($script:FBMutexName), $null)
+        Remove-Item -LiteralPath $script:FBOwnerFile -ErrorAction SilentlyContinue
+      }
       try { $script:FBMutex.ReleaseMutex() } catch {}
       $script:FBMutexOwned = $false
     }
@@ -73,5 +139,24 @@ function Exit-FBLock {
 function Stop-FBProcessTree([System.Diagnostics.Process]$Process) {
   if ($Process -and -not $Process.HasExited) {
     & taskkill /PID $Process.Id /T /F 2>$null | Out-Null
+  }
+}
+
+# A menu-only run can exit normally without reaching the street. Look for
+# the complete encounter, plus the requested frames on a rendered run.
+function Assert-FBRowResult([string]$Summary, $Result, [switch]$Rendered) {
+  if ($result.scenario -cne 'row' -or $result.all_ok -isnot [bool] -or !$result.all_ok) {
+    throw "Bellfounders' Row failed. See $Summary"
+  }
+  foreach ($key in 'street','locked_throw','live_brand','interrupt','release') {
+    $check = $result.proofs.$key
+    if ($check.ok -isnot [bool] -or !$check.ok) { throw "Missing or failed proof '$key' in $Summary" }
+  }
+  if ($Rendered) {
+    foreach ($shot in '00-mission','01-row','02-lock','03-sight','04-break','05-approach','06-return') {
+      $path = Join-Path (Split-Path -Parent $Summary) "$shot.png"
+      $file = Get-Item -LiteralPath $path -ErrorAction SilentlyContinue
+      if (!$file -or $file.Length -lt 24) { throw "Missing or empty frame $path" }
+    }
   }
 }
