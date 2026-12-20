@@ -81,3 +81,27 @@ end of the step registered a rival. Quick peeks can fall between samples.
 Both scripts sweep in the same direction while searching and use precise
 angles when firing. Try a different search route on the same map before
 changing the cover or difficulty. No scripted run supplied a rematch vote.
+
+## A model-played duel (Claude, 2026-12-20)
+
+`claude-duel-1`: Claude played Twin Yards day, skill 2, from the screenshots
+alone, 35 turns. Won 3-0 in 22 s with no deaths. The rematch vote is **yes**.
+
+- Best moment (turn 18): turning back to find Bramble 4 m away between the
+  market stalls. Once in view the rival is lit, named and easy to read, and
+  the sixgun hits land hard.
+- Friction: hit three times in 0.4 s from behind at the start (turns 4-6).
+  The thin red damage arc took two wrong turns to follow. At 4 m the skill-2
+  rival stood still and didn't fire for 1.3 s (turns 18-22). A head-high crate
+  stopped me and jump didn't clear it (turn 28).
+- Try next: a bigger, clearer damage-direction arrow, and a rival that fights
+  back up close. Keep the Twin Yards cover for now.
+
+**A measuring fault, fixed.** At turn 34 the rival's head and shoulders were
+plainly on screen over a basin, but `visible` was empty. The sight test cast
+rays only at the body's centre and chest. It now also tries the head (+70 cm,
+`FBAgent.cpp`), so "hurt from unseen" counted too high on earlier builds.
+Compare it only within one build digest. One scripted check on the new build
+(`headprobe-marksman-2`, 3-0) had 1 hurt and none unseen. That same bot
+searched for 46 s without seeing the rival, so finding the rival is still the
+slow part for scripted play.

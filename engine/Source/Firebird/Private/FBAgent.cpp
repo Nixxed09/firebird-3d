@@ -100,6 +100,8 @@ void UFBAgent::Observe(AFirebirdCharacter* P, AFBHall* Hall)
         See(Hall->Rival, TEXT("rival"));
         // A waist-high wall can conceal the centre while the upper body is exposed.
         if (Contacts.IsEmpty()) See(Hall->Rival, TEXT("rival"), 42.);
+        // Over a basin or crate only the head can show; a player still reads that.
+        if (Contacts.IsEmpty()) See(Hall->Rival, TEXT("rival"), 70.);
     }
     if (!Hall->bDuel)
         for (TActorIterator<AHollow> It(GetWorld()); It; ++It)
