@@ -146,7 +146,9 @@ $build = Join-Path $copy 'builds\windows'
 $checks = @(
   @{ name = 'boot'; ok = 'ARCADE_BOOT_OK'; file = 'tools\arcade-boot-check.ps1'; args = @('-GameDir', $build); said = 'ARCADE_BOOT_OK' },
   @{ name = 'LAN duel'; ok = 'FB_HALL_PASS'; file = 'tools\ue-hall-test.ps1'; args = @('-Packaged', '-Duel'); said = 'a two-player LAN duel (FB_HALL_PASS)' },
-  @{ name = 'golden-town fight, every gun'; ok = 'FB_HALL_PASS'; file = 'tools\ue-hall-test.ps1'; args = @('-Packaged', '-Town', 'day', '-Carry'); said = 'the golden-town LAN fight with every gun, host and guest (FB_HALL_PASS)' }
+  # The blessings proof checks baseline reload, rescue health and bell cooldown.
+  # Nix has no modifiers to those stats. Do not inherit a player's saved hero.
+  @{ name = 'golden-town fight, every gun'; ok = 'FB_HALL_PASS'; file = 'tools\ue-hall-test.ps1'; args = @('-Packaged', '-Town', 'day', '-Carry', '-Extra', '-FBHero=0'); said = 'the golden-town LAN fight with every gun, host and guest as Nix (FB_HALL_PASS)' }
 )
 if ($SoftwareAdapter -ge 0) {
   $checks[0].args += @('-SoftwareAdapter', "$SoftwareAdapter")

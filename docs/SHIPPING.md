@@ -32,7 +32,10 @@ Run it in the background: it takes 1 to 2 hours. Its last line says what happene
 Useful switches:
 - `-PackOnly`: build, test and pack, but send nothing.
 - `-ReuseBuild`: skip packaging if the ship copy already holds a build of that commit.
+- `-SoftwareAdapter N` runs the boot check and six impact frames with the Microsoft Basic Render Driver. Get its index from the machine's D3D11 adapter list. Both LAN seats run headless. The test switches leave the player's renderer and saved settings alone.
 - `-AllowRemoved '<wildcard>'`: drop a map or body on purpose.
+
+The town test selects Nix for both seats with `-FBHero=0` because its blessing checks expect a six-second upgraded bell and baseline healing and reload stats. For example, Ada Spark's bonus shortens that same bell to five seconds. Test other heroes separately with their own expected values.
 
 ## Rules that stay true
 
