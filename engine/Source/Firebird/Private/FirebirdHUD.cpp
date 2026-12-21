@@ -751,6 +751,8 @@ void AFirebirdHUD::DrawHUD()
             DrawRect(Tint, M + 1.5f * S, Y + 1.5f * S, 3.5f * S, 23 * S);
             DrawHeroEmblem(M + 17.f * S, Y + 13.f * S, 7.5f * S, THero.Crest, THero.Coat, THero.Metal, 0.95f);
             const FString TagName = T == P && Hall->Together.Room != EFBGame::None ? TEXT("YOU") :
+                Hall->Rival == T && Hall->Together.Room == EFBGame::Flags ?
+                    FString::Printf(TEXT("BOT %s"),UFirebirdSession::AISkillName(Hall->RivalSkill)) :
                 Hall->Rival == T ? TEXT("AI") : FString(T->HeroName());
             Txt(FString::Printf(TEXT("P%d  %s"), T->PlayerIndex + 1, *TagName), 13.f, Tint, M + 30 * S, Y + 4 * S);
             FString RightTag;
@@ -1056,6 +1058,9 @@ void AFirebirdHUD::DrawHUD()
                 else if (Boss->PulseAt >= 0 && Reach > 0)
                     Cue = Reach < Boss->ActivePulseSpeed() * .39f ? TEXT("JUMP NOW") : TEXT("Jump over the red ring");
                 else if (Windup && Boss->bPulse) Cue = TEXT("Shockwave   •   Get ready to jump");
+                else if (Windup && Boss->ForgeCounterDue()) Cue = Boss->MarkedSeat == P->PlayerIndex ?
+                    TEXT("Five shots at you! Dash sideways") : TEXT("Five shots! Stay clear of the marked player");
+                else if (Boss->ForgeCounterDue() && Boss->Pulses > 0) Cue = TEXT("Armor up until the five shots   /   Save your dash");
                 else if (Windup) Cue = Boss->MarkedSeat == P->PlayerIndex ? TEXT("Marked   •   Dodge sideways") : FString::Printf(TEXT("P%d marked   •   Move clear"), Boss->MarkedSeat + 1);
                 const FLinearColor Tone = Boss->IsCracked() ? FBUI::Gold : FBUI::Ember;
                 const float BossBarW = 416.f * S;
@@ -1211,8 +1216,8 @@ void AFirebirdHUD::DrawHUD()
                 else if (Match.Game == EFBGame::Flags)
                     Honors.Add(FString::Printf(TEXT("SUN   %d     |     MOON   %d"),Match.SunGoals,Match.MoonGoals));
                 else
-                    Honors.Add(FString::Printf(TEXT("%d CAUGHT    |    %d FREE"),int32(FMath::CountBits(uint64(Match.Caught & ~Match.Hunter))),
-                        int32(FMath::CountBits(uint64(Match.Members & ~Match.Caught)))));
+                    Honors.Add(FString::Printf(TEXT("%d CAUGHT    |    %d FREE"),int32(FMath::CountBits(uint32(Match.Caught & ~Match.Hunter))),
+                        int32(FMath::CountBits(uint32(Match.Members & ~Match.Caught)))));
             }
             if (Honors.IsEmpty()) Honors.Add(FString::Printf(TEXT("DAMAGE DEALT  %d"), FMath::RoundToInt(P->DamageDealt)));
             const FString HonorLine = FString::Join(Honors, TEXT("   •   "));

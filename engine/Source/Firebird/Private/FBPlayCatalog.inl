@@ -1,7 +1,7 @@
 // Generated from GamesOS/projects/firebird-coop/play-menu/modes.json
     {{TEXT("Play Together"), TEXT("5 group games"), TEXT("rounds"), TEXT("Steal a flag, hide, chase or defend your base. Party Night mixes 16 games."), TEXT("")}, {
         {{TEXT("Party Night"), TEXT("16 games"), TEXT("rounds"), TEXT("Pick Quick Three, a cup or your own mix."), TEXT("Win stars. Vote for the next game together.")}, TEXT(""), TEXT("host_town_twin_day"), 7},
-        {{TEXT("Capture the Flag"), TEXT("Team race"), TEXT("flags"), TEXT("Steal their flag and run back to HOME."), TEXT("First to two wins. Knock out their runner to get your flag back.")}, TEXT(""), TEXT("host_town_twin_day"), 8},
+        {{TEXT("Capture the Flag"), TEXT("Team race"), TEXT("flags"), TEXT("Steal their flag and run back to HOME."), TEXT("First to two wins. Knock out their runner to get your flag back.")}, TEXT("town_twin_day"), TEXT("host_town_twin_day"), 8},
         {{TEXT("Hide and Seek"), TEXT("Take turns"), TEXT("seek"), TEXT("Hide in 12 seconds. Stay hidden for 45."), TEXT("Seeker, look at a friend from within 6 m to find them.")}, TEXT(""), TEXT("host_town_twin_night"), 9},
         {{TEXT("Infection"), TEXT("Chase"), TEXT("tag"), TEXT("One player is infected. Touch a runner to turn them."), TEXT("Run for 40 seconds or help catch everyone.")}, TEXT(""), TEXT("host_town_twin_day"), 10},
         {{TEXT("Base Defense"), TEXT("Co-op"), TEXT("base"), TEXT("Stop three waves from reaching the core."), TEXT("Stand by the core between waves to build a shield.")}, TEXT("solo_defense"), TEXT("defense"), 11},

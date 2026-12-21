@@ -2,6 +2,25 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, Bellfounders' Row on Teneo Play
+
+**Shipped.** Family playtest `firebird-4824a81`, build `bbb7c78e45a47938`,
+ProductOS `48f7cea8`. Replaces `6fc87cb`, which fell back to classic rules.
+Added Duel to the staged data directories. All eight JSON files matched the
+source. Both players loaded preset A. The two uploaded parts matched their
+local hashes and the channel checksum matched the full archive.
+
+**Bot-played.** The rendered town checks first picked up a Sunlance before
+the respawn assertion and then missed a guest revive. Retested the same
+package with `tools/ship.ps1 -ReuseBuild -SoftwareAdapter 1`. Boot, headless
+LAN duel, all 27 town checks and rendered coat and Clockhound impacts passed.
+See `C:\fb-ship\captures\ship\ship-20261220-165827.txt` on WhiteNova.
+Packaged Row passed all five checks with seven 1280x720 frames in
+`C:\fb-ship\captures\ue\row-20261220-172834-926-72192`.
+
+**Limits.** Managed PCs install on the next Firebird launch. The two LAN
+seats ran on one machine. A real household join is still unverified.
+
 ## 2026-12-20, The fun loop: research, bot audit, experiments and duel rule switches
 
 **Asked.** Check the maps and the game, and build the shooter research into the system so it is more fun.

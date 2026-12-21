@@ -84,6 +84,7 @@ const TCHAR* AForgeTitan::BossTitle() const
 void AForgeTitan::ConfigureBoss(EFBGiantBoss Kind, int32 Players)
 {
     BossKind = Kind;
+    bForgeCountered = false;
     PlayerCount = FMath::Max(1, Players);
     const int32 Extra = PlayerCount - 1;
     const bool bBespokeHuman = FPackageName::DoesPackageExist(TEXT("/Game/FirebirdMen/SK_FB_HeavyGiant"));
@@ -241,6 +242,7 @@ void AForgeTitan::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifet
     DOREPLIFETIME(AForgeTitan, bPulse);
     DOREPLIFETIME(AForgeTitan, PulseAt);
     DOREPLIFETIME(AForgeTitan, Fans);
+    DOREPLIFETIME(AForgeTitan, bForgeCountered);
     DOREPLIFETIME(AForgeTitan, Pulses);
 }
 
@@ -301,9 +303,22 @@ bool AForgeTitan::TakeHit(float Damage, const FVector& FromDir, bool bMelee, AFi
         return true;
     }
     // however strong the guns, you see both its attacks: no second half before the first fan, no fall before the first ring
-    const float Floor = MaxHp * (!Fans ? .55f : !Pulses ? .15f : 0.f);
+    // A heavy blast after an early stomp used to skip the entire second phase.
+    // Hold the existing last 15% through the Forge's first five-shot response.
+    const bool ForgeGuard = BossKind == EFBGiantBoss::ForgeTitan && !bForgeCountered;
+    const float Floor = MaxHp * (!Fans ? .55f : !Pulses || ForgeGuard ? .15f : 0.f);
+    const bool FirstHalf = LifeFraction > .5f;
     Hp = FMath::Max(FMath::Min(Hp, Floor), Hp - Damage);
     LifeFraction = Hp/MaxHp;
+    if (FirstHalf && ForgeCounterDue())
+    {
+        UE_LOG(LogFirebird,Display,TEXT("FB_TITAN forge phase II players=%d fans=%d rings=%d"),PlayerCount,Fans,Pulses);
+        if (Pulses && State != EHollowState::Windup && PulseAt < 0.f)
+        {
+            bNextRing = false;
+            Cooldown = .6f;
+        }
+    }
     Worn = uint8((1.f - LifeFraction) * 255.f);
     const FVector DirNorm = FromDir.IsNearlyZero() ? -GetActorForwardVector() : FromDir.GetSafeNormal();
     LastHitDir = DirNorm;
@@ -431,6 +446,11 @@ void AForgeTitan::Think(float Dt)
                 // Fill the gaps at half health, keeping the same outer dodge lanes.
                 const FVector BaseV = AEmberProjectile::BallisticVelocity(Origin, AimPoint, 1120.f, EFBProjectileKind::Brand);
                 const int32 EachSide = LifeFraction <= .5f ? 2 : 1;
+                if (ForgeCounterDue())
+                {
+                    bForgeCountered = true;
+                    UE_LOG(LogFirebird,Display,TEXT("FB_TITAN forge counter P%d shots=5"),MarkedSeat+1);
+                }
                 for (int32 i = -EachSide; i <= EachSide; ++i)
                     AEmberProjectile::LaunchKind(GetWorld(), Origin, BaseV.RotateAngleAxis(19.f * i / EachSide, FVector::UpVector), this, 15.f, EFBProjectileKind::Brand, false);
             }
@@ -463,6 +483,7 @@ void AForgeTitan::Think(float Dt)
     // stand at its feet and it slams sooner: jump the wave
     CrowdT = To.Size2D() < 480.f ? CrowdT + Dt : FMath::Max(0.f, CrowdT - Dt);
     if (CrowdT > (BossKind == EFBGiantBoss::IronColossus ? 1.7f : 2.2f)) { bNextRing = true; CrowdT = -5.f; }
+    if (ForgeCounterDue() && Pulses > 0) bNextRing = false;
     if (bHoldFire || Cooldown > 0 || (!bNextRing && Best>=4)) return;
     MarkedSeat = bNextRing ? -1 : Target->PlayerIndex;
     if (!bNextRing) NextSeat = (MarkedSeat+1)%4;

@@ -9,7 +9,7 @@
 # brains shows the bad guys side by side, checks where shots count on them, then their pathfinding, cover, flanks and turns.
 # impacts freezes a coat and a clockwork hound for matched clean, contact and settled damage frames.
 param(
-  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'row')][string]$Scenario = 'feel',
+  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'body', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'row')][string]$Scenario = 'feel',
   [switch]$Video,
   [switch]$KeepFrames,   # retain the PNG sequence after a verified encode
   [switch]$Visible,

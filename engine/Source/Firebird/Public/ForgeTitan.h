@@ -45,6 +45,11 @@ public:
     UPROPERTY(Replicated) int32 MarkedSeat = -1;
     UPROPERTY(Replicated) float PulseAt = -1.f;
     UPROPERTY(Replicated) int32 Fans = 0;
+    UPROPERTY(Replicated) bool bForgeCountered = false;
+    bool ForgeCounterDue() const
+    {
+        return BossKind == EFBGiantBoss::ForgeTitan && LifeFraction <= .5f && !bForgeCountered;
+    }
     UPROPERTY(Replicated) int32 Pulses = 0;
 private:
     float Clock() const;

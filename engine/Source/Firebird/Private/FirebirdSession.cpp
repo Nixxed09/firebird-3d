@@ -433,7 +433,7 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         Activity = FBResolveTownActivity(TownMode, Action.ToString(), bDuelMap);
         Mode = EFirebirdSessionMode::Solo;
         bSoloHall = true;
-        const bool bNeedsAI = Activity == EFirebirdActivity::Duel || Activity == EFirebirdActivity::Arena || Activity == EFirebirdActivity::Rush;
+        const bool bNeedsAI = Activity == EFirebirdActivity::Flags || Activity == EFirebirdActivity::Duel || Activity == EFirebirdActivity::Arena || Activity == EFirebirdActivity::Rush;
         RivalSkill = bNeedsAI ? FMath::Clamp(TownAISkill, 1, 4) : 0;
         Status.Reset();
         UGameplayStatics::OpenLevel(GetGameInstance(), Map);
