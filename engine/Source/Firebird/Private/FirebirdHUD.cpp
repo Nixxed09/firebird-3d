@@ -966,6 +966,14 @@ void AFirebirdHUD::DrawHUD()
             const FVector Site = Hall->Beacon();
             const FVector Delta = Site - P->GetActorLocation();
             Goal = Hall->Stop().Goal;
+            const FVector Here = P->GetActorLocation();
+            if (Hall->Step == 3 && Hall->QuayAvailable() && Here.Y < -1710.f && Here.X < -4400.f)
+            {
+                if (Here.X < -6650.f && !Hall->bQuayDown)
+                    Goal = Hall->QuayRelease < 0.f ? TEXT("SHOOT THE RED LOCK") : TEXT("BRIDGE LOWERING");
+                else if (Hall->bQuayDown)
+                    Goal = Here.X < -5150.f ? TEXT("CROSS THE FREIGHT BRIDGE") : TEXT("UP THE QUAY STAIRS");
+            }
             if (SaidLeg < Hall->Step && PlayT > 1.f)        // each line once, as its leg begins; a second try stays quiet
             {
                 SaidLeg = Hall->Step;

@@ -264,7 +264,7 @@ LOW, WEST, EAST = -400, -7400, -4400                            # the canal path
 MARKET = -11500                                                 # the town wall and its gate
 
 
-def canal(burn):
+def canal(burn, *, freight=False):
     """Biome #3: Venetian Adriatic Canal Quarter (docs/ASHGATE_BIOMES_AND_CULTURES.md).
     Terracotta-rose & ochre canal facades, moss-darkened waterline brick, twin North & South towpath stairs,
     two bridges with mid-span cover piers, moored barges, and a quay sightline breaker into Square."""
@@ -290,9 +290,15 @@ def canal(burn):
     # S-Bend Canal->Square Sightline Breaker (breaks straight Y=0 bowling-alley snipe through the Inner Gate!):
     box(-3790, -3640, 110, 310, 0, 235, "ven_terracotta", "Canal")
     box(-3802, -3628, 100, 320, 228, 250, "ven_istrian", "Canal", solid=False)
-    for x, yaw, o in ((WEST, 90, -14), (EAST, -90, -14)):      # rails, with gaps at both bridges AND North & South stairs
+    # The freight stair turns onto the bank at its crest. Guard the drop
+    # beside the flight and leave the landing clear on both sides.
+    south = (-3200, -2000) if freight else (-3200, -2840)
+    spans = [south, (-1120, -540), (540, 1180), (1620, 3200)]
+    if not freight:
+        spans.insert(1, (-1960, -1580))
+    for x, yaw, o in ((WEST, 90, -14), (EAST, -90, -14)):
         f = Face(x, 0, yaw)
-        for a0, a1 in ((-3200, -2840), (-1960, -1580), (-1120, -540), (540, 1180), (1620, 3200)):
+        for a0, a1 in spans:
             rail(f, *((a0, a1) if yaw == 90 else (-a1, -a0)), o, 0)
     # Warm 1890s Venetian iron quay lanterns flanking both canal crossings
     lit_canal = LIGHT in ("dusk", "fire", "dawn")
@@ -601,13 +607,17 @@ def build(moment, name, dressing=None):
     palace(burn)
     tower(3450, 3150, 2650)
     cover()
-    canal(burn)
+    canal(burn, freight=moment == "road")
     market(burn, dressing)
     gate_road()
     if moment != "ash":
         green()
     ruin(r)
     skyline(r)
+    if moment == "road":
+        sys.modules.pop("freight_bridge", None)
+        import freight_bridge
+        freight_bridge.build(WEST + 750, EAST - 750, -2620, LOW)
     air()
     for leg, x, y, z, post in ((0, -11750, 330, 0, 1), (0, -11750, -330, 0, 1), (1, -10620, -480, 0, 1), (1, -10620, 480, 0, 1),
                                (2, -7560, 640, 0, 1), (2, -7560, -640, 0, 1), (3, -4230, 640, 0, 1), (3, -4230, -640, 0, 1),

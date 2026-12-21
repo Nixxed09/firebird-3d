@@ -696,6 +696,11 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         }
         if (!Hall || Hall->bWaiting) return;
         P->Input = FFirebirdInput();
+        if (Solo && FParse::Param(FCommandLine::Get(), TEXT("FBQuay")))
+        {
+            TickQuay(P, Hall);
+            return;
+        }
         if (Solo && FParse::Param(FCommandLine::Get(), TEXT("FBMarketPass")))
         {
             // Enter from Story with actual player input. No fixture enemy,

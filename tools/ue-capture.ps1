@@ -14,6 +14,7 @@ param(
   [switch]$LogicOnly,   # Editor checks without rendering. No visual or audio verdict.
   [switch]$Video,
   [switch]$MarketPass,  # solo march: open the story, take a leg shot, dodge and clear the gate
+  [switch]$QuayPass,    # south stairs: shoot the lock, cross and regain the upper bank
   [switch]$KeepFrames,   # retain the PNG sequence after a verified encode
   [switch]$Visible,
   [int]$SoftwareAdapter = -1, # Microsoft Basic Render Driver index on this PC
@@ -28,7 +29,8 @@ param(
   [ValidateRange(0,86400)][int]$WaitSeconds = 5400
 )
 . "$PSScriptRoot\ue-common.ps1"
-if ($MarketPass) { $Scenario = 'solo'; $Town = 'march' }
+if ($MarketPass -and $QuayPass) { throw 'Pick one campaign entry.' }
+if ($MarketPass -or $QuayPass) { $Scenario = 'solo'; $Town = 'march' }
 if ($LogicOnly -and ($Packaged -or $Visible -or $Video -or $SoftwareAdapter -ge 0)) {
   throw 'LogicOnly runs in the headless editor. Omit render and packaged options.'
 }
@@ -68,9 +70,9 @@ elseif ($Town) { $argList += "-FBTown=$Town" }
 if ($Scenario -notin @('frontend','solo','rival','timber','town','ashgate','contract','underworld','market','row')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
 if (!$Visible -and $Scenario -in @('market','row')) { $argList += '-RenderOffscreen' }
 $captureExe = $FBEditor
-if ($MarketPass) {
+if ($MarketPass -or $QuayPass) {
   $argList = @($argList[0], (Get-StreetMap road)) + $argList[1..($argList.Count-1)]
-  $argList += @('-FBStory', '-FBMarketPass')
+  $argList += @('-FBStory', $(if ($QuayPass) { '-FBQuay' } else { '-FBMarketPass' }))
 }
 if (!$Visible -and $Town -eq 'march') { $argList += '-RenderOffscreen' }
 if ($LogicOnly) {
@@ -84,7 +86,7 @@ if ($Packaged) {
 }
 if ($Video) { $argList += "-FBFrames" }
 if ($SoftwareAdapter -ge 0) {
-  if ($Scenario -in @('market','finishes')) {
+  if ($Scenario -in @('market','finishes') -or $QuayPass) {
     # The CPU renderer spends most of its time on the whole town's shadow maps.
     $argList = $argList -replace 'r.Streaming.FullyLoadUsedTextures 1', 'r.Streaming.PoolSize 640, r.Streaming.LimitPoolSizeToVRAM 0, r.Shadow.MaxResolution 256, r.Shadow.CSM.MaxCascades 1, r.Shadow.MaxCSMResolution 512, r.VolumetricFog 0, r.MotionBlurQuality 0, r.ShadowQuality 2'
   }
@@ -100,7 +102,7 @@ try {
   $p = Start-Process -FilePath $captureExe -ArgumentList $argList -PassThru -WindowStyle $style
   $null = $p.Handle
   if (!$p.HasExited) { $p.PriorityClass = 'BelowNormal' }
-  $minutes = if ($SoftwareAdapter -ge 0 -and $Scenario -eq 'market') { 45 } else { 10 }
+  $minutes = if ($SoftwareAdapter -ge 0 -and ($Scenario -eq 'market' -or $QuayPass)) { 45 } else { 10 }
   if (!$p.WaitForExit($minutes * 60000)) { Stop-FBProcessTree $p; throw "The run did not finish in $minutes minutes. See $log" }
   if ($p.ExitCode -ne 0) { throw "Unreal exited with $($p.ExitCode). See $log" }
 } finally {

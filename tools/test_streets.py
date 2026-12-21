@@ -61,6 +61,17 @@ class StreetKitTests(unittest.TestCase):
         street_kit.open_level("B", lambda _: True, levels, actors, "TW")
         actors.destroy_actor.assert_called_once_with(generated)
 
+    def test_quay_uses_the_campaign_road_with_its_own_entry(self):
+        gate, quay = (BOOK["streets"][key] for key in ("gate", "quay"))
+        self.assertEqual(gate["level"], quay["level"])
+        self.assertEqual(quay["play"], [*gate["play"], "-FBQuay"])
+        self.assertIn("routes", quay["uses"])
+        case, = quay["tests"]
+        self.assertTrue(case["quayPass"])
+        self.assertNotIn("marketPass", case)
+        self.assertIn("quay_deck", case["checks"])
+        self.assertIn("quay_exit", case["checks"])
+
     def test_routes_have_named_evidence(self):
         for name, street in BOOK["streets"].items():
             with self.subTest(street=name):

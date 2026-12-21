@@ -17,10 +17,26 @@ builder, playable entry, shared parts and named Unreal checks.
 | `./tools/ue-street.ps1 play torches` | First Torches at dawn. An overturned chair and two places set tell you who left. The bookseller stands across the lane. | A controlled broadside shot isolates the plate, gear, brass bounce and injured stride. The harness briefly holds movement. The playable bookmark leaves the Hound live. |
 | `./tools/ue-street.ps1 play gate` | Market Gate on the campaign road. Approach by the wagon, flank through the wheelwright, take the stairs, then drop back to the street. | A moving Hound takes a real shot and commits to a charge. Dodge, finish, see the objective change. Check the same corner with two pings and the radio visible. |
 | `./tools/ue-street.ps1 play row` | Bellfounders' Row at blue hour. A delivery blocks one sightline. The circuit of lamps tells you where the next throw is going. | Quick Play opens the duel. Survive a live throw, break the next windup at the flame, finish with the fist and restore the lamps. |
+| `./tools/ue-street.ps1 play quay` | Odo's Quay after the market. A ledger and unsent bells mark a freight bridge on the south towpath. | Fire one round into the red lock, watch both leaves settle, cross on foot and climb back into the fight. |
 
-First Torches and the campaign share the market's footprint. The Row is a
-separate saved street. These three entry points do not provide continuous
-travel. [WORLD_PLAN](WORLD_PLAN.md) describes how that could grow.
+Market Gate and Odo's Quay are on the same continuous campaign road.
+First Torches revisits the market at dawn. The Row is a separate saved
+street. See [WORLD_PLAN](WORLD_PLAN.md) for the district layout.
+
+### Odo's Quay
+
+On the canal leg, face the palace and go left past the timber bridge.
+Follow the south stairs down and turn back toward the water. The red
+disc beside the raised deck is the release. Wait for the landing lamps,
+cross the timber and walk around the foot of the far stairs. Climb to
+the inner gate and finish clearing the guards. The two high bridges and
+the northern barges remain alternatives. The lift stays down through
+respawns and resets for the next round.
+
+`Play-Odos-Quay.cmd` starts solo at the lower landing. The normal campaign
+still begins on the gate road. Rebuild the shared road once with
+`./tools/ue-street.ps1 build quay`, then run `./tools/ue-street.ps1 check -Uses routes`.
+Use `capture quay` for six views. See the [bridge parts](PRIMITIVES_REFERENCE.md#freight-bridge).
 
 ### Start with the smallest change
 

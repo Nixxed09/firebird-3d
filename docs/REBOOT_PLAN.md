@@ -1,7 +1,8 @@
 # FIREBIRD reboot plan
 
-Start the next map section with [the three playable streets](LEVELS.md#build-the-next-street)
+Start the next map section with [the playable streets](LEVELS.md#build-the-next-street)
 and [the component table](PRIMITIVES_REFERENCE.md#street-and-weapon-components).
+For a connected route, follow [Market Gate to Odo's Quay](LEVELS.md#odos-quay).
 The [reboot log](REBOOT_LOG.md) separates engine checks from player verdicts.
 
 **Owner** Phoenix. **Direction updated December 14, 2026.** The family asked for GitHub delivery

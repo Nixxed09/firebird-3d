@@ -411,6 +411,12 @@ void AFirebirdCharacter::Server_Fire_Implementation(FVector_NetQuantize Eye, FRo
         const FVector Dir = FBWeapons::PelletAim(D, Aim, i, Seed).Vector();
         if (!SparkTrace(GetWorld(), this, Eye, Dir, D.Range, SparkRadius(D), Hit)) continue;
         AActor* A = Hit.GetActor();
+        if (A && A->ActorHasTag(TEXT("QuayPin")))
+        {
+            if (AFBHall* Hall = AFBHall::Get(GetWorld()))
+                if (Hall->TripQuay(A)) Client_HitConfirm(false);
+            continue;
+        }
         if (AFBGate* Gate = Cast<AFBGate>(A))
         {
             if (Gate->bBreachable && Gate->IsShut())

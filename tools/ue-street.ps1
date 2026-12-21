@@ -52,6 +52,7 @@ foreach ($id in $selected) {
     $params = @{ Scenario=$case.scenario; ResX=$ResX; ResY=$ResY }
     if ($case.town) { $params.Town = $case.town }
     if ($case.marketPass) { $params.MarketPass = $true }
+    if ($case.quayPass) { $params.QuayPass = $true }
     if (!$case.checks.Count) { throw "Empty check list for $name" }
     Write-Output "  $name  $($case.checks -join ', ')"
     if ($Action -eq 'plan') { continue }

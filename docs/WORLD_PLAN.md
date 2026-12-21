@@ -1,5 +1,10 @@
 # One world: Fractal Ashgate under the True-Earth Dome
 
+[Odo's Quay](LEVELS.md#odos-quay) is the south freight crossing between
+the market and the inner gate. The customs ledger and stranded bronze
+bells lead into Odo's warning about the carts. The whole trip takes
+place on the campaign road without loading another map.
+
 The [playable street index](LEVELS.md#build-the-next-street) distinguishes
 the shared market at two hours from the separate Row map. Use the
 [component table](PRIMITIVES_REFERENCE.md#street-and-weapon-components)
