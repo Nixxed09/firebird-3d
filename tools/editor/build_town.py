@@ -587,6 +587,9 @@ def build(moment, name):
     cover()
     canal(burn)
     market(burn)
+    if moment == "dawn":
+        import market_breakfast
+        market_breakfast.dress()
     gate_road()
     if moment != "ash":
         green()

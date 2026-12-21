@@ -8,8 +8,9 @@
 # kinds answers the Hound (dodge the locked lunge, free it) and the Bellkeeper (ward, spark, fist).
 # brains shows the bad guys side by side, checks where shots count on them, then their pathfinding, cover, flanks and turns.
 # impacts freezes a coat and a clockwork hound for matched clean, contact and settled damage frames.
+# market fires the Sixgun into a Clockhound's near foreleg on the Dawn street, then dodges.
 param(
-  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'row')][string]$Scenario = 'feel',
+  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'row', 'market')][string]$Scenario = 'feel',
   [switch]$Video,
   [switch]$KeepFrames,   # retain the PNG sequence after a verified encode
   [switch]$Visible,
@@ -40,7 +41,11 @@ $argList = @(
   "-BENCHMARK", "-FPS=30", "-unattended", "-abslog=`"$log`"",
   "-ExecCmds=`"DisableAllScreenMessages, r.Streaming.FullyLoadUsedTextures 1`"", "-FBAuto", "-FBScenario=$Scenario", "-FBOut=`"$out`""
 )
-if ($Scenario -eq 'town' -or $Scenario -eq 'ashgate' -or $Scenario -eq 'underworld') {
+if ($Scenario -eq 'market') {
+  $argList = @($argList[0], '/Game/Firebird/Maps/L_TownDawn') + $argList[1..($argList.Count-1)]
+  if (!$Packaged) { $argList += '-DisablePlugins=NiagaraToolsets' }
+}
+elseif ($Scenario -eq 'town' -or $Scenario -eq 'ashgate' -or $Scenario -eq 'underworld') {
   if ($Views) { $argList += "-FBViews=$Views" }
   if ($Men) { $argList += "-FBMen" }
   $defaultTown = if ($Scenario -eq 'underworld') { 'dusk' } else { 'day' }
@@ -48,7 +53,8 @@ if ($Scenario -eq 'town' -or $Scenario -eq 'ashgate' -or $Scenario -eq 'underwor
   $argList = @($argList[0], $(if ($Map) { $Map } else { "/Game/Firebird/Maps/$level" })) + $argList[1..($argList.Count-1)]
 }
 elseif ($Town) { $argList += "-FBTown=$Town" }
-if ($Scenario -notin @('frontend','solo','rival','timber','town','ashgate','contract','underworld','row')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
+if ($Scenario -notin @('frontend','solo','rival','timber','town','ashgate','contract','underworld','row','market')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
+if (!$Visible -and $Scenario -eq 'market') { $argList += '-RenderOffscreen' }
 $captureExe = $FBEditor
 if ($Packaged) {
   $captureExe = Join-Path $FBRoot 'builds\windows\Firebird.exe'
@@ -57,6 +63,10 @@ if ($Packaged) {
 }
 if ($Video) { $argList += "-FBFrames" }
 if ($SoftwareAdapter -ge 0) {
+  if ($Scenario -eq 'market') {
+    # The CPU renderer spends most of its time on the whole town's shadow maps.
+    $argList = $argList -replace 'r.Streaming.FullyLoadUsedTextures 1', 'r.Streaming.PoolSize 640, r.Streaming.LimitPoolSizeToVRAM 0, r.Shadow.MaxResolution 256, r.Shadow.CSM.MaxCascades 1, r.Shadow.MaxCSMResolution 512, r.VolumetricFog 0, r.MotionBlurQuality 0, r.ShadowQuality 2'
+  }
   $argList += @('-d3d11','-sm5','-AllowSoftwareRendering',"-graphicsadapter=$SoftwareAdapter",'-RenderOffscreen',
     '-ini:Engine:[/Script/Engine.RendererSettings]:r.AntiAliasingMethod=1,[/Script/Engine.RendererSettings]:r.DynamicGlobalIlluminationMethod=0,[/Script/Engine.RendererSettings]:r.ReflectionMethod=0')
 }
@@ -69,7 +79,8 @@ try {
   $p = Start-Process -FilePath $captureExe -ArgumentList $argList -PassThru -WindowStyle $style
   $null = $p.Handle
   if (!$p.HasExited) { $p.PriorityClass = 'BelowNormal' }
-  if (!$p.WaitForExit(600000)) { Stop-FBProcessTree $p; throw "The run did not finish in 10 minutes; see $log" }
+  $minutes = if ($SoftwareAdapter -ge 0 -and $Scenario -eq 'market') { 45 } else { 10 }
+  if (!$p.WaitForExit($minutes * 60000)) { Stop-FBProcessTree $p; throw "The run did not finish in $minutes minutes. See $log" }
   if ($p.ExitCode -ne 0) { throw "Capture exited with code $($p.ExitCode). See $log" }
 } finally {
   Stop-FBProcessTree $p
