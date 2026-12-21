@@ -2,6 +2,16 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-21, Punch fix and four joined features on the family PCs
+
+**Shipped.** `firebird-2259682`, build `e9b3e56ac7561ad7`, ProductOS `6b502bf8`. Replaces `firebird-c8e3c2c`. Includes everything in the entry below.
+
+**Bot-played, one PC.** Editor build of `2259682`: AI duel (`rival`, no graphics), RIVET, Row, bookseller, market and Quay passed. The package passed boot, LAN duel and the golden-town LAN fight on the first try. This gives the AI duel check below its result.
+
+**Open.** Golden town: an editor run at `662788b` used the full 280 s with the Forge Titan still up, so the short script limit was not the cause of the timeouts. Skylark: players stay on different decks and do not find the stairs.
+
+**Still to play.** A person on the menus with mouse and controller, each joined feature, and two separate PCs.
+
 ## 2026-12-20, Menu fix shipped, and four feature branches joined
 
 **Changed.** Menu lists no longer scroll when the mouse points at a row. The title shows all eight rows and the wheel scrolls long lists (`73707a6`, on the family PCs in `firebird-c8e3c2c`). Then `feature/escapement`, `feature/booksellers-bell`, `feature/market-strike` and `feature/rivet-play` were merged. RIVET Duel is under Play, Duel, Twin Yards (Day). The duel result panel now fits its third line. `tools/rivet-walk.ps1` finds Duel and RIVET by name instead of counting key presses, and exits at once if a row is missing.
