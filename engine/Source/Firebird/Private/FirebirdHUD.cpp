@@ -1,4 +1,5 @@
 #include "FirebirdHUD.h"
+#include "FBPlayStyles.h"
 #include "FBHudStyle.h"
 #include "FBHeroes.h"
 #include "FBContract.h"
@@ -1815,6 +1816,9 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         FMenuItem& Quality = Add(TEXT("RENDER SCALE"), TEXT("quality"), TEXT("Lower the 3D resolution for smoother play. Menus and text stay sharp."));
         Quality.Value = S->RenderScale == 100 ? TEXT("NATIVE") : S->RenderScale == 83 ? TEXT("83%") : TEXT("67%");
         Quality.bAdjust = true;
+        FMenuItem& Style = Add(TEXT("PLAY STYLE"), TEXT("play_style"), TEXT("Whose rules. NIX is the game as Phoenix locked it. On a LAN the host's style sets everyone's speed; how fast your view turns is always your own."));
+        Style.Value = FBPlayStyles::Get(S->PlayStyle).Name;
+        Style.bAdjust = true;
         FMenuItem& HeroRow = Add(TEXT("CHARACTER"), TEXT("hero_cycle"), TEXT("Cycle through all 20 playable heroes with left/right, or open Character Select from Town & LAN."));
         HeroRow.Value = FBHeroes::Get(S->HeroIndex).Name;
         HeroRow.bAdjust = true;

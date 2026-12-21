@@ -245,6 +245,12 @@ namespace FBBodyImpl
             CI.SetAngularVelocityDriveTwistAndSwing(Twist > .5f, true);
             CI.SetAngularVelocityTarget(FVector::ZeroVector);
             CI.SetAngularDriveParams(0.f, P.Tone * ToneToUnreal * Out.MassKg / RefMassKg, 0.f);
+#if WITH_EDITOR
+            // Run from the editor's build (every test, and Play-Firebird.cmd), Unreal swaps each joint's limits
+            // for the template's default profile, which is blank: every joint came out free and a shot man
+            // folded into a ball. Make the default profile the same limits. A packaged game never does this.
+            CT->SetDefaultProfile(CI);
+#endif
             PA->ConstraintSetup.Add(CT);
 
             FBBody::FJoint Jt;

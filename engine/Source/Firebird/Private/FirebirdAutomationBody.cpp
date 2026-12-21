@@ -13,6 +13,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PhysicsEngine/BodyInstance.h"
+#include "PhysicsEngine/ConstraintInstance.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
 #endif
@@ -58,7 +59,14 @@ namespace FBBodyGym
         if (!Man.IsValid()) return;
         const USkeletalMeshComponent* M = Man->GetMesh();
         const FBBody::FWorst Now = FBBody::Measure(M, Range);
-        if (bFirstFrame) FirstOver = Now.LimitOverDeg;
+        if (bFirstFrame)
+        {
+            FirstOver = Now.LimitOverDeg;
+            for (const FConstraintInstance* C : M->Constraints)   // where each joint starts, to find a wrong frame
+                if (C) UE_LOG(LogFirebird, Display, TEXT("FB_BODY joint %s starts swing1 %.0f (limit %.0f) swing2 %.0f (limit %.0f) twist %.0f (limit %.0f)"), *C->JointName.ToString(),
+                    FMath::RadiansToDegrees(C->GetCurrentSwing1()), C->GetAngularSwing1Limit(), FMath::RadiansToDegrees(C->GetCurrentSwing2()), C->GetAngularSwing2Limit(),
+                    FMath::RadiansToDegrees(C->GetCurrentTwist()), C->GetAngularTwistLimit());
+        }
         if (Now.HingeOverDeg > Worst.HingeOverDeg) { Worst.HingeOverDeg = Now.HingeOverDeg; Worst.Hinge = Now.Hinge; }
         if (Now.LimitOverDeg > Worst.LimitOverDeg) { Worst.LimitOverDeg = Now.LimitOverDeg; Worst.Limit = Now.Limit; }
         if (Now.StretchCm > Worst.StretchCm) { Worst.StretchCm = Now.StretchCm; Worst.Stretched = Now.Stretched; }

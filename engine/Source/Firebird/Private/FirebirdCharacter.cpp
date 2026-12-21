@@ -1,4 +1,5 @@
 #include "FirebirdCharacter.h"
+#include "FBPlayStyles.h"
 #include "FBBotArmor.h"
 #include "Firebird.h"
 #include "FBArt.h"
@@ -123,6 +124,9 @@ void AFirebirdCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME(AFirebirdCharacter, bDead);
     DOREPLIFETIME(AFirebirdCharacter, PlayerIndex);
     DOREPLIFETIME(AFirebirdCharacter, HeroIndex);
+    DOREPLIFETIME(AFirebirdCharacter, StyleRun);
+    DOREPLIFETIME(AFirebirdCharacter, StyleDash);
+    DOREPLIFETIME(AFirebirdCharacter, StyleId);
     DOREPLIFETIME_CONDITION(AFirebirdCharacter, Sparks, COND_OwnerOnly);
     DOREPLIFETIME(AFirebirdCharacter, HallScore);
     DOREPLIFETIME(AFirebirdCharacter, Blessings);
@@ -147,6 +151,8 @@ void AFirebirdCharacter::BeginPlay()
     GetCharacterMovement()->AddTickPrerequisiteActor(this);
     Checkpoint = GetActorLocation();
     CheckpointYaw = GetActorRotation().Yaw;
+    if (HasAuthority())   // the host's play style is everyone's in this match
+        if (const UFirebirdSession* Host = UFirebirdSession::Get(this)) SetPlayStyle(Host->PlayStyle);
     if (IsLocallyControlled())
     {
         if (const UFirebirdSession* S = UFirebirdSession::Get(this))
@@ -218,6 +224,31 @@ void AFirebirdCharacter::TintViewHands()
 void AFirebirdCharacter::OnRep_HeroIndex()
 {
     ApplyHeroTraits(false);
+}
+
+// A play style scales the locked run and dash speeds; NIX is 1.0 and leaves them exactly as locked.
+void AFirebirdCharacter::ApplyPlayStyle()
+{
+    const AFirebirdCharacter* Locked = GetDefault<AFirebirdCharacter>(GetClass());
+    RunSpeed = Locked->RunSpeed * StyleRun;
+    DashSpeed = Locked->DashSpeed * StyleDash;
+    ApplyHeroTraits(false);
+}
+
+void AFirebirdCharacter::OnRep_PlayStyle()
+{
+    ApplyPlayStyle();
+}
+
+void AFirebirdCharacter::SetPlayStyle(int32 Id)
+{
+    if (!HasAuthority()) return;
+    const FFBPlayStyle& S = FBPlayStyles::Get(Id);
+    StyleId = uint8(FMath::Clamp(Id, 0, FBPlayStyles::Num() - 1));
+    StyleRun = S.Run;
+    StyleDash = S.Dash;
+    ApplyPlayStyle();
+    ForceNetUpdate();
 }
 
 void AFirebirdCharacter::Server_SetHero_Implementation(uint8 Index)
@@ -433,7 +464,11 @@ void AFirebirdCharacter::ReadInput()
                     : FString::Printf(TEXT("MOUSE: SENSITIVITY %s   ( [ slower   ] faster )"), *S->SensitivityText()), 2.5f, FLinearColor(1.f, 0.78f, 0.35f));
         }
     }
-    const float Sens = MouseDegPerCount * (S ? S->MouseSensitivity : 1.f);
+    // Your own play style sets how fast your view turns, and how much slower down the sights, so a small
+    // hand movement is a small correction (asked for 2026-12-20: "too fast, impossible to aim"). NIX is 1 and 1.
+    const FFBPlayStyle& Mine = FBPlayStyles::Get(S ? S->PlayStyle : 0);
+    const float AimLook = Mine.Look * (1.f - (1.f - Mine.AimLook) * AimBlend);
+    const float Sens = MouseDegPerCount * (S ? S->MouseSensitivity : 1.f) * AimLook;
     I.Look = FVector2D(Mx * Sens, My * Sens);
     const FVector2D RStick = PadStick(PC, EKeys::Gamepad_RightX, EKeys::Gamepad_RightY, 0.12f);
     const float Dt = GetWorld()->GetDeltaSeconds();
@@ -441,7 +476,7 @@ void AFirebirdCharacter::ReadInput()
     {
         // degrees per second at full tilt (x the same sensitivity setting); squared so small tilts aim finely.
         // Held at the rim, the turn speeds up over a third of a second so a full turn-around is quick.
-        const float K = S ? S->MouseSensitivity : 1.f;
+        const float K = (S ? S->MouseSensitivity : 1.f) * AimLook;
         const FVector2D Curved(RStick.X * FMath::Abs(RStick.X), RStick.Y * FMath::Abs(RStick.Y));
         PadTurnBoost = FMath::Abs(RStick.X) > 0.92f ? FMath::Min(1.f, PadTurnBoost + Dt / 0.35f) : 0.f;
         // FSceneViewport negates Gamepad_RightY before PlayerInput receives it.

@@ -1,4 +1,6 @@
 #include "FirebirdSession.h"
+#include "FBPlayStyles.h"
+#include "EngineUtils.h"
 #include "FBParty.h"
 #include "FBPlay.h"
 #include "FBHeroes.h"
@@ -49,8 +51,8 @@ static FString SettingsPath()
 void UFirebirdSession::SaveSettings() const
 {
     if (!bPersist) return;
-    FFileHelper::SaveStringToFile(FString::Printf(TEXT("mouse_sensitivity=%.1f\r\ninvert_look=%d\r\nvolume=%d\r\nfullscreen=%d\r\nrender_scale=%d\r\nhero=%d\r\n"),
-        MouseSensitivity, bInvertLook ? 1 : 0, Volume, bFullscreen ? 1 : 0, RenderScale, HeroIndex), *SettingsPath());
+    FFileHelper::SaveStringToFile(FString::Printf(TEXT("mouse_sensitivity=%.1f\r\ninvert_look=%d\r\nvolume=%d\r\nfullscreen=%d\r\nrender_scale=%d\r\nhero=%d\r\nplay_style=%d\r\n"),
+        MouseSensitivity, bInvertLook ? 1 : 0, Volume, bFullscreen ? 1 : 0, RenderScale, HeroIndex, PlayStyle), *SettingsPath());
 }
 
 void UFirebirdSession::SetHero(int32 To)
@@ -65,6 +67,16 @@ void UFirebirdSession::SetHero(int32 To)
                 P->ApplyHeroTraits(false);
                 if (!P->HasAuthority()) P->Server_SetHero(uint8(HeroIndex));
             }
+}
+
+void UFirebirdSession::SetPlayStyle(int32 To)
+{
+    PlayStyle = (To % FBPlayStyles::Num() + FBPlayStyles::Num()) % FBPlayStyles::Num();
+    SaveSettings();
+    // the host's style is the match's: give it to everyone now. A guest's choice changes only their own aim.
+    if (UWorld* W = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr)
+        for (TActorIterator<AFirebirdCharacter> It(W); It; ++It)
+            if (It->HasAuthority()) It->SetPlayStyle(PlayStyle);
 }
 
 void UFirebirdSession::ApplyRenderScale() const
@@ -303,6 +315,10 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         CharacterParent = Screen;
         Go(EFirebirdScreen::Characters);
         SelectedItem = FBHeroes::ClampIndex(HeroIndex);
+    }
+    else if (Action == "play_style")
+    {
+        SetPlayStyle(PlayStyle + (Dir < 0 ? -1 : 1));
     }
     else if (Action == "hero_cycle")
     {
@@ -565,7 +581,10 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         if (FParse::Value(*Saved, TEXT("fullscreen="), Number)) bFullscreen = Number != 0;
         if (FParse::Value(*Saved, TEXT("render_scale="), Number) && (Number == 67 || Number == 83)) RenderScale = Number;
         if (FParse::Value(*Saved, TEXT("hero="), Number)) HeroIndex = FBHeroes::ClampIndex(Number);
+        // tests always play the locked game unless they ask for a style, so a saved preference cannot fail them
+        if (bPersist && FParse::Value(*Saved, TEXT("play_style="), Number)) PlayStyle = FMath::Clamp(Number, 0, FBPlayStyles::Num() - 1);
     }
+    { int32 Forced = 0; if (FParse::Value(FCommandLine::Get(), TEXT("FBStyle="), Forced)) PlayStyle = FMath::Clamp(Forced, 0, FBPlayStyles::Num() - 1); }
     // tests: -FBHero=N plays hero N this run only (never saved), e.g. the movement-lock feel run per hero
     { int32 Forced = 0; if (FParse::Value(FCommandLine::Get(), TEXT("FBHero="), Forced)) HeroIndex = FBHeroes::ClampIndex(Forced); }
 
