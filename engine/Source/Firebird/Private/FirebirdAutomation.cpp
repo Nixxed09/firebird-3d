@@ -1498,7 +1498,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
     if (Scenario == TEXT("contract")) { TickContract(P, DeltaSeconds); return; }
     if (Scenario == TEXT("underworld")) { TickUnderworld(P, DeltaSeconds); return; }
     if (Scenario == TEXT("finishes")) { TickFinishes(P); return; }
-    if (Scenario == TEXT("arms")) { TickArms(P, DeltaSeconds); return; }
+    if (Scenario == TEXT("arms") || Scenario == TEXT("rocket")) { TickArms(P, DeltaSeconds); return; }
     if (Scenario == TEXT("body")) { TickBody(P, DeltaSeconds); return; }
     if (Scenario == TEXT("train")) { TickTrain(P, DeltaSeconds); return; }
     if (Scenario == TEXT("brains") || Scenario == TEXT("impacts")) { TickBrains(P, DeltaSeconds); return; }
