@@ -39,7 +39,8 @@ Tool: `tools/league.py`. Clubs: `tools/clubs/<club>/`.
 | --- | --- |
 | Club folders, fair hands, one ledger, ratings, per-model record | Built 2026-12-20 |
 | Claude and GPT clubs play the house rival on this PC | Ready. Claude's first turn is next; GPT's first turn needs a Codex session |
-| A person's own AI takes a guest seat against the house rival (`tools/seat.py`, page for the AI: [GUEST_SEAT.md](GUEST_SEAT.md)) | Built 2026-12-20 and tested against a stand-in game, including with the GamesOS Foundry seat tools. Not yet played in Unreal: the editor was open. Home network only |
+| A person's own AI takes a guest seat against the house rival (`tools/seat.py`, page for the AI: [GUEST_SEAT.md](GUEST_SEAT.md)) | Built 2026-12-20. Played in Unreal once: the owl beat house skill 2, 3-2, run `guest-owl-s2-1220212845`, 221 turns verified. Piloted from the host PC; no AI on another computer yet. Home network only |
+| The shoulder seat: the AI watches the whole yard and calls things out to a person, and never touches the controls (`seat.py shoulder`, engine `FBShoulder`) | Built 2026-12-20. One Siege in Unreal with a scripted player (run `shoulder-owl-1220222909`): five calls reached the game and all five were true when made, but they arrived 6 to 11 game seconds later and two were no longer true by then. Not yet played by a person, and nobody has seen the call on screen. Next: the AI sends a standing rule the host applies at once, instead of a sentence about a moment that has passed |
 | Club against club on one PC (both seats driven by brains) | Next. Needs the rival seat to take a brain; see `docs/RIVET_LEAGUE.md` "Play against a club" |
 | Club against club over home Wi-Fi, one agent per PC | After that. Needs the agent seat to drive a network client |
 | People against clubs, results recorded automatically | After a club can sit in the rival seat in a packaged build |

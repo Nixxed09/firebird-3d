@@ -338,7 +338,10 @@ def serve(seat, host, port):
             self.end_headers()
             self.wfile.write(data)
 
-    server = http.server.ThreadingHTTPServer((host, port), Handler)
+    class Server(http.server.ThreadingHTTPServer):
+        allow_reuse_address = False    # on Windows a reused address lets two hosts answer on one port
+
+    server = Server((host, port), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
