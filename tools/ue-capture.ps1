@@ -9,7 +9,7 @@
 # brains shows the bad guys side by side, checks where shots count on them, then their pathfinding, cover, flanks and turns.
 # impacts freezes a coat and a clockwork hound for matched clean, contact and settled damage frames.
 param(
-  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'body', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'row', 'deck')][string]$Scenario = 'feel',
+  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'rocket', 'body', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'row', 'deck')][string]$Scenario = 'feel',
   [switch]$Video,
   [switch]$KeepFrames,   # retain the PNG sequence after a verified encode
   [switch]$Visible,
@@ -78,6 +78,16 @@ try {
 
 $summary = Join-Path $out "summary.json"
 if (!(Test-Path -LiteralPath $summary)) { throw "No summary.json. See $log" }
+if ($Scenario -in 'arms','rocket') {
+  $range = Get-Content -Raw -LiteralPath $summary | ConvertFrom-Json
+  if ($range.scenario -cne $Scenario -or $range.proofs.rocket_flight.ok -isnot [bool] -or !$range.proofs.rocket_flight.ok) {
+    throw "No rocket flight proof. See $summary"
+  }
+  foreach ($step in 'rocket-flight','d-fire') {
+    $framesForStep = @(Get-ChildItem -LiteralPath $out -File -Filter "*-sunlance-$step.png")
+    if ($framesForStep.Count -ne 1 -or !$framesForStep[0].Length) { throw "Missing Sun Lance $step frame. See $out" }
+  }
+}
 if ($Video) {
   & python "$PSScriptRoot\encode_capture.py" $out
   if ($LASTEXITCODE -ne 0) { throw "Retry with python tools/encode_capture.py `"$out`"" }

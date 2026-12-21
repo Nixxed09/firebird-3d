@@ -26,6 +26,7 @@ namespace FBArms
 {
     TSet<TWeakObjectPtr<AFBSunBolt>> Rockets;
     bool RocketShape = false, RocketMoved = false, RocketGone = false;
+    bool FireShotPending = false;
     FVector RocketStart = FVector::ZeroVector;
     int32 Kind = 0;
     TWeakObjectPtr<AHollow> Target;
@@ -140,6 +141,8 @@ void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
     FFirebirdInput& I = P->Input;
     I = FFirebirdInput();
     const bool bFirst = StageT <= Dt * 1.5f;
+    const bool RocketOnly = Scenario == TEXT("rocket");
+    if (Stage == 0 && bFirst) Kind = RocketOnly ? int32(EFBWeapon::SunLance) : 0;
     auto At = [&](float T) { return StageT >= T && StageT < T + Dt; };   // true on exactly one frame
     const FFBWeaponDef& D = FBWeapons::Get(uint8(Kind));
     auto Name = [&](const TCHAR* Step) { return FString::Printf(TEXT("%d-%s-%s"), Kind + 1, D.Id, Step); };
@@ -236,6 +239,7 @@ void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
             PitchBefore = PitchTop = FRotator::NormalizeAxis(P->GetControlRotation().Pitch);
             DrumBefore = P->Drum; SparksBefore = P->Sparks; DealtBefore = P->DamageDealt; HitsBefore = P->ConfirmedHits;
             Rockets.Reset();
+            FireShotPending = false;
             RocketShape = RocketMoved = RocketGone = false;
         }
         WatchParts(P, bFirst);
@@ -272,7 +276,14 @@ void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
             if (!Visible && RocketMoved) RocketGone = true;
         }
         PitchTop = FMath::Max(PitchTop, FRotator::NormalizeAxis(P->GetControlRotation().Pitch));
-        if (At(.1f + 2.f * Dt)) Shot(Name(TEXT("d-fire")));
+        // Unreal keeps only the last screenshot request of a frame. At 30 fps
+        // the first 80 cm of flight and the normal firing picture coincide.
+        if (At(.1f + 2.f * Dt)) FireShotPending = true;
+        if (FireShotPending && !bShotTaken)
+        {
+            Shot(Name(TEXT("d-fire")));
+            FireShotPending = false;
+        }
         if (D.bCycleShot && At(.1f + D.Interval * .45f)) Shot(Name(TEXT("e-cycle")));
         if (StageT > 1.4f)
         {
@@ -343,6 +354,7 @@ void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
         {
             Proof(FString::Printf(TEXT("%s_reloads"), D.Id), P->Drum == D.Mag && !P->IsReloading(), FString::Printf(TEXT("%d of %d"), P->Drum, D.Mag));
             if (D.bCycleReload) Proof(FString::Printf(TEXT("%s_parts_move_in_reload"), D.Id), Travel > 1.f, FString::Printf(TEXT("%.1f cm"), Travel));
+            if (RocketOnly) { Finish(); Next(200); break; }
             if (++Kind < int32(EFBWeapon::Count)) { Next(1); break; }
             Kind = 0;
             Next(8);
