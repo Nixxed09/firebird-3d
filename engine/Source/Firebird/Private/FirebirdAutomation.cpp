@@ -863,7 +863,9 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
                     // Break off a fruitless chase and cross the open centre lane.
                     // Use movement inputs only, preserving cover and collisions.
                     const float Phase = FMath::Fmod(StageT + (Guest ? 4.f : 0.f), 10.f);
-                    if (Phase > 6.f && P->GetActorLocation().Size2D() > 240.f)
+                    // On different decks the way is the stairs, so leave the route alone.
+                    const bool SameDeck = FMath::Abs(P->GetActorLocation().Z - Other->GetActorLocation().Z) < 200.f;
+                    if (SameDeck && Phase > 6.f && P->GetActorLocation().Size2D() > 240.f)
                     {
                         Look = FVector(0, Guest ? -120.f : 120.f, P->GetPawnViewLocation().Z);
                         P->Input.Move.Y = 1.f;
