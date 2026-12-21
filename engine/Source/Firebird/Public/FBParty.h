@@ -38,7 +38,8 @@ struct FFBParty
     UPROPERTY() int32 Rhythm[4] = {};
     int32 LastPlayed[FBParty::Formats] = {};
     int32 InputBeat[4] = {-1,-1,-1,-1};
-    int32 PreviousTick = -1;
+    int32 HoldingTeam = 0;
+    float HoldTime = 0.f;
     float Clock = 0.f;
 
     bool Tournament() const { return Format == FBParty::Cup || Format == FBParty::Tour; }

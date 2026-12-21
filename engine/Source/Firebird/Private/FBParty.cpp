@@ -136,7 +136,8 @@ void FFBParty::Begin(int32 Leg)
     Key = RoundKey(Leg);
     Elapsed = 0;
     Clock = 0.f;
-    PreviousTick = -1;
+    HoldingTeam = 0;
+    HoldTime = 0.f;
     Ballots = 0;
     for (int32 I=0; I<4; ++I)
     {
@@ -155,7 +156,13 @@ int32 FFBParty::Beat() const
 int32 FFBParty::Correct(int32 Step) const
 {
     const uint32 X = uint32(Set+1)*374761393u + uint32(Key+1)*668265263u + uint32(Step+1)*2246822519u;
-    return 1 + int32(((X ^ (X >> 13)) * 1274126177u) >> 8) % 3;
+    const uint32 Roll = ((X ^ (X >> 13)) * 1274126177u) >> 8;
+    // Two mystery sides have equal odds. The middle is the guaranteed point.
+    if (Key == FBParty::Wind || Key == FBParty::Lantern) return (Roll & 1) ? 1 : 3;
+    const int32 Value = 1 + int32(Roll) % 3;
+    if (Key == FBParty::Gears && Step % 3 == 2 && Value == 1 &&
+        Correct(Step-1) == 1 && Correct(Step-2) == 1) return 2;
+    return Value;
 }
 
 int32 FFBParty::Target(int32 Seat) const
@@ -285,12 +292,19 @@ bool FFBParty::TickGame(float Dt, int32 Members, int32 Sun, const int32 At[4], i
             Pick[I] = 0;
         }
     }
-    if (Key == FBParty::Hold && Elapsed / 10 > PreviousTick && Elapsed >= 10)
+    if (Key == FBParty::Hold)
     {
-        PreviousTick = Elapsed / 10;
         const int32 Gold = Inside & Sun, Blue = Inside & ~Sun;
-        if (!!Gold != !!Blue)
-            for (int32 I=0; I<4; ++I) if (Inside & (1<<I)) { ++Points[I]; break; }
+        const int32 Team = Gold && !Blue ? 1 : Blue && !Gold ? 2 : 0;
+        if (Team != HoldingTeam || OldBeat != Beat()) HoldTime = 0.f;
+        HoldingTeam = Team;
+        if (Team) HoldTime += Dt;
+        const int32 Seconds = FMath::FloorToInt(HoldTime + .0001f);
+        if (Seconds > 0)
+        {
+            HoldTime -= Seconds;
+            for (int32 I=0; I<4; ++I) if (Inside & (1<<I)) { Points[I] += Seconds; break; }
+        }
     }
     if (!Finish) return false;
     if (FBParty::Teams(Key))
@@ -323,12 +337,12 @@ FString FFBParty::Hint(int32 Seat) const
     const int32 B = Beat(), N = Progress[Seat];
     switch (Key)
     {
-    case FBParty::Lantern: return TEXT("Mystery     /     Bank 1     /     Mystery");
-    case FBParty::Freight: return TEXT("Crate A     /     Bank 1     /     Crate B");
+    case FBParty::Lantern: return FString::Printf(TEXT("Mystery   /   Bank 1   /   Mystery    %ds"),8-Elapsed%80/10);
+    case FBParty::Freight: return FString::Printf(TEXT("Crate A   /   Bank 1   /   Crate B    %ds"),8-Elapsed%80/10);
     case FBParty::Echo:
     {
         if (Elapsed % 150 >= 50)
-            return N < 0 ? TEXT("Missed! Listen for the next pattern") : N == B+3 ? TEXT("Perfect!") :
+            return N < 0 ? TEXT("Missed! Watch for the next pattern") : N == B+3 ? TEXT("Perfect!") :
                 FString::Printf(TEXT("Your turn!    %d / %d"),N,B+3);
         FString Line = TEXT("Remember    ");
         for (int32 I=0; I<B+3; ++I) Line += FString::Printf(TEXT("  %d"),Correct(B*7+I));
@@ -337,8 +351,8 @@ FString FFBParty::Hint(int32 Seat) const
     case FBParty::Wind:
     {
         const bool Left = Correct(B)==1;
-        const bool Reverse = Correct(B+42)==1;
-        return FString::Printf(TEXT("Likely %s    /    Shelter    /    Right"),Left != Reverse ? TEXT("LEFT") : TEXT("RIGHT"));
+        const bool Reverse = Correct(B+42)==1 && Correct(B+91)==1;
+        return FString::Printf(TEXT("Wind likely %s    |    2 for shelter    %ds"),Left != Reverse ? TEXT("LEFT") : TEXT("RIGHT"),10-Elapsed%100/10);
     }
     case FBParty::Gears:
         return FString::Printf(TEXT("Wheels  %03d      Match  %d%d%d"),N+111,Correct(Points[Seat]*3),Correct(Points[Seat]*3+1),Correct(Points[Seat]*3+2));
@@ -370,6 +384,16 @@ bool FBParty::CheckRounds()
     int32 All = 0;
     for (int32 Leg=1; Leg<=Test.Length(); ++Leg) All |= 1 << Test.RoundKey(Leg);
     if (All != 65535 || Test.RoundKey(16) != Beacon) return false;
+    Test.Format = Single + int32(Hold);
+    Test.Begin(1);
+    int32 Result = 0;
+    const int32 Pair[4] = {0,0,-1,-1}, Contested[4] = {0,0,0,-1};
+    Test.TickGame(.75f,7,3,Pair,0,Result);
+    Test.TickGame(.25f,7,3,Contested,0,Result);
+    Test.TickGame(.75f,7,3,Pair,0,Result);
+    if (Test.Points[0] || Test.Points[1]) return false;
+    Test.TickGame(.25f,7,3,Pair,0,Result);
+    if (Test.Points[0]+Test.Points[1] != 1) return false;
     Test.Format = Quick;
     Test.Press(0,1,true,false);
     Test.Press(0,2,true,false);

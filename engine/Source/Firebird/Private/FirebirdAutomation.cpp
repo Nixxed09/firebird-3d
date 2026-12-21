@@ -184,6 +184,10 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
         if (!Step(.6f)) break;
         Proof(TEXT("five_games"), Labels() == TEXT("Party Night, Capture the Flag, Hide and Seek, Infection, Base Defense, Back"), Labels());
         Shot(TEXT("11-together"));
+        Stage = 188;
+        break;
+    case 188:
+        if (!Step(.35f)) break;
         S->SelectedItem = 0;
         S->Activate("pick_place");
         Stage = 81;

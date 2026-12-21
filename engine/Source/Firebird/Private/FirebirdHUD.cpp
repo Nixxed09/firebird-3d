@@ -1232,8 +1232,14 @@ void AFirebirdHUD::DrawHUD()
                     Plaque(X-Gap*.48f,Top,Gap*.96f,72*S,Tint,.93f,B==Mine);
                     Txt(FString::Printf(TEXT("%d   %s"),B,B==1 ? TEXT("Replay") : *FBParty::FormatName(Run.Option(B))),
                         16.f,Tint,X,Top+9*S,1,true,true,true);
-                    Txt(FString::Printf(TEXT("%s%d VOTES"),B == Mine ? TEXT("YOU   /   ") : TEXT(""), Run.Votes(B)),
-                        13.f,Tint,X,Top+40*S,1,true,true,true);
+                    FString Voters;
+                    for (int32 SeatIndex=0; SeatIndex<4; ++SeatIndex)
+                    {
+                        if (Run.VoteOf(SeatIndex) != B) continue;
+                        if (!Voters.IsEmpty()) Voters += TEXT("  ");
+                        Voters += SeatIndex == P->PlayerIndex ? FString(TEXT("YOU")) : FString::Printf(TEXT("P%d"),SeatIndex+1);
+                    }
+                    Txt(Voters.IsEmpty() ? FString(TEXT("0 VOTES")) : Voters,13.f,Tint,X,Top+40*S,1,true,true,true);
                 }
             }
             const FString Prompt = Match.Room == EFBGame::Party ?

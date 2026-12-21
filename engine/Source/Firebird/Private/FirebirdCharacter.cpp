@@ -662,7 +662,13 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
     FFirebirdInput I = Input;
     if (const auto* Match = AFBHall::Get(GetWorld()); Match && Match->Together.Versus() && Match->Together.Game != EFBGame::Flags)
     {
-        if (Match->Together.Blind(PlayerIndex)) I = FFirebirdInput();
+        const auto& Round = Match->Together;
+        const bool Found = Round.Game == EFBGame::Hide && !Round.Seeking(PlayerIndex) &&
+            (Round.Caught & Round.Bit(PlayerIndex));
+        if (Round.Blind(PlayerIndex) || Found || Match->Winner >= 0 ||
+            (Round.Game == EFBGame::Festival && FBParty::Buttons(Match->Party.Key))) I = FFirebirdInput();
+        I.Slot = I.Cycle = 0;
+        if (Round.Game == EFBGame::Hide) I.bPing = false;
         I.bFireHeld = I.bFirePressed = I.bThrow = I.bFist = I.bBell = I.bReload = false;
         Input.bAimHeld = I.bAimHeld = false;
     }
