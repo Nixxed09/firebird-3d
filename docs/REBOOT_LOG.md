@@ -8,7 +8,13 @@ Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its
 
 **Bot-played, one PC, editor build.** Menu walk with mouse checks, Bellfounders' Row, LAN duel, golden-town LAN fight with every gun, bookseller, market, south stairs (Quay), and RIVET menu, match and rematch. `tools/test_rivet_show.py` did not run: `soundfile` is not installed here.
 
-**Watch.** The packaged golden-town fight timed out once at the Forge Titan (3 min 50 s, volley fired, many bot deaths), then passed in 95 s. Cause not found.
+**Fixed.** A computer player could not shoot again after its first punch or bell until it died, in every duel and in the shipped `firebird-c8e3c2c`. `FistAnim` and `BellAnim` only ran down in `UpdateView`, which returns early without drawn hands. `TickWeapon` now runs them down (`683784a`). Repeat it with `tools/rivet-walk.ps1 -Punch`. AI match results recorded before this may be skewed.
+
+**Checked after the fix, at `c71fe3d`.** RIVET with and without the punch start, LAN duel, menu walk, Row, bookseller, market and Quay passed. The AI duel check (`rival`) has no result yet: one run used a map without a menu, the next lost the graphics device (DXGI_ERROR_DEVICE_HUNG in the Nanite shadow pass, driver event 153).
+
+**Watch: golden town.** The LAN fight passes some runs and times out at the Forge Titan in others, packaged and in the editor. `ue-hall-test.ps1` stopped waiting at 190 s while the game allows 280 s; it now waits 300 s. Not yet shown to be the whole cause.
+
+**Watch: Skylark.** The deck duel check fails in most runs, solo and LAN. The two players end up on different decks, one above the other, and do not take the stairs. The steering (`SteerDuelist`, `UFBTactics::Route`) is the same as before this merge, so the AI rival may do it in real play too. Not fixed.
 
 **Not merged.** `claude/world-bell`: its day round stalls. `feature/together-1220`: trunk already has newer versions.
 
