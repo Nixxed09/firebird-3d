@@ -84,6 +84,13 @@ bool AFBHall::PickBack(AFirebirdCharacter* Who, const TArray<AFirebirdCharacter*
     }
     // any map can add places of its own: actors tagged FBBack (the open arenas, tools/editor/build_open_arena.py)
     for (TActorIterator<AActor> It(W); It; ++It) if (It->ActorHasTag(TEXT("FBBack"))) Places.Add(It->GetActorLocation());
+    if (IsRivet())
+    {
+        Places.Reset();
+        for (const double X : {-650., 650.})
+            for (const double Y : {-585., 585.}) Places.Add(FVector(X, Y, 110.));
+        Home = Who == Rival ? Places[1] : Places[2];
+    }
     // beside a friend, if it is quiet there
     for (const auto* P : Friends)
         for (int32 i = 0; i < 8; ++i)

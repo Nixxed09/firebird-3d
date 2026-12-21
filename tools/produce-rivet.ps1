@@ -3,6 +3,7 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9_-]{1,18}$')][string]$Day,
     [ValidateSet('foundry','atlas','spire','fuse','vector','lantern')][string]$Feature='foundry',
     [ValidateSet('lane','sweep')][string]$Route='lane',
+    [string]$Package,
     [switch]$Setup, [switch]$Stills, [switch]$VerifyOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -10,6 +11,10 @@ $root = Split-Path -Parent $PSScriptRoot
 $league = Join-Path $root 'captures/league'
 $studio = Join-Path $league 'studio/Scripts/python.exe'
 $dest = Join-Path $league $Day
+if ($Package) {
+    if ($VerifyOnly) { throw 'Pack the challenge before the verification-only step.' }
+    $Package = (Resolve-Path -LiteralPath $Package).Path
+}
 function Invoke-RivetStep {
     param([string]$Program,[string[]]$Parameters)
     & $Program @Parameters
@@ -39,6 +44,9 @@ try {
     if (!$VerifyOnly) {
         if (!(Test-Path -LiteralPath "$dest/table.json")) {
             Invoke-RivetStep $studio @('-I','tools/rivet.py','season',$Day,'--route',$Route)
+        }
+        if ($Package) {
+            Invoke-RivetStep $studio @('-I','tools/rivet_pack.py',$Package,$Day)
         }
         $shoot = @('-I','tools/rivet_show.py',$Day,'--feature',$Feature)
         Invoke-RivetStep $studio ($shoot + @('--stills'))

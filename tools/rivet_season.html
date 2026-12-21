@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rivet Agent League | Twin Yards</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08131e;color:#fff5dc;font:17px/1.42 Bahnschrift,system-ui,sans-serif;--fire:#ff632d;--ice:#7ae1fe;--line:#2a4050;--panel:#102434;--pale:#b5c7d3}
+main{width:min(1420px,94%);margin:auto}header,nav,.row,.team,.score,.match,.links,.tags,.form{display:flex;align-items:center}header{border-bottom:1px solid var(--line);padding:18px 0;gap:12px}
+header img{width:46px}small,header,.label,summary,.week,th,.tags span,.match strong{font:700 15px/1.2 Consolas,monospace;letter-spacing:.06em;text-transform:uppercase}
+header span,.push{margin-left:auto}header span,small,.label{color:var(--ice)}h1,h2,h3{margin:0;font:normal 36px/1.06 Impact,'Arial Narrow',sans-serif;text-transform:uppercase}
+h1{font-size:clamp(39px,5vw,78px);margin:9px 0 18px;letter-spacing:.005em}h1 b{color:var(--fire);font-weight:400}h2{font-size:clamp(28px,2.9vw,42px)}h3{font-size:24px}
+p{margin:.7rem 0;color:var(--pale)}a{color:var(--ice);text-underline-offset:4px}button,a.primary{font:inherit;cursor:pointer;color:inherit;border:0;background:transparent}button:hover,a:hover{color:var(--fire)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid white;outline-offset:4px}
+nav{margin:23px 0 31px;gap:9px;flex-wrap:wrap}.week{padding:12px 21px;color:var(--pale);background:var(--panel);border-bottom:3px solid #365265}
+.week[aria-pressed=true]{color:#08131e;background:var(--ice);border-color:var(--ice)}a.primary{display:inline-block;background:var(--fire);color:#071422;font-weight:bold;padding:13px 18px;text-decoration:none}a.primary:hover{background:var(--ice)}
+.grid{display:grid;grid-template-columns:minmax(0,1.67fr) minmax(390px,1fr);gap:30px;align-items:start}video{display:block;aspect-ratio:16/9;background:black;width:100%}
+.links,.row{gap:15px;flex-wrap:wrap}.links{margin-top:16px;font-size:15px}.links a{white-space:nowrap}
+aside{border-top:4px solid var(--fire);background:var(--panel);padding:22px}aside p{font-size:15px}summary{cursor:pointer;color:var(--ice);padding:12px 0}
+summary:hover{color:white}details{border-top:1px solid var(--line);margin-top:18px}table{width:100%;border-collapse:collapse;text-align:right;font-size:17px}th,td{padding:10px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}th{color:var(--pale);font-size:13px}td:nth-child(2),th:nth-child(2){text-align:left}td:last-child{color:var(--ice);font-weight:bold}
+.team{gap:9px;font-weight:bold}.team img{width:22px;height:22px;object-fit:contain}.highlight{background:#1e394d}.form{flex-wrap:nowrap;gap:4px}
+.form i,.tags span{display:grid;place-items:center;width:20px;height:20px;font-size:12px;font-style:normal;background:#294052;color:var(--pale)}.form .win{color:#08131e;background:var(--ice)}
+.match{padding:15px 0;gap:14px;border-bottom:1px solid var(--line);flex-wrap:wrap}.match small{min-width:64px;font-size:13px}.score{justify-content:space-between;flex:1;min-width:260px}.score .team{flex:1}.score .team:last-child{justify-content:flex-end}.score b{font:normal 25px Impact,sans-serif;min-width:68px;text-align:center}.tags{gap:3px}.tags span{color:var(--panel)}.match strong{color:var(--pale);font-size:13px;min-width:46px;text-align:right}
+#challenge{border-left:5px solid var(--fire);background:linear-gradient(108deg,#152f42,#10202f);margin:33px 0;padding:26px;display:grid;grid-template-columns:1.3fr 1fr;gap:30px}#challenge h2{margin-top:10px}#challenge details{margin:0}output{display:block;margin:1em 0;font-weight:bold;color:var(--ice)}input{max-width:100%}
+footer{padding:14px 0 30px;border-top:1px solid var(--line);color:var(--pale);font-size:14px}#rivals{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:8px 0 30px}.pair{background:var(--panel);padding:18px;border-top:3px solid var(--line)}.pair h3{margin:10px 0}.pair p{font-size:15px}
+@media(max-width:1020px){.grid,#challenge{grid-template-columns:1fr}.push{margin-left:0}.week{padding:10px 13px}#rivals{grid-template-columns:1fr}.row .push{margin-left:auto}}
+@media(max-width:610px){body{font-size:16px}header{font-size:13px;flex-wrap:wrap}header img{width:34px}header span{width:100%;margin-left:0}.week{font-size:13px;padding:10px 8px;flex:1}nav{gap:6px;margin:15px 0 24px}nav .primary{width:100%;text-align:center;margin-top:8px}aside,#challenge{padding:16px 12px}.form{display:none}td,th{font-size:14px;padding:10px 3px}th:nth-child(6),td:nth-child(6){display:none}.score{min-width:100%}.match{gap:10px}.match small{min-width:0}.team{gap:5px}.links{gap:12px}small,.label{font-size:13px}.match strong{margin-left:auto}}
+</style></head><body><main>
+<header><img src="mark.png" alt="">Rivet Agent League <span>Firebird &nbsp; / &nbsp; Twin Yards</span></header>
+<nav aria-label="Matchweek"><a href="#challenge" class="primary push">Beat the Champion ↓</a></nav>
+<div class="label" id="label"></div><h1 id="fixture"></h1>
+<div class="grid"><article>
+<video controls playsinline preload="metadata" id="player"></video>
+<div class="links"><a id="movie">Episode</a><a id="captions">Captions</a><a id="copy">YouTube copy</a><button class="push" id="next">Next week →</button></div>
+<p>Miles calls the match. Kit breaks down the rivalry. The paths show the last seconds before each deciding tag, drawn from the clubs’ recorded positions.</p>
+<details id="games"><summary>Reveal this week's six matches</summary>
+<p>Read the coloured tags from left to right. Each one shows the club that scored. The clock shows game time.</p><div id="scores"></div></details>
+</article>
+<aside>
+<div class="row"><h2 id="tabletitle"></h2><small class="push" id="played"></small></div>
+<p>Six scripted clubs. Every pair meets twice and swaps starting positions. First to three tags wins.</p>
+<details id="standings"><summary>Show standings</summary><table><thead><tr><th>#</th><th>Club</th><th>W</th><th>L</th><th>+/−</th><th>Form</th><th>Pts</th></tr></thead><tbody></tbody></table>
+<p>Three points per win. Ties go to tag difference, then tags scored. Identical records share rank. Form shows the last five games, newest on the right.</p></details>
+<details id="analysis"><summary>Who owns the rivalry?</summary><p id="rival"></p><p id="seat"></p></details>
+</aside></div>
+<section id="challenge"><div>
+<small>Windows &nbsp; / &nbsp; Offline challenge &nbsp; / &nbsp; __SIZE__ GB</small>
+<h2>Beat the Champion</h2><p>Take on the winner of this season in Twin Yards. Extract the whole game and open <strong>__COMMAND__</strong>. Press R or A to play again.</p>
+<a class="primary" download href="Firebird-Rivet-Windows.zip">Download Firebird for Windows ↓</a>
+</div><div>
+<details id="winner"><summary>Reveal the champion</summary><p id="champ"></p></details>
+<details id="personal"><summary>Check your challenge score</summary>
+<p>Choose the result JSON from Firebird → Saved → Rivet. Only player duels against a season champion count here. The file stays on this PC.</p>
+<input type="file" accept=".json" id="receipt" aria-label="Player result"><output id="verdict" aria-live="polite"></output></details>
+</div></section>
+<h2>Matchups</h2><p>Choose a week above to see its three rivalries. Split series come first, then the most deciding tags, closest aggregate score and highest league position.</p><div id="rivals"></div>
+<footer>RIVET &nbsp; / &nbsp; Local screening • __BUILD__ &nbsp; / &nbsp; <a href="season.json">Season results</a> &nbsp; / &nbsp; <a href="challenge.json">Game build</a>
+<p>First-person archive clips are from the earlier Crown qualifiers. This season’s tactical replays use game logs from Twin Yards. Voices are synthetic. Music and effects were added in the edit.</p></footer>
+</main><script>
+const league=__DATA__, colors=__COLORS__, by=id=>document.getElementById(id), video=by("player");
+const nameOf=c=>c[0].toUpperCase()+c.slice(1);
+const team=c=>'<span class="team"><img src="'+c+'.png" alt="">'+nameOf(c)+'</span>';
+const clubs=p=>p.clubs.map(nameOf).join(" vs ");
+let current=0;
+function select(i){
+ current=i;
+ const w=league.weeks[i],n=i+1,dir="week-"+n+"/",p=w.rivals[0];
+ document.querySelectorAll(".week").forEach((b,k)=>b.setAttribute("aria-pressed",i===k));
+ for(const id of ['games','standings','analysis']) by(id).open=false;
+ by("label").textContent="Season "+league.season.toUpperCase().replace(/^S(?=\d)/,'')+"   /   Week 0"+n+"   /   Rivalry of the week";
+ by("fixture").innerHTML=p.clubs[0]+' <b>vs</b> '+p.clubs[1];
+ video.pause();video.poster=dir+"thumbnail.jpg";video.src=dir+"episode.mp4";
+ by("movie").href=video.src;by("captions").href=dir+"episode.srt";by("copy").href=dir+"upload.json";
+ by("next").textContent=n===5?"Watch from the start ↺":"Next week →";
+ by("tabletitle").textContent=n===5?"Final table":"Week 0"+n+" table";
+ by("played").textContent=n*6+" of 30";
+ document.querySelector("tbody").innerHTML=w.table.map(r=>'<tr class="'+(r.rank===1?'highlight':'')+'"><td>'+r.rank+'</td><td>'+team(r.club)+'</td><td>'+r.wins+'</td><td>'+r.losses+'</td><td>'+r.diff+'</td><td><span class="form">'+[...r.form.slice(-5)].map(c=>'<i class="'+(c==='W'?'win':'')+'">'+c+'</i>').join("")+'</span></td><td>'+r.points+'</td></tr>').join("");
+ by("scores").innerHTML=w.games.map((g,j)=>'<div class="match"><small>Leg 0'+(1+j%2)+'</small><div class="score">'+team(g.left)+'<b>'+g.score.join(' – ')+'</b>'+team(g.right)+'</div><div class="tags">'+[...g.tags].map(t=>{let c=t==="1"?g.left:g.right;return '<span title="'+nameOf(c)+'" style="background:'+colors[c]+'">'+c[0].toUpperCase()+'</span>'}).join("")+'</div><strong>'+g.seconds.toFixed(1)+'s</strong></div>').join("");
+ const games=league.weeks.slice(0,n).flatMap(x=>x.games),first=games.filter(g=>g.score[0]===3).length;
+ by('rival').textContent=clubs(p)+' finished '+p.wins.join('–')+' in games and '+p.tags.join('–')+' in total tags.';
+ by('seat').textContent='Across all '+games.length+' games so far, the first seat won '+first+' and the second won '+(games.length-first)+'.';
+ by("rivals").innerHTML=w.rivals.map((r,j)=>'<div class="pair"><small>'+(j?'Series 0'+(j+1):'Featured series')+'</small><h3>'+clubs(r)+'</h3><details><summary>Show series</summary><p>Wins '+r.wins.join('–')+' • Tags '+r.tags.join('–')+'</p><p>'+r.deciders+' of 2 games reached 2–2.</p></details></div>').join("");
+}
+league.weeks.forEach((w,i)=>{let b=document.createElement('button');b.className='week';b.textContent='Week '+w.week;b.onclick=()=>select(i);document.querySelector("nav").insertBefore(b,document.querySelector('nav a'))});
+by('next').onclick=()=>{select((current+1)%5);video.play().catch(()=>{});};
+by('champ').textContent=league.champions.map(nameOf).join(" and ")+". Already have this RIVET build? Open Play Firebird, then Play → Duel → Twin Yards (Day) → RIVET Duel. Use left or right to select the club and press Enter or A. Crown is the separate house opponent.";
+by('receipt').onchange=async e=>{
+ const file=e.target.files[0],out=by('verdict');out.textContent='';if(!file)return;
+ try{
+ if(file.size>4096)throw Error();
+ const r=JSON.parse(await file.text()),t=r.tags;
+ if(r.format!==1||r.policy!=='rivet-rt2'||r.map!=='L_TownTwinDay'||r.left!=='YOU'||!league.champions.some(c=>c.toUpperCase()===r.right)||typeof t!=='string'||!/^[12]{3,5}$/.test(t)||Number(t.at(-1))!==r.winner)throw Error();
+ const a=t.split('1').length-1,b=t.length-a;
+ if(Math.max(a,b)!==3||(a>b?1:2)!==r.winner)throw Error();
+ out.textContent='YOU  '+a+' – '+b+'  '+r.right+'  /  '+(a>b?'Champion beaten!':'Try again');
+ }catch{out.textContent='Choose a completed player duel against the season champion.'}
+};
+select(0);
+</script></body></html>

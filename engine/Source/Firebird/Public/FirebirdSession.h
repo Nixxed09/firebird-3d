@@ -62,6 +62,9 @@ public:
 
     void PlayAlone(int32 RivalLevel = 0);
     int32 RivalSkill = 0;
+    int32 RivetPick = 0;       // selection survives a trip back to the menu
+    int32 RivetOpponent = -1;  // active only in a standalone Twin Yards day duel
+    int32 RivetWatch = -1;     // optional club driving the first-person seat
     EFirebirdActivity Activity = EFirebirdActivity::Siege;
     int32 ContractIndex = 0;          // 0..N-1: chosen Port Contract (FBContract.h)
     bool bSoloHall = false;

@@ -1,6 +1,7 @@
 #include "FirebirdHUD.h"
 #include "FBPlay.h"
 #include "FBParty.h"
+#include "FBRivet.h"
 #include "PictureRail.h"
 #include "Engine/Canvas.h"
 #include "Misc/Paths.h"
@@ -135,6 +136,12 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
             auto& Skill = Item(TEXT("AI skill"),TEXT("town_ai"),TEXT("Change how tough the computer plays."));
             Skill.Value = S->AISkillName(S->TownAISkill);
             Skill.bAdjust = true;
+            if (Place.Rules == 3 && FCString::Strcmp(Place.Local, TEXT("town_twin_day")) == 0)
+            {
+                auto& Challenge = Item(TEXT("RIVET Duel"), TEXT("rivet"), FBRivet::Tip(S->RivetPick));
+                Challenge.bAdjust = true;
+                Challenge.Value = FBRivet::Name(S->RivetPick);
+            }
         }
         if (Players)
         {
@@ -197,7 +204,7 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
     float HX = KeyHint(Pad?TEXT("D-pad"):Modes?TEXT("A D"):TEXT("W S"),TEXT("Move"),Left,FY,1);
     HX = KeyHint(Pad?TEXT("A"):TEXT("Enter"),TEXT("Select"),HX,FY,1);
     if (Players && MenuItems[S->SelectedItem].bAdjust)
-        KeyHint(Pad?TEXT("Left / Right"):TEXT("A D"),TEXT("Change skill"),HX,FY,1);
+        KeyHint(Pad?TEXT("Left / Right"):TEXT("A D"),MenuItems[S->SelectedItem].Action == "rivet" ? TEXT("Change club") : TEXT("Change skill"),HX,FY,1);
     if (S->SelectedItem == MenuItems.Num()-1) Frame(Back.Min.X,Back.Min.Y,132*U,54*U,Gold,2*U);
     KeyHint(Pad?TEXT("B"):TEXT("Esc"),TEXT("Back"),Right-120*U,FY,1);
 }

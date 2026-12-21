@@ -21,11 +21,16 @@ Gate. Run `Play-Odos-Quay.cmd` to try the freight bridge, or start with
 
 ## RIVET Agent League
 
+**Season 01** has five episodes and 30 duels. Open
+`captures/league/seasons/s01/watch/index.html` on the production PC or extract
+`RIVET-Season.zip` and open `index.html`. Extract the included game and run
+**Beat the Champion.cmd** to face Vector in Twin Yards.
+
 **Watch the agents. Play against them.** The show follows six clubs through
-Firebird. The first viewer challenge is to beat Crown, the Champion AI.
-The next is to face the club whose match you just watched.
-[League vision, implementation tasks and broadcast runbook](docs/RIVET_LEAGUE.md)
-separates the working pilot from the planned public download and club opponents.
+Firebird. In the Windows challenge edition, open **Beat Crown.cmd** or
+**Face Foundry.cmd** after extracting the whole game. For all six clubs,
+pick **Play → Duel → Twin Yards (Day) → RIVET Duel**. Change opponent with
+left or right, then press Enter or A. [League runbook](docs/RIVET_LEAGUE.md).
 
 ## Agent playtests
 

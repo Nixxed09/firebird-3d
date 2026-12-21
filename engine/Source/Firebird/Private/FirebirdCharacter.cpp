@@ -11,6 +11,7 @@
 #include "FBMoment.h"
 #include "FBHall.h"
 #include "FBDuelRules.h"
+#include "FBRivet.h"
 #include "FBAshgateWorld.h"
 #include "FBUnderworldDirector.h"
 #include "FBLaunchVent.h"
@@ -505,7 +506,7 @@ void AFirebirdCharacter::ReadInput()
                 if (AFBHall* RulesHall = AFBHall::Get(GetWorld())) RulesHall->DuelTagGoal = FFBDuelRules::Get().Tags;
             }
         }
-        if (const TCHAR* PairMap = DayNightPairMap(GetWorld()))
+        if (const TCHAR* PairMap = Hall->IsRivet() ? nullptr : DayNightPairMap(GetWorld()))
         {
             if (PC->WasInputKeyJustPressed(EKeys::N) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top))
             {
@@ -668,6 +669,8 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
     }
 
     if (!bAutoDriven) ReadInput();
+    if (const auto* Match = UFirebirdSession::Get(this); Match && Match->RivetOpponent >= 0)
+        FBRivet::Drive(this, DeltaSeconds);
     FFirebirdInput I = Input;
     if (const auto* Match = AFBHall::Get(GetWorld()); Match && Match->Together.Versus() && Match->Together.Game != EFBGame::Flags)
     {

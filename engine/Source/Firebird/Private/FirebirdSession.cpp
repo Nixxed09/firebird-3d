@@ -1,6 +1,7 @@
 #include "FirebirdSession.h"
 #include "FBParty.h"
 #include "FBPlay.h"
+#include "FBRivet.h"
 #include "FBHeroes.h"
 #include "FBContract.h"
 #include "FBWorldDrama.h"
@@ -322,6 +323,18 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     {
         TownMode = (TownMode + 7 + (Dir < 0 ? -1 : 1)) % 7;
     }
+    else if (Action == "rivet")
+    {
+        if (Dir)
+            RivetPick = (RivetPick + FBRivet::Count + (Dir < 0 ? -1 : 1)) % FBRivet::Count;
+        else
+        {
+            RivetOpponent = RivetPick;
+            TGuardValue<int32> Duel(TownMode, 3);
+            TGuardValue<int32> Champion(TownAISkill, 4);
+            Activate(TEXT("town_twin_day"));
+        }
+    }
     else if (Action == "town_ai")
     {
         TownAISkill = 1 + ((TownAISkill - 1 + 4 + (Dir < 0 ? -1 : 1)) % 4);
@@ -641,6 +654,18 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         Activity = EFirebirdActivity::Duel;
         bSoloHall = true;
         RivalSkill = 2;
+        FString Club;
+        if (Cmd.Contains(TEXT("L_TownTwinDay")) && FParse::Value(*Cmd, TEXT("FBRivet="), Club))
+        {
+            RivetOpponent = FBRivet::Find(Club);
+            if (RivetOpponent != FBRivet::None)
+            {
+                RivalSkill = 4;
+                FString Watch;
+                if (FParse::Value(*Cmd, TEXT("FBRivetWatch="), Watch) && FBRivet::Find(Watch) > FBRivet::Crown)
+                    RivetWatch = FBRivet::Find(Watch);
+            }
+        }
     }
     else if (!FPlatformMisc::GetEnvironmentVariable(TEXT("ARCADE_JOIN")).IsEmpty()) Mode = EFirebirdSessionMode::Menu;   // joins at once (Tick)
     else if (FParse::Param(*Cmd, TEXT("FBAuto")) && !Cmd.Contains(TEXT("FBScenario=menu")) && !Cmd.Contains(TEXT("FBScenario=frontend")) && !Cmd.Contains(TEXT("FBScenario=hall")) && !Cmd.Contains(TEXT("FBScenario=rival")) && !Cmd.Contains(TEXT("FBScenario=contract")) && !Cmd.Contains(TEXT("FBScenario=friends")) && !Cmd.Contains(TEXT("FBScenario=row"))) Mode = EFirebirdSessionMode::Solo;
@@ -770,6 +795,7 @@ void UFirebirdSession::BackToMenu(const FString& Why)
     Mode = EFirebirdSessionMode::Menu;
     bSoloHall = false;
     RivalSkill = 0;
+    RivetOpponent = RivetWatch = FBRivet::None;
     Status = Why;
     // the title menu, from the top; a pause ends with the game it paused
     bPaused = false;
@@ -796,6 +822,7 @@ bool UFirebirdSession::Tick(float DeltaTime)
         if (bPersist && bFullscreen) SetFullscreen(true);
     }
     if (!W || !L) return true;
+    if (FParse::Param(FCommandLine::Get(), TEXT("FBRivetWalk"))) FBRivet::Walk(W);
 
     // hosting: keep a Family Arcade room open while this computer is the listen server
     if (Mode == EFirebirdSessionMode::Hosting && W->GetNetMode() == NM_ListenServer)

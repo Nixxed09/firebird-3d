@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw, ImageOps
 import soundfile as sf
 import agent
 import rivet
+import rivet_pack
 import rivet_art as art
 import rivet_audio as sound
 
@@ -58,7 +59,7 @@ def broadcast_record(row):
                 hp=int(last["hp"]), punch=punch), images
 
 
-def story(rows, feature, short=False):
+def story(rows, feature, short=False, challenge=None):
     home = next(r for r in rows if r["club"] == feature)
     team = feature.title()
     last = home["scores"][-1]
@@ -156,7 +157,12 @@ def story(rows, feature, short=False):
         desk = (f"{top[0]} heads the table." if len(top)==1 else
                 "It's a tie at the top. " + ", ".join(top[:-1])+" and "+top[-1]+" share first place.")
         add("desk","Kit",desk+" Three points for a win, then tag difference breaks the tie.",minimum=210)
-    add("outro","Miles","Which club should we follow next?",minimum=85,delay=13)
+    if challenge:
+        line = ("Can you beat Crown? Play Firebird from the match page." if short else
+                "Your turn. Download Firebird on the match page. Beat Crown, then face Foundry.")
+        add("outro","Miles",line,label="BEAT CROWN    /    PLAY FIREBIRD",minimum=126,delay=13)
+    else:
+        add("outro","Miles","Which club should we follow next?",minimum=85,delay=13)
     return hook, cuts
 
 
@@ -166,6 +172,11 @@ def plan(cuts, rows):
         wav = sound.speak(s["line"], s["role"])
         s["wav"] = str(wav)
         s["speech"] = math.ceil(sf.info(wav).duration*30)
+        if "call_lead" in s:
+            approach = min(84, round(s["end"]/s["speed"]))
+            s["offset"] = max(0, approach-s["call_lead"])
+            s["hold"] = max(26, s["speech"]+s["offset"]+10-approach)
+            s["minimum"] = approach+1+s["hold"]
         length = max(s["minimum"], s["offset"]+s["speech"]+10)
         s.update(start=start,length=length)
         start += length
@@ -213,7 +224,7 @@ def frame(s, i, rows, footage, vertical=False):
         if not vertical:
             img = img.resize((1280,720),Image.Resampling.BILINEAR)
             d = ImageDraw.Draw(img)
-            art.bug(d,s["club"],score,"REPLAY" if s["kind"]=="replay" else "FIREBIRD")
+            art.bug(d,s["club"],score,"REPLAY" if s["kind"]=="replay" else "FIREBIRD",rival=s.get("rival","crown"))
             w = 40+int(art.font(19,art.MONO).getlength(s["label"]))
             d.rectangle((1255-w,23,1255,62),fill=art.INK)
             d.rectangle((1247,23,1255,62),fill=art.ORANGE)
@@ -236,7 +247,7 @@ def frame(s, i, rows, footage, vertical=False):
         d=ImageDraw.Draw(img)
         art.lockup(d,53,83,70)
         art.text(d,(1217,113),"FULL TIME",36,art.ICE,art.MONO,"rm")
-        for j,c in enumerate((s["club"],"crown")):
+        for j,c in enumerate((s["club"],s.get("rival","crown"))):
             x=250+780*j
             art.badge(d,x-102,218,204,c)
             art.text(d,(x,502),c.upper(),70,art.COLORS[c],art.DISPLAY,"mm",375)
@@ -264,7 +275,7 @@ def tc(n):
     return f"{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}"
 
 
-def render(dest, scenes, rows, footage, vertical):
+def render(dest, scenes, rows, footage, vertical, draw=frame):
     stem = "short-9x16" if vertical else "episode"
     save(dest/(stem+".json"),scenes)
     subs = []
@@ -284,7 +295,7 @@ def render(dest, scenes, rows, footage, vertical):
         for s in scenes:
             print(stem,s["kind"],s["club"],s["line"],flush=True)
             for i in range(s["length"]):
-                proc.stdin.write(frame(s,i,rows,footage,vertical).tobytes())
+                proc.stdin.write(draw(s,i,rows,footage,vertical).tobytes())
         proc.stdin.close()
         if proc.wait():
             raise RuntimeError("Encode failed")
@@ -318,22 +329,25 @@ def main():
         rows.append(row)
     save(dest/"ground.json",rows)
     feature=next(r for r in rows if r["club"]==args.feature)
-    hook,cuts=story(rows,args.feature)
+    challenge=rivet_pack.offer(dest)
+    hook,cuts=story(rows,args.feature,challenge=challenge)
     src=footage[feature["run"]][1177 if feature["run"]=="opening-foundry"
                                 else feature["scores"][0]["frame"]-3]
     with Image.open(src) as im:
         art.brand(dest,im.convert("RGB"),args.feature,hook)
     title=(f"{feature['hp']} HP and one punch left" if hook.endswith("HP") else
            f"Can {args.feature.title()} beat the Champion AI?")
+    invitation="Download Firebird on the local match page. Beat Crown, then face Foundry." if challenge else "Which club should we follow next?"
     save(dest/"upload.json",dict(title=title+" | Firebird • Rivet Agent League",visibility="private",
-        description="Six scripted AI clubs face Firebird's Champion bot in Twin Yards. First to three tags. "
+        pinned_comment=invitation, challenge=challenge["id"] if challenge else None,
+        description=invitation+"\n\nSix scripted AI clubs face Firebird's Champion bot in Twin Yards. First to three tags. "
         "Which club do you want to follow next?\n\nRecorded in Unreal Engine. AI voices call actual match footage. "
         "Broadcast music and effects added in post. Agents use target angles and pause between inputs.",
         tags=["Firebird","AI gaming","Rivet Agent League","Unreal Engine","agent tournament"]))
     for vertical in (False,True):
         if (args.format=="full" and vertical) or (args.format=="short" and not vertical):
             continue
-        _,scenes=story(rows,args.feature,vertical)
+        _,scenes=story(rows,args.feature,vertical,challenge)
         plan(scenes,rows)
         if args.stills:
             w,h=(180,320) if vertical else (384,216)

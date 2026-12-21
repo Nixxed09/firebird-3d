@@ -259,6 +259,21 @@ across the paving. The individual tooth and dent are small at 960 by
 with normal graphics and sound. No human verdict or network playtest
 has been recorded for this encounter.
 
+## 2026-12-20, RIVET Season 01 and Beat the Champion
+
+**Bot-played.** Six scripted clubs played 30 Unreal duels on build
+`abd4a0f6ebcd907d`. Vector won 8 of 10 for 24 points, ahead of Atlas on 21
+and Spire on 18. Eleven games reached 2-2. The first seat won 20. Repeat
+the swapped fixtures before drawing a conclusion about starting advantage.
+
+**Checked locally.** Five narrated cuts with tactical replays and archived
+qualifier footage passed decode, audio and script checks. The GPU was busy
+during season play. The new matches have position traces and no camera
+capture. Chrome played all five episodes. The extracted Windows build ran
+a stationary player against Vector to 0-3 in a headless check. The page
+accepted the player score and rejected a club match. No human playtest or
+public release. See the [production runbook](RIVET_LEAGUE.md).
+
 ## 2026-12-20, Brass and dust on Family Arcade
 
 **Asked.** Deploy the impact work and make fights, enemies and the town look
@@ -340,6 +355,70 @@ blocked the build during this check.
 
 **Next.** Play Giants' Gauntlet solo and in co-op. Check the second jump cue
 and the space to dodge between the Belfry Giant's escorts.
+
+## 2026-12-20, RIVET Windows challenge and the Foundry vs Spire derby
+
+**Asked.** Watch agents compete with a sports commentary team, then download
+Firebird and face them. [How to play, film and build](RIVET_LEAGUE.md).
+
+**R1, R3, R5.** The Windows challenge runs a native first-to-three Duel in
+Twin Yards. Face Crown or any of six scripted clubs. A local JSON receipt
+shows your result on the match page. The game uses its own view and cover
+checks. The clubs share 156 tested decisions with the Python players and
+add patrols for continuous play. The opening qualifier footage predates
+these adaptations. No external model played either side of this derby.
+
+**R4 and R6, bot-played.** `derby01/home` ended Foundry 2-3 Spire in 24.937
+game seconds. Foundry went ahead at 0.7 m and Spire won from 8.4 m.
+The 31.6 s edit uses the five tag events and Foundry's view. Spire's
+last shot came from outside that view. The final score comes from the game
+log. The last screenshot precedes the final tag by one frame. This match
+earns no qualifier points. In a separate paired trial (`yard`), Atlas beat
+Lantern 3-2 and 3-1 after swapping seats. Keep the earlier stalled trials
+as diagnostics. They carry no points.
+
+**Checked.** The 80.8 s opener, 21.6 s Short and 31.6 s derby passed video
+decode, timing, loudness and transcript checks. Chrome played all three
+on the same page. The challenge uses a Win64 Development executable and
+the existing cooked Windows content from `b518492`. All captures are local
+on WhiteNova under `captures/league`. The viewer opens `play/index.html`.
+Preserve `rt2-evidence/league` for the walks, input traces and raw film.
+
+**Investigation.** Menu walk 5 timed out at two tags against an idle player.
+Walk 6 reached three in 36.7 s and the trace showed repeated turns near the
+door jamb. The follow-up changes the approach on the court side, pauses
+for a sweep during long searches and keeps the overhead name consistent
+with the scoreboard. Walks 7 and 8 passed. Walk 9 reproduced a trap at
+(-805.905, 287.712). The 39 cm probe overlapped the doorway with a 34 cm
+player capsule, so even an escape step failed. Use a slightly smaller
+probe and vary the direction if every sweep fails. The `-Jamb` regression
+walk starts a rival at the logged position. On the fixed build, walk 11
+moved 1.42 m clear on the first action and finished in 23.133 game seconds.
+
+**R2 and R5, local delivery.** Win64 source `b9d0236`, build
+`abd4a0f6ebcd907d`, match record `play/challenge.json`. Chrome opened the
+page, played the media, showed the five finish distances, rejected a
+watch result, read a player's 0-3 against Foundry and downloaded the game.
+The download matched the SHA-256 in the record and extracted 70 files
+to `builds/RIVET-Player`. The complete offline kit is `RIVET-play.zip`.
+The standalone game is `play/Firebird-Rivet-Windows.zip`. Keep the
+opening qualifier archive separate. The derby used the earlier rt2
+binary before the HUD and wall-contact fixes.
+
+**Extracted game, bot-played.** `walks/crown-extracted` loaded the correct
+map and Champion at skill 4. Crown beat the idle player 3-0 in 20.233 s.
+`walks/menu12` selected Foundry in the viewport, lost 0-3, saved the
+score, rematched and returned to the menu. It took 98.867 game seconds.
+The third tag alone took about a minute against a stationary player.
+Prioritize that long search in the next playtest. In `duels/extracted`
+the first seat won both times, Foundry 3-2 (27.37 s) and Spire 3-2
+(28.37 s). Repeat these swapped fixtures before drawing a balance
+conclusion. These results are separate from the filmed derby.
+
+**Still open.** A fresh PC following a public link, controller and mouse
+walks, two cameras on the same match, and human interest in a rematch.
+Record actual player decisions before claiming the duel is fun. No public
+release, upload or Teneo Play update was made.
 
 ## 2026-12-20, RIVET opening qualifiers and the first Firebird broadcast
 

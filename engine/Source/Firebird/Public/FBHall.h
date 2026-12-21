@@ -4,6 +4,7 @@
 #include "FBContract.h"
 #include "FBTogether.h"
 #include "FBParty.h"
+#include "FBRivetPolicy.h"
 #include "FBHall.generated.h"
 
 class AFirebirdCharacter;
@@ -105,6 +106,10 @@ public:
 
     UPROPERTY(Replicated) bool bRush = false;
     int32 RivalSkill = 0;
+    int32 RivetSeats[2] = {FBRivet::None, FBRivet::None};
+    FBRivet::Mind RivetMinds[2];
+    FString RivetTags;
+    bool IsRivet() const { return RivetSeats[1] != FBRivet::None; }
     UPROPERTY() AFirebirdCharacter* Rival = nullptr;
     UPROPERTY() TArray<TObjectPtr<AFirebirdCharacter>> ExtraRivals;
     UPROPERTY(Replicated) bool bWaiting = true;
