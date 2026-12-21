@@ -129,6 +129,13 @@ public:
     UPROPERTY(ReplicatedUsing = OnRep_HeroIndex) uint8 HeroIndex = 0;  // 0..19: Nix, animals, people, archetypes (FBHeroes)
     UFUNCTION() void OnRep_HeroIndex();
     UFUNCTION(Server, Reliable) void Server_SetHero(uint8 Index);
+    // Whose rules this match plays by (FBPlayStyles). The host sets it on everyone; 1.0 is the locked game.
+    UPROPERTY(ReplicatedUsing = OnRep_PlayStyle) float StyleRun = 1.f;
+    UPROPERTY(ReplicatedUsing = OnRep_PlayStyle) float StyleDash = 1.f;
+    UPROPERTY(Replicated) uint8 StyleId = 0;
+    UFUNCTION() void OnRep_PlayStyle();
+    void SetPlayStyle(int32 Id);   // host only
+    void ApplyPlayStyle();
     void ApplyHeroTraits(bool bRestoreHealth = false);
     // Shared by the view, body and cached weapons of this holder only.
     UMaterialInstanceDynamic* GunFinish(bool bMetal);

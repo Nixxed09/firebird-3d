@@ -1,6 +1,6 @@
 # FIREBIRD — Fire & Rebuilding Lifecycle + Master Node Roadmap
 
-**Family play runs alongside N0–N9.** Start with [the family milestones](REBOOT_PLAN.md#family-roadmap) and [one assignment](https://github.com/Traviseric/ProductOS/blob/master/GamesOS/projects/firebird-coop/FAMILY_ROADMAP.md). The family track owns the picker, rooms, Playlists, giant encounters and rewards. This document owns persistent changes to Ashgate. Restore party props and broken boss cover on reset. A party result never burns a district, changes a campaign unlock or advances the world clock.
+**Family play runs alongside N0–N9.** Start with [the family milestones](REBOOT_PLAN.md#family-roadmap) and [one assignment](https://github.com/Traviseric/ProductOS/blob/master/GamesOS/projects/firebird-coop/FAMILY_ROADMAP.md). The family track owns the picker, rooms, Nix Games, giant encounters and rewards. This document owns persistent changes to Ashgate. Restore party props and broken boss cover on reset. A party result never burns a district, changes a campaign unlock or advances the world clock.
 
 > **Purpose:** The single birds-eye blueprint showing **where Ashgate is going**, **how Fire & Rebuilding physically drive the story and map routes**, and **the exact dependency nodes we must nail in order** so every system—Sky Clock, Map Logic, Cultural Biomes, Factions/Gangs, Ant-Kin, Port Contracts, and Fire/Rebuilding—locks together into one 4.5-star game.
 >

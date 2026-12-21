@@ -88,6 +88,8 @@ public:
     EFirebirdScreen CharacterParent = EFirebirdScreen::Town;
     int32 HeroIndex = 0;               // 0..19: chosen playable character (0 = Nix), saved per player
     void SetHero(int32 To);
+    int32 PlayStyle = 0;               // whose rules: 0 = NIX, the locked game; others from playstyles.ini (FBPlayStyles)
+    void SetPlayStyle(int32 To);
     FString RoomName, InviteCode;
     bool bPrivate = false;
     bool IsRoomForm() const { return Screen == EFirebirdScreen::HostSetup || Screen == EFirebirdScreen::EnterCode; }

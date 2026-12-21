@@ -30,6 +30,10 @@ def state(n, **values):
     return s
 
 
+DRESS = dict(served="test-model", name="Minerva", banner="The Long Watch", emblem="an eye",
+             colour="#f4f1e8", motto="It sees everything.", style="Wait for the clean shot.", look="A white owl.")
+
+
 def fake_play(turns, played, outcome="won"):
     def play(folder, args, controller, metadata):
         folder.mkdir(parents=True)
@@ -47,7 +51,8 @@ class SeatTests(unittest.TestCase):
         self.tmp = Path(tmp.name)
         self.seat_file = self.tmp / "seat.json"
         for target, value in ((agent, {"RUNS": self.tmp / "runs"}), (seat, {"GUESTS": self.tmp / "guests.jsonl",
-                              "SEAT_FILE": self.seat_file}), (league, {"GUESTS": self.tmp / "guests.jsonl",
+                              "SEAT_FILE": self.seat_file, "AVATARS": self.tmp / "avatars",
+                              "HOUSE_AVATARS": self.tmp / "house"}), (league, {"GUESTS": self.tmp / "guests.jsonl",
                               "LEDGER": self.tmp / "none.jsonl", "PEOPLE": self.tmp / "none2.jsonl"})):
             for name, v in value.items():
                 p = patch.object(target, name, v)
@@ -74,14 +79,16 @@ class SeatTests(unittest.TestCase):
             job = next_call()
             if job["state"] == "finished":
                 return job, asked
-            if job["state"] == "your turn":
+            if job["state"] == "your turn" and job["kind"] == "dress":
+                answer_call(job["id"], dict(DRESS), "dress")
+            elif job["state"] == "your turn":
                 asked += 1
                 self.assertEqual(job["kind"], "move")
                 self.assertIn('"metres": 12.0', job["text"])
                 self.assertNotIn("secret_position", job["text"])
                 answer_call(job["id"], dict(served="test-model", thought="Turn and fire.", note="n",
                             actions=[dict(type="input", args=dict(frames=6, yaw=170, fire=True)),
-                                     dict(type="input", args=dict(frames=12, forward=1))]))
+                                     dict(type="input", args=dict(frames=12, forward=1))]), "move")
 
     def test_a_pilot_plays_a_whole_match_and_is_filed_apart(self):
         played = []
@@ -89,7 +96,7 @@ class SeatTests(unittest.TestCase):
         self.assertRegex(line["invitation"], r"^http://127\.0\.0\.1:\d+/#[0-9a-f]{48}$")
         self.assertEqual(line["spec"], "agent:juniper")
         done, asked = self.play_out(lambda: seat.pilot_next(5),
-                                    lambda i, a: self.assertTrue(seat.pilot_exchange(dict(id=i, answer=a))["accepted"]))
+                                    lambda i, a, k: self.assertTrue(seat.pilot_exchange(dict(id=i, answer=a))["accepted"]))
         thread.join(10)
         self.assertEqual(asked, 3)                      # two steps an answer, six turns
         self.assertFalse(done["interrupted"])
@@ -104,9 +111,43 @@ class SeatTests(unittest.TestCase):
         self.assertEqual(games["guest:juniper"], 1)
         self.assertGreater(ratings["guest:juniper"], league.START)
         self.assertEqual(len(agent.read(agent.RUNS / row["run"] / "thoughts.json")), 3)
+        self.assertEqual((row["avatar"], row["style"]), ("Minerva", "Wait for the clean shot."))
+        saved = json.loads((self.tmp / "avatars" / "juniper.json").read_text())
+        self.assertEqual((saved["schema"], saved["colour"], saved["pilots"][0]["served"]),
+                         ("avatar/v1", "#F4F1E8", "test-model"))
+
+    def test_a_returning_pilot_keeps_the_name_sees_the_record_and_may_change_the_tactic(self):
+        (self.tmp / "house").mkdir()
+        (self.tmp / "house" / "juniper.json").write_text(json.dumps(dict(
+            DRESS, colour="#F4F1E8", schema="avatar/v1", seat="juniper", founded="2026-12-01",
+            pilots=[dict(date="2026-12-01", served="first-model")], built=[dict(date="2026-12-01", change="x")])))
+        (self.tmp / "guests.jsonl").write_text(json.dumps(dict(
+            date="2026-12-01", run="r", a="guest:juniper", b="house:2", winner="b", style="Rush in.")) + "\n")
+        thread, _ = self.start(fake_play(1, []))
+        job = seat.pilot_next(5)
+        self.assertIn("0 won, 1 lost", job["text"])
+        self.assertIn("tried: Rush in.", job["text"])
+        self.assertIn("first-model", job["text"])
+        seat.pilot_exchange(dict(id=job["id"], answer=dict(served="second-model", name="Usurper", style="Flank left.")))
+        while (job := seat.pilot_next(2))["state"] != "finished":
+            if job["state"] == "your turn":
+                seat.pilot_exchange(dict(id=job["id"], answer=dict(served="second-model", thought="", note="",
+                                                                   actions=[dict(type="input", args={})])))
+        thread.join(10)
+        saved = json.loads((self.tmp / "avatars" / "juniper.json").read_text())
+        self.assertEqual((saved["name"], saved["style"], saved["founded"]), ("Minerva", "Flank left.", "2026-12-01"))
+        self.assertEqual([p["served"] for p in saved["pilots"]], ["first-model", "second-model"])
+        self.assertEqual(saved["built"][0]["change"], "x")
 
     def test_wrong_key_second_controller_and_bad_moves_are_refused(self):
         thread, line = self.start(fake_play(2, []))
+        job = seat.pilot_next(5)
+        self.assertEqual(job["kind"], "dress")
+        for bad in (dict(DRESS, colour="white"), dict(DRESS, name=""), dict(DRESS, look="x" * 241),
+                    dict(DRESS, power="sees through walls"), {k: v for k, v in DRESS.items() if k != "motto"}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                seat.pilot_exchange(dict(id=job["id"], answer=bad))
+        seat.pilot_exchange(dict(id=job["id"], answer=DRESS))
         job = seat.pilot_next(5)
         good = dict(served="m", thought="", note="", actions=[dict(type="input", args={})])
         for bad in (dict(good, actions=[]), dict(good, actions=[dict(type="teleport", args={})]),
@@ -138,7 +179,7 @@ class SeatTests(unittest.TestCase):
     def test_a_silent_pilot_ends_the_match_with_no_result(self):
         with patch.object(seat, "ANSWER_SECONDS", .3):
             thread, _ = self.start(fake_play(2, []))
-            self.assertEqual(seat.pilot_next(5)["state"], "your turn")
+            self.assertEqual(seat.pilot_next(5)["kind"], "dress")
             time.sleep(.6)
             done = seat.pilot_next(5)
             thread.join(10)
@@ -155,7 +196,7 @@ class SeatTests(unittest.TestCase):
             thread, _ = self.start(fake_play(4, played, outcome="lost"))
             done, asked = self.play_out(
                 lambda: foundry.seat_next({"wait_seconds": 5}),
-                lambda i, a: self.assertTrue(foundry.seat_answer({"id": i, "kind": "move", "answer": a})["accepted"]))
+                lambda i, a, k: self.assertTrue(foundry.seat_answer({"id": i, "kind": k, "answer": a})["accepted"]))
             thread.join(10)
         self.assertEqual((asked, done["interrupted"], len(played)), (2, False, 4))
         self.assertEqual(json.loads((self.tmp / "guests.jsonl").read_text().strip())["winner"], "b")

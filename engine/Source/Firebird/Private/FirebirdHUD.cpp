@@ -1,4 +1,5 @@
 #include "FirebirdHUD.h"
+#include "FBPlayStyles.h"
 #include "FBHudStyle.h"
 #include "FBHeroes.h"
 #include "FBContract.h"
@@ -1209,7 +1210,7 @@ void AFirebirdHUD::DrawHUD()
             const FString Result = Hall->IsRivet() && Hall->Winner >= 1 && Hall->Winner <= 2 && Hall->RivetSeats[Hall->Winner-1] >= 0 ?
                 FString::Printf(TEXT("%s WINS"), FBRivet::Name(Hall->RivetSeats[Hall->Winner-1])) :
                 Hall->Defense() ? (Match.Core ? TEXT("CORE SAVED") : TEXT("CORE LOST")) :
-                Match.Room == EFBGame::Party ? (Hall->Winner ? FString::Printf(TEXT("P%d WINS THE SET"),Hall->Winner) : FString(TEXT("SHARED VICTORY"))) :
+                Match.Room == EFBGame::Party ? (Hall->Winner ? FString::Printf(TEXT("P%d WINS NIX GAMES"),Hall->Winner) : FString(TEXT("SHARED VICTORY"))) :
                 Match.Game == EFBGame::Flags ? (!Match.Winners ? TEXT("DRAW") : Match.Winners == Match.Sun ? TEXT("SUN WINS") : TEXT("MOON WINS")) :
                 Match.Game == EFBGame::Hide ? (Match.Caught == Match.Members ? TEXT("SEEKER WINS") : TEXT("HIDERS WIN")) :
                 Match.Game == EFBGame::Infection ? (Match.Caught == Match.Members ? TEXT("INFECTED WIN") : TEXT("RUNNERS WIN")) :
@@ -1872,6 +1873,9 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         FMenuItem& Quality = Add(TEXT("RENDER SCALE"), TEXT("quality"), TEXT("Lower the 3D resolution for smoother play. Menus and text stay sharp."));
         Quality.Value = S->RenderScale == 100 ? TEXT("NATIVE") : S->RenderScale == 83 ? TEXT("83%") : TEXT("67%");
         Quality.bAdjust = true;
+        FMenuItem& Style = Add(TEXT("PLAY STYLE"), TEXT("play_style"), TEXT("Whose rules. NIX is the game as Phoenix locked it. On a LAN the host's style sets everyone's speed; how fast your view turns is always your own."));
+        Style.Value = FBPlayStyles::Get(S->PlayStyle).Name;
+        Style.bAdjust = true;
         FMenuItem& HeroRow = Add(TEXT("CHARACTER"), TEXT("hero_cycle"), TEXT("Cycle through all 20 playable heroes with left/right, or open Character Select from Town & LAN."));
         HeroRow.Value = FBHeroes::Get(S->HeroIndex).Name;
         HeroRow.bAdjust = true;

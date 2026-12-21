@@ -13,7 +13,7 @@ namespace FBTogether
     {
         switch (Game)
         {
-        case EFBGame::Party: return TEXT("PLAYLISTS");
+        case EFBGame::Party: return TEXT("NIX GAMES");
         case EFBGame::Flags: return TEXT("CAPTURE THE FLAG");
         case EFBGame::Hide: return TEXT("HIDE AND SEEK");
         case EFBGame::Infection: return TEXT("INFECTION");

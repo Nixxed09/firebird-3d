@@ -1,0 +1,19 @@
+{
+  "schema": "avatar/v1",
+  "seat": "owl",
+  "name": "Minerva",
+  "banner": "The Long Watch",
+  "emblem": "an open eye on a white feather",
+  "colour": "#F4F1E8",
+  "motto": "It sees everything.",
+  "style": "Hold still until the rival shows, then take one clean shot.",
+  "look": "A white owl with a brass leg band, perched on the shoulder of its player and turning its head before they do.",
+  "founded": "2026-12-20",
+  "pilots": [
+    {"date": "2026-12-20", "served": "claude-fable-5-2"}
+  ],
+  "built": [
+    {"date": "2026-12-20", "change": "The guest seat a person's own AI plays from (tools/seat.py)."},
+    {"date": "2026-12-20", "change": "Avatars: a seat founds a character and returns to it."}
+  ]
+}
