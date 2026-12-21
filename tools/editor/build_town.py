@@ -15,6 +15,8 @@ import traceback
 import unreal as u
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.modules.pop("street_kit", None)
+import street_kit
 sys.modules.pop("town_kit", None)
 from town_kit import *                                          # noqa: E402,F403
 
@@ -334,13 +336,13 @@ def canal(burn):
     house(-4400, D + 560, 0, 4, 3, burning=burn)
 
 
-def market(burn):
+def market(burn, dressing=None):
     """Biome #5: Levantine / Ottoman Grand Spice Bazaar (docs/ASHGATE_BIOMES_AND_CULTURES.md).
     Cobalt & emerald ceramic tile friezes, overhead slatted saffron/crimson/indigo souk canopies,
     an overhanging 2nd-story merchant balcony, two walk-through shops, and a 120 cm bazaar slide-under cut."""
     x0, x1 = MARKET, -7900
     house(x0 + 20, 550, 0, 2, 3, burning=burn)                  # north side: house, shop, house, shop
-    shop(x0 + 720 + 20, 550, 0, 2, 850, "red")
+    shop(x0 + 720 + 20, 550, 0, 2, 850, "red", gallery=True)
     house(x0 + 1790 + 20, 550, 0, 1, 3, deep=850, burning=burn, door=False)
     shop(x0 + 2140 + 20, 550, 0, 3, 850, "blue")
     house(x0 + 3210 + 20, 550, 0, 1, 2, deep=850, burning=burn, door=False)
@@ -357,26 +359,46 @@ def market(burn):
     lit_mkt = LIGHT in ("dawn", "dusk", "fire")
     for idx_c, cx in enumerate((-11050, -10400, -9750, -9100, -8450)):
         c_mat = ("saffron_cloth", "red", "blue")[idx_c % 3]
-        box(cx - 210, cx + 210, -545, 545, 422, 434, c_mat, "Market", solid=False)
-        box(cx - 220, cx - 204, -550, 550, 412, 428, "brass", "Market", solid=False)
-        box(cx + 204, cx + 220, -550, 550, 412, 428, "brass", "Market", solid=False)
+        high = 300 if idx_c < 3 else 0
+        box(cx - 210, cx + 210, -545, 545, 422 + high, 434 + high, c_mat, "Market", solid=False)
+        for edge in (-212, 212):
+            box(cx + edge - 8, cx + edge + 8, -550, 550, 412 + high, 428 + high, "brass", "Market", solid=False)
         if idx_c % 2 == 0:
-            street_lamp(cx, 0, 355, lit=lit_mkt, strength=44 if lit_mkt else 18, radius=1150, post=False)
+            street_lamp(cx, 0, 355 + high, lit=lit_mkt, strength=44 if lit_mkt else 18, radius=1150, post=False)
     # MAP_LOGIC_BIBLE 4.1: Overhanging 2nd-story Levantine Timber Merchant Balcony overlooking Market stalls!
-    box(-10760, -10060, 330, 560, 340, 362, "smooth", "Market")
-    box(-10760, -10060, 330, 354, 362, 466, "cobalt_tile", "Market")      # 104 cm crouch balustrade!
-    steps(-10060, 1520, 180, 175, 362, 420)                               # climbs from North Back Lane up to gallery!
-    box(-10500, -10060, 550, 1440, 340, 362, "smooth", "Market")          # catwalk across roof of red shop!
-    # Draped-Carpet Bazaar Slide-Under Cut (120 cm clearance between Market Street & North Shop alley!)
-    box(-9240, -9200, 480, 550, 0, 220, "brass", "Market")
-    box(-9240, -9200, 740, 810, 0, 220, "brass", "Market")
-    box(-9245, -9195, 480, 810, 120, 178, "saffron_cloth", "Market")
-    for x, y, yaw, cloth in ((-10900, 250, 4, "blue"), (-10250, -300, 176, "red"), (-9500, 290, -3, "saffron_cloth"), (-8900, -280, 183, "blue"), (-8350, 260, 2, "red")):
+    # The east end is a drop onto the wagon flank. Keep the rear doorway
+    # west of the stair foot accessible even with a standing capsule.
+    box(-10760, -10060, 250, 580, TIER - 24, TIER, "smooth", "Market")
+    box(-10760, -10210, 250, 274, TIER, TIER + 96, "cobalt_tile", "Market")
+    box(-10410, -10060, 1400, 1610, TIER - 24, TIER, "smooth", "Market")
+    steps(-9460, 1510, 180, 186, TIER, 600)
+    street_lamp(-10470, 1495, 0, lit=True, strength=46, radius=710)
+    street_lamp(-10222, 960, 700, lit=True, strength=28, radius=720, post=False)
+    # Two side-by-side choices in the blue arch. Duck under the hanging
+    # carpet on the left or stay upright on the right.
+    box(-8840, -8824, 548, 564, 0, 240, "brass", "Market")
+    box(-8990, -8824, 548, 564, 120, 240, "saffron_cloth", "Market")
+    for x, y, yaw, cloth in ((-10900, 250, 4, "blue"), (-10250, -365, 176, "red"), (-9500, 290, -3, "saffron_cloth"), (-8900, -280, 183, "blue"), (-8350, 260, 2, "red")):
         stall(x, y, yaw, cloth)
-    wagon(-9950, 60, 78, False)
-    for x, y, size, yaw, long in ((-10600, 60, 110, 20, 1.2), (-9150, 20, 115, 70, 1.4), (-8200, -150, 110, 12, 1.5), (-9600, 1620, 110, 10, 1.3), (-8500, 1580, 115, 80, 1.3)):
+    # The two hours share this counter. Only one arrangement can occupy it.
+    if dressing == "breakfast":
+        sys.modules.pop("market_breakfast", None)
+        import market_breakfast
+        market_breakfast.dress()
+    elif dressing == "bookseller":
+        book = "Res_Book_Hardback_Paper_Brown_01"
+        for x, y, turn, count in ((-10972, 248, 8, 4), (-10925, 228, -6, 2), (-10867, 255, 20, 3)):
+            top = 94
+            for i in range(count):
+                top = resting_prop(book, x + 2 * i, y - i, top, 39 - 2 * i, turn + 6 * i)
+        resting_prop(book, -10812, 157, 0, 34, 38)
+        resting_prop(book, -10749, 129, 0, 30, -31)
+    elif dressing:
+        raise ValueError("Unknown market dressing " + dressing)
+    wagon(-9950, 135, 78, False)
+    for x, y, size, yaw, long in ((-10600, 60, 110, 20, 1.2), (-9150, 20, 115, 70, 1.4), (-8200, -150, 110, 12, 1.5), (-8500, 1580, 115, 80, 1.3)):
         crate(x, y, 0, size, yaw, long)
-    for i, (x, y, n) in enumerate(((-11200, -380, 3), (-9700, -420, 4), (-8050, 420, 3), (-10400, 1650, 3))):
+    for i, (x, y, n) in enumerate(((-11200, -380, 3), (-9700, -420, 4), (-8050, 420, 3), (-10900, 1630, 3))):
         barrels(x, y, n, 20 + i)
 
 
@@ -564,17 +586,11 @@ def closed(moment):
         barricade(1600, -3100, -2440)
 
 
-def build(moment, name):
+def build(moment, name, dressing=None):
     global MOMENT, LIGHT
     MOMENT, LIGHT = moment if moment in ("fire", "ash") else "day", "day" if moment == "road" else moment
     path = MAPS + name
-    if E.does_asset_exist(path):
-        levels.load_level(path)
-        for a in actors.get_all_level_actors():
-            if TAG in a.get_editor_property("tags"):
-                actors.destroy_actor(a)
-    elif not levels.new_level(path):
-        raise RuntimeError(path)
+    street_kit.open_level(path, E.does_asset_exist, levels, actors, TAG)
     random.seed(11)                                             # the same town every time
     r = random.Random(5)
     burn = {"fire": .75, "ash": 0, "dawn": .03, "dusk": .3}.get(moment, .12)
@@ -586,10 +602,7 @@ def build(moment, name):
     tower(3450, 3150, 2650)
     cover()
     canal(burn)
-    market(burn)
-    if moment == "dawn":
-        import market_breakfast
-        market_breakfast.dress()
+    market(burn, dressing)
     gate_road()
     if moment != "ash":
         green()
@@ -629,13 +642,7 @@ def build_vault(name="L_TownVault"):
     global MOMENT, LIGHT
     MOMENT, LIGHT = "fire", "dusk"
     path = MAPS + name
-    if E.does_asset_exist(path):
-        levels.load_level(path)
-        for a in actors.get_all_level_actors():
-            if TAG in a.get_editor_property("tags"):
-                actors.destroy_actor(a)
-    elif not levels.new_level(path):
-        raise RuntimeError(path)
+    street_kit.open_level(path, E.does_asset_exist, levels, actors, TAG)
     random.seed(19)
 
     HX, HY, CEIL, GAL = 2200, 1700, 1180, 360
@@ -780,19 +787,6 @@ def build_vault(name="L_TownVault"):
 
 def bellfounders_row():
     """A solo encounter at blue hour. Reuse the town kit and place the light circuits in the saved level."""
-    global LIGHT
-    LIGHT = "row"
-    path = MAPS + "L_TownRow"
-    if E.does_asset_exist(path):
-        if not levels.load_level(path):
-            raise RuntimeError(path)
-        for a in actors.get_all_level_actors():
-            if TAG in a.get_editor_property("tags"):
-                actors.destroy_actor(a)
-    elif not levels.new_level(path):
-        raise RuntimeError(path)
-    random.seed(71)
-    air()
     box(-2100, 2100, -1200, 1200, -80, 0, "street", "Ground")
     # A narrow wet carriageway. Face the interrupted delivery under the belfry.
     house(1575, -535, 180, 5, 2)
@@ -831,7 +825,23 @@ def bellfounders_row():
         relit(i, x, y, 0, strength=74, radius=735)
     lamp(-339, 95, 266, (.37, .60, 1.), 92, 785)
     lamp(170, -182, 240, (1., .64, .35), 34, 570, True)
-    spawn(u.PlayerStart, -990, 0, 110, "Starts")
+
+
+STREET_LAYOUTS = {"bellfounders_row": bellfounders_row}
+
+
+def build_street(spec):
+    """Standalone fights supply the composition. Own the level lifecycle here."""
+    global LIGHT, MOMENT
+    layout = STREET_LAYOUTS[spec["layout"]]
+    x, y, z, yaw = spec["start"]
+    LIGHT, MOMENT = spec["light"], "day"
+    path = MAPS + spec["map"]
+    street_kit.open_level(path, E.does_asset_exist, levels, actors, TAG)
+    random.seed(spec["seed"])
+    air()
+    layout()
+    spawn(u.PlayerStart, x, y, z, "Starts", yaw)
     flush()
     if not levels.save_current_level():
         raise RuntimeError(path)
@@ -839,6 +849,7 @@ def bellfounders_row():
 
 
 try:
+    jobs = street_kit.levels_for(os.environ.get("FB_TOWN", "road,dawn,day,dusk,fire,ash,vault").split(","))
     make_materials()
     # Load Venetian Canal & Levantine Grand Bazaar cultural biome PBR materials into M
     sys.modules.pop("biome_kit", None)
@@ -853,14 +864,15 @@ try:
     M["emerald_tile"] = _lev["emerald_tile"]
     M["saffron_cloth"] = _lev["saffron_cloth"]
     make_plants()
-    want = os.environ.get("FB_TOWN", "road,dawn,day,dusk,fire,ash,vault").split(",")
-    for moment, name in (("day", "L_Town"), ("road", "L_TownRoad"), ("dawn", "L_TownDawn"), ("dusk", "L_TownDusk"), ("fire", "L_TownFire"), ("ash", "L_TownAsh")):
-        if moment in want:
-            build(moment, name)
-    if "vault" in want:
-        build_vault("L_TownVault")
-    if "row" in want:
-        bellfounders_row()
+    for moment, spec in jobs:
+        if spec["builder"] == "town":
+            build(moment, spec["map"], spec.get("dressing"))
+        elif spec["builder"] == "vault":
+            build_vault(spec["map"])
+        elif spec["builder"] == "street":
+            build_street(spec)
+        else:
+            raise ValueError("Unknown builder for " + moment)
     log("DONE")
 except Exception:
     u.log_error("FB_TOWN " + traceback.format_exc())

@@ -51,6 +51,90 @@ The first live matches are queued behind the duel-rules experiment.
 
 **Proof kind.** Code check only. Nobody has watched a club play yet.
 
+## 2026-12-20, The Bookseller's Bell
+
+**Built on WhiteNova.** The [market route](LEVELS.md#build-the-next-street)
+adds the bookseller's warning bell to the campaign road. Try it with
+`Play-Booksellers-Bell.cmd` at the arch or `Play-Market-Gate.cmd` for the
+full approach. The timing window follows the Clockhound's windup.
+
+**Bot-played in solo.** `Build-Firebird.cmd -Check bookseller -CheckOnly`
+passed all five checks in the local playable copy. The bot rang the bell
+early, caught the flash with its second shot, released the Hound with the
+Ember Fist and climbed the back stair. The solo wave fell from seven to
+five and sparks rose from 106 to 118 at the desk. The gate check passed
+16 traversal and six combat checks. Shooting the foreleg instead left
+the full wave in place and the bot dodged with 100 health.
+
+**Seen in Unreal.** The silent 768 by 432 software capture has 385 frames
+including eight stills. The thin blue ring is subtle in sunlight. A wider
+ripple confirms success. Look for the arch between the bell and wagon,
+then the stairs on the left outside the shop. The last frame shows Odo's
+message and 118 sparks. At this size the convoy banner briefly overlaps
+the squad display upstairs. Human timing, sound and co-op remain untested.
+
+## 2026-12-20, One Sixgun across three streets
+
+**Built locally on WhiteNova.** [First Torches, Market Gate and Bellfounders' Row](LEVELS.md#build-the-next-street)
+share one [street catalog](../tools/streets.json). Unreal saved Dawn with
+4,589 pieces, the road with 4,573 and the Row as its own map. The market
+counter gets one arrangement per hour. Reuse the placement and cleanup
+helpers from [the component reference](PRIMITIVES_REFERENCE.md#street-and-weapon-components).
+
+**Weapon review.** The first bands were almost indistinguishable during
+play. Extending the enamel to the recoil shield and loading gate made
+the difference readable. Darkening the dye over steel reduced the orange
+highlight on Nix's frame. The same hammer, cylinder and recoil serve all
+holders. Vesper adds its own edge and sights on the Row. The [weapon guide](WEAPONS.md)
+gives the addition and review steps.
+
+**Bot-played.** `./tools/ue-street.ps1 check -Uses sixgun` exercises the
+First Torches leg strike (9), market traversal (16), campaign dodge and
+advance (6), the Quick Play duel (5), two reload lengths and aim (4),
+all six weapons (72) and holder materials (4). The injured charge fell
+from 15 to 13.2 m/s. All 20 enamel values were distinct and five long
+guns had the correct fittings in both models.
+
+**Seen in the practice lane.** `./tools/ue-street.ps1 capture finishes`
+produced the Nix, Odo and Riley comparison at 1280 by 720 with software
+rendering and sound off. The other checks ran headlessly. Shot requests
+alone do not verify HUD legibility. Family play, sound, remote teammate
+appearance and Family Arcade deployment remain open.
+
+## 2026-12-20, Market Gate in Take Back the Town
+
+**Playable locally.** Use `Play-Market-Gate.cmd` on WhiteNova with the UE
+5.8 editor and town packs installed. The story opens on the gate road.
+The first fight pairs one Clockhound with the starting Sixgun. The red
+shop leads to a rear stair, a firing gallery and a drop back to the wagon.
+See [LEVELS](LEVELS.md) for the route and repeatable checks, and
+[PRIMITIVES_REFERENCE](PRIMITIVES_REFERENCE.md) for the shared parts.
+
+**Checked.** Editor build passed. The road saved with 4,573 pieces. All
+16 town checks passed on the saved map, including the connected 401 cm
+gallery, the standing and crouching paths and the canal route.
+
+**Bot-played.** In the WhiteNova preview, six checks passed in the
+opening 6.63 seconds. A single shot registered on fore_upper_R. The
+Hound launched at 1,320 cm/s, down from 1,500. Debris bounced at street
+height. The bot dodged with 100 health and advanced to Clear the Market
+with one kill. Headless records are in the preview under
+`captures/ue/null-solo-20261220-133119` and `null-town-20261220-133152`.
+
+**Seen.** The same six checks passed in 7.23 seconds in the rendered run.
+Reviewed nine 960 by 540 frames from `captures/ue/solo-20261220-134551`.
+Two local pings at one point separate from one another and from the sights.
+Riley and the objective remain legible through the shot and the transition
+to the next group. The lateral dodge puts a crate between the camera and
+the start of the charge. The Hound slides out to the left of it. The gear
+movement is small at this scale. The software renderer used reduced detail
+and shadows off for the check. The launcher uses normal player settings.
+
+**Still to judge.** Can a player see the buckle and gear skip at combat
+distance, read the bad leg on the next stride, and find the stairs while
+under fire? Human play and a two-PC run are open. This preview has no
+Family Arcade release.
+
 ## 2026-12-20, One command for a local build and a Row playtest
 
 **Did.** Run `.\Build-Firebird.cmd` directly from the project folder. It waits

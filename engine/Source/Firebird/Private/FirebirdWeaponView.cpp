@@ -382,12 +382,17 @@ void AFirebirdCharacter::PoseWeapon(float Dt)
         Sway.X * 0.9f, -Strafe * 3.f * (1.f - AimBlend));
     if (bSixgun)
     {
-        // The heel of the grip bears the kick, then the thumb draws the
-        // hammer back. Keep the sights steady once it reaches full cock.
+        // The barrel sits above the wrist. Rotate about the grip, let the
+        // wrist roll outward and ease back as the thumb catches the hammer.
+        // All parts, the hand and the muzzle socket follow the same pivot.
+        const float Lift = KickPitch * .35f * (1.f - Tip);
+        const float Roll = -Lift * FMath::Lerp(.31f, .09f, A);
+        const FVector Wrist(-3.f, 0.f, -8.f);
+        At += Wrist - FRotator(Lift, 0, Roll).RotateVector(Wrist);
+        Rot.Roll += Roll;
         const float Thumb = FMath::SmoothStep(.18f, .52f, HammerT) * (1.f - FMath::SmoothStep(.52f, 1.f, HammerT));
-        const float Lift = KickPitch * (1.f - .72f * A);
-        Rot.Roll += Lift * .18f - Thumb * 2.1f * (1.f - A);
-        At += FVector(-KickBack * .24f, Lift * .025f, -Thumb * .46f) * (1.f - .7f * A);
+        Rot.Roll -= Thumb * 2.1f * (1.f - A);
+        At.Z -= Thumb * .46f * (1.f - .7f * A);
         // rolled so the loading gate faces you; muzzle up while the cases drop out, level to load
         At += FVector(8.f, -5.f, -2.5f) * Tip + FVector(0.f, 0.f, -4.5f) * Loading.Y;   // to (35, 6, -11.5): chest height, a forearm away; closer, the hands filled the view
         Rot += FRotator(6.f * Tip + 30.f * Loading.Y, -16.f * Tip, -48.f * Tip);

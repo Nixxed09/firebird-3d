@@ -69,6 +69,18 @@ function Get-FBSlotStatus {
   }
 }
 
+# Use the same start as ue-street play for tests that enter a street directly.
+function Get-FBStreetStart([string]$Street) {
+  $catalog = Get-Content -Raw -LiteralPath "$PSScriptRoot/streets.json" | ConvertFrom-Json
+  $entry = $catalog.streets.$Street
+  $level = $entry.level
+  if (!$level -or !$catalog.levels.$level.map) { throw "Missing playable street: $Street" }
+  [pscustomobject]@{
+    Map = "/Game/Firebird/Maps/$($catalog.levels.$level.map)"
+    Options = @($entry.play)
+  }
+}
+
 function Assert-FBVideoTools {
   foreach ($tool in 'python','ffmpeg','ffprobe') {
     if (!(Get-Command $tool -CommandType Application -ErrorAction SilentlyContinue)) {

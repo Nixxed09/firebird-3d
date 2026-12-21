@@ -6,6 +6,8 @@
 #include "Firebird.h"
 #include "FBRange.h"
 #include "FBHall.h"
+#include "FBHound.h"
+#include "FBFx.h"
 #include "ForgeTitan.h"
 #include "FirebirdCharacter.h"
 #include "Hollow.h"
@@ -857,6 +859,98 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         }
         if (!Hall || Hall->bWaiting) return;
         P->Input = FFirebirdInput();
+        if (Solo && FParse::Param(FCommandLine::Get(), TEXT("FBMarketPass")))
+        {
+            // Enter from Story with actual player input. No fixture enemy,
+            // direct damage, teleport, time scaling or changes to AI.
+            if (!Hall->bMarch || TotalT > 35.f)
+            {
+                Proof(TEXT("market_route"), false, FString::Printf(TEXT("step=%d at %s"), Hall->Step, *P->GetActorLocation().ToCompactString()));
+                Finish();
+                return;
+            }
+            if (Hall->Step >= 2)
+            {
+                Proof(TEXT("market_route"), Shots.Contains(TEXT("market-skid")) && P->HallScore > 0 && !P->bDead &&
+                    !Hall->bLaneSafe && Hall->Left == Hall->Stop().Foes,
+                    FString::Printf(TEXT("step=%d score=%d"), Hall->Step, P->HallScore));
+                Shot(TEXT("market-clear"));
+                Finish();
+                return;
+            }
+            for (TActorIterator<AFBHound> It(GetWorld()); It; ++It)
+            {
+                if (!It->IsAlive()) continue;
+                if (!Shots.Contains(TEXT("market-approach")))
+                {
+                    Proof(TEXT("market_opener"), Hall->Step == 1 && Hall->Left == 1 && P->WeaponKind() == 0,
+                        FString::Printf(TEXT("hound, left=%d weapon=%d"), Hall->Left, P->WeaponKind()));
+                    Shot(TEXT("market-approach"));
+                }
+                const double Distance = P->GetDistanceTo(*It);
+                const auto* Mesh = It->GetMesh();
+                const FVector Joint = FMath::Lerp(Mesh->GetBoneLocation(TEXT("fore_lower_R")), Mesh->GetBoneLocation(TEXT("fore_foot_R")), .25);
+                if (P->Drum == 6)
+                {
+                    AimAt(P, Joint);
+                    // Exercise two coincident local ping overlays while
+                    // the radio and the distance plaque are both visible.
+                    if (Distance < 850. && !Shots.Contains(TEXT("market-pings")))
+                    {
+                        if (auto* PC = Cast<APlayerController>(P->GetController()))
+                            if (auto* Hud = Cast<AFirebirdHUD>(PC->GetHUD()))
+                            {
+                                Hud->ShowPing(Joint, TEXT("HOUND"), true, 1);
+                                Hud->ShowPing(Joint, TEXT("HERE"), false, 2);
+                                Shot(TEXT("market-pings"));
+                            }
+                    }
+                    P->Input.Move.Y = Distance > 900. ? .52f : 0.f;
+                    P->Input.bAimHeld = Distance < 1400.;
+                    P->Input.bFirePressed = It->State == EHollowState::Windup && It->WindupT >= .1f;
+                    if (P->Input.bFirePressed) Shot(TEXT("market-sights"));
+                }
+                else
+                {
+                    AimAt(P, It->GetActorLocation());
+                    if (!Shots.Contains(TEXT("market-hit")))
+                    {
+                        Proof(TEXT("market_leg"), !It->DamagedJoint().IsNone() && P->Drum == 5 && It->ImpactMarkCount() == 1, It->DamagedJoint().ToString());
+                        Shot(TEXT("market-hit"));
+                    }
+                    if (!Shots.Contains(TEXT("market-paving")))
+                        for (TActorIterator<AFBFx> Fx(GetWorld()); Fx; ++Fx)
+                            if (Fx->HasBounced() && FMath::Abs(Fx->GetActorLocation().Z) < 22.)
+                            {
+                                Shot(TEXT("market-paving"));
+                                break;
+                            }
+                    if (It->State == EHollowState::Windup && It->WindupT > AFBHound::LockAt && !Shots.Contains(TEXT("market-lock")))
+                    {
+                        P->Input.Move.X = 1.f;
+                        P->Input.bDash = true;
+                        Shot(TEXT("market-lock"));
+                    }
+                    if (It->GetVelocity().Size2D() > 950. && !Shots.Contains(TEXT("market-charge")))
+                    {
+                        const double Speed = It->GetVelocity().Size2D();
+                        Proof(TEXT("market_thrust"), FMath::IsNearlyEqual(Speed, 1320.f, 15.f), FString::Printf(TEXT("%.1f cm/s"), Speed));
+                        Shot(TEXT("market-charge"));
+                    }
+                    if (It->IsCracked() && !Shots.Contains(TEXT("market-skid")))
+                    {
+                        Proof(TEXT("market_sparks"), Shots.Contains(TEXT("market-paving")), TEXT("brass reflected at street height"));
+                        Proof(TEXT("market_dodge"), Shots.Contains(TEXT("market-charge")) && P->Health == P->MaxHealth, FString::Printf(TEXT("health %.0f"), float(P->Health)));
+                        Shot(TEXT("market-skid"));
+                    }
+                    else if (Shots.Contains(TEXT("market-skid"))) P->Input.bFireHeld = true;
+                }
+                return;
+            }
+            AimAt(P, FVector(-10000, -185, 150));
+            P->Input.Move.Y = .85f;
+            return;
+        }
         TickCarry(P, Hall);
         if ((Mission || Horde || Arena) && Hall->Wave == 1 && Stage == 0 && Hall->Countdown == 0)
         {
@@ -1236,6 +1330,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         return;
     }
     if (Scenario == TEXT("town")) { TickTown(P, DeltaSeconds); return; }
+    if (Scenario == TEXT("bookseller")) { TickBookseller(P); return; }
     if (Scenario == TEXT("market"))
     {
         TickMarket(P, DeltaSeconds);
@@ -1246,6 +1341,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
     if (Scenario == TEXT("ashgate")) { TickAshgate(P, DeltaSeconds); return; }
     if (Scenario == TEXT("contract")) { TickContract(P, DeltaSeconds); return; }
     if (Scenario == TEXT("underworld")) { TickUnderworld(P, DeltaSeconds); return; }
+    if (Scenario == TEXT("finishes")) { TickFinishes(P); return; }
     if (Scenario == TEXT("arms")) { TickArms(P, DeltaSeconds); return; }
     if (Scenario == TEXT("body")) { TickBody(P, DeltaSeconds); return; }
     if (Scenario == TEXT("train")) { TickTrain(P, DeltaSeconds); return; }

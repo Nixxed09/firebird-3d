@@ -1,5 +1,8 @@
 # Asset packs used by FIREBIRD
 
+For examples of using the same scanned objects at different hours and fitting
+hero finishes to existing gun meshes, see [street and weapon components](PRIMITIVES_REFERENCE.md#street-and-weapon-components).
+
 Packs from Fab are large, so they are **not in git**. This list is how they get
 downloaded again on another PC or after a fresh checkout. Add a row every time
 a pack is added to the project (docs/REBOOT_PLAN.md, Step 1C).

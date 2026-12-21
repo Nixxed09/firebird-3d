@@ -74,6 +74,9 @@ private:
     void TickUnderworld(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=underworld: Rolling Bridge Convoys, Timed Syndicate Offers & [U] Ledger
     void TickKinds(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=kinds: Hound and Bellkeeper answered (FirebirdAutomationKinds.cpp)
     void TickMarket(AFirebirdCharacter* P, float Dt);
+    void TickBookseller(AFirebirdCharacter* P);
+    int32 BeforeDelivery = 0;
+    void TickFinishes(AFirebirdCharacter* P);
     TWeakObjectPtr<class AFBHound> MarketHound;
     FName NearForeleg;
     bool bPaving = false, bCharged = false;

@@ -1,4 +1,5 @@
 #include "FBHall.h"
+#include "FBMarketBell.h"
 #include "FBWorldDrama.h"
 #include "FBAshgateWorld.h"
 #include "Firebird.h"
@@ -92,6 +93,16 @@ void AFBHall::BeginPlay()
         bDuel = Together.Versus() || bArena || S->Activity == EFirebirdActivity::Duel;
         DuelTagGoal = FFBDuelRules::Get().Tags;
         if (Competitive() && GetNetMode() == NM_Standalone) RivalSkill = S->RivalSkill;
+    }
+    if (bMarch && GetWorld()->GetMapName().Contains(TEXT("L_TownRoad")))
+    {
+        GetWorld()->SpawnActor<AFBMarketBell>(FVector(-10530, 294, 377), FRotator::ZeroRotator);
+        if (GetNetMode() == NM_Standalone && FParse::Param(FCommandLine::Get(), TEXT("FBBookseller")))
+        {
+            Step = 1;
+            Pending = Left = 1;
+            SpawnDelay = 1.2f;
+        }
     }
     ShowStep();
 }
@@ -343,6 +354,7 @@ void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(AFBHall, bMission);
     DOREPLIFETIME(AFBHall, bHorde);
     DOREPLIFETIME(AFBHall, bMarch);
+    DOREPLIFETIME(AFBHall, bLaneSafe);
     DOREPLIFETIME(AFBHall, bContract);
     DOREPLIFETIME(AFBHall, bPatrol);
     DOREPLIFETIME(AFBHall, ContractIndex);
@@ -521,6 +533,7 @@ void AFBHall::Tick(float Dt)
         ReleasedBy = 0;
         bWaiting = true;
         Wave = Countdown = Charge = Step = Lights = 0;
+        bLaneSafe = false;
         HeldSeats = LiftedSeats = 0;
         if (Defense()) { Together.Core = 100; Together.Shield = 0; Together.Build = 0.f; }
         ShowStep();

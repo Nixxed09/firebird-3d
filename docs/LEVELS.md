@@ -3,11 +3,80 @@
 This game follows the shared [Level Design Contract](../../LEVEL_DESIGN_CONTRACT.md)
 (`games/LEVEL_DESIGN_CONTRACT.md` in the Phoenix workspace).
 
-Check the maps after every change:
+For the current Unreal maps, start with [Build the next street](#build-the-next-street).
+The older browser contract in `archive/browser/tests` covers the legacy levels below.
 
+## Build the next street
+
+From the Firebird checkout in PowerShell 7, run `./tools/ue-street.ps1 list`.
+The [street catalog](../tools/streets.json) connects each saved map to its
+builder, playable entry, shared parts and named Unreal checks.
+
+| Play | What to carry forward | What this encounter measures |
+|---|---|---|
+| `./tools/ue-street.ps1 play torches` | First Torches at dawn. An overturned chair and two places set tell you who left. The bookseller stands across the lane. | A controlled broadside shot isolates the plate, gear, brass bounce and injured stride. The harness briefly holds movement. The playable bookmark leaves the Hound live. |
+| `./tools/ue-street.ps1 play gate` | Market Gate on the campaign road. Approach by the wagon, flank through the wheelwright, take the stairs, then drop back to the street. | A moving Hound takes a real shot and commits to a charge. Dodge, finish, see the objective change. Check the same corner with two pings and the radio visible. |
+| `./tools/ue-street.ps1 play bookseller` | Start at the town gate. Ring the shop bell as the Hound winds up, then take the back stairs to the bookseller's desk. | A shot before the tell swings the bell. A shot during the tell interrupts the charge, clears two rear posts and lights the way upstairs. |
+| `./tools/ue-street.ps1 play row` | Bellfounders' Row at blue hour. A delivery blocks one sightline. The circuit of lamps tells you where the next throw is going. | Quick Play opens the duel. Survive a live throw, break the next windup at the flame, finish with the fist and restore the lamps. |
+
+First Torches and the campaign share the market's footprint. The Row is a
+separate saved street. These three entry points do not provide continuous
+travel. [WORLD_PLAN](WORLD_PLAN.md) describes how that could grow.
+
+### Start with the smallest change
+
+1. Pick a job someone left, a landmark visible on entry, a protected
+   crossing, a second way out and a visible consequence of the fight.
+   Use the [sightline rules](MAP_LOGIC_BIBLE.md) and [asset list](ASSETS.md).
+2. For another hour of the market, use the shared town and choose one
+   counter arrangement. For a standalone fight, add a new keyed layout
+   alongside `bellfounders_row` in [build_town.py](../tools/editor/build_town.py).
+   Register the function in `STREET_LAYOUTS`. Copy the Row's `levels`
+   entry with a unique key, map and layout. Pick a light preset, seed
+   and player start in centimetres plus yaw. The builder loads or creates
+   the level, removes only TW-tagged pieces, places light and start,
+   flushes instances, and saves. Keep those operations out of the layout.
+3. `./tools/ue-town.ps1 -Moments <key> -NullRHI -NoShots` builds just that
+   geometry. Check the save line before connecting gameplay. A new map
+   still needs a runtime entry, spawns and package inclusion. Pick a
+   bookmark in `FBMoment.cpp`, a campaign stop in `FBHallMarch.cpp`, or a
+   solo mission like `FBBellRow.cpp`. Reuse the [weapon and encounter
+   parts](PRIMITIVES_REFERENCE.md#street-and-weapon-components).
+4. Add a `streets` entry with the level key, launch flags, shared parts in
+   `uses`, and tests with explicit proof names. New scenarios need their
+   own dispatch in `FirebirdAutomation.cpp` and `ue-capture.ps1`. Prove
+   both the intended route and its opposite, as with walking beside the
+   carpet and failing to stand under it. Choose a shot that shows the
+   outcome. A copied list of another encounter's successes proves nothing.
+5. Add `-Compile` to rebuild C++ once for a whole selection. Run `plan` before
+   starting Unreal. Use `check` for gameplay and `capture` for actual
+   images. Record human observations separately in [REBOOT_LOG](REBOOT_LOG.md).
+
+```powershell
+./tools/ue-street.ps1 plan -Uses hound
+./tools/ue-street.ps1 build gate
+./tools/ue-street.ps1 check -Uses sixgun -Compile
+./tools/ue-street.ps1 capture finishes
+./tools/ue-street.ps1 check
 ```
-node archive/browser/tests/levels.contract.test.js
-```
+
+`build` replaces generated pieces in **one** saved level. `check` runs
+the existing local editor binary without drawing frames. `capture` runs
+muted and checks the PNG files. Neither rates the work. For timing and
+sound use `play`, then ask someone to find the alternate route unaided.
+
+### Compare the same weapon
+
+Use `./tools/ue-street.ps1 play row -Hero 0` for Nix and repeat with
+`-Hero 3` for Odo or `-Hero 2` for Riley. Without the override the game uses the selected hero.
+Look at the barrel collars, moving cylinder and front sight as the
+hammer falls. The regular hero abilities still apply. For a controlled
+comparison use `capture finishes`, which swaps holders on the same gun.
+Open `compare.html` in the printed capture folder. Select a name to swap
+views and toggle **Full frame** to check sight and overlay clearance.
+The page includes all three PNGs so it can be viewed offline.
+Use `check -Uses handling` for the weapon drills alone or
+`check -Uses sixgun` to include them with the streets and finishes.
 
 ## Status
 
@@ -28,6 +97,59 @@ node archive/browser/tests/levels.contract.test.js
 - **Mercury cask next to a Hollow:** an answer, not a hazard, if you shoot from far away.
 
 ## One town, five hours (2026-12-16)
+
+### Market gate in Take Back the Town
+
+Open **Play > Story > Take Back the Town**. Enter with the Sixgun. Look past
+the scattered books to the cart. Fire low as the Clockhound plants its feet.
+Wait for the spring to catch, step off its line and move in while it skids.
+The first lamp pair comes back when the whole party's one Hound is down and
+someone reaches the entrance. The next push is through to the canal.
+
+The road combines three ideas in one Ashgate block. A string of short
+cover crossings leads to the wagon. Two open shops connect the street to
+a back lane for a flank. Take the rear stairs through the wheelwright's
+upper floor to shoot down across the wagon, then drop from the open end.
+At the blue arch, slide under the cloth or stay upright beside it.
+
+The wheelwright left a ledger, fittings and a matching wheel at the red
+shop. The cart blocks fire. Loose stock is scenery. Keep that distinction
+when reusing the shop in another ward. The Rebuilders have cut power to
+the lamps, and releasing light restores them by Resonance. The original
+town, era and alignment still apply.
+
+**The Bookseller's Bell** is a second way through this fight. Play from
+the gate with `Play-Booksellers-Bell.cmd` or enter from the campaign.
+Walk through the stone arch and look up to the right, just past the book
+stall. Aim at the bronze bell under the balcony. Fire when a blue ring appears
+as the Clockhound plants its feet. Close in and use the Ember Fist (F)
+while the shell is open. Missing the timing leaves the street fight intact.
+
+When the warning gets through, five enemies remain in solo play. The
+two posts by the rear stair start empty. Enter the shop through the
+arch between the bell and the wagon. Turn left out the back door,
+round the foot of the stairs and climb
+back toward the gallery. Cross the upper floor and turn left on the
+balcony. At the desk the team gets twelve sparks each, up to capacity,
+once per run. The open end drops back to the wagon.
+
+The bell, target, desk and lamps live in `FBMarketBell.cpp` and use the
+saved road's balcony. Recompile after changing their positions. If the
+gallery moves, check both `./tools/ue-street.ps1 check bookseller` and
+`./tools/ue-street.ps1 check gate` to exercise both ways through.
+For a single build and run, use `Build-Firebird.cmd -Check bookseller`.
+Add `-CheckOnly` to repeat on the same binary, or `-Video` to record
+the attempt. Both read the play options from the street catalog.
+
+**Repeat the checks** from the Unreal project with the installed town packs.
+
+* `tools/ue-town.ps1 -Moments road -NoShots -NullRHI` rebuilds the saved level.
+* `tools/ue-capture.ps1 -Scenario town -Town march` checks connected floors,
+  clear spawns, overhead clearance and the two sides of the blue arch.
+* `tools/ue-capture.ps1 -MarketPass` drives the story opening with player input.
+  Two local marker calls test overlapping pings. The run ends at the
+  next checkpoint. The full campaign run is
+  `tools/ue-capture.ps1 -Scenario solo -Town march`.
 
 Where this is going (True-Earth `RealmSky` projection dome, fractal Ashgate cells, runtime gates, and hour-driven routes): [WORLD_PLAN.md](WORLD_PLAN.md).
 Living Port Campaign & playable Port Contracts (Hostage Rescue, Bank Heist, Fire Brigade Assist, Harbor Gold Raid): [CAMPAIGN_DESIGN.md](CAMPAIGN_DESIGN.md).

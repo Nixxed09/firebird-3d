@@ -1,8 +1,12 @@
 """Dawn's interrupted breakfast. Also runs standalone to redress the saved map."""
-import math
 import os
 import runpy
+import sys
 import unreal as u
+
+if __name__ == "__main__":
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import street_kit
 
 TAG = u.Name("FB_Breakfast")
 SAL = "/Game/Scene_Saloon/Assets/MS/3D/"
@@ -20,34 +24,18 @@ KIT = {
 def place_setting_at(x, y, yaw):
     """Local cm, +X along the table. Seat rotated props by their actual bounds."""
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
-    ca, sa = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
 
     def place(key, dx, dy, floor, size, turn=0, roll=0, pitch=0):
         name = KIT[key]
         path = name if name.startswith("/") else SAL + name + "/SM_" + name
-        mesh = u.load_asset(path)
-        if not mesh:
-            raise RuntimeError(path)
-        extent = mesh.get_bounds().box_extent
-        scale = size / (2 * max(extent.x, extent.y, extent.z))
-        rot = u.Rotator(yaw=yaw + turn, roll=roll, pitch=pitch)
-        loc = u.Vector(x + ca * dx - sa * dy, y + sa * dx + ca * dy, floor)
-        a = actors.spawn_actor_from_object(mesh, loc, rot)
-        a.set_actor_scale3d(u.Vector(scale, scale, scale))
-        a.static_mesh_component.set_collision_profile_name("NoCollision")
-        a.set_editor_property("tags", [u.Name("TW"), TAG, u.Name("FBNoCol")])
-        a.set_folder_path("Town/Breakfast")
-        centre, half = a.get_actor_bounds(False)
-        a.set_actor_location(loc + (loc - centre) + u.Vector(0, 0, half.z), False, False)
-        u.log(f"FB_SETTING {key} size={extent * (2 * scale)} base={floor}")
-        return floor + 2 * half.z
+        return street_kit.set_down(u, actors, path, *street_kit.local_xy(x, y, yaw, dx, dy),
+                                   floor, size, yaw + turn, [u.Name("TW"), TAG], "Breakfast", roll, pitch)
 
     return place
 
 
 def place_setting(x, y, yaw):
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
-    ca, sa = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
     place = place_setting_at(x, y, yaw)
     top = place("table", 0, 0, 0, 114)
     place("chair", 0, -72, 0, 94, 90)
@@ -61,7 +49,7 @@ def place_setting(x, y, yaw):
     place("flask", -97, 82, 0, 30, -34, 90)
 
     light = actors.spawn_actor_from_class(u.PointLight,
-        u.Vector(x - 42 * ca + 6 * sa, y - 42 * sa - 6 * ca, top + 23), u.Rotator())
+        u.Vector(*street_kit.local_xy(x, y, yaw, -42, -6), top + 23), u.Rotator())
     light.set_editor_property("tags", [u.Name("TW"), TAG])
     light.set_folder_path("Town/Breakfast")
     bulb = light.light_component

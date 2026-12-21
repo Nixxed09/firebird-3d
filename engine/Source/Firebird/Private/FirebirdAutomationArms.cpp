@@ -12,6 +12,8 @@
 #include "Hollow.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "EngineUtils.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -19,6 +21,94 @@
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
 #endif
+
+// Standalone inspection only. Change the actual holder of the cached
+// weapon surfaces without writing a selected hero to the player's save.
+void UFirebirdAutomation::TickFinishes(AFirebirdCharacter* P)
+{
+    if (GetWorld()->GetNetMode() != NM_Standalone || StageT < .5f) return;
+    static const FName Holders[] = {TEXT("nix"), TEXT("odo"), TEXT("riley")};
+    constexpr int32 Last = 2 * UE_ARRAY_COUNT(Holders);
+    if (Stage < Last && Stage % 2 == 0)
+    {
+        const FName Wanted = Holders[Stage / 2];
+        for (int32 Index = 0; Index < FBHeroes::Count; ++Index)
+            if (FName(FBHeroes::Get(Index).Id) == Wanted)
+            {
+                P->Server_SetHero(uint8(Index));
+                Next(Stage + 1);
+                return;
+            }
+        Proof(TEXT("holder"), false, Wanted.ToString());
+        Finish();
+        return;
+    }
+    auto* Enamel = P->GunFinish(false);
+    auto* Metal = P->GunFinish(true);
+    auto HasFinish = [&](USceneComponent* Root, UMaterialInterface* Material)
+    {
+        if (!Root) return false;
+        TArray<USceneComponent*> Parts;
+        Root->GetChildrenComponents(true, Parts);
+        for (auto* Part : Parts)
+            if (const auto* Mesh = Cast<UMeshComponent>(Part))
+                if (Mesh->IsRegistered() && Mesh->GetMaterials().Contains(Material)) return true;
+        return false;
+    };
+    auto* View = P->ViewRoots.FindRef(0);
+    auto* Body = P->BodyRoots.FindRef(0);
+    if (Stage == 1)
+    {
+        auto Coated = [&](UStaticMeshComponent* Part)
+        {
+            const int32 Slot = Part ? Part->GetMaterialIndex(TEXT("M_CaseSteel")) : INDEX_NONE;
+            return Slot != INDEX_NONE && Part->GetMaterial(Slot) == Enamel;
+        };
+        Proof(TEXT("shield"), Coated(P->GunBody) && Coated(P->GunGate),
+              TEXT("holder enamel on recoil shield and hinged loading gate"));
+        Proof(TEXT("inlays"), HasFinish(P->GunCylinder, Enamel) && HasFinish(P->GunBody, Metal)
+            && HasFinish(Body, Enamel) && HasFinish(Body, Metal) && View != Body && Body && View,
+            TEXT("barrel and moving drum, both distances"));
+    }
+    if (Stage < Last)
+    {
+        Shot(FString::Printf(TEXT("%02d-%s"), 1 + Stage / 2, FBHeroes::Get(P->HeroIndex).Id));
+        Next(Stage + 1);
+        return;
+    }
+    bool bMatches = true;
+    TSet<FColor> Dyes;
+    const uint8 Original = P->HeroIndex;
+    for (int32 Index = 0; Index < FBHeroes::Count; ++Index)
+    {
+        P->HeroIndex = uint8(Index);
+        P->OnRep_HeroIndex();
+        const auto& Hero = FBHeroes::Get(Index);
+        FLinearColor E = FLinearColor::Black, M = FLinearColor::Black;
+        bMatches &= Enamel->GetVectorParameterValue(FName(TEXT("Color")), E)
+            && Metal->GetVectorParameterValue(FName(TEXT("Color")), M)
+            && E.Equals(FMath::Lerp(Hero.Coat, Hero.Trim, .16f) * FLinearColor(.34f, .34f, .34f, 1.f))
+            && M.Equals(Hero.Metal)
+            && Enamel == P->GunFinish(false) && Metal == P->GunFinish(true);
+        Dyes.Add(E.ToFColorSRGB());
+    }
+    P->HeroIndex = Original;
+    P->OnRep_HeroIndex();
+    Proof(TEXT("roster"), bMatches && Dyes.Num() == FBHeroes::Count && P->Drum == 6,
+          FString::Printf(TEXT("%d distinct enamels, %d rounds"), Dyes.Num(), P->Drum));
+    int32 Fitted = 0;
+    for (uint8 Kind = 1; Kind < uint8(EFBWeapon::Count); ++Kind)
+    {
+        auto* Near = P->ViewWeapon(Kind);
+        auto* Far = P->BodyWeapon(Kind);
+        if (HasFinish(Near, Metal) && HasFinish(Far, Metal)) ++Fitted;
+        if (Near) Near->SetVisibility(false, true);
+        if (Far) Far->SetVisibility(false, true);
+    }
+    Proof(TEXT("fittings"), Fitted == int32(EFBWeapon::Count) - 1,
+          FString::Printf(TEXT("%d long guns, both distances"), Fitted));
+    Finish();
+}
 
 namespace FBArms
 {

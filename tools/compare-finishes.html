@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firebird · Sixgun finishes</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; color:#f6e6c6; background:#141719; font:16px/1.5 system-ui,sans-serif }
+main { width:min(94vw,1160px,calc((100vh - 180px) * 1.7778)); min-width:min(94vw,640px); margin:4vh auto }
+header,nav,footer { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center }
+small { font:bold 12px system-ui; letter-spacing:.22em; color:#dfab61 }
+h1 { font:normal clamp(27px,4vw,44px) Georgia,serif; margin:4px 0 }
+label { cursor:pointer; padding:8px 19px; border:1px solid #88704e; color:#f6e6c6; font-weight:600 }
+label:has(:checked) { background:#f2c47b; color:#1e211f }
+label:focus-within { outline:2px solid white; outline-offset:3px }
+input { position:absolute; opacity:0; width:1px; height:1px }
+figure { margin:18px 0 12px; display:grid; overflow:hidden; border:1px solid #b0874c }
+img { grid-area:1/1; width:100%; transform:scale(2.3); transform-origin:92% 80% }
+main:has(#full:checked) img { transform:none }
+main:has(#nix:checked) img:not(.nix), main:has(#odo:checked) img:not(.odo),
+main:has(#riley:checked) img:not(.riley) { visibility:hidden }
+footer { font-size:14px; color:#cebfa7 }
+footer label { padding:5px 12px; font-size:13px }
+</style>
+<main>
+  <header>
+    <div><small>FIREBIRD &nbsp; / &nbsp; ARMORY</small><h1>Sixgun finishes</h1></div>
+    <nav aria-label="Holder">
+      <label><input type="radio" id="nix" name="holder" checked>Nix</label>
+      <label><input type="radio" id="odo" name="holder">Odo</label>
+      <label><input type="radio" id="riley" name="holder">Riley</label>
+    </nav>
+  </header>
+  <figure>
+    <img class="nix" src="01-nix.png" alt="Nix holding the Sixgun in the practice lane">
+    <img class="odo" src="02-odo.png" alt="Odo holding the same Sixgun in the practice lane">
+    <img class="riley" src="03-riley.png" alt="Riley holding the same Sixgun in the practice lane">
+  </figure>
+  <footer>
+    <span>Switch holders to compare the enamel behind the cylinder and the metal bands.</span>
+    <label><input type="checkbox" id="full">Full frame</label>
+  </footer>
+</main>
+</html>

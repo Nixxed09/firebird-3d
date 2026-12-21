@@ -1,5 +1,15 @@
 {
   "target": "bets/TARGET.md",
+  "story_street": {
+    "bets": [
+      {"id":"gate","artifact":"Gate, wagon, shops and gallery in the town mission","wins_if":"A clear charge leads to a flank and a height advantage."},
+      {"id":"bridges","artifact":"Dusk canal, piers, barges and bank stairs","wins_if":"The low path lets the player cut behind a charge in time."},
+      {"id":"porches","artifact":"Twin Yards day, porches and stall lane","wins_if":"The porch roof provides a return loop above the fight."}
+    ],
+    "leader":"gate",
+    "review":"Independent layout review found an obstructed upper bay, a carpet against a window and no Hound in the market. Open the bay, split the arch and teach one charge at the gate. The barge detour takes over 26 metres. The connecting roof is absent by day."
+  },
+
   "market_review": {
     "leader":"breakfast",
     "reason":"Independent review favored two interrupted places. Spare wheels distract from the hound's leg. The flight trail crosses the dodge route. Keep the chair clear of the spawn barrels and check from eye height."

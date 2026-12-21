@@ -158,8 +158,12 @@ void AFBHound::Think(float Dt)
     if (LungeT > 0.f)
     {
         LungeT -= Dt;
+        // Memory guides the chase, never the bite. A sidestep behind a
+        // counter must work even while the pack still knows where you are.
         const FVector To = P->GetActorLocation() - GetActorLocation();
-        if (!bBit && To.Size2D() < 130.f && FMath::Abs(To.Z) < 140.f)
+        if (!bBit && S.bSees && To.Size2D() < 130.f && FMath::Abs(To.Z) < 140.f
+            && !GetWorld()->LineTraceTestByObjectType(GetActorLocation(), P->GetActorLocation(),
+                FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(HoundBite), false, this)))
         {
             bBit = true;
             P->Hurt(Bite, GetActorLocation(), this);

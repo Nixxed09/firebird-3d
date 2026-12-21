@@ -22,7 +22,7 @@ namespace FBWeaponModel
         UStaticMeshComponent *Body = nullptr, *Cylinder = nullptr, *Hammer = nullptr, *Trigger = nullptr, *Gate = nullptr, *Rod = nullptr;
         TArray<UStaticMeshComponent*> All;
     };
-    void BuildSixgun(AActor* Owner, USceneComponent* Root, FSixgun& Out);
+    void BuildSixgun(AActor* Owner, USceneComponent* Root, FSixgun& Out, bool bClose = false);
     bool HasGlove();   // the jointed period glove is imported (tools/editor/import_glove.py): the sixgun wears it
     // bClose: the one in your own hands (first person, never casts a shadow)
     FParts Build(AActor* Owner, USceneComponent* Parent, uint8 Kind, bool bClose);

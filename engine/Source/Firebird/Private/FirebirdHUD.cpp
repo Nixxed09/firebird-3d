@@ -674,7 +674,8 @@ void AFirebirdHUD::DrawHUD()
     // plaques for objectives and blessings.
     const UFirebirdSession* PadSes = UFirebirdSession::Get(this);
     const bool bPad = PadSes && PadSes->bUsingPad;
-
+    const AFBHall* Hall = AFBHall::Get(GetWorld());
+    TArray<FBox2D, TInlineAllocator<5>> MarkerBounds;
     const float M = 30.f * S, PlH = 76.f * S, Base = H - 26.f * S;
     const float Now = GetWorld()->GetTimeSeconds();
     const FLinearColor Black(0.f, 0.f, 0.f);
@@ -1115,21 +1116,29 @@ void AFirebirdHUD::DrawHUD()
             if (SaidLeg < Hall->Step && PlayT > 1.f)        // each line once, as its leg begins; a second try stays quiet
             {
                 SaidLeg = Hall->Step;
-                const FString Line = Hall->Stop().Radio;
+                const FString Line = Hall->Step == 2 && Hall->bLaneSafe
+                    ? TEXT("ODO: BACK STAIRS CLEAR! SPARKS ON THE BOOKSELLER'S BALCONY.")
+                    : Hall->Stop().Radio;
                 Say(Line, 5.f, Line.StartsWith(TEXT("ODO")) ? FBUI::Gold : FBUI::Aether);
                 FB::Sound2D(this, TEXT("riley_radio"), .6f);
                 UE_LOG(LogFirebird, Display, TEXT("FB_RADIO %s"), *Line);
             }
             if (Hall->Left) Goal += FString::Printf(TEXT("   •   %d LEFT"), Hall->Left);
             if (Hall->Countdown) Goal += FString::Printf(TEXT("   •   BLESSING  %d"), Hall->Countdown);
-            if (Delta.X > 300.f)        // which way, until you are there
+            // Arrival is a line across the road. Once across it the player
+            // needs the remaining count, even when they took the high route.
+            if (Delta.X > 150.f && Hall->Winner < 0)
             {
                 const FVector Marker = Project(Site + FVector(0, 0, 230));
                 const bool RightSide = FVector::DotProduct(Delta, FRotationMatrix(P->GetControlRotation()).GetScaledAxis(EAxis::Y)) > 0;
-                const float X = Marker.Z > 0 ? FMath::Clamp(float(Marker.X), 70 * S, W - 70 * S) : RightSide ? W - 70 * S : 70 * S;
-                const float My = Marker.Z > 0 ? FMath::Clamp(float(Marker.Y), 105 * S, Cy - 60 * S) : Cy - 60 * S;      // above the middle, clear of your aim
-                const FString Far = FString::Printf(TEXT("%s%dm"), Marker.Z > 0 ? TEXT("") : RightSide ? TEXT(">> ") : TEXT("<< "), FMath::CeilToInt(Delta.Size2D() / 100));
+                const bool OnScreen = Marker.Z > 0 && Marker.X >= 70 * S && Marker.X <= W - 70 * S;
+                const float X = OnScreen ? Marker.X : RightSide ? W - 70 * S : 70 * S;
+                const float Top = (BannerT > 0.f ? 132.f : 90.f) * S;
+                const float Bottom = Cy - 132.f * S;
+                const float My = OnScreen ? FMath::Clamp(float(Marker.Y), Top, Bottom) : Bottom;
+                const FString Far = FString::Printf(TEXT("%s%dm"), OnScreen ? TEXT("") : RightSide ? TEXT(">> ") : TEXT("<< "), FMath::CeilToInt(Delta.Size2D() / 100));
                 const float Box = Measure(Far, 13.f).X + 24 * S;
+                MarkerBounds.Emplace(FVector2D(X - Box * .5f, My), FVector2D(X + Box * .5f, My + 26 * S));
                 Plaque(X - Box * 0.5f, My, Box, 26 * S, FBUI::Gold, 0.80f, false);
                 Txt(Far, 13.f, FBUI::Gold, X, My + 5 * S, 1);
             }
@@ -1304,10 +1313,36 @@ void AFirebirdHUD::DrawHUD()
         const float Pa = FMath::Min(1.f, Wp.T * 1.6f);
         const FLinearColor Col = Wp.bDanger ? FB::Crimson : FBUI::Gold;
         const float Pulse = 1.f + 0.16f * FMath::Sin(Wp.T * 8.f);
-        Diamond(ScPos.X, ScPos.Y, 9.5f * S * Pulse, FBUI::A(FBUI::IronDeep, 0.85f * Pa));
-        Diamond(ScPos.X, ScPos.Y, 6.5f * S * Pulse, FBUI::A(Col, Pa));
         const int32 DistM = FMath::Max(1, FMath::RoundToInt(FVector::Dist(P->GetActorLocation(), Wp.At) / 100.f));
         const FString Tag = FString::Printf(TEXT("P%d  %s  %dm"), Wp.BySeat + 1, *Wp.Label, DistM);
+        const float Margin = Measure(Tag, 11.5f, true, true).X * .5f + 12.f * S;
+        ScPos.X = FMath::Clamp(double(ScPos.X), double(Margin), double(W - Margin));
+        // Keep the tagged target visible through irons, below the radio and
+        // above the sights. Never put a solid diamond on a head or a joint.
+        if (FMath::Abs(ScPos.X - Cx) < Margin + 36.f * S && FMath::Abs(ScPos.Y - Cy) < 92.f * S)
+            ScPos.Y = Cy - 66.f * S;
+        const float Top = (BannerT > 0.f ? 160.f : 104.f) * S;
+        ScPos.Y = FMath::Clamp(double(ScPos.Y), double(Top), double(H - 125.f * S));
+        // Newest ping wins its position. Stack older ones above or below
+        // it without drifting horizontally away from the target.
+        auto Free = [&](double Y) {
+            if (Y < Top || Y > H - 125.f * S) return false;
+            const FBox2D Bounds({ScPos.X - Margin, Y - 29 * S}, {ScPos.X + Margin, Y + 13 * S});
+            if (Bounds.Intersect(FBox2D({Cx - 36 * S, Cy - 46 * S}, {Cx + 36 * S, Cy + 58 * S}))) return false;
+            for (const auto& Existing : MarkerBounds) if (Bounds.Intersect(Existing)) return false;
+            MarkerBounds.Add(Bounds);
+            ScPos.Y = Y;
+            return true;
+        };
+        if (!Free(ScPos.Y))
+        {
+            bool Placed = false;
+            for (int Row = 1; Row <= 6 && !Placed; ++Row)
+                Placed = Free(ScPos.Y - Row * 48 * S) || Free(ScPos.Y + Row * 48 * S);
+            if (!Placed) continue;
+        }
+        Diamond(ScPos.X, ScPos.Y, 9.5f * S * Pulse, FBUI::A(FBUI::IronDeep, 0.85f * Pa));
+        Diamond(ScPos.X, ScPos.Y, 6.5f * S * Pulse, FBUI::A(Col, Pa));
         Txt(Tag, 11.5f, FBUI::A(Col, Pa), ScPos.X, ScPos.Y - 26.f * S, 1, true, true, true);
     }
 
@@ -1326,7 +1361,8 @@ void AFirebirdHUD::DrawHUD()
             Txt(Who, 14.f, FBUI::A(BannerColor, A), Px + 22 * S, Py + 14 * S, 0, true, true, true);
             DrawRect(FBUI::A(FBUI::BrassDark, 0.8f * A), Px + 16 * S + Tag - 10 * S, Py + 11 * S, 1.5f * S, 24 * S);
         }
-        Txt(Line, 17.f, FBUI::A(FBUI::Cream, A), Px + 22 * S + Tag, Py + 12 * S, 0, false);
+        const float Font = 17.f * FMath::Min(1.f, (Pw - Tag - 44 * S) / FMath::Max(1.f, Lw));
+        Txt(Line, Font, FBUI::A(FBUI::Cream, A), Px + 22 * S + Tag, Py + (20.5f - Font * .5f) * S, 0, false);
     }
 
     // Live Underworld Map Drama: 3D convoy markers over bridges, timed mid-battle Syndicate Offers, & [U] Ledger

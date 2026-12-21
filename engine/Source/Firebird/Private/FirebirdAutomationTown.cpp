@@ -24,6 +24,18 @@ void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
         { TEXT("03-palace"), {900,-250,108}, {14,4,0} }, { TEXT("04-from-the-steps"), {2900,-600,345}, {-5,192,0} },
         { TEXT("05-arcade"), {-1700,-2150,108}, {2,2,0} }, { TEXT("06-back-street"), {-2000,-2750,108}, {4,4,0} },
         { TEXT("07-high-walk"), {-1900,2150,530}, {-6,-28,0} }, { TEXT("08-fountain"), {-700,-650,108}, {6,38,0} } };
+    if (Stage == 0 && GetWorld()->GetMapName().EndsWith(TEXT("L_TownRoad")) && !FParse::Param(FCommandLine::Get(), TEXT("FBSquareViews")))
+    {
+        static bool bRoadViews = false;
+        if (!bRoadViews)
+        {
+            bRoadViews = true;
+            Views.Insert({ TEXT("00-gate"), {-11320,-190,102}, {1,7,0} }, 0);
+            Views.Insert({ TEXT("00-shop"), {-10215,380,102}, {-4,114,0} }, 1);
+            Views.Insert({ TEXT("00-stair"), {-9130,1560,102}, {9,179,0} }, 2);
+            Views.Insert({ TEXT("00-gallery"), {-10260,400,505}, {-26,-48,0} }, 3);
+        }
+    }
     // -FBViews=x,y,z,yaw,pitch;... takes pictures from those places instead, and checks nothing
     static bool bOwnViews = false;
     if (FString Own; !bOwnViews && FParse::Value(FCommandLine::Get(), TEXT("FBViews="), Own, false))
@@ -128,6 +140,30 @@ void UFirebirdAutomation::TickTown(AFirebirdCharacter* P, float Dt)
     Proof(TEXT("every_place_reached"), Missed.IsEmpty(), Missed.IsEmpty() ? FString::Printf(TEXT("%.0f square metres to walk"), All.Num() * .64f) : Missed);
     Proof(TEXT("no_way_out"), Out.IsEmpty(), Out.IsEmpty() ? FString(TEXT("every walk stays inside")) : Out);
     if (!bRoad) { Finish(); Next(200); return; }
+    // A loose "near the shop" check can pass on the floor below it.
+    // Require a connected upper floor AND a full standing sweep through
+    // the arch. The lower pair tests the two halves of the carpet shortcut.
+    const auto Passage = [&](const TCHAR* Key, FVector A, FVector B, float Half, bool bWantOpen = true)
+    {
+        FHitResult Hit;
+        const bool bBlocked = W->SweepSingleByObjectType(Hit, A, B, FQuat::Identity,
+            FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeCapsule(42.f, Half),
+            FCollisionQueryParams(SCENE_QUERY_STAT(MarketPassage), false, P));
+        Proof(Key, bBlocked != bWantOpen, bBlocked
+            ? FString::Printf(TEXT("blocked by %s at %s"), *GetNameSafe(Hit.GetActor()), *Hit.Location.ToCompactString())
+            : FString(TEXT("clear")));
+    };
+    const float* Upper = All.Find(FIntVector(-128, 5, 2));
+    Proof(TEXT("market_stair"), Upper && FMath::Abs(*Upper - 401.f) < 8.f,
+        FString::Printf(TEXT("balcony floor %.0f cm"), Upper ? *Upper : -1.f));
+    Passage(TEXT("gallery_arch"), {-10240,1480,499}, {-10240,400,499}, 94);
+    Passage(TEXT("wheelwright_exit"), {-10115,1210,98}, {-10115,1730,98}, 94);
+    Passage(TEXT("rear_lane"), {-10115,1730,98}, {-9330,1730,98}, 94);
+    Passage(TEXT("market_charge"), {-11320,-185,98}, {-9650,-185,98}, 94);
+    Passage(TEXT("market_dodge"), {-11100,-185,98}, {-11100,100,98}, 94);
+    Passage(TEXT("blue_walk"), {-8735,410,98}, {-8735,705,98}, 94);
+    Passage(TEXT("blue_low"), {-8910,410,59}, {-8910,705,59}, 55);
+    Passage(TEXT("blue_requires_duck"), {-8910,410,98}, {-8910,705,98}, 94, false);
     Missed.Reset();
     const TMap<FIntVector, float> Low = Explore(true, Out);
     for (const FFBStop& Stop : AFBHall::Stops())

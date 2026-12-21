@@ -17,6 +17,8 @@
 #include "FBFx.h"
 #include "FBHall.h"
 #include "FBGate.h"
+#include "FBMarketBell.h"
+#include "Components/SphereComponent.h"
 #include "FBConvoy.h"
 #include "FBUnderworldDirector.h"
 #include "FBSunBolt.h"
@@ -411,6 +413,11 @@ void AFirebirdCharacter::Server_Fire_Implementation(FVector_NetQuantize Eye, FRo
         const FVector Dir = FBWeapons::PelletAim(D, Aim, i, Seed).Vector();
         if (!SparkTrace(GetWorld(), this, Eye, Dir, D.Range, SparkRadius(D), Hit)) continue;
         AActor* A = Hit.GetActor();
+        if (auto* Bell = Cast<AFBMarketBell>(A))
+        {
+            if (Cast<USphereComponent>(Hit.GetComponent()) && Bell->Strike(this)) Client_HitConfirm(false);
+            continue;
+        }
         if (AFBGate* Gate = Cast<AFBGate>(A))
         {
             if (Gate->bBreachable && Gate->IsShut())

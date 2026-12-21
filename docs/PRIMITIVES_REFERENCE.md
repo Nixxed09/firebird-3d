@@ -189,6 +189,49 @@ fire_kit.spawn_treaty_lantern(box_fn, light_fn, x, y, z, yaw=0, fire_mats=fm, na
 Play with `Play-Firebird.cmd row` or **Quick Play → New Missions → Bellfounders' Row**.
 Keep changes inside this solo encounter. Use the existing town, character and sixgun systems.
 
+### Street and weapon components
+
+Use [the street workflow](LEVELS.md#build-the-next-street) to assemble
+and test a new fight. The [catalog](../tools/streets.json) answers which
+other fights to rerun. Start with `./tools/ue-street.ps1 plan -Uses sixgun`.
+
+| Change | Shared owner | Keep local | Run with `check -Uses` |
+|---|---|---|---|
+| A counter, interrupted meal or workshop | `tools/editor/street_kit.py` rotates offsets and seats loose stock by actual bounds. `set_down` returns the top height. `town_kit.py` owns solid furniture, shops and cover. | `market_breakfast.py` owns the Dawn arrangement. The road bookseller uses the same counter at a different hour. Never apply both. | `market` |
+| A flanking route | `town_kit.shop`, `steps` and the capsule sweeps in `FirebirdAutomationTown.cpp` | The upper deck needs a continuous walk, a drop, headroom and a line back to the fight. Keep the eye-level lane clear on the Row. | `routes` |
+| An attack the player can read | Charge commitment in `FBHound.cpp`, throw commitment in `FBBellRow.cpp`, paired `Relit` lamps in the town builder | Share the timing principle. A locked bite still tests cover. A thrown brand keeps its target. Each enemy owns its counter. | `hound` or `wickman` |
+| A hit that persists | Skeletal hit resolution, `FBHollowAnim.cpp`, `FBFx.cpp`, `FBClockwork.h` | The Hound's gear mask belongs to its mesh. A Wickman exposes a flame. Never infer damage from particles. | `impact` |
+| A weapon finish | `FBWeaponModel.cpp`, `FBSixgun.cpp` and `FBHeroes.cpp` | Vesper uses the Row's gold edge and amber sights. A hero's coat, trim and metal follow the holder. | `sixgun`, `skins` or `long-guns` |
+| Weapon handling | `FBWeapons.cpp`, `FirebirdWeaponView.cpp` and `FirebirdWeapons.cpp` | Run both the three-shot and full reload, then pick up, aim, fire and reload each gun. | `handling` |
+| Combat overlays | `FirebirdHUD.cpp` reserves the sight, objective and other marker bounds | Campaign radio and waypoint, Row prompt and release. Local test pings are an overlap fixture. | `hud` |
+
+**[One working Sixgun](WEAPONS.md).** The period mesh keeps its wood, steel, loading
+gate, extractor, six chamber states and wrist pivot. FBClockwork indexes
+the cylinder and the Hound's escapement. Enamel covers the recoil shield
+and its hinged gate at the named `M_CaseSteel` slot. The inlay on the drum rotates
+with it. The broad barrel and drum bands also appear on the world model.
+The hand view adds the six fine marks. Vesper keeps its extra paired
+edges and warm aiming pins. Both versions use the same ammunition and ray.
+
+**A new holder.** Use the hero's existing dyed coat, trim and metal in
+`FBHeroes.cpp`. The replicated hero index refreshes two cached material
+instances on the character, including holstered guns. Loose pickups keep
+their authored finish. Each long gun uses the first matching fittings slot
+among `M_Brass`, `M_PolishedBrass` and `M_SatinSteel`. Provide a named
+fittings slot on a new rig. Leave wood grain, glass, the bore and energy
+cores alone. The finish code never sets weapon stats or sight positions.
+Hero traits such as reload speed remain in the existing trait system.
+
+**Review.** `./tools/ue-street.ps1 check finishes` inspects real components
+and material parameters. `capture finishes` compares Nix, Odo and Riley. Use the
+existing `arms` scenario to check sights, reload and travel on each weapon.
+Verify a remote teammate in a separate LAN run before claiming network proof.
+
+### Bellfounders' Row
+
+Play with `Play-Firebird.cmd row` or **Quick Play → New Missions → Bellfounders' Row**.
+Keep the duel rules and Vesper accents in this encounter. Use the shared Sixgun for handling and holder finishes.
+
 | Piece | Source and edit boundary | Check |
 | --- | --- | --- |
 | Street | Place the existing town kit in `tools/editor/build_town.py::bellfounders_row`. Save with `tools/ue-town.ps1 -Moments row -NoShots -NullRHI`. The start faces +X from (-990, 0, 110). Preserve the run down the middle and lateral cover. | The saved level has three pairs tagged Relit0 through Relit2. One light and one bright lantern mesh share each tag. Check the cold glass remains when the hot pair goes dark. |
@@ -244,6 +287,24 @@ Return the handoff below. If the input or asset is absent, name it and give the 
 ~~~
 
 ### What is wired today
+
+The [market gate](LEVELS.md#market-gate-in-take-back-the-town) exercises
+these pieces together. Reuse them at their actual boundaries.
+
+* Use `town_kit.resting_prop` for small objects on a counter. It positions the
+  rotated mesh by its bounds and returns the top height for the next item.
+  `shop(..., gallery=True)` opens the middle upper bay of a two-storey shop.
+  Connect both ends to traversable surfaces at `TIER`.
+* A confirmed projectile hit owns the animated joint. A Clockhound keeps
+  the injured joint on the server. Its gait and charge share that choice.
+  A brass spark traces static surfaces and loses speed on the bounce.
+  A spark cannot hit a player or count as another shot.
+* `FBClockwork::Index` samples the cylinder catch by elapsed time.
+  `Skip` backs the wheel up before it advances one tooth. Visual recoil
+  moves the grip, muzzle and sights together without moving the shot trace.
+* The Story marker stays outside the central sight picture. Ping text uses
+  its measured width at the edge. Check a ping on a joint with irons up
+  and the radio playing when changing the HUD.
 
 Paths below are relative to `engine/Source/Firebird/Private` unless a different root is shown. Unreal distances are cm. Times are seconds. The host decides damage. A cosmetic response never calls damage, spends ammo, starts a second timer for a gameplay state or changes collision.
 

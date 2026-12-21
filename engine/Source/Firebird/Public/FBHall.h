@@ -58,6 +58,7 @@ public:
     int32 TagGoal() const { return bArena ? 8 : DuelTagGoal; }
     static const TArray<FFBStop>& Stops();          // the town mission, from the gate road to the burning palace
     UPROPERTY(Replicated) bool bMarch = false;
+    UPROPERTY(Replicated) bool bLaneSafe = false;
     UPROPERTY(Replicated) bool bContract = false;
     UPROPERTY(Replicated) bool bPatrol = false;
     UPROPERTY(Replicated) int32 ContractIndex = 0;

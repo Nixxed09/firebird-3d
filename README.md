@@ -7,6 +7,12 @@ cracks open the Overseers' Hollows to set the light inside free.
 **Read first:** [docs/REBOOT_PLAN.md](docs/REBOOT_PLAN.md) (the plan, the rules, the next
 step) and the newest entry in [docs/REBOOT_LOG.md](docs/REBOOT_LOG.md).
 
+**[Build the next street](docs/LEVELS.md#build-the-next-street)** using
+[shared props, routes and weapon finishes](docs/PRIMITIVES_REFERENCE.md#street-and-weapon-components).
+Run `./tools/ue-street.ps1 list` in PowerShell 7. After a Sixgun change,
+`./tools/ue-street.ps1 check -Uses sixgun` tests the three encounters and
+the full roster with the current editor binary.
+
 **True-Earth World Claim:** [`WORLD_CLAIM.json`](WORLD_CLAIM.json) (*Ashgate — Harbor-Stone Quarter, Foundry & Rail Wards, Twin Yards, The Skylark; Realm Dome*, `street_10m` scale, `great_fires` era) — see [docs/WORLD_PLAN.md](docs/WORLD_PLAN.md), [`../WORLD_ATLAS.md`](../WORLD_ATLAS.md), [`../world_ledger_cli.py`](../world_ledger_cli.py), and `python ../check_world_drift.py`.
 
 ## RIVET Agent League
