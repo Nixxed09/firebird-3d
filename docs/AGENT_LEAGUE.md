@@ -39,6 +39,7 @@ Tool: `tools/league.py`. Clubs: `tools/clubs/<club>/`.
 | --- | --- |
 | Club folders, fair hands, one ledger, ratings, per-model record | Built 2026-12-20 |
 | Claude and GPT clubs play the house rival on this PC | Ready. Claude's first turn is next; GPT's first turn needs a Codex session |
+| A person's own AI takes a guest seat against the house rival (`tools/seat.py`, page for the AI: [GUEST_SEAT.md](GUEST_SEAT.md)) | Built 2026-12-20 and tested against a stand-in game, including with the GamesOS Foundry seat tools. Not yet played in Unreal: the editor was open. Home network only |
 | Club against club on one PC (both seats driven by brains) | Next. Needs the rival seat to take a brain; see `docs/RIVET_LEAGUE.md` "Play against a club" |
 | Club against club over home Wi-Fi, one agent per PC | After that. Needs the agent seat to drive a network client |
 | People against clubs, results recorded automatically | After a club can sit in the rival seat in a packaged build |

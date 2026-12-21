@@ -263,7 +263,7 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
     case 41: if (Step(.25f)) { Tap(EKeys::Enter); Stage=70; } break;
     case 70:
         if (!Step(.6f)) break;
-        Proof(TEXT("five_games"), Labels() == TEXT("Party Night, Capture the Flag, Hide and Seek, Infection, Base Defense, Back"), Labels());
+        Proof(TEXT("five_games"), Labels() == TEXT("Playlists, Capture the Flag, Hide and Seek, Infection, Base Defense, Back"), Labels());
         Shot(TEXT("11-together"));
         Stage = 188;
         break;

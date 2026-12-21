@@ -5,6 +5,11 @@ param([ValidateSet('Party','Defense')][string]$Together, [switch]$Packaged, [swi
 . "$PSScriptRoot\ue-common.ps1"
 $mode = if ($Foundry) { $Foundry } elseif ($Duel) { "duel" } elseif ($Rush) { 'rush' } else { 'siege' }
 if ($Together) { $mode = $Together }
+# Siege checks baseline bell, healing and reload times. Use the same hero as ship.ps1
+# without changing either player's saved hero. Respect explicit hero experiments.
+if ($mode -eq 'siege' -and $Extra -notmatch '(?:^|\s)-FBHero=') {
+    $Extra = ("-FBHero=0 " + $Extra).Trim()
+}
 if ($Private) { $mode += '-private' }
 $root = Join-Path $FBRoot "captures\ue\$mode-$(Get-Date -Format yyyyMMdd-HHmmss)"
 $exe = if ($Packaged) { Join-Path $FBRoot 'builds\windows\Firebird.exe' } else { $FBEditor }

@@ -2,6 +2,18 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, Family Night Windows integration
+
+**Checked on WhiteNova.** `e19a23236059f552506eeb1f884e834e465147c7` is the packaged revision. Pair with ProductOS `37ce9e92df6087b78d3b29454dd2bf799bb40ca0` for the menu. Windows build `b02e679d56261303`, LAN `fb-4e40a6f4e1ed`. Run `builds/family-now/Windows/Start-Firebird.bat`. Read `builds/family-now/START HERE.html` and the [paired test record](https://github.com/Traviseric/ProductOS/blob/master/GamesOS/projects/firebird-coop/LAN-EVIDENCE.md#family-night-on-windows). PackOnly left the managed install unchanged. Later source changes including `7a6cbdb` are outside this ZIP.
+
+**Changed.** Five Play Together modes now run alongside Bellfounders' Row and the duel presets. Play With Family leads to pictures and instructions. Choose four practice skill levels in Flags. Party Night has 16 games, short or full sets, a custom three, rotating roles, a bell game for found hiders and 12 seconds to vote without leaving. Five new games use marked routes and eight use timed inputs on the HUD in Twin Yards. These are first playable versions. The Forge Titan holds its final 15% until a ring and the five-shot counter. Jump, dash sideways, then rescue at gold.
+
+**Rebuild.** The initial integration included changes to Hollow and automation that depended on unfinished body files. Use the complete body source and PhysicsCore dependency from `e19a232`. In the separate packaging copy, stale BuildRules and Makefile.bin retained the old link inputs. After setting those generated files aside, `tools/ship.ps1 -PackOnly -Commit e19a232 -ShipCopy D:\Offload\Firebird-family-win-1220` passed. Use a fresh copy when reproducing. The launcher booted and 37 packaged frontend assertions passed.
+
+**Bot-played, one PC.** See `builds/family-now/Proof/Packaged`. Duel and the three-wave town clear passed. The pair jumped rings, faced the phase change and freed the Titan. Quick Three finished and both seats changed votes into Lantern Draw with fresh scores. Defense lost its core. Separate Rookie and Champion practice runners both captured twice. Extra arena checks found the saved Ada Spark's five-second bell violated a Nix-only test expectation. The Siege harness now selects Nix for the baseline unless an experiment supplies a hero. The first Nix arena pair reached the counter but timed out at 140 seconds. A repeat was stopped on a memory warning. Retain the timeout alongside the town clear.
+
+**Still to play.** PT-03 takes two household PCs, then three and four seats, private join, departures, Defense win and a full Grand Tour. PT-02 captures standalone night Hide and the other missing action shots. PT-04 compares boss survival, warnings and retries. No human verdict on clarity or difficulty yet.
+
 ## 2026-12-20, Bellfounders' Row on Teneo Play
 
 **Shipped.** Family playtest `firebird-4824a81`, build `bbb7c78e45a47938`,
