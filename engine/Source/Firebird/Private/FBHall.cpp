@@ -266,7 +266,7 @@ void AFBHall::DriveOneBot(AFirebirdCharacter*& Slot, int32 BotSeat, FDuelMind& M
             }
         }
         FVector AimPoint = Next;
-        auto* Human = W->GetFirstPlayerController() ? W->GetFirstPlayerController()->GetPawn() : nullptr;
+        APawn* Human = W->GetFirstPlayerController() ? W->GetFirstPlayerController()->GetPawn() : nullptr;
         if (Human && Human != Slot && !Carry && Brain->LineOfSightTo(Human) &&
             Slot->GetDistanceTo(Human) < 450.f + 180.f*BotSkill)
         {

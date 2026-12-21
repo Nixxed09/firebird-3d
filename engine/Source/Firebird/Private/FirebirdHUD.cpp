@@ -1216,8 +1216,8 @@ void AFirebirdHUD::DrawHUD()
                 else if (Match.Game == EFBGame::Flags)
                     Honors.Add(FString::Printf(TEXT("SUN   %d     |     MOON   %d"),Match.SunGoals,Match.MoonGoals));
                 else
-                    Honors.Add(FString::Printf(TEXT("%d CAUGHT    |    %d FREE"),int32(FMath::CountBits(uint64(Match.Caught & ~Match.Hunter))),
-                        int32(FMath::CountBits(uint64(Match.Members & ~Match.Caught)))));
+                    Honors.Add(FString::Printf(TEXT("%d CAUGHT    |    %d FREE"),int32(FMath::CountBits(uint32(Match.Caught & ~Match.Hunter))),
+                        int32(FMath::CountBits(uint32(Match.Members & ~Match.Caught)))));
             }
             if (Honors.IsEmpty()) Honors.Add(FString::Printf(TEXT("DAMAGE DEALT  %d"), FMath::RoundToInt(P->DamageDealt)));
             const FString HonorLine = FString::Join(Honors, TEXT("   •   "));
