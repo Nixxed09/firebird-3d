@@ -103,7 +103,7 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
         const float PhotoH = Height-64*U;
         PictureRail::Cover(*this,Image(Card.Art),Left,Y,DX,PhotoH,1.f);
         Frame(Left,Y,DX,PhotoH,Brass,U);
-        const TCHAR* Group = !Focus.Local[0] ? TEXT("2-4 PLAYERS   /   LAN") : Focus.Rules == 3 ? TEXT("2 PLAYERS   /   OR AI") :
+        const TCHAR* Group = Focus.Rules == 8 ? TEXT("2-4 PLAYERS   /   OR PRACTICE") : !Focus.Local[0] ? TEXT("2-4 PLAYERS   /   LAN") : Focus.Rules == 3 ? TEXT("2 PLAYERS   /   OR AI") :
             Focus.HasRivals() ? TEXT("2-4 PLAYERS   /   OR AI") : TEXT("SOLO   /   2-4 PLAYERS");
         Txt(Group,15,Parchment,Right,Top+147*U,2,true,true,true);
         const bool PartySetup = Players && Place.Rules == 7;
@@ -130,7 +130,7 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
             for (const auto& Option : Mode.Places)
                 Item(Option.Card.Name,TEXT("pick_place"),Option.Card.Tip).Value = Option.Card.Tag;
         }
-        else if (Place.Local[0]) Item(AI ? TEXT("Play against AI") : TEXT("Play solo"),TEXT("pick_local"),Place.Card.Tip);
+        else if (Place.Local[0] && Place.Rules != 8) Item(AI ? TEXT("Play against AI") : TEXT("Play solo"),TEXT("pick_local"),Place.Card.Tip);
         if (AI)
         {
             auto& Skill = Item(TEXT("AI skill"),TEXT("town_ai"),TEXT("Change how tough the computer plays."));
@@ -148,6 +148,13 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
             Label(Card.Name,31,Gold,X,Y+6*U,Right-X);
             Item(TEXT("Host for friends"),TEXT("pick_host"),TEXT("One player hosts and names the room. Everyone else joins that room."));
             Item(TEXT("Join a friend"),TEXT("multiplayer"),TEXT("Choose your friend's room or enter their private code."));
+            if (Place.Rules == 8)
+            {
+                Item(TEXT("Practice with a bot"),TEXT("pick_local"),TEXT("Race one computer runner to two flags. You can practice on your own."));
+                auto& BotSkill = Item(TEXT("Bot skill"),TEXT("town_ai"),TEXT("Choose how fast the runner moves and reacts."));
+                BotSkill.Value = S->AISkillName(S->TownAISkill);
+                BotSkill.bAdjust = true;
+            }
             if (PartySetup)
             {
                 auto& Format = Item(TEXT("Playlist"),TEXT("party_format"),TEXT("Choose a cup, pick three games or practice any game. Then choose Host for friends."));

@@ -10,7 +10,7 @@
 # impacts freezes a coat and a clockwork hound for matched clean, contact and settled damage frames.
 # market fires the Sixgun into a Clockhound's near foreleg on the Dawn street, then dodges.
 param(
-  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'market', 'bookseller', 'row', 'finishes')][string]$Scenario = 'feel',
+  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'body', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'market', 'bookseller', 'row', 'finishes')][string]$Scenario = 'feel',
   [switch]$LogicOnly,   # Editor checks without rendering. No visual or audio verdict.
   [switch]$Video,
   [switch]$MarketPass,  # solo march: open the story, take a leg shot, dodge and clear the gate

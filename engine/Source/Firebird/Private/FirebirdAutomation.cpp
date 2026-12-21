@@ -317,7 +317,7 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
     case 79: if (Step(.15f)) { Tap(EKeys::Enter); Stage = 72; } break;
     case 72:
         if (!Step(.5f)) break;
-        Proof(TEXT("friends_only"), Labels() == TEXT("Host for friends, Join a friend, Back"), Labels());
+        Proof(TEXT("flags_practice"), Labels() == TEXT("Host for friends, Join a friend, Practice with a bot, Bot skill, Back"), Labels());
         Shot(TEXT("13-friends"));
         Stage = 80;
         break;
@@ -1141,7 +1141,14 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             }
             if (Boss->IsCracked())
             {
-                if (!bSawGold) { bSawGold = true; Shot(TEXT("05-gold")); }
+                if (!bSawGold)
+                {
+                    if (Boss->BossKind == EFBGiantBoss::ForgeTitan)
+                        Proof(TEXT("forge_counter"),Boss->bForgeCountered && Boss->Pulses>0 && Boss->Fans>=2,
+                            FString::Printf(TEXT("%d fans and %d rings before gold"),Boss->Fans,Boss->Pulses));
+                    bSawGold = true;
+                    Shot(TEXT("05-gold"));
+                }
                 if (D > 210) P->Input.Move.Y = Blocked ? .35f : 1.f;
                 if (Blocked) P->Input.Move.X = Guest ? -.85f : .85f;
                 AimAt(P,Boss->GetActorLocation());

@@ -753,6 +753,8 @@ void AFirebirdHUD::DrawHUD()
             DrawHeroEmblem(M + 17.f * S, Y + 13.f * S, 7.5f * S, THero.Crest, THero.Coat, THero.Metal, 0.95f);
             const FString TagName = Hall->IsRivet() ? FString(FBRivet::Name(Hall->RivetSeats[T == Hall->Rival ? 1 : 0])) :
                 T == P && Hall->Together.Room != EFBGame::None ? TEXT("YOU") :
+                Hall->Rival == T && Hall->Together.Room == EFBGame::Flags ?
+                    FString::Printf(TEXT("BOT %s"),UFirebirdSession::AISkillName(Hall->RivalSkill)) :
                 Hall->Rival == T ? TEXT("AI") : FString(T->HeroName());
             Txt(FString::Printf(TEXT("P%d  %s"), T->PlayerIndex + 1, *TagName), 13.f, Tint, M + 30 * S, Y + 4 * S);
             FString RightTag;
@@ -1066,6 +1068,9 @@ void AFirebirdHUD::DrawHUD()
                 else if (Boss->PulseAt >= 0 && Reach > 0)
                     Cue = Reach < Boss->ActivePulseSpeed() * .39f ? TEXT("JUMP NOW") : TEXT("Jump over the red ring");
                 else if (Windup && Boss->bPulse) Cue = TEXT("Shockwave   •   Get ready to jump");
+                else if (Windup && Boss->ForgeCounterDue()) Cue = Boss->MarkedSeat == P->PlayerIndex ?
+                    TEXT("Five shots at you! Dash sideways") : TEXT("Five shots! Stay clear of the marked player");
+                else if (Boss->ForgeCounterDue() && Boss->Pulses > 0) Cue = TEXT("Armor up until the five shots   /   Save your dash");
                 else if (Windup) Cue = Boss->MarkedSeat == P->PlayerIndex ? TEXT("Marked   •   Dodge sideways") : FString::Printf(TEXT("P%d marked   •   Move clear"), Boss->MarkedSeat + 1);
                 const FLinearColor Tone = Boss->IsCracked() ? FBUI::Gold : FBUI::Ember;
                 const float BossBarW = 416.f * S;
@@ -1241,8 +1246,8 @@ void AFirebirdHUD::DrawHUD()
                 else if (Match.Game == EFBGame::Flags)
                     Honors.Add(FString::Printf(TEXT("SUN   %d     |     MOON   %d"),Match.SunGoals,Match.MoonGoals));
                 else
-                    Honors.Add(FString::Printf(TEXT("%d CAUGHT    |    %d FREE"),int32(FMath::CountBits(uint64(Match.Caught & ~Match.Hunter))),
-                        int32(FMath::CountBits(uint64(Match.Members & ~Match.Caught)))));
+                    Honors.Add(FString::Printf(TEXT("%d CAUGHT    |    %d FREE"),int32(FMath::CountBits(uint32(Match.Caught & ~Match.Hunter))),
+                        int32(FMath::CountBits(uint32(Match.Members & ~Match.Caught)))));
             }
             if (Honors.IsEmpty()) Honors.Add(FString::Printf(TEXT("DAMAGE DEALT  %d"), FMath::RoundToInt(P->DamageDealt)));
             const FString HonorLine = FString::Join(Honors, TEXT("   •   "));
@@ -2143,7 +2148,14 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         const FLinearColor Off(0.48f, 0.43f, 0.37f);
         const FLinearColor C = !It.bEnabled ? Off : FMath::Lerp(FBUI::A(FBUI::Parchment, 0.84f), FBUI::Gold, E);
         const float Ty = Y + (RowH - Size * Sc * 1.28f) * 0.5f;
-        const float FontSize = It.Action == "join" ? FMath::Min(19.f, 19.f * 360.f * Sc / FMath::Max(1.f, float(Measure(It.Label, 19.f, true, true).X))) : Size;
+        float FontSize = It.Action == "join" ? FMath::Min(19.f, 19.f * 360.f * Sc / FMath::Max(1.f, float(Measure(It.Label, 19.f, true, true).X))) : Size;
+        if (!It.Value.IsEmpty() && !It.bAdjust && It.Action != "join" && It.Action != "room_name" && It.Action != "invite")
+        {
+            // a long name gives way to the word on its right
+            const float Room = RowW - 88.f * Sc - Measure(It.Value, 15.f, true, true).X;
+            const float Need = Measure(It.Label, FontSize, true, true).X;
+            if (Need > Room && Room > 0.f) FontSize *= Room / Need;
+        }
         Txt(It.Label, FontSize, FBUI::A(C, In), L + 6.f * Sc + E * 10.f * Sc, Ty, 0, true, true, true);
         if (!It.Value.IsEmpty())
         {

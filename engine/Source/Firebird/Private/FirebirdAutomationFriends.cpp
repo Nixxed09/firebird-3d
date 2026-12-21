@@ -12,6 +12,7 @@
 void UFirebirdAutomation::TickFriends(AFirebirdCharacter* P)
 {
     const bool Guest = FParse::Param(FCommandLine::Get(), TEXT("FBGuest"));
+    const bool Practice = FParse::Param(FCommandLine::Get(), TEXT("FBFlagsBot"));
     const bool Defense = FParse::Param(FCommandLine::Get(), TEXT("FBBase"));
     const FString Key = Defense ? TEXT("defense") : TEXT("party");
     if (TotalT > 150.f) { Proof(TEXT("timeout"),false,FString::FromInt(Stage)); Finish(); return; }
@@ -25,13 +26,22 @@ void UFirebirdAutomation::TickFriends(AFirebirdCharacter* P)
             S->Activate("pick_game");
             S->SelectedItem = 0;
             S->Activate("pick_mode");
-            S->SelectedItem = Defense ? 4 : 0;
+            S->SelectedItem = Practice ? 1 : Defense ? 4 : 0;
             Next(1);
         }
         else if (Stage == 1 && StageT > .8f) { Shot(TEXT("01-games")); Next(11); }
         else if (Stage == 11 && StageT > .15f) { S->Activate("pick_place"); Next(2); }
         else if (Stage == 2 && StageT > .7f) { Shot(TEXT("02-players")); Next(12); }
-        else if (Stage == 12 && StageT > .15f) { S->Activate(Guest ? "multiplayer" : "pick_host"); Next(3); }
+        else if (Stage == 12 && StageT > .15f)
+        {
+            if (Practice)
+            {
+                S->TownAISkill = FParse::Param(FCommandLine::Get(),TEXT("FBChampion")) ? 4 : 1;
+                S->Activate("pick_local");
+            }
+            else S->Activate(Guest ? "multiplayer" : "pick_host");
+            Next(3);
+        }
         else if (Stage == 3 && StageT > .5f)
         {
             if (!Guest) { S->RoomName = TEXT("Sun Squad"); S->Activate("start_room"); Next(4); return; }
@@ -47,6 +57,31 @@ void UFirebirdAutomation::TickFriends(AFirebirdCharacter* P)
     }
     const auto& T = Hall->Together;
     if (Hall->bWaiting || !Hall->Wave) return;
+    if (Practice)
+    {
+        if (Stage == 0)
+        {
+            Proof(TEXT("practice"),Hall->Rival && T.Room == EFBGame::Flags && T.Members==3 &&
+                Hall->RivalSkill == (FParse::Param(FCommandLine::Get(),TEXT("FBChampion")) ? 4 : 1),
+                UFirebirdSession::AISkillName(Hall->RivalSkill));
+            Next(1);
+        }
+        if (Hall->Rival) AimAt(P,Hall->Rival->GetActorLocation());
+        if (Stage == 1 && T.MoonRunner == 1)
+        {
+            Proof(TEXT("bot_pickup"),true,TEXT("P2 reached Sun on foot"));
+            Shot(TEXT("03-runner"));
+            Next(2);
+        }
+        if (Hall->Winner>=0 || T.MoonGoals>=2 || StageT > 60.f)
+        {
+            Proof(TEXT("bot_scores"),Stage==2 && T.MoonGoals==2 && Hall->Winner==2,
+                FString::Printf(TEXT("Sun %d Moon %d, winner %d"),T.SunGoals,T.MoonGoals,Hall->Winner));
+            Shot(TEXT("04-bot-finish"));
+            Finish();
+        }
+        return;
+    }
     if (Stage == 0)
     {
         Proof(TEXT("room"), T.Room == (Defense ? EFBGame::Defense : EFBGame::Party), FBTogether::Title(T.Room));

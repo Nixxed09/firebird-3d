@@ -1,0 +1,362 @@
+// The shared GamesOS human body, fitted to a skeleton. See FBBody.h.
+//
+// How a joint is set up. The description gives each joint's range from the anatomical position
+// (standing, arms down), in words: the thigh points "down", bending "forward" is flexion, and so on.
+// Here those words become directions in the body's own frame, found from the skeleton itself (hip to hip
+// is right, pelvis to head is up, ankle to toe is forward). A range that is not the same both ways
+// (a knee: 0 to 140) is made by aiming the middle of the joint's cone at the middle of the range.
+// Nothing depends on which way the bones were rolled when the model was made, or on its rest pose.
+#include "FBBody.h"
+#include "Firebird.h"
+#include "GamesOSBodySpec.gen.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
+#include "PhysicsEngine/ConstraintInstance.h"
+#include "PhysicsEngine/PhysicsAsset.h"
+#include "PhysicsEngine/PhysicsConstraintTemplate.h"
+#include "PhysicsEngine/SkeletalBodySetup.h"
+#include "ReferenceSkeleton.h"
+
+namespace
+{
+    struct FEntry
+    {
+        TWeakObjectPtr<USkeletalMesh> Mesh;
+        FBBody::ERange Range = FBBody::ERange::Person;
+        TUniquePtr<FBBody::FBuilt> Built;
+    };
+    TArray<FEntry> BodyCache;
+    TStrongObjectPtr<UPhysicalMaterial> Skin;
+
+    // Tone in the description is N m s/rad. Unreal's angular drive works in kg cm2: 1 N m is 10,000 of those.
+    constexpr float ToneToUnreal = 10000.f;
+
+    FVector Perp(const FVector& V, const FVector& N) { return (V - N * FVector::DotProduct(V, N)).GetSafeNormal(); }
+
+    int32 Find(const FReferenceSkeleton& Ref, const TCHAR* Names)
+    {
+        TArray<FString> List;
+        FString(Names).ParseIntoArray(List, TEXT("|"));
+        for (const FString& N : List)
+            if (const int32 I = Ref.FindBoneIndex(FName(*N)); I != INDEX_NONE) return I;
+        return INDEX_NONE;
+    }
+
+    int32 PartNamed(const TCHAR* Id)
+    {
+        for (int32 I = 0; I < GOSBody::Num; ++I)
+            if (FCString::Strcmp(GOSBody::Parts[I].Id, Id) == 0) return I;
+        return INDEX_NONE;
+    }
+
+    void Build(USkeletalMesh* Mesh, FBBody::ERange Range, FBBody::FBuilt& Out)
+    {
+        using namespace GOSBody;
+        const FReferenceSkeleton& Ref = Mesh->GetRefSkeleton();
+        TArray<FTransform> CS;   // every bone at rest, in the mesh's own space
+        CS.SetNum(Ref.GetNum());
+        for (int32 I = 0; I < Ref.GetNum(); ++I)
+        {
+            const int32 P = Ref.GetParentIndex(I);
+            CS[I] = P >= 0 ? Ref.GetRefBonePose()[I] * CS[P] : Ref.GetRefBonePose()[I];
+        }
+        auto At = [&](int32 Bone) { return CS[Bone].GetLocation(); };
+
+        int32 Bone[Num], End[Num], ShapeAt[Num];
+        for (int32 I = 0; I < Num; ++I)
+        {
+            const FGOSBodyPart& P = Parts[I];
+            Bone[I] = Find(Ref, P.Bones);
+            End[I] = Find(Ref, P.End);
+            ShapeAt[I] = Find(Ref, P.ShapeAt);
+            if (ShapeAt[I] == INDEX_NONE) ShapeAt[I] = Bone[I];
+            if (Bone[I] == INDEX_NONE || (P.Shape == 0 && End[I] == INDEX_NONE))
+            {
+                Out.Why = FString::Printf(TEXT("no %s bone for the %s"), Bone[I] == INDEX_NONE ? TEXT("joint") : TEXT("end"), P.Id);
+                return;
+            }
+            if (!CS[Bone[I]].GetScale3D().Equals(FVector::OneVector, .01f))
+            {
+                Out.Why = FString::Printf(TEXT("the %s bone is scaled %s; export the skeleton at scale 1"), P.Id, *CS[Bone[I]].GetScale3D().ToString());
+                return;
+            }
+        }
+        const int32 Pelvis = 0, Head = PartNamed(TEXT("head")), ThighL = PartNamed(TEXT("thigh_l")), ThighR = PartNamed(TEXT("thigh_r")),
+            FootL = PartNamed(TEXT("foot_l")), FootR = PartNamed(TEXT("foot_r"));
+        if (Head < 0 || ThighL < 0 || ThighR < 0 || FootL < 0 || FootR < 0) { Out.Why = TEXT("the description lacks a head, thighs or feet"); return; }
+
+        // the body's own right, up and forward
+        const FVector Right = (At(Bone[ThighR]) - At(Bone[ThighL])).GetSafeNormal();
+        const FVector Up = Perp(At(ShapeAt[Head]) - At(Bone[Pelvis]), Right);
+        FVector Fwd = Perp(Perp((At(End[FootL]) - At(Bone[FootL])) + (At(End[FootR]) - At(Bone[FootR])), Up), Right);
+        if (Right.IsNearlyZero() || Up.IsNearlyZero()) { Out.Why = TEXT("hips or head sit on top of each other"); return; }
+        if (Fwd.IsNearlyZero()) Fwd = FVector::CrossProduct(Right, Up);
+        const float Ankle = FMath::Min(FVector::DotProduct(At(Bone[FootL]), Up), FVector::DotProduct(At(Bone[FootR]), Up));
+        const float H = (FVector::DotProduct(At(ShapeAt[Head]), Up) - Ankle) / (HeadJointHeight - .04f);
+        if (H < 40.f || H > 600.f) { Out.Why = FString::Printf(TEXT("%.0f cm tall is not a person"), H); return; }
+        Out.HeightCm = H;
+        Out.MassKg = RefMassKg * FMath::Cube(H / 175.f);
+
+        auto Word = [&](int32 Dir, int32 Side)
+        {
+            switch (Dir)
+            {
+            case 0: return Up;
+            case 1: return -Up;
+            case 2: return Fwd;
+            case 3: return -Fwd;
+            case 4: return Right * (Side < 0 ? -1.f : 1.f);
+            default: return Right * (Side < 0 ? 1.f : -1.f);
+            }
+        };
+
+        if (!Skin.IsValid())
+        {
+            Skin.Reset(NewObject<UPhysicalMaterial>(GetTransientPackage(), TEXT("PM_GOSBody")));
+            Skin->Friction = Friction;
+            Skin->Restitution = Bounce;
+        }
+        UPhysicsAsset* PA = NewObject<UPhysicsAsset>(GetTransientPackage(), NAME_None, RF_Transient);
+        Out.Asset.Reset(PA);
+
+        FVector Dir[Num];      // where each part points at rest
+        FQuat Bent[Num];       // how far each part's rest pose is turned from the anatomical position
+        for (int32 I = 0; I < Num; ++I)
+        {
+            const FGOSBodyPart& P = Parts[I];
+            const FVector J = At(Bone[I]);
+            const float R = P.Radius * H;
+
+            // ---- the part's shape -------------------------------------------------------------------
+            USkeletalBodySetup* BS = NewObject<USkeletalBodySetup>(PA, NAME_None, RF_Transient);
+            BS->BoneName = Ref.GetBoneName(Bone[I]);
+            BS->PhysicsType = PhysType_Default;
+            BS->CollisionReponse = EBodyCollisionResponse::BodyCollision_Enabled;
+            BS->bNeverNeedsCookedCollisionData = true;
+            BS->PhysMaterial = Skin.Get();
+            FVector E = J + Up;
+            if (P.Shape == 2)
+            {
+                const FVector C = At(ShapeAt[I]) + Up * (P.Lift * H);
+                E = C;
+                FKSphereElem S(R);
+                S.Center = CS[Bone[I]].InverseTransformPosition(C);
+                BS->AggGeom.SphereElems.Add(S);
+            }
+            else
+            {
+                FVector C, Axis;
+                float Cyl;
+                if (P.Shape == 1)
+                {
+                    if (End[I] != INDEX_NONE) E = At(End[I]);
+                    C = I == Pelvis ? (At(Bone[ThighL]) + At(Bone[ThighR])) * .5f + Up * (P.Lift * H) : (J + E) * .5f;
+                    Axis = Right;
+                    Cyl = FMath::Max(1.f, P.Width * H - 2.f * R);
+                }
+                else
+                {
+                    E = At(End[I]);
+                    const FVector Along = (E - J).GetSafeNormal();
+                    if (P.Length > 0.f) E = J + Along * (P.Length * H);
+                    E += Along * (P.Extend * H);
+                    C = (J + E) * .5f;
+                    Axis = Along;
+                    Cyl = FMath::Max(1.f, float(FVector::Dist(J, E)) - R);
+                }
+                const FTransform Local = FTransform(FQuat::FindBetweenNormals(FVector::UpVector, Axis), C).GetRelativeTransform(CS[Bone[I]]);
+                FKSphylElem S(R, Cyl);
+                S.Center = Local.GetLocation();
+                S.Rotation = Local.Rotator();
+                BS->AggGeom.SphylElems.Add(S);
+            }
+            FBodyInstance& BI = BS->DefaultInstance;
+            BI.SetMassOverride(P.Mass * Out.MassKg, true);
+            BI.LinearDamping = LinearDamping;
+            BI.AngularDamping = AngularDamping;
+            BI.bUseCCD = true;
+            BI.bOverrideMaxAngularVelocity = true;
+            BI.MaxAngularVelocity = MaxSpinDegS;
+            BI.SetMaxDepenetrationVelocity(MaxUnstickCmS);
+            BI.SetPositionSolverIterationCount(12);
+            PA->SkeletalBodySetups.Add(BS);
+
+            Dir[I] = (E - J).GetSafeNormal();
+            Bent[I] = FQuat::Identity;
+            if (P.Parent < 0) { Dir[I] = Up; continue; }
+
+            // ---- the joint to its parent ------------------------------------------------------------
+            const int32 Par = P.Parent;
+            const FVector N = P.Neutral == 6 ? Dir[Par] : P.Neutral == 7 ? Dir[I] : Bent[Par].RotateVector(Word(P.Neutral, P.Side));
+            const FVector FlexTo = Bent[Par].RotateVector(Word(P.FlexToward, P.Side)), AbductTo = Bent[Par].RotateVector(Word(P.AbductToward, P.Side));
+            Bent[I] = FQuat::FindBetweenNormals(N, Dir[I]) * Bent[Par];
+
+            const bool bGym = Range == FBBody::ERange::Gymnast;
+            const float* F = bGym ? P.GymFlex : P.Flex;
+            const float* A = bGym ? P.GymAbduct : P.Abduct;
+            const float Twist = bGym ? P.GymTwist : P.Twist;
+            const float MidF = FMath::DegreesToRadians((F[0] + F[1]) * .5f), HalfF = FMath::Min(175.f, (F[1] - F[0]) * .5f);
+            const float MidA = FMath::DegreesToRadians((A[0] + A[1]) * .5f), HalfA = FMath::Min(175.f, (A[1] - A[0]) * .5f);
+
+            FVector U = Perp(FlexTo, N);                         // the way flexing moves the far end
+            if (U.IsNearlyZero()) U = Perp(Fwd, N);
+            if (U.IsNearlyZero()) U = Perp(Up, N);
+            const FVector N1 = N * FMath::Cos(MidF) + U * FMath::Sin(MidF);       // the middle of the flex range
+            const FVector U1 = -N * FMath::Sin(MidF) + U * FMath::Cos(MidF);
+            FVector V = FVector::CrossProduct(N1, U1);           // the way abducting moves it
+            if (FVector::DotProduct(V, AbductTo) < 0.f) V = -V;
+            const FVector Mid = N1 * FMath::Cos(MidA) + V * FMath::Sin(MidA);     // the middle of both ranges: the cone's axis
+
+            // Unreal: twist is about the frame's X, swing 1 about its Z (X moves toward Y), swing 2 about its Y.
+            const FQuat InParent = FRotationMatrix::MakeFromXY(Mid, U1).ToQuat();
+            const FQuat InChild = FQuat::FindBetweenNormals(Mid, Dir[I]) * InParent;
+            const FTransform L1 = FTransform(InChild, J).GetRelativeTransform(CS[Bone[I]]);
+            const FTransform L2 = FTransform(InParent, J).GetRelativeTransform(CS[Bone[Par]]);
+
+            UPhysicsConstraintTemplate* CT = NewObject<UPhysicsConstraintTemplate>(PA, NAME_None, RF_Transient);
+            FConstraintInstance& CI = CT->DefaultInstance;
+            CI.JointName = BS->BoneName;
+            CI.ConstraintBone1 = BS->BoneName;
+            CI.ConstraintBone2 = Ref.GetBoneName(Bone[Par]);
+            CI.Pos1 = L1.GetLocation(); CI.PriAxis1 = L1.GetUnitAxis(EAxis::X); CI.SecAxis1 = L1.GetUnitAxis(EAxis::Y);
+            CI.Pos2 = L2.GetLocation(); CI.PriAxis2 = L2.GetUnitAxis(EAxis::X); CI.SecAxis2 = L2.GetUnitAxis(EAxis::Y);
+            CI.SetLinearLimits(LCM_Locked, LCM_Locked, LCM_Locked, 0.f);
+            CI.SetAngularSwing1Limit(HalfF > .5f ? ACM_Limited : ACM_Locked, HalfF);
+            CI.SetAngularSwing2Limit(HalfA > .5f ? ACM_Limited : ACM_Locked, HalfA);
+            CI.SetAngularTwistLimit(Twist > .5f ? ACM_Limited : ACM_Locked, Twist);
+            CI.ProfileInstance.bDisableCollision = true;
+            CI.ProfileInstance.bEnableProjection = true;
+            CI.ProfileInstance.ConeLimit.bSoftConstraint = false;
+            CI.ProfileInstance.TwistLimit.bSoftConstraint = false;
+            // muscle tone: a limp joint still resists being moved, or the body flops like a string of sausages
+            CI.SetAngularDriveMode(EAngularDriveMode::TwistAndSwing);
+            CI.SetOrientationDriveTwistAndSwing(false, false);
+            CI.SetAngularVelocityDriveTwistAndSwing(Twist > .5f, true);
+            CI.SetAngularVelocityTarget(FVector::ZeroVector);
+            CI.SetAngularDriveParams(0.f, P.Tone * ToneToUnreal * Out.MassKg / RefMassKg, 0.f);
+            PA->ConstraintSetup.Add(CT);
+
+            FBBody::FJoint Jt;
+            Jt.Name = FName(*FString::Printf(TEXT("%s%s"), P.Joint, P.Side < 0 ? TEXT("_l") : P.Side > 0 ? TEXT("_r") : TEXT("")));
+            Jt.Bone = BS->BoneName;
+            Jt.ParentBone = CI.ConstraintBone2;
+            Jt.Part = I;
+            Jt.NeutralInParent = CS[Bone[Par]].InverseTransformVectorNoScale(N);
+            Jt.FlexAxisInParent = CS[Bone[Par]].InverseTransformVectorNoScale(FVector::CrossProduct(N, U).GetSafeNormal());
+            Jt.EndInBone = CS[Bone[I]].InverseTransformVectorNoScale(Dir[I]);
+            Jt.PivotInParent = CS[Bone[Par]].InverseTransformPosition(J);
+            Jt.Flex[0] = F[0]; Jt.Flex[1] = F[1]; Jt.Abduct[0] = A[0]; Jt.Abduct[1] = A[1]; Jt.Twist = Twist;
+            Jt.bHinge = HalfA <= .5f && HalfF > .5f;
+            Out.Joints.Add(Jt);
+        }
+
+        // Parts that sit inside one another at rest must not push each other apart: a part and its parent
+        // (the joint sees to that), the torso's parts two apart, and a limb against the torso part beside its root.
+        for (int32 I = 0; I < Num; ++I)
+            for (int32 K = 0; K < I; ++K)
+            {
+                const FGOSBodyPart& A = Parts[I];
+                const FGOSBodyPart& B = Parts[K];
+                const bool bGrand = A.Parent >= 0 && Parts[A.Parent].Parent == K && A.Side == 0 && B.Side == 0;
+                const bool bSiblings = A.Parent == B.Parent && (A.Side == 0 || B.Side == 0);
+                if (A.Parent == K || bGrand || bSiblings) PA->CollisionDisableTable.Add(FRigidBodyIndexPair(K, I), false);
+            }
+        PA->UpdateBodySetupIndexMap();
+        PA->UpdateBoundsBodiesArray();
+        Out.bOk = true;
+        UE_LOG(LogFirebird, Display, TEXT("FB_BODY fitted %s: %.0f cm, %.0f kg, %d parts, %d joints (%s)"), *Mesh->GetName(), Out.HeightCm, Out.MassKg,
+            PA->SkeletalBodySetups.Num(), Out.Joints.Num(), Range == FBBody::ERange::Gymnast ? TEXT("gymnast") : TEXT("person"));
+    }
+}
+
+const FBBody::FBuilt& FBBody::For(USkeletalMesh* Mesh, ERange Range)
+{
+    static const FBuilt None;
+    if (!Mesh) return None;
+    BodyCache.RemoveAll([](const FEntry& E) { return !E.Mesh.IsValid(); });
+    for (const FEntry& E : BodyCache)
+        if (E.Mesh.Get() == Mesh && E.Range == Range) return *E.Built;
+    FEntry& E = BodyCache.AddDefaulted_GetRef();
+    E.Mesh = Mesh;
+    E.Range = Range;
+    E.Built = MakeUnique<FBuilt>();
+    Build(Mesh, Range, *E.Built);
+    if (!E.Built->bOk)
+    {
+        E.Built->Asset.Reset();
+        E.Built->Joints.Reset();
+        UE_LOG(LogFirebird, Display, TEXT("FB_BODY %s is not a person: %s"), *Mesh->GetName(), *E.Built->Why);
+    }
+    return *E.Built;
+}
+
+bool FBBody::Knockout(USkeletalMeshComponent* M, const FVector& Velocity, const FVector& Push, FName PushBone, ERange Range)
+{
+    if (!M || !M->GetSkeletalMeshAsset()) return false;
+    const FBuilt& B = For(M->GetSkeletalMeshAsset(), Range);
+    if (!B.bOk) return false;
+    UPhysicsAsset* PA = B.Asset.Get();
+    M->SetPhysicsAsset(PA, true);
+    M->SetCollisionObjectType(ECC_PhysicsBody);
+    M->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    M->SetCollisionResponseToAllChannels(ECR_Ignore);
+    M->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+    M->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
+    M->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Block);   // its own parts, and other fallen bodies
+    M->SetAllBodiesSimulatePhysics(true);
+    M->SetSimulatePhysics(true);
+    M->WakeAllRigidBodies();
+    M->SetAllPhysicsLinearVelocity(Velocity);
+    if (!Push.IsNearlyZero())
+    {
+        // the push lands on the body part that carries the struck bone
+        int32 Body = PA->FindControllingBodyIndex(M->GetSkeletalMeshAsset(), M->GetBoneIndex(PushBone));
+        if (Body == INDEX_NONE) Body = PartNamed(TEXT("chest"));
+        if (PA->SkeletalBodySetups.IsValidIndex(Body)) M->AddImpulse(Push, PA->SkeletalBodySetups[Body]->BoneName, true);
+    }
+    return true;
+}
+
+float FBBody::Flex(const USkeletalMeshComponent* M, const FJoint& J)
+{
+    const int32 Bone = M->GetBoneIndex(J.Bone), Parent = M->GetBoneIndex(J.ParentBone);
+    if (Bone == INDEX_NONE || Parent == INDEX_NONE) return 0.f;
+    const FTransform P = M->GetBoneTransform(Parent);
+    const FVector N = P.TransformVectorNoScale(J.NeutralInParent), Axis = P.TransformVectorNoScale(J.FlexAxisInParent);
+    const FVector C = M->GetBoneTransform(Bone).TransformVectorNoScale(J.EndInBone);
+    return FMath::RadiansToDegrees(FMath::Atan2(FVector::DotProduct(FVector::CrossProduct(N, C), Axis), FVector::DotProduct(N, C)));
+}
+
+FBBody::FWorst FBBody::Measure(const USkeletalMeshComponent* M, ERange Range)
+{
+    FWorst W;
+    if (!M || !M->GetSkeletalMeshAsset()) return W;
+    const FBuilt& B = For(M->GetSkeletalMeshAsset(), Range);
+    for (const FJoint& J : B.Joints)
+    {
+        const int32 Bone = M->GetBoneIndex(J.Bone), Parent = M->GetBoneIndex(J.ParentBone);
+        if (Bone == INDEX_NONE || Parent == INDEX_NONE) continue;
+        if (J.bHinge)
+        {
+            const float F = Flex(M, J), Over = FMath::Max3(0.f, J.Flex[0] - F, F - J.Flex[1]);
+            if (Over > W.HingeOverDeg) { W.HingeOverDeg = Over; W.Hinge = J.Name; }
+        }
+        const float Stretch = FVector::Dist(M->GetBoneTransform(Bone).GetLocation(), M->GetBoneTransform(Parent).TransformPosition(J.PivotInParent));
+        if (Stretch > W.StretchCm) { W.StretchCm = Stretch; W.Stretched = J.Name; }
+    }
+    for (const FConstraintInstance* C : M->Constraints)
+    {
+        if (!C) continue;
+        const FJoint* J = B.Joints.FindByPredicate([&](const FJoint& X) { return X.Bone == C->ConstraintBone1; });
+        if (!J) continue;
+        const float Over = FMath::Max3(
+            FMath::Abs(FMath::RadiansToDegrees(C->GetCurrentSwing1())) - (J->Flex[1] - J->Flex[0]) * .5f,
+            FMath::Abs(FMath::RadiansToDegrees(C->GetCurrentSwing2())) - (J->Abduct[1] - J->Abduct[0]) * .5f,
+            FMath::Abs(FMath::RadiansToDegrees(C->GetCurrentTwist())) - J->Twist);
+        if (Over > W.LimitOverDeg) { W.LimitOverDeg = Over; W.Limit = J->Name; }
+    }
+    for (const FBodyInstance* Body : M->Bodies)
+        if (Body && Body->IsValidBodyInstance()) W.SpeedCmS = FMath::Max(W.SpeedCmS, float(Body->GetUnrealWorldVelocity().Size()));
+    return W;
+}
