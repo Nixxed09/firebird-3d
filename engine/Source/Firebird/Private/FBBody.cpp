@@ -16,9 +16,13 @@
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "PhysicsEngine/PhysicsConstraintTemplate.h"
 #include "PhysicsEngine/SkeletalBodySetup.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "ReferenceSkeleton.h"
 
-namespace
+// A name of its own, not an unnamed namespace: a clean build compiles several files as one, and short
+// names such as Cache and Find then collide with other files' helpers.
+namespace FBBodyImpl
 {
     struct FEntry
     {
@@ -26,7 +30,7 @@ namespace
         FBBody::ERange Range = FBBody::ERange::Person;
         TUniquePtr<FBBody::FBuilt> Built;
     };
-    TArray<FEntry> Cache;
+    TArray<FEntry> BodyCache;
     TStrongObjectPtr<UPhysicalMaterial> Skin;
 
     // Tone in the description is N m s/rad. Unreal's angular drive works in kg cm2: 1 N m is 10,000 of those.
@@ -62,6 +66,11 @@ namespace
             CS[I] = P >= 0 ? Ref.GetRefBonePose()[I] * CS[P] : Ref.GetRefBonePose()[I];
         }
         auto At = [&](int32 Bone) { return CS[Bone].GetLocation(); };
+        // A skeleton exported from Blender often carries a scale of 100 on every bone. Unreal scales a body
+        // part's shape and a joint's place by the bone's scale, so both are written in the bone's own
+        // (scaled) units. Left in centimetres, the first gym run pulled every joint 43 metres apart.
+        auto Plain = [&](int32 Bone) { return FTransform(CS[Bone].GetRotation(), CS[Bone].GetLocation()); };
+        auto Scale = [&](int32 Bone) { return float(CS[Bone].GetScale3D().GetMax()); };
 
         int32 Bone[Num], End[Num], ShapeAt[Num];
         for (int32 I = 0; I < Num; ++I)
@@ -76,9 +85,10 @@ namespace
                 Out.Why = FString::Printf(TEXT("no %s bone for the %s"), Bone[I] == INDEX_NONE ? TEXT("joint") : TEXT("end"), P.Id);
                 return;
             }
-            if (!CS[Bone[I]].GetScale3D().Equals(FVector::OneVector, .01f))
+            const FVector Sc = CS[Bone[I]].GetScale3D();
+            if (Sc.GetMin() <= 0. || !FMath::IsNearlyEqual(Sc.GetMin(), Sc.GetMax(), Sc.GetMax() * .01))
             {
-                Out.Why = FString::Printf(TEXT("the %s bone is scaled %s; export the skeleton at scale 1"), P.Id, *CS[Bone[I]].GetScale3D().ToString());
+                Out.Why = FString::Printf(TEXT("the %s bone is stretched or flipped (%s)"), P.Id, *Sc.ToString());
                 return;
             }
         }
@@ -140,8 +150,8 @@ namespace
             {
                 const FVector C = At(ShapeAt[I]) + Up * (P.Lift * H);
                 E = C;
-                FKSphereElem S(R);
-                S.Center = CS[Bone[I]].InverseTransformPosition(C);
+                FKSphereElem S(R / Scale(Bone[I]));
+                S.Center = Plain(Bone[I]).InverseTransformPosition(C) / Scale(Bone[I]);
                 BS->AggGeom.SphereElems.Add(S);
             }
             else
@@ -165,9 +175,9 @@ namespace
                     Axis = Along;
                     Cyl = FMath::Max(1.f, float(FVector::Dist(J, E)) - R);
                 }
-                const FTransform Local = FTransform(FQuat::FindBetweenNormals(FVector::UpVector, Axis), C).GetRelativeTransform(CS[Bone[I]]);
-                FKSphylElem S(R, Cyl);
-                S.Center = Local.GetLocation();
+                const FTransform Local = FTransform(FQuat::FindBetweenNormals(FVector::UpVector, Axis), C).GetRelativeTransform(Plain(Bone[I]));
+                FKSphylElem S(R / Scale(Bone[I]), Cyl / Scale(Bone[I]));
+                S.Center = Local.GetLocation() / Scale(Bone[I]);
                 S.Rotation = Local.Rotator();
                 BS->AggGeom.SphylElems.Add(S);
             }
@@ -211,16 +221,16 @@ namespace
             // Unreal: twist is about the frame's X, swing 1 about its Z (X moves toward Y), swing 2 about its Y.
             const FQuat InParent = FRotationMatrix::MakeFromXY(Mid, U1).ToQuat();
             const FQuat InChild = FQuat::FindBetweenNormals(Mid, Dir[I]) * InParent;
-            const FTransform L1 = FTransform(InChild, J).GetRelativeTransform(CS[Bone[I]]);
-            const FTransform L2 = FTransform(InParent, J).GetRelativeTransform(CS[Bone[Par]]);
+            const FTransform L1 = FTransform(InChild, J).GetRelativeTransform(Plain(Bone[I]));
+            const FTransform L2 = FTransform(InParent, J).GetRelativeTransform(Plain(Bone[Par]));
 
             UPhysicsConstraintTemplate* CT = NewObject<UPhysicsConstraintTemplate>(PA, NAME_None, RF_Transient);
             FConstraintInstance& CI = CT->DefaultInstance;
             CI.JointName = BS->BoneName;
             CI.ConstraintBone1 = BS->BoneName;
             CI.ConstraintBone2 = Ref.GetBoneName(Bone[Par]);
-            CI.Pos1 = L1.GetLocation(); CI.PriAxis1 = L1.GetUnitAxis(EAxis::X); CI.SecAxis1 = L1.GetUnitAxis(EAxis::Y);
-            CI.Pos2 = L2.GetLocation(); CI.PriAxis2 = L2.GetUnitAxis(EAxis::X); CI.SecAxis2 = L2.GetUnitAxis(EAxis::Y);
+            CI.Pos1 = L1.GetLocation() / Scale(Bone[I]); CI.PriAxis1 = L1.GetUnitAxis(EAxis::X); CI.SecAxis1 = L1.GetUnitAxis(EAxis::Y);
+            CI.Pos2 = L2.GetLocation() / Scale(Bone[Par]); CI.PriAxis2 = L2.GetUnitAxis(EAxis::X); CI.SecAxis2 = L2.GetUnitAxis(EAxis::Y);
             CI.SetLinearLimits(LCM_Locked, LCM_Locked, LCM_Locked, 0.f);
             CI.SetAngularSwing1Limit(HalfF > .5f ? ACM_Limited : ACM_Locked, HalfF);
             CI.SetAngularSwing2Limit(HalfA > .5f ? ACM_Limited : ACM_Locked, HalfA);
@@ -245,7 +255,7 @@ namespace
             Jt.NeutralInParent = CS[Bone[Par]].InverseTransformVectorNoScale(N);
             Jt.FlexAxisInParent = CS[Bone[Par]].InverseTransformVectorNoScale(FVector::CrossProduct(N, U).GetSafeNormal());
             Jt.EndInBone = CS[Bone[I]].InverseTransformVectorNoScale(Dir[I]);
-            Jt.PivotInParent = CS[Bone[Par]].InverseTransformPosition(J);
+            Jt.PivotInParent = Plain(Bone[Par]).InverseTransformPosition(J);
             Jt.Flex[0] = F[0]; Jt.Flex[1] = F[1]; Jt.Abduct[0] = A[0]; Jt.Abduct[1] = A[1]; Jt.Twist = Twist;
             Jt.bHinge = HalfA <= .5f && HalfF > .5f;
             Out.Joints.Add(Jt);
@@ -274,14 +284,16 @@ const FBBody::FBuilt& FBBody::For(USkeletalMesh* Mesh, ERange Range)
 {
     static const FBuilt None;
     if (!Mesh) return None;
-    Cache.RemoveAll([](const FEntry& E) { return !E.Mesh.IsValid(); });
-    for (const FEntry& E : Cache)
+    using FBBodyImpl::FEntry;
+    TArray<FEntry>& BodyCache = FBBodyImpl::BodyCache;
+    BodyCache.RemoveAll([](const FEntry& E) { return !E.Mesh.IsValid(); });
+    for (const FEntry& E : BodyCache)
         if (E.Mesh.Get() == Mesh && E.Range == Range) return *E.Built;
-    FEntry& E = Cache.AddDefaulted_GetRef();
+    FEntry& E = BodyCache.AddDefaulted_GetRef();
     E.Mesh = Mesh;
     E.Range = Range;
     E.Built = MakeUnique<FBuilt>();
-    Build(Mesh, Range, *E.Built);
+    FBBodyImpl::Build(Mesh, Range, *E.Built);
     if (!E.Built->bOk)
     {
         E.Built->Asset.Reset();
@@ -294,6 +306,10 @@ const FBBody::FBuilt& FBBody::For(USkeletalMesh* Mesh, ERange Range)
 bool FBBody::Knockout(USkeletalMeshComponent* M, const FVector& Velocity, const FVector& Push, FName PushBone, ERange Range)
 {
     if (!M || !M->GetSkeletalMeshAsset()) return false;
+    // Not yet proved: until the body gym passes, bodies fall this way only in the gym (-FBScenario=body) or
+    // when asked for (-FBBody). Everywhere else a man keeps the animated fall. Remove this when it passes.
+    static const bool bOn = FParse::Param(FCommandLine::Get(), TEXT("FBBody")) || FCString::Stristr(FCommandLine::Get(), TEXT("FBScenario=body")) != nullptr;
+    if (!bOn) return false;
     const FBuilt& B = For(M->GetSkeletalMeshAsset(), Range);
     if (!B.bOk) return false;
     UPhysicsAsset* PA = B.Asset.Get();
@@ -312,8 +328,16 @@ bool FBBody::Knockout(USkeletalMeshComponent* M, const FVector& Velocity, const 
     {
         // the push lands on the body part that carries the struck bone
         int32 Body = PA->FindControllingBodyIndex(M->GetSkeletalMeshAsset(), M->GetBoneIndex(PushBone));
-        if (Body == INDEX_NONE) Body = PartNamed(TEXT("chest"));
+        if (Body == INDEX_NONE) Body = FBBodyImpl::PartNamed(TEXT("chest"));
         if (PA->SkeletalBodySetups.IsValidIndex(Body)) M->AddImpulse(Push, PA->SkeletalBodySetups[Body]->BoneName, true);
+    }
+    static bool bSaid = false;
+    if (!bSaid)   // once: how big and heavy the parts really came out, to catch a wrong scale
+    {
+        bSaid = true;
+        for (const FBodyInstance* Body : M->Bodies)
+            if (Body && Body->IsValidBodyInstance())
+                UE_LOG(LogFirebird, Display, TEXT("FB_BODY part %s: %.1f kg, %.0f cm across"), *Body->BodySetup->BoneName.ToString(), Body->GetBodyMass(), Body->GetBodyBounds().GetSize().GetMax());
     }
     return true;
 }
@@ -342,7 +366,7 @@ FBBody::FWorst FBBody::Measure(const USkeletalMeshComponent* M, ERange Range)
             const float F = Flex(M, J), Over = FMath::Max3(0.f, J.Flex[0] - F, F - J.Flex[1]);
             if (Over > W.HingeOverDeg) { W.HingeOverDeg = Over; W.Hinge = J.Name; }
         }
-        const float Stretch = FVector::Dist(M->GetBoneTransform(Bone).GetLocation(), M->GetBoneTransform(Parent).TransformPosition(J.PivotInParent));
+        const float Stretch = FVector::Dist(M->GetBoneTransform(Bone).GetLocation(), M->GetBoneTransform(Parent).TransformPositionNoScale(J.PivotInParent));
         if (Stretch > W.StretchCm) { W.StretchCm = Stretch; W.Stretched = J.Name; }
     }
     for (const FConstraintInstance* C : M->Constraints)
