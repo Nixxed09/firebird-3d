@@ -2,6 +2,8 @@
 
     python -I tools/seat.py host juniper [--skill 2] [--seconds 120] [--port 27710]
                                                    # the host: opens one seat and one match
+    python -I tools/seat.py shoulder owl --with Nix   # the host: a person plays, the AI watches and calls
+    python -I tools/seat.py verdict <run> yes|no ["why"]   # the person: did the calls help?
     python -I tools/seat.py next                   # the pilot: wait for the next request
     python -I tools/seat.py answer <id> <file|->   # the pilot: answer it
 
@@ -24,6 +26,7 @@ import queue
 import re
 import secrets
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -62,6 +65,49 @@ RULES = (
     "The game is paused while you decide. The host waits "
     f"{ANSWER_SECONDS} seconds from when it asks; a missed answer ends the match with no result."
 )
+
+# The shoulder seat: the pilot does not play. It sees the whole yard and calls things out to its person.
+SHOULDER = agent.ROOT / "captures" / "league" / "shoulder.jsonl"
+CALL_SECONDS = 60             # a call nobody made in a minute is dropped; the game never waits
+CALL_GAP = 1.5                # seconds between calls, so the screen is not a ticker
+SAY = 60
+CALL_RULES = (
+    "You are on the shoulder of a person playing Firebird. You do not play and cannot touch the controls. "
+    "You see the whole yard; they see only their screen. Call out one thing that is true and useful to "
+    "them right now, or stay silent.\n"
+    "Reply with exactly these keys: served (the model you are), say, and optionally mark and note.\n"
+    f"say is one line of at most {SAY} characters in plain words a player reads in a glance, such as "
+    "\"Two behind you, left\". Use \"\" to stay silent; silence is a good answer when nothing has changed.\n"
+    "mark is the id of one thing in the yard to put a marker on for them. note is for your own memory.\n"
+    "Each yard entry is something alive in the yard: its id, kind (enemy; windup, about to strike; "
+    "cracked, can be freed with the fist; titan; rival), bearing in degrees from where the player is "
+    "facing (right positive, near 180 or -180 is behind), the same as a clock hour (12 ahead, 3 right, "
+    "6 behind, 9 left), metres away, how many metres higher it stands, and player_sees: whether it is "
+    "on their screen in the open. What they cannot see is what you are for.\n"
+    "The game does not pause for you. By the time they read your call a second or more has passed, so "
+    "say things that stay true for a few seconds and never give a fine aiming angle."
+)
+
+
+def check_call(answer, yard):
+    if not isinstance(answer, dict) or answer.keys() - {"served", "say", "mark", "note"}:
+        raise ValueError("Answer with served, say, mark and note only.")
+    if not isinstance(answer.get("served"), str) or not answer["served"].strip():
+        raise ValueError("served names the model you are.")
+    say = answer.get("say")
+    if not isinstance(say, str) or len(say) > SAY or "\n" in say:
+        raise ValueError(f"say is one line of at most {SAY} characters, or an empty string for silence.")
+    mark = answer.get("mark")
+    if mark is not None and mark not in [t["id"] for t in (yard or {}).get("yard", [])]:
+        raise ValueError("mark is the id of something in the yard you were shown.")
+    return dict(say=say.strip(), mark=mark)
+
+
+def read_yard(folder):
+    try:
+        return json.loads((folder / "yard.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return None
 
 
 def load_avatar(seat_name):
@@ -124,6 +170,9 @@ class Seat:
         self.done = None           # dict(error=bool, result=...) once the match is over
         self.served, self.thoughts, self.note, self.last = None, [], "", None
         self.old_avatar = None
+        self.fresh = None          # for a call: builds the request text when the pilot asks, not before
+        self.asked = None          # the yard the pilot was shown for the open call
+        self.calls = 0             # calls put on the player's screen
 
     # --- the match thread -------------------------------------------------------------------
     def decide(self, view, _mem):
@@ -131,14 +180,52 @@ class Seat:
             self.pending = self.ask(view)
         return dict(self.pending.pop(0))
 
-    def request(self, kind, text):
+    def request(self, kind, text, fresh=None):
         job = dict(id=secrets.token_hex(8), kind=kind, text=text)
         with self.lock:
-            self.job = job
+            self.job, self.fresh, self.asked = job, fresh, None
         try:
-            return self.answers.get(timeout=ANSWER_SECONDS)
+            return self.answers.get(timeout=CALL_SECONDS if kind == "call" else ANSWER_SECONDS)
         except queue.Empty:
+            with self.lock:
+                if self.job is job:
+                    self.job = None
+            if kind == "call":
+                return None        # the moment passed; ask again with the yard as it is now
             raise RuntimeError(f"The pilot did not answer within {ANSWER_SECONDS} seconds") from None
+
+    def call_out(self, folder, avatar, stop):
+        """Runs beside the match. Each answered call goes to the player's screen and into calls.jsonl."""
+        serial, said, last = 0, [], None
+        while not stop.wait(CALL_GAP):
+            yard = read_yard(folder)
+            if not yard or yard["seconds"] == last or yard["winner"] >= 0:
+                continue           # no match yet, the game is paused or in a menu, or it is over
+            last = yard["seconds"]
+
+            def fresh():
+                self.asked = read_yard(folder) or yard
+                return "\n\n".join([
+                    CALL_RULES, "Your last calls, oldest first: " + json.dumps(said[-4:]),
+                    "Your note to yourself: " + (self.note or "(none yet)"),
+                    "The yard now:\n" + json.dumps(self.asked)])
+            answer = self.request("call", "", fresh)
+            if stop.is_set() or not answer:
+                continue
+            self.note = str(answer.get("note", self.note))[:600]
+            row = dict(say=answer["say"], mark=answer["mark"], served=self.served, asked=answer["asked"],
+                       sent=read_yard(folder))
+            if answer["say"]:
+                serial += 1
+                self.calls = serial
+                said.append(answer["say"])
+                tmp = folder / "call.tmp"
+                tmp.write_text(json.dumps(dict(serial=serial, say=answer["say"], mark=answer["mark"],
+                                               name=avatar["name"], colour=avatar["colour"])), encoding="utf-8")
+                os.replace(tmp, folder / "call.json")
+            with (folder / "calls.jsonl").open("a", encoding="utf-8") as f:
+                f.write(json.dumps(dict(serial=serial if answer["say"] else None, **row)) + "\n")
+        return serial
 
     def dress(self, record):
         """Found the seat's avatar, or return to it. Saved on this PC before the match starts."""
@@ -189,12 +276,16 @@ class Seat:
             if "id" not in body:
                 if self.done:
                     return 200, dict(done=True, **self.done)
+                if self.job and self.fresh and not self.job["text"]:
+                    self.job["text"] = self.fresh()
                 return 200, dict(self.job) if self.job else {}
             if not self.job or body["id"] != self.job["id"]:
                 return 409, dict(error="That turn was already answered or has passed.")
             try:
                 if self.job["kind"] == "dress":
                     parsed = dict(avatar=check_avatar(body.get("answer"), self.old_avatar))
+                elif self.job["kind"] == "call":
+                    parsed = dict(check_call(body.get("answer"), self.asked), asked=self.asked)
                 else:
                     parsed = dict(steps=check_answer(body.get("answer")))
             except ValueError as problem:
@@ -313,6 +404,70 @@ def host(name, skill, seconds, port, address=None, play=agent.play, linger=20):
     return status
 
 
+def shoulder(name, person, bot, mode, level, seconds, port, address=None, play=agent.play, linger=20):
+    """A person plays (or, with bot, a scripted style does) and the seat's AI calls out what it sees."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,19}", name):
+        raise SystemExit("Use a short lowercase seat name, e.g. juniper")
+    address = address or home_address()
+    seat = Seat(name, secrets.token_hex(24))
+    server = serve(seat, address, port)
+    agent.show(dict(invitation=f"http://{address}:{server.server_address[1]}/#{seat.token}", spec=seat.spec))
+    print("Save that line as .gamesos/seat.json in the home folder of whoever's AI is watching.",
+          file=sys.stderr, flush=True)
+    run = agent.RUNS / f"shoulder-{name}-{datetime.datetime.now().strftime('%m%d%H%M%S')}"
+    folder = run / "shoulder"
+    stop, row, status = threading.Event(), None, 1
+    try:
+        avatar = seat.dress(record_line(f"guest:{name}"))
+        print(f"{avatar['name']} of {avatar['banner']} is on the shoulder of {person or bot}.", file=sys.stderr, flush=True)
+        caller = threading.Thread(target=seat.call_out, args=(folder, avatar, stop), daemon=True)
+        os.environ["FIREBIRD_SHOULDER"] = str(folder)
+        caller.start()
+        outcome = None
+        if bot:
+            args = argparse.Namespace(mode=mode, map=level, skill=2, film=False, driver=bot, seconds=seconds)
+            status = play(run, args, agent.decide, dict(shoulder=name, avatar=avatar["name"]))
+            outcome = agent.read(run / "report.json").get("outcome")
+        else:
+            run.mkdir(parents=True)
+            status = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                                     str(agent.ROOT / "tools/ue-play.ps1"), "-Player", person]).returncode
+        stop.set()
+        seat.answers.put(None)     # wake the caller if it is waiting on a call nobody will make
+        caller.join(5)
+        row = dict(date=datetime.date.today().isoformat(), run=run.name, seat=f"guest:{name}", avatar=avatar["name"],
+                   player=person or f"bot:{bot}", mode=mode if bot else "the player's choice", outcome=outcome,
+                   calls=seat.calls, served=seat.served, served_note="the pilot's own statement, not checked",
+                   helped=None)
+        SHOULDER.parent.mkdir(parents=True, exist_ok=True)
+        with SHOULDER.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(row) + "\n")
+        agent.show(row)
+        seat.finish(error=False, result=row)
+    except (RuntimeError, ValueError, OSError) as problem:
+        seat.finish(error=True)
+        print(f"Shoulder seat: {problem}", file=sys.stderr)
+    finally:
+        stop.set()
+        os.environ.pop("FIREBIRD_SHOULDER", None)
+        end = time.monotonic() + linger
+        while seat.client and time.monotonic() < end:
+            time.sleep(.2)
+        server.shutdown()
+        server.server_close()
+    return status
+
+
+def verdict(run, helped, why):
+    """The person's own answer after a shoulder match. Appended; the match row is never rewritten."""
+    rows = [json.loads(line) for line in SHOULDER.read_text(encoding="utf-8").splitlines()] if SHOULDER.exists() else []
+    if not any(r.get("run") == run and "calls" in r for r in rows):
+        raise ValueError(f"No shoulder match called {run} on this computer.")
+    with SHOULDER.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(dict(date=datetime.date.today().isoformat(), run=run, helped=helped == "yes", why=why)) + "\n")
+    return 0
+
+
 def record_line(player):
     played = [r for r in league.rows() if player in (r["a"], r["b"])]
     if not played:
@@ -369,6 +524,20 @@ def main():
     h.add_argument("--seconds", type=int, default=120)
     h.add_argument("--port", type=int, default=27710)
     h.add_argument("--address", help="this PC's home-network address, if the guess is wrong")
+    w = sub.add_parser("shoulder")
+    w.add_argument("name")
+    who = w.add_mutually_exclusive_group(required=True)
+    who.add_argument("--with", dest="person", help="who is playing; opens the game for them")
+    who.add_argument("--bot", choices=["marksman", "brawler"], help="a scripted style plays instead, for a check")
+    w.add_argument("--mode", choices=["duel", "rush", "siege"], default="siege")
+    w.add_argument("--map", choices=sorted(agent.MAPS), default="hall")
+    w.add_argument("--seconds", type=int, default=150)
+    w.add_argument("--port", type=int, default=27710)
+    w.add_argument("--address")
+    v = sub.add_parser("verdict")
+    v.add_argument("run")
+    v.add_argument("helped", choices=["yes", "no"])
+    v.add_argument("why", nargs="?", default="")
     n = sub.add_parser("next")
     n.add_argument("--wait", type=int, default=20)
     a = sub.add_parser("answer")
@@ -379,6 +548,10 @@ def main():
         if not 30 <= args.seconds <= 900:
             p.error("Use a time budget of 30 to 900 game seconds")
         return host(args.name, args.skill, args.seconds, args.port, args.address)
+    if args.cmd == "shoulder":
+        return shoulder(args.name, args.person, args.bot, args.mode, args.map, args.seconds, args.port, args.address)
+    if args.cmd == "verdict":
+        return verdict(args.run, args.helped, args.why)
     if args.cmd == "next":
         agent.show(pilot_next(max(0, min(50, args.wait))))
     else:

@@ -186,6 +186,75 @@ class SeatTests(unittest.TestCase):
         self.assertEqual((done["state"], done["interrupted"]), ("finished", True))
         self.assertFalse((self.tmp / "guests.jsonl").exists())
 
+    def test_the_shoulder_seat_shows_the_whole_yard_and_puts_true_calls_on_the_screen(self):
+        yard = dict(seconds=1.0, mode="siege", wave=1, countdown=0, winner=-1, hp=80, dead=False, ammo=6,
+                    reloading=False, heard=0, yard=[dict(id=1, kind="enemy", bearing=170, clock=6, metres=7,
+                                                         higher=0, player_sees=False)])
+        shown = []
+
+        def play(folder, args, controller, metadata):
+            # The stand-in game: publishes the yard twice a second and shows whatever call arrives.
+            folder.mkdir(parents=True)
+            box = Path(os.environ["FIREBIRD_SHOULDER"])
+            box.mkdir()
+            end = time.monotonic() + 8
+            while time.monotonic() < end and len(shown) < 2:
+                yard["seconds"] += .5
+                (box / "yard.json").write_text(json.dumps(yard), encoding="utf-8")
+                if (box / "call.json").exists():
+                    call = json.loads((box / "call.json").read_text(encoding="utf-8"))
+                    if call["serial"] > len(shown):
+                        shown.append(call)
+                time.sleep(.1)
+            agent.publish(folder / "report.json", dict(outcome="won"))
+            return 0
+
+        out = io.StringIO()
+
+        def run():
+            with redirect_stdout(out), redirect_stderr(io.StringIO()):
+                seat.shoulder("owl", None, "brawler", "siege", "hall", 150, 0, "127.0.0.1", play=play, linger=3)
+        with patch.object(seat, "SHOULDER", self.tmp / "shoulder.jsonl"), patch.object(seat, "CALL_GAP", .1):
+            thread = threading.Thread(target=run, daemon=True)
+            thread.start()
+            while "invitation" not in out.getvalue():
+                time.sleep(.02)
+            self.seat_file.write_text(out.getvalue().splitlines()[0], encoding="utf-8")
+            job = seat.pilot_next(5)
+            seat.pilot_exchange(dict(id=job["id"], answer=dict(DRESS)))
+            job = seat.pilot_next(5)
+            self.assertEqual(job["kind"], "call")
+            self.assertIn('"player_sees": false', job["text"])
+            for bad in (dict(served="m", say="x" * 61), dict(served="m", say="ok", mark=9),
+                        dict(served="m", say="ok", actions=[]), dict(say="ok")):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    seat.pilot_exchange(dict(id=job["id"], answer=bad))
+            seat.pilot_exchange(dict(id=job["id"], answer=dict(served="test-model", say="One behind you", mark=1)))
+            silent = seat.pilot_next(5)
+            seat.pilot_exchange(dict(id=silent["id"], answer=dict(served="test-model", say="")))
+            third = seat.pilot_next(5)
+            self.assertIn('["One behind you"]', third["text"])
+            seat.pilot_exchange(dict(id=third["id"], answer=dict(served="test-model", say="Still behind you")))
+            done = seat.pilot_next(8)
+            while done["state"] != "finished":
+                if done["state"] == "your turn":
+                    seat.pilot_exchange(dict(id=done["id"], answer=dict(served="test-model", say="")))
+                done = seat.pilot_next(8)
+            thread.join(10)
+            self.assertEqual([(c["serial"], c["say"], c["name"], c["colour"]) for c in shown],
+                             [(1, "One behind you", "Minerva", "#F4F1E8"), (2, "Still behind you", "Minerva", "#F4F1E8")])
+            self.assertEqual(shown[0]["mark"], 1)
+            row = json.loads((self.tmp / "shoulder.jsonl").read_text().strip())
+            self.assertEqual((row["player"], row["calls"], row["helped"], row["outcome"]), ("bot:brawler", 2, None, "won"))
+            calls = [json.loads(x) for x in (self.tmp / "runs" / row["run"] / "shoulder" / "calls.jsonl").read_text().splitlines()]
+            self.assertEqual([c["serial"] for c in calls[:3]], [1, None, 2])
+            self.assertEqual(calls[0]["asked"]["yard"][0]["clock"], 6)
+            self.assertFalse((self.tmp / "guests.jsonl").exists())
+            seat.verdict(row["run"], "yes", "it warned me")
+            self.assertTrue(json.loads((self.tmp / "shoulder.jsonl").read_text().splitlines()[-1])["helped"])
+            with self.assertRaises(ValueError):
+                seat.verdict("no-such-run", "no", "")
+
     @unittest.skipUnless(os.environ.get("GAMESOS_ROOT"), "set GAMESOS_ROOT to check the Foundry seat tools")
     def test_the_foundry_seat_tools_play_this_seat_unchanged(self):
         sys.path.insert(0, str(Path(os.environ["GAMESOS_ROOT"]) / "tools" / "factory"))
