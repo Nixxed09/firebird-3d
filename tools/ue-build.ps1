@@ -15,13 +15,15 @@ param(
   [switch]$RebuildRow,
   [switch]$Render,
   [switch]$Video,
-  [int]$SoftwareAdapter = -1
+  [int]$SoftwareAdapter = -1,
+  [switch]$Packaged
 )
 if ($Help) {
   Write-Output @'
 Build-Firebird.cmd   Incremental build, then play Bellfounders' Row headlessly.
   -Status            Show the shared Unreal slot, playtest hold and local build.
   -CheckOnly         Test the current binary and saved map without rebuilding.
+  -Packaged          Test builds/windows without compiling an editor module.
   -Check kinds       Run another headless scenario instead of Row.
   -Check bookseller  Take the warning bell route through the market.
   -Render            Capture scenario screenshots at 960x540.
@@ -58,6 +60,7 @@ if ($Quick) {
   (Get-Process -Id $PID).PriorityClass = 'BelowNormal'
 }
 if ($SoftwareAdapter -ge 0 -or $Video) { $Render = $true }
+if ($Packaged) { $CheckOnly = $true }
 if ($RebuildRow -and $CheckOnly) { throw '-CheckOnly uses the saved level. Remove it to regenerate the map with -RebuildRow.' }
 if ($RebuildRow -and $Check -ne 'row') { throw 'Use -Check row with -RebuildRow.' }
 if (($Render -or $RebuildRow) -and ($ProjectRoot -or $PSBoundParameters.ContainsKey('Map'))) {
@@ -70,7 +73,7 @@ if ($Render) {
   if ($Check -cnotin $choices) { throw "Pick a rendered scenario with -Check from $($choices -join ', ')." }
   if ($Video) { Assert-FBVideoTools }
 }
-if ($Check -eq 'row' -and !$PSBoundParameters.ContainsKey('Map')) {
+if ($Check -in 'row','deck' -and !$PSBoundParameters.ContainsKey('Map')) {
   $Map = '/Game/Firebird/Maps/L_LookRoom' # exercise the menu and level travel
 }
 $streetOptions = @()
@@ -85,15 +88,18 @@ if ($ProjectRoot) {
   $FBRoot = (Resolve-Path -LiteralPath $ProjectRoot).Path
   $FBProject = Join-Path $FBRoot 'engine\Firebird.uproject'
 }
-if (!(Test-Path -LiteralPath $FBProject -PathType Leaf)) { throw "No Firebird project at $FBProject" }
-if ($Check -eq 'row' -and !$RebuildRow -and !(Test-Path -LiteralPath "$FBRoot\engine\Content\Firebird\Maps\L_TownRow.umap")) {
+if ($Packaged) {
+  $gameExe = Join-Path $FBRoot 'builds/windows/Firebird/Binaries/Win64/Firebird.exe'
+  if (!(Test-Path -LiteralPath $gameExe -PathType Leaf)) { throw "Missing packaged game: $gameExe" }
+} elseif (!(Test-Path -LiteralPath $FBProject -PathType Leaf)) { throw "No Firebird project at $FBProject" }
+if (!$Packaged -and $Check -eq 'row' -and !$RebuildRow -and !(Test-Path -LiteralPath "$FBRoot\engine\Content\Firebird\Maps\L_TownRow.umap")) {
   throw "Bellfounders' Row is missing under $FBRoot. Run Build-Firebird.cmd -RebuildRow in that checkout."
 }
-if ($Check -and $Map.StartsWith('/Game/')) {
+if (!$Packaged -and $Check -and $Map.StartsWith('/Game/')) {
   $level = Join-Path $FBRoot ('engine/Content/' + $Map.Substring(6) + '.umap')
   if (!(Test-Path -LiteralPath $level -PathType Leaf)) { throw "Missing map: $level" }
 }
-if ($CheckOnly -and !(Test-Path -LiteralPath (Join-Path $FBRoot 'engine/Binaries/Win64/UnrealEditor-Firebird.dll'))) {
+if ($CheckOnly -and !$Packaged -and !(Test-Path -LiteralPath (Join-Path $FBRoot 'engine/Binaries/Win64/UnrealEditor-Firebird.dll'))) {
   throw "No editor build under $FBRoot. Build it first with tools/ue-build.ps1."
 }
 
@@ -125,7 +131,7 @@ try {
     & "$PSScriptRoot\ue-town.ps1" -Moments row -NullRHI -NoShots
   }
   if ($Render) {
-    & "$PSScriptRoot\ue-capture.ps1" -Scenario $Check -Video:$Video -SoftwareAdapter $SoftwareAdapter -ResX 960 -ResY 540
+    & "$PSScriptRoot\ue-capture.ps1" -Scenario $Check -Packaged:$Packaged -Video:$Video -SoftwareAdapter $SoftwareAdapter -ResX 960 -ResY 540
   } elseif ($Check) {
     Assert-FBMemoryHeadroom
     $start = [int]$timer.Elapsed.TotalSeconds
@@ -133,10 +139,15 @@ try {
     New-Item -ItemType Directory -Path $out | Out-Null
     $log = Join-Path $out 'game.log'
     Write-Output "ue-build: headless $Check on $Map (queue ${wait}s, build $($start-$wait)s). Log: $log"
-    $launch = @("`"$FBProject`"", $Map, '-game', '-NullRHI', '-nosound', '-nosplash', '-unattended',
+    if ($Packaged) { $launch = @($Map) }
+    else {
+      $gameExe = $FBEditor
+      $launch = @("`"$FBProject`"", $Map, '-game')
+    }
+    $launch += @('-NullRHI', '-nosound', '-nosplash', '-unattended',
       '-DisablePlugins=NiagaraToolsets', '-BENCHMARK', '-FPS=30', '-FBAuto', "-FBScenario=$Check",
       "-FBOut=`"$out`"", "-abslog=`"$log`"")
-    $p = Start-Process -FilePath $FBEditor -ArgumentList ($launch + $streetOptions) -WindowStyle Hidden -PassThru
+    $p = Start-Process -FilePath $gameExe -ArgumentList ($launch + $streetOptions) -WindowStyle Hidden -PassThru
     try {
       $null = $p.Handle
       if (!$p.HasExited) { $p.PriorityClass = 'BelowNormal' }

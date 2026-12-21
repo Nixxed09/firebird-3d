@@ -10,7 +10,7 @@
 # impacts freezes a coat and a clockwork hound for matched clean, contact and settled damage frames.
 # market fires the Sixgun into a Clockhound's near foreleg on the Dawn street, then dodges.
 param(
-  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'body', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'market', 'bookseller', 'row', 'finishes')][string]$Scenario = 'feel',
+  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'body', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'market', 'bookseller', 'row', 'deck', 'finishes')][string]$Scenario = 'feel',
   [switch]$LogicOnly,   # Editor checks without rendering. No visual or audio verdict.
   [switch]$Video,
   [switch]$MarketPass,  # solo march: open the story, take a leg shot, dodge and clear the gate
@@ -76,7 +76,7 @@ elseif ($Scenario -eq 'town' -or $Scenario -eq 'ashgate' -or $Scenario -eq 'unde
   $argList = @($argList[0], $path) + $argList[1..($argList.Count-1)]
 }
 elseif ($Town) { $argList += "-FBTown=$Town" }
-if ($Scenario -notin @('frontend','solo','rival','timber','town','ashgate','contract','underworld','market','bookseller','row')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
+if ($Scenario -notin @('frontend','solo','rival','timber','town','ashgate','contract','underworld','market','bookseller','row','deck')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
 if (!$Visible -and $Scenario -in @('market','bookseller','row')) { $argList += '-RenderOffscreen' }
 $captureExe = $FBEditor
 if ($MarketPass -or $QuayPass) {

@@ -1,6 +1,7 @@
 # Run in pwsh. The quick check needs only MSVC. -Play also builds and
 # plays on the Skylark, tests the launcher, then starts two LAN seats.
-param([switch]$Play, [ValidateRange(1,20)][int]$Rounds=1)
+# -Packaged plays the staged Windows game instead, including both LAN seats.
+param([switch]$Play, [ValidateRange(1,20)][int]$Rounds=1, [switch]$Packaged)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
@@ -19,11 +20,11 @@ try {
     }
     $verdict | Tee-Object -FilePath "$($log.FullName)/rules.txt"
 } finally { Pop-Location }
-if (!$Play) { return }
+if (!$Play -and !$Packaged) { return }
 
 . "$PSScriptRoot/ue-common.ps1"
 function Invoke-DeckScenario([string]$Scenario, [bool]$Build, [string[]]$Required) {
-    $lines = @(& "$PSScriptRoot/ue-build.ps1" -Check $Scenario -CheckOnly:(!$Build) -MaxParallelActions 2 -WaitSeconds 0 |
+    $lines = @(& "$PSScriptRoot/ue-build.ps1" -Check $Scenario -Packaged:$Packaged -CheckOnly:(!$Build) -MaxParallelActions 2 -WaitSeconds 0 |
         ForEach-Object { Write-Host $_; [string]$_ })
     $receipt = $lines | Where-Object { $_ -like "FB_CHECK $Scenario PASS*" } | Select-Object -Last 1
     if (!$receipt -or $receipt -notmatch '([A-Za-z]:.+summary\.json)$') { throw "No $Scenario proof" }
@@ -32,13 +33,13 @@ function Invoke-DeckScenario([string]$Scenario, [bool]$Build, [string[]]$Require
         if ($result.proofs.$key.ok -isnot [bool] -or !$result.proofs.$key.ok) { throw "Missing $Scenario evidence for $key" }
     }
 }
-Enter-FBLock -ForBuild -WaitSeconds 0
+Enter-FBLock -ForBuild:(!$Packaged) -WaitSeconds 0
 try {
     Invoke-DeckScenario deck $true @('patrol','live','won','returned')
     Invoke-DeckScenario arms $false @('rocket_flight','sunlance_spends_sparks','sunlance_hurts')
     for ($i=1; $i -le $Rounds; $i++) {
         Assert-FBMemoryHeadroom
-        & "$PSScriptRoot/ue-hall-test.ps1" -Deck -HeadlessRole both
+        & "$PSScriptRoot/ue-hall-test.ps1" -Deck -Packaged:$Packaged -HeadlessRole both
     }
     Write-Output "DECK_PLAY_PASS lan_rounds=$Rounds"
 } finally { Exit-FBLock }

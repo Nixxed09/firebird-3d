@@ -8,7 +8,6 @@ if ($Together) { $mode = $Together }
 if ($Deck) {
     if ($Together -or $Foundry -or $Rush -or $Duel -or $Town -or $Carry -or $Private) { throw 'Run -Deck on its own.' }
     $mode = 'deck'
-    $Town = 'skylark'
     $Extra = ("-FBDeck " + $Extra).Trim()
 }
 # Siege checks baseline bell, healing and reload times. Use the same hero as ship.ps1
@@ -23,6 +22,17 @@ $games = @()
 # Bench stamp (tools/bench/firebird_bench.py): which commit this run tested and whether the code was edited.
 $benchCommit = (git -C $FBRoot rev-parse HEAD 2>$null)
 $benchDirty = @(git -C $FBRoot status --porcelain -- engine/Source engine/Config 2>$null).Count
+if ($Packaged) {
+    # A staged executable can come from a different commit than the checkout.
+    $benchCommit = $null
+    $benchDirty = $null
+    $info = Join-Path (Split-Path -Parent $exe) 'BUILD-INFO.txt'
+    if (Test-Path -LiteralPath $info) {
+        foreach ($line in Get-Content -LiteralPath $info) {
+            if ($line -match '^Built from: ([0-9a-f]{40})$') { $benchCommit = $Matches[1] }
+        }
+    }
+}
 $benchStarted = Get-Date; $benchOk = $false; $benchWhy = ""
 try {
     foreach ($role in 'host','guest') {
@@ -39,7 +49,8 @@ try {
         if ($Duel) { $a += '-FBDuel','-RenderOffscreen' }
         if ($Rush) { $a += '-FBRush' }
         if ($Carry) { $a += '-FBCarry' }   # both fight with every gun in turn
-        if ($Town) { $a += "-FBTown=$Town" }   # the golden town at that moment
+        if ($Deck) { $a += '-FBTown=skylark' }
+        elseif ($Town) { $a += "-FBTown=$Town" }   # the golden town at that moment
         if ($Private) { $a += '-FBPrivate' }
         if ($role -eq $HeadlessRole -or $HeadlessRole -eq 'both') { $a += '-nullrhi' }
         if ($role -eq 'guest') { $a += '-FBGuest' }
