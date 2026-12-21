@@ -103,6 +103,8 @@ public:
     UPROPERTY(Replicated) bool bDead = false;
     UPROPERTY(Replicated) int32 Sparks = 50;
     UPROPERTY(Replicated) int32 HallScore = 0;
+    bool bSavedPlayResult = false;
+    void SavePlayResult();
     // Two bits per wave. Each player can build a different set in the same run.
     UPROPERTY(Replicated) uint8 Blessings = 0;
     UPROPERTY(Replicated) float BellReadyAt = 0.f;

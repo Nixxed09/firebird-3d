@@ -31,6 +31,7 @@ ROOT = agent.ROOT
 CLUBS = ROOT / "tools" / "clubs"
 LEDGER = ROOT / "docs" / "league" / "ledger.jsonl"
 PEOPLE = ROOT / "captures" / "league" / "people.jsonl"
+GUESTS = ROOT / "captures" / "league" / "guests.jsonl"   # a person's own AI in a guest seat (tools/seat.py)
 
 # Fair hands: the same limits for every club, so a better record means a better brain, not a faster
 # mouse. 360 degrees a second is a quick human flick; the aim lands within about a degree, not exactly.
@@ -123,7 +124,7 @@ def play(club, skill, matches, seconds):
 
 def rows():
     out = []
-    for path in (LEDGER, PEOPLE):
+    for path in (LEDGER, PEOPLE, GUESTS):
         if path.is_file():
             out += [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
     return sorted(out, key=lambda r: (r["date"], r.get("run", "")))

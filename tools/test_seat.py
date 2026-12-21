@@ -1,0 +1,165 @@
+"""Guest seat tests. Run with python -m unittest discover -s tools -p test_seat.py.
+
+The game is a stand-in that feeds states to the controller the way agent.play does. The pilot side
+is real HTTP. Set GAMESOS_ROOT to a GamesOS folder to also drive the seat with the Foundry's
+gamesos_seat_next and gamesos_seat_answer, the tools a Living Quarry League pilot already has.
+"""
+import io
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from unittest.mock import patch
+from contextlib import redirect_stdout, redirect_stderr
+
+import agent
+import league
+import seat
+
+
+def state(n, **values):
+    s = dict(turn=n, seconds=n / 5, countdown=0, dead=False, hp=100, ammo=6, reload=0, dash=2,
+             speed=0, pitch=0, score=0, rival=0, wave=1, winner=-1,
+             visible=[dict(kind="rival", yaw=40.0, pitch=2.0, metres=12.0)],
+             secret_position=[1, 2, 3])
+    s.update(values)
+    return s
+
+
+def fake_play(turns, played, outcome="won"):
+    def play(folder, args, controller, metadata):
+        folder.mkdir(parents=True)
+        for n in range(turns):
+            played.append(controller(state(n, score=n // 4), args.driver))
+        agent.publish(folder / "report.json", dict(outcome=outcome, score=3, seconds=turns / 5))
+        return 0
+    return play
+
+
+class SeatTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.seat_file = self.tmp / "seat.json"
+        for target, value in ((agent, {"RUNS": self.tmp / "runs"}), (seat, {"GUESTS": self.tmp / "guests.jsonl",
+                              "SEAT_FILE": self.seat_file}), (league, {"GUESTS": self.tmp / "guests.jsonl",
+                              "LEDGER": self.tmp / "none.jsonl", "PEOPLE": self.tmp / "none2.jsonl"})):
+            for name, v in value.items():
+                p = patch.object(target, name, v)
+                p.start()
+                self.addCleanup(p.stop)
+
+    def start(self, play, **kw):
+        out = io.StringIO()
+        def run():
+            with redirect_stdout(out), redirect_stderr(io.StringIO()):
+                seat.host("juniper", 2, 120, 0, "127.0.0.1", play=play, linger=3, **kw)
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        end = time.monotonic() + 5
+        while "invitation" not in out.getvalue() and time.monotonic() < end:
+            time.sleep(.02)
+        line = out.getvalue().splitlines()[0]
+        self.seat_file.write_text(line, encoding="utf-8")
+        return thread, json.loads(line)
+
+    def play_out(self, next_call, answer_call):
+        asked = 0
+        while True:
+            job = next_call()
+            if job["state"] == "finished":
+                return job, asked
+            if job["state"] == "your turn":
+                asked += 1
+                self.assertEqual(job["kind"], "move")
+                self.assertIn('"metres": 12.0', job["text"])
+                self.assertNotIn("secret_position", job["text"])
+                answer_call(job["id"], dict(served="test-model", thought="Turn and fire.", note="n",
+                            actions=[dict(type="input", args=dict(frames=6, yaw=170, fire=True)),
+                                     dict(type="input", args=dict(frames=12, forward=1))]))
+
+    def test_a_pilot_plays_a_whole_match_and_is_filed_apart(self):
+        played = []
+        thread, line = self.start(fake_play(6, played))
+        self.assertRegex(line["invitation"], r"^http://127\.0\.0\.1:\d+/#[0-9a-f]{48}$")
+        self.assertEqual(line["spec"], "agent:juniper")
+        done, asked = self.play_out(lambda: seat.pilot_next(5),
+                                    lambda i, a: self.assertTrue(seat.pilot_exchange(dict(id=i, answer=a))["accepted"]))
+        thread.join(10)
+        self.assertEqual(asked, 3)                      # two steps an answer, six turns
+        self.assertFalse(done["interrupted"])
+        self.assertEqual([a["frames"] for a in played], [6, 12] * 3)
+        self.assertTrue(played[0]["fire"] and played[1]["forward"] == 1)
+        self.assertLessEqual(abs(played[0]["yaw"]), 360 * (1 / 30) * 6 + 1e-6)   # fair hands held the turn
+        row = json.loads((self.tmp / "guests.jsonl").read_text().strip())
+        self.assertEqual((row["a"], row["b"], row["winner"], row["served"]),
+                         ("guest:juniper", "house:2", "a", "test-model"))
+        self.assertEqual(done["result"]["run"], row["run"])
+        ratings, games, _ = league.ratings(league.rows())
+        self.assertEqual(games["guest:juniper"], 1)
+        self.assertGreater(ratings["guest:juniper"], league.START)
+        self.assertEqual(len(agent.read(agent.RUNS / row["run"] / "thoughts.json")), 3)
+
+    def test_wrong_key_second_controller_and_bad_moves_are_refused(self):
+        thread, line = self.start(fake_play(2, []))
+        job = seat.pilot_next(5)
+        good = dict(served="m", thought="", note="", actions=[dict(type="input", args={})])
+        for bad in (dict(good, actions=[]), dict(good, actions=[dict(type="teleport", args={})]),
+                    dict(good, actions=[dict(type="input", args=dict(yaw=999))]),
+                    dict(good, actions=[dict(type="input", args=dict(picture=True))]),
+                    dict(good, served=""), dict(good, extra=1)):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                seat.pilot_exchange(dict(id=job["id"], answer=bad))
+        with self.assertRaisesRegex(ValueError, "already answered"):
+            seat.pilot_exchange(dict(id="0" * 16, answer=good))
+        self.seat_file.write_text(json.dumps(dict(line, invitation=line["invitation"][:-48] + "0" * 48)))
+        with self.assertRaisesRegex(ValueError, "not for this seat"):
+            seat.pilot_next(0)
+        self.seat_file.write_text(json.dumps(line))
+        with patch.object(seat.socket, "gethostname", return_value="another-pc"), \
+             self.assertRaisesRegex(ValueError, "Another controller"):
+            seat.pilot_next(0)
+        self.assertTrue(seat.pilot_exchange(dict(id=job["id"], answer=good))["accepted"])
+        with self.assertRaisesRegex(ValueError, "already answered"):
+            seat.pilot_exchange(dict(id=job["id"], answer=good))
+        while seat.pilot_next(2)["state"] != "finished":
+            job = seat.pilot_next(2)
+            if job["state"] == "your turn":
+                seat.pilot_exchange(dict(id=job["id"], answer=good))
+            elif job["state"] == "finished":
+                break
+        thread.join(10)
+
+    def test_a_silent_pilot_ends_the_match_with_no_result(self):
+        with patch.object(seat, "ANSWER_SECONDS", .3):
+            thread, _ = self.start(fake_play(2, []))
+            self.assertEqual(seat.pilot_next(5)["state"], "your turn")
+            time.sleep(.6)
+            done = seat.pilot_next(5)
+            thread.join(10)
+        self.assertEqual((done["state"], done["interrupted"]), ("finished", True))
+        self.assertFalse((self.tmp / "guests.jsonl").exists())
+
+    @unittest.skipUnless(os.environ.get("GAMESOS_ROOT"), "set GAMESOS_ROOT to check the Foundry seat tools")
+    def test_the_foundry_seat_tools_play_this_seat_unchanged(self):
+        sys.path.insert(0, str(Path(os.environ["GAMESOS_ROOT"]) / "tools" / "factory"))
+        import gamesos_game_night as foundry
+        played = []
+        with patch.dict(os.environ, {"GAMESOS_SEAT_FILE": str(self.seat_file),
+                                     "GAMESOS_SEAT_INVITATION": "", "GAMESOS_SEAT_SPEC": ""}):
+            thread, _ = self.start(fake_play(4, played, outcome="lost"))
+            done, asked = self.play_out(
+                lambda: foundry.seat_next({"wait_seconds": 5}),
+                lambda i, a: self.assertTrue(foundry.seat_answer({"id": i, "kind": "move", "answer": a})["accepted"]))
+            thread.join(10)
+        self.assertEqual((asked, done["interrupted"], len(played)), (2, False, 4))
+        self.assertEqual(json.loads((self.tmp / "guests.jsonl").read_text().strip())["winner"], "b")
+
+
+if __name__ == "__main__":
+    unittest.main()

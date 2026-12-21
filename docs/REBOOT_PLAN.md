@@ -11,20 +11,20 @@ Use the [Firebird family roadmap](https://github.com/Traviseric/ProductOS/blob/m
 
 | Family milestone | Tasks | What a child can do |
 | --- | --- | --- |
-| Bring the five modes forward | PT-01 to PT-06 | Play a full match on two household PCs and ask to play again |
+| Verify the five integrated modes | PT-01 to PT-06 | Play a full match on two household PCs and ask to play again |
 | Find family | F01 to F04 | See real moving gameplay, choose a recognizable hero and join the intended room |
 | Stay together | F05 to F10 | Vote, change maps together, rotate roles and replace a bot between rounds |
 | Party Night | F11 to F13 and G01 to G13 | Keep Quick Three. Grow to six, ten and sixteen distinct games with surprises and a cup |
 | Face the giants | F14 to F16 | Learn each phase, open a route through cover and finish the rescue together |
 | Return tomorrow | F17 to F22 | Keep outfits, heroes, co-op abilities and family trophies. Find a secret or try an optional daily challenge |
 
-From ProductOS run `python GamesOS/projects/firebird-coop/tools/family_tasks.py PT-01` for the first brief. Claim one ID. Check dependencies and shared paths, prove the happy path and failure recovery, then log both source tips and hand back the files. The family track can advance alongside the [world nodes](MASTER_NODE_ROADMAP.md) and RIVET. Keep party scores separate from campaign state and agent league records.
+From ProductOS run `python GamesOS/projects/firebird-coop/tools/family_tasks.py PT-03` for the paired playtest brief. Claim one ID. Check dependencies and shared paths, prove the happy path and failure recovery, then log both source tips and hand back the files. The family track can advance alongside the [world nodes](MASTER_NODE_ROADMAP.md) and RIVET. Keep party scores separate from campaign state and agent league records.
 
 ## Play Together · December 20 integration
 
-Read the [family modes and parallel work spec](https://github.com/Traviseric/ProductOS/blob/master/GamesOS/projects/firebird-coop/PLAY_TOGETHER_SPEC.md) before taking a family game, menu, boss or networking task. The WhiteNova review copy is at `builds/play-together-1220/GamesOS/projects/firebird-coop/PLAY_TOGETHER_SPEC.md`. The GamesOS source owns the rule table, preview brief, tests and assignments. Refresh the current Arcade pin and both repo tips before starting.
+Read the [current family roadmap](https://github.com/Traviseric/ProductOS/blob/master/GamesOS/projects/firebird-coop/FAMILY_ROADMAP.md#integrated-work) and [launch spec](https://github.com/Traviseric/ProductOS/blob/master/GamesOS/projects/firebird-coop/PLAY_TOGETHER_SPEC.md) before taking a family game, menu, boss or networking task. Review the latest reboot log, Arcade pin and both repo tips. Read the actual installed BUILD-INFO on each PC before pairing.
 
-**PT-01 owns integration.** Firebird `feature/together-1220` at `4847fd3` and ProductOS `feature/firebird-together-1220` at `190089b0` already implement Party Night, Capture the Flag, Hide and Seek, Infection and Base Defense. Bring them forward alongside the latest Twin Yards, Quick Play and Bellfounders' Row changes. Keep the stronger Gauntlet. Recheck flag access on foot on the newer porch geometry. Earlier Capture the Flame ideas remain separate.
+**PT-01 source integrated.** Start at `e19a232` or newer to include the complete body work. Earlier intermediate commits compile only with additional local files. Firebird `e885135` brought the five games onto this branch with Bellfounders' Row and the new duel presets. `ad7e8e6` revised party inputs and scoring. `eab2974` adds solo Flags practice and the Forge counter. Keep the GamesOS adapter in sync with the generated menu. The historical five-game build `4847fd3` is a comparison point. For current work use this branch, `FBParty.h/.cpp`, `FBTogether.h/.cpp`, `FBPlayMenu.cpp` and `FirebirdAutomationFriends.cpp`. The 13 new rounds use marks in Twin Yards or button challenges. Their full arena designs remain on the roadmap.
 
 **In parallel** PT-02 can prepare real gameplay pictures and first moves, PT-03 can run paired PC checks and PT-04 can observe fairness and boss difficulty. Give shared HUD, automation and generated files one writer at a time. PT-05 takes result and role feedback after integration. PT-06 verifies the package through the managed Arcade. The family goal is an unprompted choice, a successful join, a result everyone can explain and a request to play again.
 
