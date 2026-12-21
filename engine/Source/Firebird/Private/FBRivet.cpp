@@ -2,6 +2,7 @@
 #include "Firebird.h"
 #include "FirebirdCharacter.h"
 #include "FirebirdSession.h"
+#include "FirebirdHUD.h"
 #include "FBHall.h"
 #include "FBTactics.h"
 #include "Camera/CameraComponent.h"
@@ -246,19 +247,46 @@ namespace FBRivet
             FScreenshotRequest::RequestScreenshot(Dir / File, true, false);
         };
         auto* Hall = AFBHall::Get(World);
+        auto* Player = World->GetFirstPlayerController();
+        auto* Hud = Player ? Cast<AFirebirdHUD>(Player->GetHUD()) : nullptr;
+        // Look for the row by name, so a new mode or option on the menu does not send the walk elsewhere.
+        static int32 Looked = 0;
+        auto Fail = [&](const TCHAR* Why)
+        {
+            UE_LOG(LogFirebird, Error, TEXT("RIVET_WALK %s screen=%d item=%d club=%d"), Why, int32(S->Screen), S->SelectedItem, S->RivetPick);
+            Stage = 99;
+            FPlatformMisc::RequestExitWithStatus(false, 1);
+        };
+        auto Seek = [&](FKey Key, auto Match)
+        {
+            if (Hud && Hud->MenuItems.IsValidIndex(S->SelectedItem) && Match(Hud->MenuItems[S->SelectedItem]))
+            {
+                Looked = 0;
+                return true;
+            }
+            if (++Looked > 12) Fail(TEXT("row not found"));
+            else Tap(Key);
+            Frames = 0;
+            return false;
+        };
         switch (Stage)
         {
         case 0: Tap(EKeys::Enter); break;
-        case 1: case 2: Tap(EKeys::Right); break;
+        case 1:
+            if (!Seek(EKeys::Right, [](const auto& Row) { return Row.Action == "pick_mode" && Row.Label == "Duel"; })) return;
+            break;
+        case 2: break;
         case 3: case 4: Tap(EKeys::Enter); break;
-        case 5: case 6: Tap(EKeys::Down); break;
+        case 5:
+            if (!Seek(EKeys::Down, [](const auto& Row) { return Row.Action == "rivet"; })) return;
+            break;
+        case 6: break;
         case 7: Tap(EKeys::Right); break;
         case 8:
             Shot(TEXT("menu.png"));
             if (S->Screen != EFirebirdScreen::PickPlayers || S->RivetPick != Foundry)
             {
-                UE_LOG(LogFirebird, Error, TEXT("RIVET_WALK wrong selection screen=%d club=%d"), int32(S->Screen), S->RivetPick);
-                Stage = 99;
+                Fail(TEXT("wrong selection"));
                 return;
             }
             break;

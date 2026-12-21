@@ -2,6 +2,18 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, Menu fix shipped, and four feature branches joined
+
+**Changed.** Menu lists no longer scroll when the mouse points at a row. The title shows all eight rows and the wheel scrolls long lists (`73707a6`, on the family PCs in `firebird-c8e3c2c`). Then `feature/escapement`, `feature/booksellers-bell`, `feature/market-strike` and `feature/rivet-play` were merged. RIVET Duel is under Play, Duel, Twin Yards (Day). The duel result panel now fits its third line. `tools/rivet-walk.ps1` finds Duel and RIVET by name instead of counting key presses, and exits at once if a row is missing.
+
+**Bot-played, one PC, editor build.** Menu walk with mouse checks, Bellfounders' Row, LAN duel, golden-town LAN fight with every gun, bookseller, market, south stairs (Quay), and RIVET menu, match and rematch. `tools/test_rivet_show.py` did not run: `soundfile` is not installed here.
+
+**Watch.** The packaged golden-town fight timed out once at the Forge Titan (3 min 50 s, volley fired, many bot deaths), then passed in 95 s. Cause not found.
+
+**Not merged.** `claude/world-bell`: its day round stalls. `feature/together-1220`: trunk already has newer versions.
+
+**Still to play.** A real mouse and a controller on the menus. A person on each joined feature. Two separate PCs.
+
 ## 2026-12-20, Family Night Windows integration
 
 **Checked on WhiteNova.** `e19a23236059f552506eeb1f884e834e465147c7` is the packaged revision. Pair with ProductOS `37ce9e92df6087b78d3b29454dd2bf799bb40ca0` for the menu. Windows build `b02e679d56261303`, LAN `fb-4e40a6f4e1ed`. Run `builds/family-now/Windows/Start-Firebird.bat`. Read `builds/family-now/START HERE.html` and the [paired test record](https://github.com/Traviseric/ProductOS/blob/master/GamesOS/projects/firebird-coop/LAN-EVIDENCE.md#family-night-on-windows). PackOnly left the managed install unchanged. Later source changes including `7a6cbdb` are outside this ZIP.

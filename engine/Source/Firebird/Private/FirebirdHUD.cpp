@@ -1253,7 +1253,9 @@ void AFirebirdHUD::DrawHUD()
             if (Honors.IsEmpty()) Honors.Add(FString::Printf(TEXT("DAMAGE DEALT  %d"), FMath::RoundToInt(P->DamageDealt)));
             const FString HonorLine = FString::Join(Honors, TEXT("   •   "));
             const float Hw = FMath::Clamp(Measure(HonorLine, 13.f, true, true).X + 64.f * S, 360.f * S, W - 80.f * S);
-            Plaque(Cx - Hw * 0.5f, Cy + 92.f * S, Hw, 64.f * S, FBUI::Brass, 0.90f, true);
+            // the duel rule test adds a third line below the prompt
+            const bool bRulesLine = Hall->bDuel && !Hall->bArena && !Hall->Together.Versus() && FFBDuelRules::Letter();
+            Plaque(Cx - Hw * 0.5f, Cy + 92.f * S, Hw, (bRulesLine ? 84.f : 64.f) * S, FBUI::Brass, 0.90f, true);
             Txt(HonorLine, 13.f, FBUI::Gold, Cx, Cy + 104.f * S, 1, true, true, true);
             const bool bHasPair = !Hall->IsRivet() && AFirebirdCharacter::DayNightPairMap(GetWorld()) != nullptr;
             if (Match.Room == EFBGame::Party)
