@@ -745,6 +745,123 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         if (bFrames && !bShotTaken && FinishT < 0.f && !FScreenshotRequest::IsScreenshotRequested())
             FScreenshotRequest::RequestScreenshot(OutDir / FString::Printf(TEXT("frames/f_%05d.png"), Frame++), true, false);
     };
+    const bool DeckLAN = Scenario == TEXT("hall") && FParse::Param(FCommandLine::Get(), TEXT("FBDeck"));
+    if (Scenario == TEXT("deck") || (DeckLAN && GetWorld()->GetMapName().EndsWith(TEXT("L_Skylark"))))
+    {
+        // Use the actual menu actions. No artificial hits, scores or teleports.
+        auto* S = UFirebirdSession::Get(P);
+        auto* Hall = AFBHall::Get(GetWorld());
+        auto* PC = Cast<APlayerController>(P->GetController());
+        auto* Hud = PC ? Cast<AFirebirdHUD>(PC->GetHUD()) : nullptr;
+        const bool Solo = GetWorld()->GetNetMode() == NM_Standalone;
+        const bool Guest = GetWorld()->GetNetMode() == NM_Client;
+        P->Input = FFirebirdInput();
+        if (TotalT > 180.f)
+        {
+            Proof(TEXT("deck_timeout"), false, FString::Printf(TEXT("stage %d"), Stage));
+            Finish();
+            return;
+        }
+        if (!S || !Hud || TotalT < .8f) return;
+        if (!DeckLAN && !GetWorld()->GetMapName().EndsWith(TEXT("L_Skylark")))
+        {
+            if (!Stage)
+            {
+                S->TownMode = 2;
+                S->Activate("town_skylark");
+                Next(90);
+            }
+            return;
+        }
+        if (!Hall || !Hall->OnSkylark()) return;
+        AFirebirdCharacter* Other = nullptr;
+        for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
+            if (*It != P) { Other = *It; break; }
+        auto Choose = [&](FName Action, int32 To)
+        {
+            S->OpenPause();
+            Hud->BuildMenuItems(S);
+            const bool Offered = Hud->MenuItems.ContainsByPredicate([&](const auto& Row)
+                { return Row.bEnabled && Row.Action == Action; });
+            Proof(FString::Printf(TEXT("menu_%d"), Stage), Offered, Action.ToString());
+            if (!Offered) { S->ClosePause(); Finish(); return; }
+            S->Activate(Action);
+            Next(To);
+        };
+        if (Stage == 0 && Hall->bPatrol && (Solo || Other))
+        {
+            Proof(TEXT("patrol"), !Hall->DuelLive(), TEXT("started on the Skylark"));
+            Shot(TEXT("01-patrol"));
+            Next(1);
+        }
+        else if (Stage == 1)
+        {
+            if (Solo) Choose("deck_bot", 5);
+            else if (Guest)
+            {
+                if (Hall->DeckOffer) Choose("deck_stop", 2);
+            }
+            else if (Other)
+            {
+                if (P->AllyHintAt < 0.)
+                {
+                    static AFBHall::FDuelMind Approach;
+                    bool Visible = false;
+                    AimAt(P, AFBHall::SteerDuelist(P, Other, DeltaSeconds, 2, Approach, Visible));
+                    P->Input.bFist = false;
+                    P->Input.bFireHeld = Visible;
+                }
+                else
+                {
+                    Proof(TEXT("ally_hint"), P->ConfirmedHits == 0 && Other->Health == Other->MaxHealth,
+                        TEXT("patrol shot, no friendly damage"));
+                    Shot(TEXT("02-ally"));
+                    Choose("deck_invite", 2);
+                }
+            }
+        }
+        else if (Stage == 2 && !Hall->DeckOffer && Hall->DeckSerial >= 2)
+        {
+            Proof(TEXT("declined"), Hall->bPatrol && !Hall->bDuel, TEXT("still allies"));
+            Next(3);
+        }
+        else if (Stage == 3)
+        {
+            if (Guest && Hall->DeckOffer) Choose("deck_accept", 5);
+            else if (!Guest && StageT > 1.f) Choose("deck_invite", 5);
+        }
+        else if (Stage == 5 && Hall->DuelLive() && Other)
+        {
+            Proof(TEXT("live"), Hall->bDeckDuel && !Hall->bPatrol && (!Solo || Other == Hall->Rival),
+                  TEXT("duel after countdown"));
+            Shot(TEXT("03-live"));
+            Next(6);
+        }
+        else if (Stage == 6)
+        {
+            if (Hall->Winner > 0)
+            {
+                Proof(TEXT("won"), Hall->Winner <= 2, FString::Printf(TEXT("P%d won"), Hall->Winner));
+                Shot(TEXT("04-winner"));
+                Next(7);
+            }
+            else if (Hall->DuelLive() && Other && !Other->bDead && !P->bDead)
+            {
+                static AFBHall::FDuelMind Mind;
+                bool Visible = false;
+                AimAt(P, AFBHall::SteerDuelist(P, Other, DeltaSeconds, 3, Mind, Visible));
+            }
+        }
+        else if (Stage == 7 && Hall->bPatrol && StageT > 1.f && Hall->Winner < 0 && P->HallScore == 0)
+        {
+            Proof(TEXT("returned"), !Hall->bDuel && !Hall->bDeckDuel && !Hall->DeckOffer &&
+                (Solo ? !Other : Other && Other->HallScore == 0), TEXT("free patrol on same map"));
+            Shot(TEXT("05-return"));
+            Next(8);
+        }
+        else if (Stage == 8 && StageT > (Guest ? .2f : 1.f)) Finish();
+        return;
+    }
     if (Scenario == TEXT("friends")) { TickFriends(P); return; }
     if (Scenario == TEXT("hall") || Scenario == TEXT("solo") || Scenario == TEXT("rival"))
     {
@@ -760,6 +877,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         const bool Solo = Rival || Scenario == TEXT("solo");
         FString Town;   // -FBTown=day, fire or ash: the same round, played in the golden town
         FParse::Value(FCommandLine::Get(), TEXT("FBTown="), Town);
+        if (DeckLAN && S && S->Mode == EFirebirdSessionMode::Menu) S->TownMode = 2;
         if (Solo && S && TotalT > 1.f && !Hall && !S->bSoloHall)
         {
             if (Mission || Horde) S->Activate(Mission ? "solo_furnace" : "solo_horde");
@@ -848,7 +966,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             for (const auto& Item : HUD->MenuItems)
             {
                 if (Item.Action != Action || !Item.bEnabled) continue;
-                if (Guest && !Item.Value.Contains(Town == TEXT("march") ? TEXT("TOWN MISSION") : Mission ? TEXT("MISSION") : Horde ? TEXT("ZOMBIES") : Arena ? TEXT("FFA") : Duel ? TEXT("DUEL") : Rush ? TEXT("RUSH") : TEXT("SIEGE"))) continue;
+                if (Guest && !Item.Value.Contains(DeckLAN ? TEXT("FREE PATROL") : Town == TEXT("march") ? TEXT("TOWN MISSION") : Mission ? TEXT("MISSION") : Horde ? TEXT("ZOMBIES") : Arena ? TEXT("FFA") : Duel ? TEXT("DUEL") : Rush ? TEXT("RUSH") : TEXT("SIEGE"))) continue;
                 UE_LOG(LogFirebird, Display, TEXT("FB_AUTO pick %s %s"), *Item.Label, *Item.Value);
                 if (Stage == 1) { Shot(TEXT("01-lan")); Next(6); return; }
                 if (Guest) Proof(TEXT("named_game"), Item.Label.Contains(TEXT("Dawn Squad")), Item.Label);

@@ -1,10 +1,16 @@
 # Two independent clients use the actual LAN menu entries and compare round results.
 param([ValidateSet('Party','Defense')][string]$Together, [switch]$Packaged, [switch]$Rush, [switch]$Duel, [ValidateSet("Furnace","Horde","Arena")][string]$Foundry, [switch]$Private, [switch]$Carry, [ValidateSet('','day','fire','ash','march','dawn','dusk')][string]$Town='', [int]$BeaconPort=27542, [string]$Extra='',   # more switches for both games, e.g. '-FBDie=6'
    
-    [ValidateSet('host','guest','none','both')][string]$HeadlessRole='none')
+    [ValidateSet('host','guest','none','both')][string]$HeadlessRole='none', [switch]$Deck)
 . "$PSScriptRoot\ue-common.ps1"
 $mode = if ($Foundry) { $Foundry } elseif ($Duel) { "duel" } elseif ($Rush) { 'rush' } else { 'siege' }
 if ($Together) { $mode = $Together }
+if ($Deck) {
+    if ($Together -or $Foundry -or $Rush -or $Duel -or $Town -or $Carry -or $Private) { throw 'Run -Deck on its own.' }
+    $mode = 'deck'
+    $Town = 'skylark'
+    $Extra = ("-FBDeck " + $Extra).Trim()
+}
 # Siege checks baseline bell, healing and reload times. Use the same hero as ship.ps1
 # without changing either player's saved hero. Respect explicit hero experiments.
 if ($mode -eq 'siege' -and $Extra -notmatch '(?:^|\s)-FBHero=') {
@@ -58,6 +64,21 @@ try {
             Start-Sleep -Seconds 1
         }
         $data = Get-Content -Raw $file | ConvertFrom-Json
+        if ($Deck) {
+            $setup = if ($role -eq 'host') { 'requires_name','name_entry' } else { 'named_game' }
+            foreach ($check in $setup) {
+                if (!(Select-String -Quiet -LiteralPath "$root\$role\game.log" -SimpleMatch "FB_PROOF $check PASS")) { throw "Missing $role $check in $root" }
+            }
+            $checks = @('patrol','declined','live','won','returned')
+            if ($role -eq 'host') { $checks += 'ally_hint' }
+            foreach ($check in $checks) {
+                if ($data.proofs.$check.ok -isnot [bool] -or !$data.proofs.$check.ok) { throw "Missing or failed $role $check" }
+            }
+            if ($data.scenario -ne 'hall' -or $data.all_ok -isnot [bool] -or !$data.all_ok -or
+                $data.proofs.won.detail -notmatch '^P[12] won$') { throw "Bad deck summary at $file" }
+            $data.proofs.won.detail
+            continue
+        }
         if ($Together) {
             $required = if ($Together -eq 'Party') { 'room','pickup','flag_point','seeker_point','result','ballot','next_game','new_scores' } else { 'room','breach','result' }
             foreach ($check in $required) {

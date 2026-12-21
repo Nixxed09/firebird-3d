@@ -11,6 +11,7 @@
 #include "Hollow.h"
 #include "FBRange.h"
 #include "FBHall.h"
+#include "FBDeckRules.h"
 #include "FBDuelRules.h"
 #include "FBRivet.h"
 #include "FBAudio.h"
@@ -837,6 +838,8 @@ void AFirebirdHUD::DrawHUD()
             Txt(HasFlag ? (Ally ? TEXT("GUARD") : TEXT("THIEF")) : Ally ? TEXT("TEAMMATE") : TEXT("RIVAL"),
                 15.f, Ally ? FBUI::Aether : FBUI::Gold, Sp.X, Sp.Y - 28*S, 1);
         }
+        else if (Hall && Hall->bPatrol && !T->bDead)
+            Txt(FString::Printf(TEXT("ALLY   /   %s"), *Name), 15.f, FBUI::Aether, Sp.X, Sp.Y - 28 * S, 1);
         else Txt(Name, 15.f, C, Sp.X, Sp.Y - 28 * S, 1);
         BrassBar(Sp.X - 28 * S, Sp.Y - 2 * S, 56 * S, 6 * S, FMath::Clamp(T->Health / T->MaxHealth, 0.f, 1.f), 0.f, C, 0.92f, 1);
     }
@@ -912,7 +915,9 @@ void AFirebirdHUD::DrawHUD()
             }
         }
         FString Goal;
-        if (Hall->bWaiting)
+        if (Hall->bDeckDuel && Hall->Winner >= 0)
+            Goal = FString::Printf(TEXT("BACK TO FREE PATROL IN %d"), Hall->Countdown);
+        else if (Hall->bWaiting)
         {
             Goal = PadSes ? PadSes->HostDetails() : FString();
             if (Goal.IsEmpty()) Goal = TEXT("Waiting for a friend   •   Join from Play LAN");
@@ -1184,6 +1189,15 @@ void AFirebirdHUD::DrawHUD()
                 BrassBar(X - 74 * S, My + 23 * S, 148 * S, 5 * S, Hall->Charge / 100.f, 0.f, FBUI::Aether, 0.95f, 1);
             }
         }
+        else if (Hall->bPatrol && Hall->DeckOffer)
+            Goal = Hall->DeckOffer == P->PlayerIndex + 1 ? TEXT("DUEL INVITE SENT   /   WAITING FOR A REPLY") :
+                FString::Printf(TEXT("P%d OFFERS A DUEL   /   %s TO ANSWER"), Hall->DeckOffer, bPad ? TEXT("START") : TEXT("ESC"));
+        else if (Hall->bPatrol && GetWorld()->GetTimeSeconds() - P->AllyHintAt < FBDeck::HintSeconds)
+            Goal = Hall->OnSkylark() && Players == 2 ?
+                FString::Printf(TEXT("ALLY   /   SHOTS PASS THROUGH   /   %s FOR DUEL"), bPad ? TEXT("START") : TEXT("ESC")) :
+                FString(TEXT("ALLY   /   SHOTS PASS THROUGH TEAMMATES"));
+        else if (Hall->bPatrol && Hall->OnSkylark())
+            Goal = FString::Printf(TEXT("THE SKYLARK   /   %s FOR DECK DUEL"), bPad ? TEXT("START") : TEXT("ESC"));
         else if (Hall->bPatrol)
             Goal = TEXT("LIVING PORT   •   ROAM ASHGATE, INTERCEPT CONVOYS & DEALS   •   [U] LEDGER   •   [N] DAY/NIGHT");
         else if (Hall->bHorde && !Hall->Countdown)
@@ -1199,7 +1213,7 @@ void AFirebirdHUD::DrawHUD()
         else if (Hall->Countdown > 0) Goal = FString::Printf(TEXT("%s   •   %d"), Rush ? TEXT("First to beat 10") : Hall->bGiants ? (Hall->Wave ? TEXT("Giant felled! Prepare for the next") : TEXT("Defeat the Giants and all 3 Bosses")) : Hall->Wave ? TEXT("Wave clear! Regroup") : TEXT("Defend the town for 3 waves"), Hall->Countdown);
         else if (Rush) Goal = FString::Printf(TEXT("FIRST TO %d   •   BEAT THE CREWS"), AFBHall::Goal);
         else Goal = FString::Printf(TEXT("WAVE  %d / %d   •   %d LEFT"), Hall->Wave, AFBHall::Waves, Hall->Left);
-        if (!Rush && !Hall->Defense() && !Hall->bWaiting && Hall->Wave == 0 && Hall->Countdown)
+        if (!Rush && !Hall->bDuel && !Hall->Defense() && !Hall->bWaiting && Hall->Wave == 0 && Hall->Countdown)
             Txt(bPad ? TEXT("LB on a stunned enemy heals your team") : TEXT("F on a stunned enemy heals your team"), 15.f, FBUI::Aether, Cx, Y + 48 * S, 1);
         const float Pw = Hall->bFinale && Hall->Winner < 0 ? FMath::Max(424 * S, Measure(Goal, 15.f, true, true).X + 58 * S) : Measure(Goal, 15.f, true, true).X + 58 * S;
         Plaque(Cx - Pw * 0.5f, Y, Pw, 38 * S, Accent, 0.88f, true);
@@ -1280,14 +1294,14 @@ void AFirebirdHUD::DrawHUD()
                     Txt(Voters.IsEmpty() ? FString(TEXT("0 VOTES")) : Voters,13.f,Tint,X,Top+40*S,1,true,true,true);
                 }
             }
-            const FString Prompt = Match.Room == EFBGame::Party ?
+            const FString Prompt = Hall->bDeckDuel ? TEXT("STAY ON DECK   /   FREE PATROL RESUMES AUTOMATICALLY") : Match.Room == EFBGame::Party ?
                 (bPad ? TEXT("VOTE NEXT   /   D-PAD LEFT, DOWN OR RIGHT") : TEXT("VOTE NEXT   /   PRESS 1, 2 OR 3")) :
                 Hall->Together.Room != EFBGame::None ? TEXT("STAY TO PLAY AGAIN") : bHasPair
                 ? (bPad ? TEXT("A: INSTANT REMATCH   •   Y: FLIP DAY / NIGHT   •   START: MENU") : TEXT("R: INSTANT REMATCH   •   N: FLIP DAY / NIGHT   •   ESC: MENU"))
                 : (bPad ? TEXT("A: INSTANT REMATCH   •   START: MENU") : TEXT("R: INSTANT REMATCH   •   ESC: MENU"));
             Txt(Prompt, 12.f, FBUI::Parchment, Cx, Cy + 130.f * S, 1, false);
             // Family rule test: blind letters only, so nobody knows which set is which.
-            if (Hall->bDuel && !Hall->bArena && !Hall->Together.Versus())
+            if (Hall->bDuel && !Hall->bDeckDuel && !Hall->bArena && !Hall->Together.Versus())
                 if (const TCHAR Letter = FFBDuelRules::Letter())
                     Txt(FString::Printf(TEXT("RULES %c   •   %s: TRY THE OTHER RULES"), Letter, bPad ? TEXT("D-PAD RIGHT") : TEXT("V")),
                         12.f, FBUI::Gold, Cx, Cy + 150.f * S, 1, false);
@@ -1893,6 +1907,37 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         break;
     case EFirebirdScreen::Pause:
         Add(TEXT("RESUME"), TEXT("resume"), FString());
+        if (const auto* Deck = AFBHall::Get(GetWorld()); Deck && Deck->OnSkylark())
+        {
+            const auto* Me = Cast<AFirebirdCharacter>(GetOwningPawn());
+            if (Deck->bDeckDuel)
+                Add(TEXT("END DECK DUEL"), TEXT("deck_stop"), TEXT("Both players return to Free Patrol here on the Skylark."));
+            else if (Deck->bPatrol && Deck->DeckOffer && Me)
+            {
+                if (Deck->DeckOffer == Me->PlayerIndex + 1)
+                    Add(TEXT("CANCEL DUEL INVITE"), TEXT("deck_stop"), TEXT("Keep exploring the ship together."));
+                else
+                {
+                    Add(TEXT("ACCEPT DECK DUEL"), TEXT("deck_accept"), TEXT("Fight right here. Free Patrol resumes after the duel."));
+                    Add(TEXT("DECLINE DUEL"), TEXT("deck_stop"), TEXT("Stay on the same team."));
+                }
+            }
+            else if (Deck->bPatrol && Net == NM_Standalone)
+                Add(TEXT("DUEL A RIVAL"), TEXT("deck_bot"), TEXT("Fight an AI on the Skylark. End the duel here to resume Free Patrol."));
+            else if (Deck->bPatrol)
+            {
+                int32 Seats = 0;
+                for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It) ++Seats;
+                if (Seats == 2)
+                    Add(TEXT("INVITE TO DECK DUEL"), TEXT("deck_invite"), TEXT("Your teammate has 20 seconds to accept. Both stay on the ship."));
+                else
+                {
+                    auto& Waiting = Add(TEXT("DECK DUEL"), TEXT("none"), TEXT("A deck duel needs exactly two players in Free Patrol."));
+                    Waiting.Value = TEXT("NEEDS 2");
+                    Waiting.bEnabled = false;
+                }
+            }
+        }
         Add(TEXT("SETTINGS"), TEXT("settings"), TEXT("Look speed, sound and display."));
         Add(TEXT("CONTROLS"), TEXT("controls"), TEXT("What every key and button does."));
         Add(TEXT("LEAVE GAME"), TEXT("leave"), LeaveWhy);

@@ -61,7 +61,8 @@ void AFirebirdGameMode::PreLogin(const FString& Options, const FString& Address,
     Super::PreLogin(Options, Address, UniqueId, ErrorMessage);
     const auto* S = UFirebirdSession::Get(this);
     if (!ErrorMessage.IsEmpty() || !S || S->Mode != EFirebirdSessionMode::Hosting) return;
-    if (S->Activity == EFirebirdActivity::Duel && GetNumPlayers() >= 2)
+    const AFBHall* Hall = AFBHall::Get(GetWorld());
+    if ((S->Activity == EFirebirdActivity::Duel || (Hall && Hall->bDeckDuel)) && GetNumPlayers() >= 2)
     {
         ErrorMessage = TEXT("This duel already has two players.");
         return;
