@@ -26,7 +26,7 @@ namespace
         FBBody::ERange Range = FBBody::ERange::Person;
         TUniquePtr<FBBody::FBuilt> Built;
     };
-    TArray<FEntry> Cache;
+    TArray<FEntry> BodyCache;
     TStrongObjectPtr<UPhysicalMaterial> Skin;
 
     // Tone in the description is N m s/rad. Unreal's angular drive works in kg cm2: 1 N m is 10,000 of those.
@@ -274,10 +274,10 @@ const FBBody::FBuilt& FBBody::For(USkeletalMesh* Mesh, ERange Range)
 {
     static const FBuilt None;
     if (!Mesh) return None;
-    Cache.RemoveAll([](const FEntry& E) { return !E.Mesh.IsValid(); });
-    for (const FEntry& E : Cache)
+    BodyCache.RemoveAll([](const FEntry& E) { return !E.Mesh.IsValid(); });
+    for (const FEntry& E : BodyCache)
         if (E.Mesh.Get() == Mesh && E.Range == Range) return *E.Built;
-    FEntry& E = Cache.AddDefaulted_GetRef();
+    FEntry& E = BodyCache.AddDefaulted_GetRef();
     E.Mesh = Mesh;
     E.Range = Range;
     E.Built = MakeUnique<FBuilt>();
