@@ -1179,7 +1179,7 @@ void AFirebirdHUD::DrawHUD()
         {
             const auto& Match = Hall->Together;
             const FString Result = Hall->Defense() ? (Match.Core ? TEXT("CORE SAVED") : TEXT("CORE LOST")) :
-                Match.Room == EFBGame::Party ? (Hall->Winner ? FString::Printf(TEXT("P%d WINS THE SET"),Hall->Winner) : FString(TEXT("SHARED VICTORY"))) :
+                Match.Room == EFBGame::Party ? (Hall->Winner ? FString::Printf(TEXT("P%d WINS NIX GAMES"),Hall->Winner) : FString(TEXT("SHARED VICTORY"))) :
                 Match.Game == EFBGame::Flags ? (!Match.Winners ? TEXT("DRAW") : Match.Winners == Match.Sun ? TEXT("SUN WINS") : TEXT("MOON WINS")) :
                 Match.Game == EFBGame::Hide ? (Match.Caught == Match.Members ? TEXT("SEEKER WINS") : TEXT("HIDERS WIN")) :
                 Match.Game == EFBGame::Infection ? (Match.Caught == Match.Members ? TEXT("INFECTED WIN") : TEXT("RUNNERS WIN")) :
