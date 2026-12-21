@@ -650,7 +650,6 @@ void AFirebirdHUD::DrawHUD()
 
     // scope, crosshair, hit marks and damage numbers: FBWeaponHud.cpp
     const AHollow* Rel = P->ReleaseTarget();
-    const AFBHall* Hall = AFBHall::Get(GetWorld());
     const bool Unarmed = Hall && Hall->Together.Unarmed();
     if (!Unarmed) DrawAim(P, Rel != nullptr);
     else if (Hall->Together.Game == EFBGame::Hide && Hall->Together.Seeking(P->PlayerIndex))
@@ -676,7 +675,6 @@ void AFirebirdHUD::DrawHUD()
     // plaques for objectives and blessings.
     const UFirebirdSession* PadSes = UFirebirdSession::Get(this);
     const bool bPad = PadSes && PadSes->bUsingPad;
-    const AFBHall* Hall = AFBHall::Get(GetWorld());
     TArray<FBox2D, TInlineAllocator<5>> MarkerBounds;
     const float M = 30.f * S, PlH = 76.f * S, Base = H - 26.f * S;
     const float Now = GetWorld()->GetTimeSeconds();
