@@ -4,7 +4,7 @@
 
 namespace FBPlay
 {
-    struct FCard { const TCHAR *Name, *Tag, *Art, *Tip; };
+    struct FCard { const TCHAR *Name, *Tag, *Art, *Tip, *Move; };
     struct FPlace
     {
         FCard Card;

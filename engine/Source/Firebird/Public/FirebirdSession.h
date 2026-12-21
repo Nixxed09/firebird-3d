@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Containers/Ticker.h"
+#include "FBTogether.h"
 #include "FirebirdSession.generated.h"
 
 struct FFirebirdLanRoom;
@@ -10,7 +11,24 @@ struct FFirebirdLanRoom;
 UENUM()
 enum class EFirebirdSessionMode : uint8 { Menu, Solo, Hosting, Joining, Joined };
 
-enum class EFirebirdActivity : uint8 { Siege, Rush, Course, Duel, Furnace, Horde, Arena, March, Giants, Contract, Patrol };
+enum class EFirebirdActivity : uint8 { Siege, Rush, Course, Duel, Furnace, Horde, Arena, March, Giants, Contract, Patrol, Party, Flags, Hide, Infection, Defense };
+
+namespace FBTogether
+{
+    struct FEntry { int32 Rule; EFirebirdActivity Activity; EFBGame Game; const TCHAR* Key; };
+    inline constexpr FEntry Entries[] = {
+        {7, EFirebirdActivity::Party, EFBGame::Party, TEXT("party")},
+        {8, EFirebirdActivity::Flags, EFBGame::Flags, TEXT("flags")},
+        {9, EFirebirdActivity::Hide, EFBGame::Hide, TEXT("hide")},
+        {10, EFirebirdActivity::Infection, EFBGame::Infection, TEXT("infection")},
+        {11, EFirebirdActivity::Defense, EFBGame::Defense, TEXT("defense")}
+    };
+    inline EFBGame GameFor(EFirebirdActivity Activity)
+    {
+        for (const auto& Row : Entries) if (Row.Activity == Activity) return Row.Game;
+        return EFBGame::None;
+    }
+}
 
 // Which menu screen is up. Main, Multiplayer and Quit belong to the title menu; Pause and
 // Leave to the pause menu (Esc or START in play); Settings and Controls are reached from both.
@@ -58,6 +76,9 @@ public:
     EFirebirdScreen RoomParent = EFirebirdScreen::Multiplayer;
     EFirebirdScreen BrowserParent = EFirebirdScreen::Main;
     EFirebirdScreen TownParent = EFirebirdScreen::Main;
+    int32 PartyFormat = 0;
+    int32 PartyOrder = 0x210;
+    bool bFamilyShortcut = false;
     int32 PlayModeIndex = 0;
     int32 PlayPlaceIndex = 0;
     bool PickingCards() const { return Screen == EFirebirdScreen::PickMode || Screen == EFirebirdScreen::PickPlace; }

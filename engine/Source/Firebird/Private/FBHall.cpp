@@ -82,7 +82,14 @@ void AFBHall::BeginPlay()
         ContractIndex = FBContracts::ClampIndex(S->ContractIndex);
         bArena = S->Activity == EFirebirdActivity::Arena;
         bGiants = S->Activity == EFirebirdActivity::Giants;
-        bDuel = bArena || S->Activity == EFirebirdActivity::Duel;
+        Together.Room = FBTogether::GameFor(S->Activity);
+        if (Together.Room == EFBGame::Party)
+        {
+            Party.Format = FMath::Clamp(S->PartyFormat,0,int32(FBParty::Formats)-1);
+            Party.CustomOrder = S->PartyOrder;
+        }
+        if (Defense()) Together.Game = Together.Room;
+        bDuel = Together.Versus() || bArena || S->Activity == EFirebirdActivity::Duel;
         DuelTagGoal = FFBDuelRules::Get().Tags;
         if (Competitive() && GetNetMode() == NM_Standalone) RivalSkill = S->RivalSkill;
     }
@@ -331,6 +338,8 @@ void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AFBHall, bRush);
     DOREPLIFETIME(AFBHall, bDuel);
+    DOREPLIFETIME(AFBHall, Together);
+    DOREPLIFETIME(AFBHall, Party);
     DOREPLIFETIME(AFBHall, bMission);
     DOREPLIFETIME(AFBHall, bHorde);
     DOREPLIFETIME(AFBHall, bMarch);
@@ -377,7 +386,7 @@ bool AFBHall::SpawnHollow(const TArray<AFirebirdCharacter*>& Players)
     for (int32 i = 0; i < Places.Num(); ++i)
     {
         const int32 Index = SpawnIndex++ % Places.Num();
-        const FVector Site = (bMission || bHorde) ?
+        const FVector Site = (bMission || bHorde || Defense()) ?
             FVector((Index%2 ? 1 : -1)*(Index<4 ? 1700 : 650), (Index%4<2 ? 1 : -1)*695, 115) : Places[Index];
         if (bTown && !Players.IsEmpty())
         {
@@ -389,17 +398,24 @@ bool AFBHall::SpawnHollow(const TArray<AFirebirdCharacter*>& Players)
         if (!Pass && Players.ContainsByPredicate([Site](auto* P) { return FVector::Dist2D(P->GetActorLocation(), Site) < 590.f; })) continue;
         FActorSpawnParameters Args;
         Args.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
-        UClass* SpawnClass = bGiants ? (Pending % 3 == 0 ? AHollow::StaticClass() : AFBGiant::StaticClass())
+        UClass* SpawnClass = Defense() ? AHollow::StaticClass()
+            : bGiants ? (Pending % 3 == 0 ? AHollow::StaticClass() : AFBGiant::StaticClass())
             : bHorde ? (Wave >= 3 && Pending % 5 == 0 ? AFBGiant::StaticClass() : AHollow::StaticClass())
             : FBRoster::Pick(Wave, bRush, Pending, Players.Num());
         AHollow* H = GetWorld()->SpawnActor<AHollow>(SpawnClass, Site, (-Site).Rotation(), Args);
         if (!H) continue;
-        if (!bHorde && H->GetClass() == AHollow::StaticClass() && Wave >= 2 && Pending % 3 == 1) H->Arm(EFBKit::Rifle);     // a Warden
+        if (!Defense() && !bHorde && H->GetClass() == AHollow::StaticClass() && Wave >= 2 && Pending % 3 == 1) H->Arm(EFBKit::Rifle);     // a Warden
         if (bContract)
         {
             const FFBContractDef& C = Contract();
             const bool bSpawnRival = FBWorldDrama::State().bTurfWarActive && (Pending % 2 == 1) && C.RivalFaction != C.PrimaryFaction;
             H->SetFaction(static_cast<EFBFaction>(bSpawnRival ? C.RivalFaction : C.PrimaryFaction));
+        }
+        if (Defense())
+        {
+            H->bRaider = H->bUndead = true;
+            H->Hp = H->MaxHp = 26.f + 5.f * Wave;
+            H->GetCharacterMovement()->MaxWalkSpeed = 145.f + 28.f * Wave;
         }
         if (bHorde && H->GetClass() == AHollow::StaticClass())
         {
@@ -421,6 +437,7 @@ bool AFBHall::SpawnHollow(const TArray<AFirebirdCharacter*>& Players)
 void AFBHall::Credit(AFirebirdCharacter* Player)
 {
     if (!HasAuthority() || !Player || Winner >= 0 || bWaiting) return;
+    if (Together.Versus()) return; // Only objective wins award stars.
     ++Player->HallScore;
     // A fresh start for the next fight, so damage doesn't snowball the leader (rule set "fresh").
     if (bDuel && !bArena && FFBDuelRules::Get().bHealOnTag) Player->Health = Player->MaxHealth;
@@ -441,8 +458,9 @@ void AFBHall::ResetField()
 void AFBHall::EndRound(int32 Result)
 {
     Winner = Result;
-    Delay = 10.f;
-    Countdown = 10;
+    if (Together.Room == EFBGame::Party) { ++Party.Serial; Party.Ballots = 0; }
+    Delay = Together.Room == EFBGame::Party ? 12.f : 10.f;
+    Countdown = int32(Delay);
     ResetField();
     Multi_Flare(bContract ? Contract().BossAt : bMarch ? FVector(5100,0,500) : IsTown(GetWorld()) ? FVector(1200,0,260) : FVector(600,0,210), true);
     if (bMarch) { Step = Stops().Num(); ShowStep(); }        // the dome lights up last
@@ -467,6 +485,7 @@ void AFBHall::Tick(float Dt)
     for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
         if (It->GetController()) Players.Add(*It);
     TickFallen(Dt, Players);
+    if (Together.Versus()) { TickFriends(Dt, Players); return; }
     if (bPatrol)
     {
         if (bWaiting)
@@ -503,6 +522,7 @@ void AFBHall::Tick(float Dt)
         bWaiting = true;
         Wave = Countdown = Charge = Step = Lights = 0;
         HeldSeats = LiftedSeats = 0;
+        if (Defense()) { Together.Core = 100; Together.Shield = 0; Together.Build = 0.f; }
         ShowStep();
         HoldTime = FlareIn = 0;
     }
@@ -518,6 +538,7 @@ void AFBHall::Tick(float Dt)
             Left = Pending + Enemies.Num();
         }
     }
+    if (Defense()) { TickBase(Dt, Players); if (Winner >= 0) return; }
     if (bContract && !bFinale) { TickContract(Dt, Players); return; }
     if (bMarch && !bFinale) { TickMarch(Dt, Players); return; }
     if (Delay > 0.f)
@@ -633,7 +654,7 @@ void AFBHall::Tick(float Dt)
     Left = Pending + Enemies.Num();
     if (Left == 0 && (!bMission || Charge == 100))
     {
-        if ((bMission && Wave == Waves) || (bHorde && Wave == HordeWaves)) { EndRound(0); return; }
+        if (((bMission || Defense()) && Wave == Waves) || (bHorde && Wave == HordeWaves)) { EndRound(0); return; }
         if (!bHorde && Wave == Waves)
         {
             bFinale = true;
@@ -641,7 +662,7 @@ void AFBHall::Tick(float Dt)
             SpawnIndex = 0;
             for (TActorIterator<AEmberProjectile> It(GetWorld()); It; ++It) It->Destroy();
         }
-            Delay = bHorde && Wave > 3 ? 4.f : 9.f;
+            Delay = Defense() ? 9.f : bHorde && Wave > 3 ? 4.f : 9.f;
             Countdown = FMath::CeilToInt(Delay);
             ForceNetUpdate();
     }

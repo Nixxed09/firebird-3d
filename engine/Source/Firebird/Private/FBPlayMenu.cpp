@@ -1,5 +1,6 @@
 #include "FirebirdHUD.h"
 #include "FBPlay.h"
+#include "FBParty.h"
 #include "PictureRail.h"
 #include "Engine/Canvas.h"
 #include "Misc/Paths.h"
@@ -42,7 +43,7 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
                 Left+18*U+Side*(19-Wing*5)*U,Top+(37+Wing*9)*U,Gold,3*U);
     Diamond(Left+18*U,Top+52*U,4*U,Gold);
     Txt(TEXT("FIREBIRD"),29,Gold,Left+49*U,Top+30*U,0,true,true,true);
-    const TCHAR* Steps[] = {TEXT("01   MODE"), TEXT("02   PLACE"), TEXT("03   PLAYERS")};
+    const TCHAR* Steps[] = {TEXT("01   MODE"), TEXT("02   GAME"), TEXT("03   PLAYERS")};
     for (int I = 0; I < 3; ++I)
     {
         const float Cx = W*.5f + Width*(.06f+.155f*(I-1));
@@ -51,9 +52,9 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
     }
     Label(FBHeroes::Get(S->HeroIndex).Name,18,Cream,Right,Top+39*U,Width*.155f,2);
     DrawRect(A(Brass,.6f),Left,Top+84*U,Width,U);
-    const FString Title = Modes ? TEXT("Choose your mode") : Players ? TEXT("Who's playing?") : TEXT("Choose a place");
+    const FString Title = Modes ? TEXT("How do you want to play?") : Players ? TEXT("Who's playing?") : TEXT("Pick a game");
     Txt(Title,44,Cream,Left,Top+108*U,0,true,true,true);
-    if (!Modes) Label(Mode.Card.Name,22,Gold,Right,Top+126*U,Width*.35f,2);
+    if (!Modes) Label(Mode.Card.Name,22,Gold,Right,Top+116*U,Width*.35f,2);
 
     MenuItems.Reset();
     auto Item = [&](const FString& Name, const TCHAR* Action, const FString& Tip) -> FMenuItem& {
@@ -64,7 +65,7 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
         return It;
     };
     const float Y = Top+192*U, Height = 390*U;
-    if (!Players)
+    if (Modes)
     {
         const int32 Count = Modes ? Catalog.Num() : Mode.Places.Num();
         const int32 Chosen = S->SelectedItem < Count ? S->SelectedItem : INDEX_NONE;
@@ -94,54 +95,106 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
     }
     else
     {
-        const float DX = Width*.46f, X = Left+Width*.49f;
-        PictureRail::Cover(*this,Image(Place.Card.Art),Left,Y,DX,Height,1.16f);
-        FadeDown(IronDeep,Left,Y+Height*.3f,DX,Height*.7f,0,1);
-        Frame(Left,Y,DX,Height,Brass,U);
-        Label(Place.Card.Name,34,Cream,Left+24*U,Y+283*U,DX-46*U);
-        Txt(Place.Card.Tag,18,Gold,Left+25*U,Y+335*U);
-        const bool AI = Place.HasRivals();
-        Item(AI ? TEXT("Play against AI") : TEXT("Play solo"),TEXT("pick_local"),Place.Card.Tip);
+        // The actual play view stays wide. Keep the win condition and first move in sight when hosting.
+        const auto& Focus = !Players && Mode.Places.IsValidIndex(S->SelectedItem) ? Mode.Places[S->SelectedItem] : Place;
+        const auto& Card = Focus.Card;
+        const float DX = Width*.55f, X = Left+DX+30*U;
+        const float PhotoH = Height-64*U;
+        PictureRail::Cover(*this,Image(Card.Art),Left,Y,DX,PhotoH,1.f);
+        Frame(Left,Y,DX,PhotoH,Brass,U);
+        const TCHAR* Group = !Focus.Local[0] ? TEXT("2-4 PLAYERS   /   LAN") : Focus.Rules == 3 ? TEXT("2 PLAYERS   /   OR AI") :
+            Focus.HasRivals() ? TEXT("2-4 PLAYERS   /   OR AI") : TEXT("SOLO   /   2-4 PLAYERS");
+        Txt(Group,15,Parchment,Right,Top+147*U,2,true,true,true);
+        const bool PartySetup = Players && Place.Rules == 7;
+        const FFBParty Preview = [&] {
+            FFBParty Run;
+            Run.Format = S->PartyFormat;
+            Run.CustomOrder = S->PartyOrder;
+            return Run;
+        }();
+        if (PartySetup && S->PartyFormat != FBParty::Quick)
+        {
+            const int32 First = Preview.RoundKey(1);
+            Label(FString::Printf(TEXT("%d %s    /    First up: %s"),Preview.Length(),Preview.Length()==1 ? TEXT("game") : TEXT("games"),FBParty::Name(First)),23,Cream,Left,Y+PhotoH+10*U,DX);
+            Label(Preview.Tournament() ? TEXT("Win points together. The last game is worth double!") : FBParty::Rule(First),18,Parchment,Left,Y+PhotoH+42*U,DX);
+        }
+        else
+        {
+            Label(Card.Tip,23,Cream,Left,Y+PhotoH+10*U,DX);
+            Label(Card.Move,18,Parchment,Left,Y+PhotoH+42*U,DX);
+        }
+        const bool AI = Players && Place.HasRivals();
+        if (!Players)
+        {
+            for (const auto& Option : Mode.Places)
+                Item(Option.Card.Name,TEXT("pick_place"),Option.Card.Tip).Value = Option.Card.Tag;
+        }
+        else if (Place.Local[0]) Item(AI ? TEXT("Play against AI") : TEXT("Play solo"),TEXT("pick_local"),Place.Card.Tip);
         if (AI)
         {
             auto& Skill = Item(TEXT("AI skill"),TEXT("town_ai"),TEXT("Change how tough the computer plays."));
             Skill.Value = S->AISkillName(S->TownAISkill);
             Skill.bAdjust = true;
         }
-        Item(TEXT("Host for friends"),TEXT("pick_host"),TEXT("Give your game a name and choose public or private."));
-        Item(TEXT("Join a friend"),TEXT("multiplayer"),TEXT("Browse nearby games or enter a code. The host picks the map and rules."));
-        const float HRow = (Height+12*U)/MenuItems.Num()-12*U;
+        if (Players)
+        {
+            Label(Card.Name,31,Gold,X,Y+6*U,Right-X);
+            Item(TEXT("Host for friends"),TEXT("pick_host"),TEXT("One player hosts and names the room. Everyone else joins that room."));
+            Item(TEXT("Join a friend"),TEXT("multiplayer"),TEXT("Choose your friend's room or enter their private code."));
+            if (PartySetup)
+            {
+                auto& Format = Item(TEXT("Playlist"),TEXT("party_format"),TEXT("Choose a cup, pick three games or practice any game. Then choose Host for friends."));
+                Format.bAdjust = true;
+                Format.Value = FBParty::FormatName(S->PartyFormat);
+                if (S->PartyFormat == FBParty::Custom)
+                {
+                    const TCHAR* const Actions[] = {TEXT("party_first"),TEXT("party_second"),TEXT("party_third")};
+                    const TCHAR* const Titles[] = {TEXT("First"),TEXT("Second"),TEXT("Third")};
+                    for (int32 I=0; I<3; ++I)
+                    {
+                        auto& Row = Item(Titles[I],Actions[I],FBParty::Rule(Preview.RoundKey(I+1)));
+                        Row.Value = FBParty::Name(Preview.RoundKey(I+1));
+                        Row.bAdjust = true;
+                    }
+                }
+            }
+        }
+        const float ListY = Y + (Players ? 64*U : 0);
+        const float HRow = FMath::Min(92*U,(Height-(ListY-Y)+12*U)/MenuItems.Num()-12*U);
         for (int I=0; I<MenuItems.Num(); ++I)
         {
             auto& It = MenuItems[I];
-            const float Row = Y+I*(HRow+12*U), CY = Row+HRow*.5f;
+            const float Row = ListY+I*(HRow+12*U), CY = Row+HRow*.5f;
             It.Min = {X,Row};
             It.Max = {Right,Row+HRow};
             const bool Active = I==S->SelectedItem;
             DrawRect(Active?PlateSel:IronTop,X,Row,Right-X,HRow);
             Frame(X,Row,Right-X,HRow,Active?Gold:BrassDark,Active?2*U:U);
             if (Active) Diamond(X+17*U,CY,5*U,Gold);
-            Label(It.Label,25,Active?Gold:Cream,X+34*U,CY-16*U,Right-X-60*U);
+            Label(It.Label,Players ? 25 : 22,Active ? Gold : Cream,X+22*U,CY-14*U,(Right-X)*(It.Value.IsEmpty() ? .85f : .60f));
             if (It.bAdjust)
             {
                 It.LessMin={Right-255*U,Row}; It.LessMax={Right-199*U,Row+HRow};
                 It.MoreMin={Right-56*U,Row}; It.MoreMax=It.Max;
                 Txt(TEXT("<"),23,Gold,Right-227*U,CY-14*U,1);
                 Txt(TEXT(">"),23,Gold,Right-28*U,CY-14*U,1);
-                Label(It.Value,18,Cream,Right-128*U,CY-11*U,144*U,1);
+                Label(It.Value,16,Parchment,Right-49*U,CY-10*U,177*U,2);
             }
+            else if (!It.Value.IsEmpty()) Label(It.Value,16,Parchment,Right-22*U,CY-10*U,(Right-X)*.31f,2);
         }
     }
     auto& Back = Item(TEXT("Back"),TEXT("back"),TEXT("Return to the previous screen."));
     Back.Min = {Right-132*U,Top+655*U};
     Back.Max = {Right,Top+709*U};
     S->SelectedItem = FMath::Clamp(S->SelectedItem,0,MenuItems.Num()-1);
-    Label(MenuItems[S->SelectedItem].Why,19,Cream,Left,Top+604*U,Width);
+    const FString Help = !Modes && !Players && Mode.Places.IsValidIndex(S->SelectedItem)
+        ? TEXT("One PC each on the same network. Choose a game to host or join.") : MenuItems[S->SelectedItem].Why;
+    Label(Help,18,Parchment,Left,Top+606*U,Width);
     DrawRect(A(Brass,.65f),Left,Top+647*U,Width,U);
     const float FY = Top+667*U;
     TGuardValue<float> LargerHints(Sc,U*1.18f);
     const bool Pad = S->bUsingPad;
-    float HX = KeyHint(Pad?TEXT("D-pad"):Players?TEXT("W S"):TEXT("A D"),TEXT("Move"),Left,FY,1);
+    float HX = KeyHint(Pad?TEXT("D-pad"):Modes?TEXT("A D"):TEXT("W S"),TEXT("Move"),Left,FY,1);
     HX = KeyHint(Pad?TEXT("A"):TEXT("Enter"),TEXT("Select"),HX,FY,1);
     if (Players && MenuItems[S->SelectedItem].bAdjust)
         KeyHint(Pad?TEXT("Left / Right"):TEXT("A D"),TEXT("Change skill"),HX,FY,1);

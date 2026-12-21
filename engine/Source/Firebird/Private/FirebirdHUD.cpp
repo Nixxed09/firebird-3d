@@ -648,7 +648,11 @@ void AFirebirdHUD::DrawHUD()
 
     // scope, crosshair, hit marks and damage numbers: FBWeaponHud.cpp
     const AHollow* Rel = P->ReleaseTarget();
-    DrawAim(P, Rel != nullptr);
+    const AFBHall* Hall = AFBHall::Get(GetWorld());
+    const bool Unarmed = Hall && Hall->Together.Unarmed();
+    if (!Unarmed) DrawAim(P, Rel != nullptr);
+    else if (Hall->Together.Game == EFBGame::Hide && Hall->Together.Seeking(P->PlayerIndex))
+        Diamond(Cx,Cy,3*S,FBUI::Cream);
     if (Rel)
     {
         const UFirebirdSession* Ses = UFirebirdSession::Get(this);
@@ -670,7 +674,7 @@ void AFirebirdHUD::DrawHUD()
     // plaques for objectives and blessings.
     const UFirebirdSession* PadSes = UFirebirdSession::Get(this);
     const bool bPad = PadSes && PadSes->bUsingPad;
-    const AFBHall* Hall = AFBHall::Get(GetWorld());
+
     const float M = 30.f * S, PlH = 76.f * S, Base = H - 26.f * S;
     const float Now = GetWorld()->GetTimeSeconds();
     const FLinearColor Black(0.f, 0.f, 0.f);
@@ -727,7 +731,7 @@ void AFirebirdHUD::DrawHUD()
     }
 
     // the weapons you carry, brass cartridges and pickup plaques: FBWeaponHud.cpp
-    DrawArms(P, bPad, Rel != nullptr);
+    if (!Unarmed) DrawArms(P, bPad, Rel != nullptr);
 
     // teammates: dyed-cloth ribbon roster top-left + clean tags & co-op lift beacons in world
     int32 Players = 0;
@@ -743,20 +747,33 @@ void AFirebirdHUD::DrawHUD()
         {
             const float Y = (66 + 30 * T->PlayerIndex) * S;
             const FLinearColor Tint = FMath::Lerp(T->HeroColor(), FBUI::Cream, .38f);
-            Plaque(M, Y, 204 * S, 26 * S, bHeldDown ? (LiftFrac > 0.01f ? FBUI::Gold : FBUI::Blood) : Tint, 0.80f, false);
+            Plaque(M, Y, (Hall->Together.Versus() ? 265 : 204) * S, 26 * S, bHeldDown ? (LiftFrac > 0.01f ? FBUI::Gold : FBUI::Blood) : Tint, 0.80f, false);
             DrawRect(Tint, M + 1.5f * S, Y + 1.5f * S, 3.5f * S, 23 * S);
             DrawHeroEmblem(M + 17.f * S, Y + 13.f * S, 7.5f * S, THero.Crest, THero.Coat, THero.Metal, 0.95f);
-            const FString TagName = Hall->Rival == T ? TEXT("AI") : FString(T->HeroName());
+            const FString TagName = T == P && Hall->Together.Room != EFBGame::None ? TEXT("YOU") :
+                Hall->Rival == T ? TEXT("AI") : FString(T->HeroName());
             Txt(FString::Printf(TEXT("P%d  %s"), T->PlayerIndex + 1, *TagName), 13.f, Tint, M + 30 * S, Y + 4 * S);
             FString RightTag;
             FLinearColor RightCol = FBUI::Gold;
             if (bHeldDown && LiftFrac > 0.01f) { RightTag = FString::Printf(TEXT("LIFT %d%%"), FMath::RoundToInt(LiftFrac * 100.f)); RightCol = FBUI::Gold; }
             else if (bHeldDown) { RightTag = FString::Printf(TEXT("DOWN %ds"), FMath::CeilToInt(BleedFrac * AFBHall::BleedOut)); RightCol = FBUI::Blood; }
             else if (T->bDead) { RightTag = TEXT("DOWN"); RightCol = FBUI::Blood; }
+            else if (Hall->Together.Versus() && Hall->Together.Round)
+            {
+                const auto& Match = Hall->Together;
+                const int32 Seat = T->PlayerIndex;
+                const TCHAR* SideLabel = Match.Game == EFBGame::Festival ?
+                    (FBParty::Teams(Hall->Party.Key) ? (Match.IsSun(Seat) ? TEXT("SUN") : TEXT("MOON")) : TEXT("TOTAL")) :
+                    Match.Game == EFBGame::Flags ?
+                    (Seat == Match.SunRunner || Seat == Match.MoonRunner ? TEXT("FLAG") : Match.IsSun(Seat) ? TEXT("SUN") : TEXT("MOON")) :
+                    Match.Seeking(Seat) ? (Match.Game == EFBGame::Hide ? TEXT("SEEK") : TEXT("IT")) :
+                    (Match.Caught & Match.Bit(Seat)) ? TEXT("FOUND") : TEXT("FREE");
+                RightTag = FString::Printf(TEXT("%s  %d"), SideLabel, T->HallScore);
+            }
             else RightTag = FString::FromInt(T->HallScore);
-            Txt(RightTag, 13.f, RightCol, M + 194 * S, Y + 4 * S, 2);
+            Txt(RightTag, 13.f, RightCol, M + (Hall->Together.Versus() ? 255 : 194) * S, Y + 4 * S, 2);
         }
-        if (T == P) continue;
+        if (T == P || (Hall && Hall->Together.Game == EFBGame::Hide)) continue;
         const FVector Sp = Project(T->GetActorLocation() + FVector(0, 0, 140));
         const FLinearColor C = FMath::Lerp(T->HeroColor(), FBUI::Cream, .38f);
         if (bHeldDown)
@@ -800,7 +817,21 @@ void AFirebirdHUD::DrawHUD()
             if (Blocked(0.) && Blocked(42.) && Blocked(70.)) continue;
         }
         const FString Name = T->bDead ? FString::Printf(TEXT("P%d %s  DOWN"), T->PlayerIndex + 1, T->HeroName()) : FString::Printf(TEXT("P%d %s"), T->PlayerIndex + 1, T->HeroName());
-        Txt(Name, 15.f, C, Sp.X, Sp.Y - 28 * S, 1);
+        const auto* Group = Hall && Hall->Together.Versus() ? &Hall->Together : nullptr;
+        if (Group && !T->bDead && Group->Game == EFBGame::Infection)
+        {
+            const bool ItNow = Group->Seeking(T->PlayerIndex);
+            Txt(ItNow ? TEXT("INFECTED") : TEXT("RUNNER"), 15.f, ItNow ? FBUI::Ember : FBUI::Aether, Sp.X, Sp.Y - 28*S, 1);
+            continue;
+        }
+        if (Group && !T->bDead && Group->Game == EFBGame::Flags)
+        {
+            const bool Ally = Group->IsSun(P->PlayerIndex) == Group->IsSun(T->PlayerIndex);
+            const bool HasFlag = T->PlayerIndex == Group->SunRunner || T->PlayerIndex == Group->MoonRunner;
+            Txt(HasFlag ? (Ally ? TEXT("GUARD") : TEXT("THIEF")) : Ally ? TEXT("TEAMMATE") : TEXT("RIVAL"),
+                15.f, Ally ? FBUI::Aether : FBUI::Gold, Sp.X, Sp.Y - 28*S, 1);
+        }
+        else Txt(Name, 15.f, C, Sp.X, Sp.Y - 28 * S, 1);
         BrassBar(Sp.X - 28 * S, Sp.Y - 2 * S, 56 * S, 6 * S, FMath::Clamp(T->Health / T->MaxHealth, 0.f, 1.f), 0.f, C, 0.92f, 1);
     }
 
@@ -811,8 +842,8 @@ void AFirebirdHUD::DrawHUD()
         const bool Rush = Hall->Competitive();
         const FLinearColor Accent = Rush ? FBUI::Gold : FBUI::BrassBright;
         const float Y = 22 * S;
-        const TCHAR* ModeTitle = Hall->bPatrol ? TEXT("FREE PATROL") : Hall->bContract ? TEXT("PORT CONTRACT") : Hall->bGiants ? TEXT("GIANTS") : Hall->bMarch ? TEXT("MISSION") : Hall->bArena ? TEXT("FREE FOR ALL") : Hall->bMission ? TEXT("FURNACE") : Hall->bHorde ? TEXT("ZOMBIES") : Hall->bDuel ? TEXT("DUEL") : Rush ? TEXT("SPARK RUSH") : TEXT("SIEGE");
-        Plaque(M, Y, 204 * S, 36 * S, Accent, 0.86f, true);
+        const TCHAR* ModeTitle = Hall->Together.Room != EFBGame::None ? FBTogether::Title(Hall->Together.Room) : Hall->bPatrol ? TEXT("FREE PATROL") : Hall->bContract ? TEXT("PORT CONTRACT") : Hall->bGiants ? TEXT("GIANTS") : Hall->bMarch ? TEXT("MISSION") : Hall->bArena ? TEXT("FREE FOR ALL") : Hall->bMission ? TEXT("FURNACE") : Hall->bHorde ? TEXT("ZOMBIES") : Hall->bDuel ? TEXT("DUEL") : Rush ? TEXT("SPARK RUSH") : TEXT("SIEGE");
+        Plaque(M, Y, (Hall->Together.Versus() ? 265 : 204) * S, 36 * S, Accent, 0.86f, true);
         Spaced(ModeTitle, 13.f, Accent, M + 14 * S, Y + 10 * S, 2.f * S, true);
         if (!Rush && Hall->Winner < 0 && !Hall->bWaiting)
         {
@@ -882,6 +913,122 @@ void AFirebirdHUD::DrawHUD()
             else Goal += PadSes->bPrivate ? TEXT("   •   Join by Code") : TEXT("   •   Waiting for a friend");
         }
         else if (Hall->Winner >= 0) Goal = FString::Printf(TEXT("Next round in %d   •   %s for menu"), Hall->Countdown, bPad ? TEXT("START") : TEXT("ESC"));
+        else if (Hall->Together.Room != EFBGame::None)
+        {
+            const auto& Match = Hall->Together;
+            const int32 Seat = P->PlayerIndex;
+            const bool GoldTeam = Match.IsSun(Seat);
+            auto Marker = [&](FVector Point, const TCHAR* Text, FLinearColor Color)
+            {
+                const FVector Pos = Project(Point + FVector(0,0,85));
+                const bool Behind = Pos.Z <= 0;
+                const float Side = FVector::DotProduct(Point - P->GetActorLocation(), P->GetActorRightVector());
+                const float X = FMath::Clamp(Behind ? (Side < 0 ? 0.f : W) : float(Pos.X), 85*S, W-85*S);
+                const float My = FMath::Clamp(Behind ? Cy : float(Pos.Y), H*.33f, H*.68f);
+                const int32 Metres = FMath::RoundToInt(FVector::Dist(Point, P->GetActorLocation()) / 100.);
+                Plaque(X-76*S,My-13*S,152*S,26*S,Color,.9f,false);
+                Txt(FString::Printf(TEXT("%s  %dm"),Text,Metres),13.f,Color,X,My-9*S,1,true,true,true);
+                if (Hall->Defense() || Match.Game == EFBGame::Festival) Diamond(X,My+18*S,4*S,Color);
+                else
+                {
+                    DrawRect(Color,X-2*S,My+14*S,2*S,25*S);
+                    for (int32 Stripe=0; Stripe<12; ++Stripe)
+                        DrawRect(Color,X,My+(15+Stripe)*S,(19-FMath::Abs(Stripe-6))*S,1.1f*S);
+                }
+            };
+            if (Hall->Defense())
+            {
+                Marker(FBTogether::Base(), TEXT("CORE"), FBUI::Aether);
+                Goal = FString::Printf(TEXT("Core %d   +%d shield   |   %s"), Match.Core, Match.Shield,
+                    Hall->Countdown ? *FString::Printf(TEXT("Stand at the core to build  %ds"),Hall->Countdown) :
+                    *FString::Printf(TEXT("Wave %d/3   Stop %d raiders"),Hall->Wave,Hall->Left));
+            }
+            else if (Hall->Countdown)
+            {
+                const auto& Run = Hall->Party;
+                const int32 Next = Run.RoundKey(Hall->Wave+1);
+                Goal = Match.Room == EFBGame::Party ?
+                    FString::Printf(TEXT("%s    %s    |    %d"), Hall->Wave == 0 ? TEXT("First up") :
+                        Run.Tournament() && Hall->Wave+1 == Run.Length() ? TEXT("Double points!") :
+                        !Match.Winners ? TEXT("Draw. Next up") : (Match.Winners & Match.Bit(Seat)) ? TEXT("You won! Next up") : TEXT("Next up"),
+                        FBParty::Name(Next),Hall->Countdown) :
+                    FString::Printf(TEXT("%s  in %d"),ModeTitle,Hall->Countdown);
+                if (Match.Room == EFBGame::Party)
+                    Txt(FBParty::Rule(Next),16.f,FBUI::Cream,Cx,Y+80*S,1,true,true,true);
+            }
+            else if (Match.Game == EFBGame::Festival && Match.Bit(Seat))
+            {
+                const auto& Run = Hall->Party;
+                const bool Buttons = FBParty::Buttons(Run.Key);
+                Goal = FString::Printf(TEXT("%s    |    %ds"),FBParty::Rule(Run.Key),Match.Seconds);
+                if (!Buttons)
+                {
+                    const TCHAR* Label = Run.Key == FBParty::Water ? (Run.Progress[Seat]%2 ? TEXT("FIRE") : TEXT("PUMP")) :
+                        Run.Key == FBParty::Hold ? TEXT("LIGHT") : Run.Key == FBParty::Rooftop ? TEXT("GATE") :
+                        Run.Key == FBParty::Beacon && Run.Progress[Seat]<3 ? TEXT("BEACON") : TEXT("BELL");
+                    Marker(FBParty::Gate(Run.Target(Seat)), Label, FBUI::Aether);
+                }
+                const float CardY = Buttons ? Cy-64*S : H*.74f;
+                const float Wide = FMath::Min(W-32*S,660*S);
+                Plaque(Cx-Wide*.5f,CardY,Wide,(Buttons ? 148:72)*S,FBUI::Brass,.94f,true);
+                Txt(Run.Hint(Seat),23.f,FBUI::Gold,Cx,CardY+8*S,1,true,true,true);
+                Txt(FString::Printf(TEXT("%s   |   %d this round"),FBParty::Teams(Run.Key) ?
+                    (GoldTeam ? TEXT("SUN TEAM") : TEXT("MOON TEAM")) : TEXT("YOUR SCORE"),Run.Points[Seat]),
+                    15.f,FBUI::Cream,Cx,CardY+43*S,1,true,true,true);
+                if (Buttons)
+                    for (int32 B=1; B<=3; ++B)
+                    {
+                        const float BX = Cx+(B-2)*Wide*.30f;
+                        const bool Lit = Run.Pick[Seat]==B;
+                        const FLinearColor Tint = Lit ? FBUI::Gold : FBUI::Parchment;
+                        Plaque(BX-Wide*.135f,CardY+76*S,Wide*.27f,51*S,Tint,.94f,Lit);
+                        Txt(FString::Printf(TEXT("%d   %s"),B,bPad ? (B==1 ? TEXT("LEFT") : B==2 ? TEXT("DOWN") : TEXT("RIGHT")) :
+                            (Lit ? TEXT("PICKED") : TEXT("KEY"))),16.f,Tint,BX,CardY+90*S,1,true,true,true);
+                    }
+            }
+            else if (Match.Game == EFBGame::Flags)
+            {
+                const int32 Carrier = GoldTeam ? Match.SunRunner : Match.MoonRunner;
+                const int32 Thief = GoldTeam ? Match.MoonRunner : Match.SunRunner;
+                if (Carrier >= 0 || FVector::Dist(P->GetActorLocation(), FBTogether::Flag(GoldTeam)) > 300.)
+                    Marker(FBTogether::Flag(GoldTeam), TEXT("HOME"), FBUI::Aether);
+                if (Carrier < 0) Marker(FBTogether::Flag(!GoldTeam), TEXT("TAKE FLAG"), FBUI::Gold);
+                Goal = FString::Printf(TEXT("%s   Sun %d - %d Moon   |   %s   %ds"), GoldTeam ? TEXT("SUN") : TEXT("MOON"),
+                    Match.SunGoals,Match.MoonGoals, Carrier == Seat ? TEXT("Run home!") : Carrier >= 0 ? TEXT("Guard your runner") :
+                    Thief >= 0 ? TEXT("Stop the thief!") : TEXT("Steal their flag"),Match.Seconds);
+            }
+            else
+            {
+                const bool Hide = Match.Game == EFBGame::Hide;
+                if (Match.Blind(Seat))
+                {
+                    DrawRect(FBUI::IronDeep,0,0,W,H);
+                    Txt(Hide ? TEXT("YOU SEEK") : TEXT("YOU ARE IT"),42,FBUI::Gold,Cx,Cy-68*S,1,true,true,true);
+                    Txt(Hide ? TEXT("Look at a friend from within 6 m to find them.") : TEXT("Get close to tag a runner. They join your side."),
+                        21,FBUI::Cream,Cx,Cy+12*S,1);
+                }
+                const TCHAR* Hint = Match.HeadStart ? (Match.Blind(Seat) ? TEXT("Give them a head start") : Hide ? TEXT("Find a hiding spot!") : TEXT("Run and hide!")) :
+                    Match.Seeking(Seat) ? (Hide ? TEXT("Seek   Look at a friend within 6 m") : TEXT("Infected   Touch a runner")) :
+                    (Match.Caught & Match.Bit(Seat)) ? TEXT("Found! Play the bell pattern below") :
+                    Hide ? TEXT("Stay out of sight") : TEXT("Stay away from the infected");
+                Goal = FString::Printf(TEXT("%s   |   %ds"), Hint, Match.HeadStart ? Match.HeadStart : Match.Seconds);
+            }
+            if (Match.Room == EFBGame::Party && Hall->Wave > 0)
+            {
+                const auto& Run = Hall->Party;
+                Plaque(Cx-206*S,Y+40*S,412*S,28*S,FBUI::Gold,.86f,false);
+                Txt(FString::Printf(TEXT("%d / %d    %s     |     %d %s"),Hall->Wave,Run.Length(),FBParty::Name(Run.Key),P->HallScore,
+                    Run.Tournament() ? TEXT("pts") : P->HallScore == 1 ? TEXT("star") : TEXT("stars")),15,FBUI::Gold,Cx,Y+44*S,1);
+            }
+            if (Match.Game == EFBGame::Hide && (Match.Caught & Match.Bit(Seat)) && !Match.Seeking(Seat) && !Hall->Countdown)
+            {
+                const int32 Count = Hall->Party.Rhythm[Seat];
+                const int32 Key = Hall->Party.Correct(Count);
+                DrawRect(FBUI::A(FBUI::IronDeep,1.f),0,H*.2f,W,H*.8f);
+                Txt(FString::Printf(TEXT("PLAY BELL %d    /    %d RINGS"),Key,Count),30.f,FBUI::Gold,Cx,Cy,1,true,true,true);
+                Txt(bPad ? TEXT("1 Left     2 Down     3 Right") : TEXT("Press 1, 2 or 3"),16.f,FBUI::Cream,Cx,Cy+52*S,1);
+            }
+        }
         else if (Hall->bFinale)
         {
             if ((Hall->bMarch || Hall->bContract) && SaidLeg < 100)
@@ -1018,14 +1165,20 @@ void AFirebirdHUD::DrawHUD()
         else if (Hall->Countdown > 0) Goal = FString::Printf(TEXT("%s   •   %d"), Rush ? TEXT("First to beat 10") : Hall->bGiants ? (Hall->Wave ? TEXT("Giant felled! Prepare for the next") : TEXT("Defeat the Giants and all 3 Bosses")) : Hall->Wave ? TEXT("Wave clear! Regroup") : TEXT("Defend the town for 3 waves"), Hall->Countdown);
         else if (Rush) Goal = FString::Printf(TEXT("FIRST TO %d   •   BEAT THE CREWS"), AFBHall::Goal);
         else Goal = FString::Printf(TEXT("WAVE  %d / %d   •   %d LEFT"), Hall->Wave, AFBHall::Waves, Hall->Left);
-        if (!Rush && !Hall->bWaiting && Hall->Wave == 0 && Hall->Countdown)
+        if (!Rush && !Hall->Defense() && !Hall->bWaiting && Hall->Wave == 0 && Hall->Countdown)
             Txt(bPad ? TEXT("LB on a stunned enemy heals your team") : TEXT("F on a stunned enemy heals your team"), 15.f, FBUI::Aether, Cx, Y + 48 * S, 1);
         const float Pw = Hall->bFinale && Hall->Winner < 0 ? FMath::Max(424 * S, Measure(Goal, 15.f, true, true).X + 58 * S) : Measure(Goal, 15.f, true, true).X + 58 * S;
         Plaque(Cx - Pw * 0.5f, Y, Pw, 38 * S, Accent, 0.88f, true);
         Txt(Goal, 15.f, FBUI::Cream, Cx, Y + 10 * S, 1, true, true, true);
         if (Hall->Winner >= 0)
         {
-            const FString Result = Hall->RivalSkill ? (Hall->Winner == 1 ? TEXT("YOU WIN") : TEXT("RIVAL WINS")) :
+            const auto& Match = Hall->Together;
+            const FString Result = Hall->Defense() ? (Match.Core ? TEXT("CORE SAVED") : TEXT("CORE LOST")) :
+                Match.Room == EFBGame::Party ? (Hall->Winner ? FString::Printf(TEXT("P%d WINS PARTY NIGHT"),Hall->Winner) : FString(TEXT("SHARED VICTORY"))) :
+                Match.Game == EFBGame::Flags ? (!Match.Winners ? TEXT("DRAW") : Match.Winners == Match.Sun ? TEXT("SUN WINS") : TEXT("MOON WINS")) :
+                Match.Game == EFBGame::Hide ? (Match.Caught == Match.Members ? TEXT("SEEKER WINS") : TEXT("HIDERS WIN")) :
+                Match.Game == EFBGame::Infection ? (Match.Caught == Match.Members ? TEXT("INFECTED WIN") : TEXT("RUNNERS WIN")) :
+                Hall->RivalSkill ? (Hall->Winner == 1 ? TEXT("YOU WIN") : TEXT("RIVAL WINS")) :
                 Hall->bHorde ? (Hall->Winner == 5 ? TEXT("OVERRUN") : TEXT("SURVIVED")) :
                 Hall->bContract ? FString(Hall->Contract().VictoryTitle) :
                 Hall->bGiants ? TEXT("GIANTS VANQUISHED") :
@@ -1038,7 +1191,7 @@ void AFirebirdHUD::DrawHUD()
             Txt(Result, 52.f, FBUI::Gold, Cx, Cy - 60 * S, 1, true, true, true);
             FiligreeRule(Cx, Cy + 10 * S, 200.f * S, FBUI::Brass, 0.95f);
             if (Hall->ReleasedBy) Txt(FString::Printf(TEXT("P%d FREED THE GIANT BOSS"), Hall->ReleasedBy), 16.f, FBUI::Cream, Cx, Cy + 24 * S, 1, true, true, true);
-            else Spaced(AFBHall::IsTown(GetWorld()) ? TEXT("ASHGATE") : Hall->bArena ? TEXT("CINDER YARD") : Hall->bHorde || Hall->bMission ? TEXT("THE FURNACE") : TEXT("ASHGATE"), 13.f, FBUI::Parchment, Cx - 52 * S, Cy + 24 * S, 5 * S, true);
+            else Spaced(AFBHall::IsTown(GetWorld()) ? TEXT("ASHGATE") : Hall->bArena ? TEXT("CINDER YARD") : Hall->bHorde || Hall->bMission || Hall->Defense() ? TEXT("THE FURNACE") : TEXT("ASHGATE"), 13.f, FBUI::Parchment, Cx - 52 * S, Cy + 24 * S, 5 * S, true);
 
             // Post-match Honors Plaque ("Who Did What") + 1-key Instant Rematch / Day-Night Flip
             TArray<FString> Honors;
@@ -1047,18 +1200,50 @@ void AFirebirdHUD::DrawHUD()
             if (P->Releases > 0) Honors.Add(FString::Printf(TEXT("LIGHT BEARER (%d)"), P->Releases));
             if (P->BellHits > 0 || P->SaluteCount > 0) Honors.Add(TEXT("BELL RINGER"));
             if (P->AirTime >= 5.f) Honors.Add(FString::Printf(TEXT("SKY WALKER (%ds)"), FMath::RoundToInt(P->AirTime)));
+            if (Match.Room != EFBGame::None)
+            {
+                Honors.Reset();
+                if (Match.Room == EFBGame::Party)
+                    Honors.Add(FString::Printf(TEXT("YOUR TOTAL   %d %s   |   %s"),P->HallScore,
+                        Hall->Party.Tournament() ? TEXT("POINTS") : TEXT("STARS"),*FBParty::FormatName(Hall->Party.Format)));
+                else if (Hall->Defense())
+                    Honors.Add(FString::Printf(TEXT("CORE   %d / 100     |     SHIELD   %d     |     WAVE   %d"), Match.Core,Match.Shield,Hall->Wave));
+                else if (Match.Game == EFBGame::Flags)
+                    Honors.Add(FString::Printf(TEXT("SUN   %d     |     MOON   %d"),Match.SunGoals,Match.MoonGoals));
+                else
+                    Honors.Add(FString::Printf(TEXT("%d CAUGHT    |    %d FREE"),int32(FMath::CountBits(uint64(Match.Caught & ~Match.Hunter))),
+                        int32(FMath::CountBits(uint64(Match.Members & ~Match.Caught)))));
+            }
             if (Honors.IsEmpty()) Honors.Add(FString::Printf(TEXT("DAMAGE DEALT  %d"), FMath::RoundToInt(P->DamageDealt)));
             const FString HonorLine = FString::Join(Honors, TEXT("   •   "));
             const float Hw = FMath::Clamp(Measure(HonorLine, 13.f, true, true).X + 64.f * S, 360.f * S, W - 80.f * S);
             Plaque(Cx - Hw * 0.5f, Cy + 92.f * S, Hw, 64.f * S, FBUI::Brass, 0.90f, true);
             Txt(HonorLine, 13.f, FBUI::Gold, Cx, Cy + 104.f * S, 1, true, true, true);
             const bool bHasPair = AFirebirdCharacter::DayNightPairMap(GetWorld()) != nullptr;
-            const FString Prompt = bHasPair
+            if (Match.Room == EFBGame::Party)
+            {
+                const auto& Run = Hall->Party;
+                const int32 Mine = Match.Bit(P->PlayerIndex) ? Run.VoteOf(P->PlayerIndex) : 0;
+                const float Gap = FMath::Min(W*.30f,255*S);
+                for (int32 B=1; B<=3; ++B)
+                {
+                    const float X = Cx + Gap*(B-2), Top = Cy+172*S;
+                    const FLinearColor Tint = B == Mine ? FBUI::Gold : FBUI::Parchment;
+                    Plaque(X-Gap*.48f,Top,Gap*.96f,72*S,Tint,.93f,B==Mine);
+                    Txt(FString::Printf(TEXT("%d   %s"),B,B==1 ? TEXT("Replay") : *FBParty::FormatName(Run.Option(B))),
+                        16.f,Tint,X,Top+9*S,1,true,true,true);
+                    Txt(FString::Printf(TEXT("%s%d VOTES"),B == Mine ? TEXT("YOU   /   ") : TEXT(""), Run.Votes(B)),
+                        13.f,Tint,X,Top+40*S,1,true,true,true);
+                }
+            }
+            const FString Prompt = Match.Room == EFBGame::Party ?
+                (bPad ? TEXT("VOTE NEXT   /   D-PAD LEFT, DOWN OR RIGHT") : TEXT("VOTE NEXT   /   PRESS 1, 2 OR 3")) :
+                Hall->Together.Room != EFBGame::None ? TEXT("STAY TO PLAY AGAIN") : bHasPair
                 ? (bPad ? TEXT("A: INSTANT REMATCH   •   Y: FLIP DAY / NIGHT   •   START: MENU") : TEXT("R: INSTANT REMATCH   •   N: FLIP DAY / NIGHT   •   ESC: MENU"))
                 : (bPad ? TEXT("A: INSTANT REMATCH   •   START: MENU") : TEXT("R: INSTANT REMATCH   •   ESC: MENU"));
             Txt(Prompt, 12.f, FBUI::Parchment, Cx, Cy + 130.f * S, 1, false);
             // Family rule test: blind letters only, so nobody knows which set is which.
-            if (Hall->bDuel && !Hall->bArena)
+            if (Hall->bDuel && !Hall->bArena && !Hall->Together.Versus())
                 if (const TCHAR Letter = FFBDuelRules::Letter())
                     Txt(FString::Printf(TEXT("RULES %c   •   %s: TRY THE OTHER RULES"), Letter, bPad ? TEXT("D-PAD RIGHT") : TEXT("V")),
                         12.f, FBUI::Gold, Cx, Cy + 150.f * S, 1, false);
@@ -1552,6 +1737,7 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
             It.Room = R.Room;
             const TCHAR* Activity = R.Activity == TEXT("patrol") ? TEXT("FREE PATROL") : R.Activity == TEXT("contract") ? TEXT("PORT CONTRACT") : R.Activity == TEXT("march") ? TEXT("TOWN MISSION") : R.Activity == TEXT("giants") ? TEXT("GIANTS") : R.Activity == TEXT("furnace") ? TEXT("MISSION") : R.Activity == TEXT("horde") ? TEXT("ZOMBIES") :
                 R.Activity == TEXT("arena") ? TEXT("FFA") : R.Activity == TEXT("duel") ? TEXT("DUEL") : R.Activity == TEXT("rush") ? TEXT("RUSH") : R.Activity == TEXT("siege") ? TEXT("SIEGE") : TEXT("COURSE");
+            for (const auto& Entry : FBTogether::Entries) if (R.Activity == Entry.Key) Activity = FBTogether::Title(Entry.Game);
             It.Value = FString::Printf(TEXT("%s    %d / %d"), Activity, R.Players, R.MaxPlayers);
             It.bEnabled = R.bSameBuild && R.Players < R.MaxPlayers;
             It.Why = !R.bSameBuild ? R.BuildMessage : (R.Players >= R.MaxPlayers ? FString(UFirebirdArcadeLan::MSG_FULL) : FString::Printf(TEXT("Join %s."), *R.Host));
@@ -1652,11 +1838,27 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         break;
     default:
     {
-        Add(TEXT("PLAY"), TEXT("pick_game"), TEXT("Choose a mode, a place and who to play with.")).Value = TEXT("5 MODES");
+        Add(TEXT("PLAY"), TEXT("pick_game"), TEXT("Choose a mode, a place and who to play with.")).Value = TEXT("6 MODES");
         const int32 Open = S->Rooms().Num();
         FMenuItem& Multi = Add(TEXT("PLAY LAN"), TEXT("multiplayer"), TEXT("Play co-op or race friends on the same home network."));
         Multi.Value = TEXT("HOST OR JOIN");
         if (Open > 0) Multi.Value = Open == 1 ? FString(TEXT("1 GAME OPEN")) : FString::Printf(TEXT("%d GAMES OPEN"), Open);
+        auto& Family = Add(TEXT("PLAY WITH FAMILY"), TEXT("family"), TEXT("Host a party, hide, chase or defend the core. Choose a game together."));
+        Family.Value = TEXT("2-4 PLAYERS");
+        const auto LiveRooms = S->Rooms();
+        if (LiveRooms.Num() == 1)
+        {
+            const auto& R = LiveRooms[0];
+            for (const auto& Entry : FBTogether::Entries)
+                if (Entry.Key == R.Activity && R.bSameBuild && R.Players < R.MaxPlayers)
+                {
+                    Family.Label = TEXT("JOIN  ") + R.Host.Left(14);
+                    Family.Action = TEXT("join");
+                    Family.Room = R.Room;
+                    Family.Value = FString::Printf(TEXT("%s   %d/%d"),FBTogether::Title(Entry.Game),R.Players,R.MaxPlayers);
+                    Family.Why = FString::Printf(TEXT("Join %s in %s. %d open seats."), *R.Host, FBTogether::Title(Entry.Game), R.MaxPlayers-R.Players);
+                }
+        }
         Add(TEXT("QUICK PLAY"), TEXT("quick_play"), TEXT("Jump into the Old Hall or set custom rules for a district.")).Value = TEXT("CUSTOM GAMES");
         Add(TEXT("CHARACTER"), TEXT("characters"), TEXT("Choose your hero for the next match.")).Value = FBHeroes::Get(S->HeroIndex).Name;
         Add(TEXT("SETTINGS"), TEXT("settings"), TEXT("Look speed, sound and display."));
@@ -1770,7 +1972,7 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         {
         case EFirebirdScreen::Multiplayer: Name = TEXT("PLAY LAN"); Under = TEXT("2-4 players   •   Same Wi-Fi or wired network   •   One PC each"); break;
         case EFirebirdScreen::HostSetup:
-            Name = S->PendingActivity == EFirebirdActivity::Contract ? TEXT("HOST PORT CONTRACT") : S->PendingActivity == EFirebirdActivity::March ? TEXT("HOST THE TOWN MISSION") : S->PendingActivity == EFirebirdActivity::Giants ? TEXT("HOST GIANTS' GAUNTLET") : S->PendingActivity == EFirebirdActivity::Furnace ? TEXT("HOST MISSION") :
+            Name = FBTogether::GameFor(S->PendingActivity) != EFBGame::None ? FBTogether::Title(FBTogether::GameFor(S->PendingActivity)) : S->PendingActivity == EFirebirdActivity::Contract ? TEXT("HOST PORT CONTRACT") : S->PendingActivity == EFirebirdActivity::March ? TEXT("HOST THE TOWN MISSION") : S->PendingActivity == EFirebirdActivity::Giants ? TEXT("HOST GIANTS' GAUNTLET") : S->PendingActivity == EFirebirdActivity::Furnace ? TEXT("HOST MISSION") :
                 S->PendingActivity == EFirebirdActivity::Horde ? TEXT("HOST ZOMBIES") :
                 S->PendingActivity == EFirebirdActivity::Arena ? TEXT("FREE FOR ALL") :
                 S->PendingActivity == EFirebirdActivity::Course ? TEXT("HOST COURSE") :

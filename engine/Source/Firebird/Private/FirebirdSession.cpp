@@ -1,4 +1,5 @@
 #include "FirebirdSession.h"
+#include "FBParty.h"
 #include "FBPlay.h"
 #include "FBHeroes.h"
 #include "FBContract.h"
@@ -124,7 +125,7 @@ void UFirebirdSession::Back()
     switch (Screen)
     {
     case EFirebirdScreen::Main: Go(EFirebirdScreen::Quit); break;   // Esc never quits without asking
-    case EFirebirdScreen::PickPlace: Go(EFirebirdScreen::PickMode); break;
+    case EFirebirdScreen::PickPlace: Go(bFamilyShortcut ? EFirebirdScreen::Main : EFirebirdScreen::PickMode); break;
     case EFirebirdScreen::PickPlayers: Go(EFirebirdScreen::PickPlace); break;
     case EFirebirdScreen::Multiplayer: Go(BrowserParent); break;
     case EFirebirdScreen::Town: Go(TownParent); break;
@@ -249,6 +250,7 @@ static EFirebirdActivity FBResolveTownActivity(int32 TownMode, const FString& Ac
 {
     if (Action == TEXT("town_march") || Action == TEXT("host_town_march")) return EFirebirdActivity::March;
     if (Action == TEXT("town_giants") || Action == TEXT("host_town_giants")) return EFirebirdActivity::Giants;
+    for (const auto& Row : FBTogether::Entries) if (TownMode == Row.Rule) return Row.Activity;
     switch (TownMode)
     {
     case 1: return EFirebirdActivity::Siege;
@@ -306,6 +308,16 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     {
         SetHero((HeroIndex + FBHeroes::Count + (Dir < 0 ? -1 : 1)) % FBHeroes::Count);
     }
+    else if (Action == "party_format")
+    {
+        PartyFormat = (PartyFormat + FBParty::Formats + (Dir < 0 ? -1 : 1)) % FBParty::Formats;
+    }
+    else if (Action == "party_first" || Action == "party_second" || Action == "party_third")
+    {
+        const int32 Shift = Action == "party_first" ? 0 : Action == "party_second" ? 4 : 8;
+        const int32 Key = ((PartyOrder >> Shift) + (Dir < 0 ? 15 : 1)) & 15;
+        PartyOrder = (PartyOrder & ~(15 << Shift)) | (Key << Shift);
+    }
     else if (Action == "town_mode")
     {
         TownMode = (TownMode + 7 + (Dir < 0 ? -1 : 1)) % 7;
@@ -323,8 +335,15 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         SetHero(FCString::Atoi(*Action.ToString().Mid(5)));
     }
     else if (Dir != 0) return;
+    else if (Action == "family")
+    {
+        bFamilyShortcut = true;
+        Go(EFirebirdScreen::PickPlace);
+        PlayModeIndex = PlayPlaceIndex = SelectedItem = 0;
+    }
     else if (Action == "pick_game")
     {
+        bFamilyShortcut = false;
         Go(EFirebirdScreen::PickMode);
         if (!FBPlay::Modes().IsValidIndex(SelectedItem)) SelectedItem = PlayModeIndex;
     }
@@ -345,6 +364,7 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     else if (Action == "pick_local" || Action == "pick_host")
     {
         const FBPlay::FPlace& Pick = FBPlay::Modes()[PlayModeIndex].Places[PlayPlaceIndex];
+        if (Action == "pick_local" && !Pick.Local[0]) return;
         // Resolve through the normal host / solo path without changing Custom Game's rules.
         TGuardValue<int32> Rules(TownMode, Pick.Rules);
         Activate(FName(Action == "pick_local" ? Pick.Local : Pick.Host));
@@ -360,9 +380,10 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         Status.Reset();
         UGameplayStatics::OpenLevel(GetGameInstance(), TEXT("/Game/Firebird/Maps/L_TownRow"));
     }
-    else if (Action == "solo_furnace" || Action == "solo_horde")
+    else if (Action == "solo_furnace" || Action == "solo_horde" || Action == "solo_defense")
     {
-        Activity = Action == "solo_furnace" ? EFirebirdActivity::Furnace : EFirebirdActivity::Horde;
+        Activity = Action == "solo_defense" ? EFirebirdActivity::Defense :
+            Action == "solo_furnace" ? EFirebirdActivity::Furnace : EFirebirdActivity::Horde;
         Mode = EFirebirdSessionMode::Solo;
         bSoloHall = true;
         RivalSkill = 0;
@@ -440,7 +461,7 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         UWorld* W = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
         if (W) UKismetSystemLibrary::QuitGame(W, GetGameInstance()->GetFirstLocalPlayerController(), EQuitPreference::Quit, false);
     }
-    else if (Action == HostIt || Action == "rush" || Action == "host_course" || Action == "host_duel" || Action == "furnace" || Action == "horde" || Action == "arena" || Action == "giants" || FBTownMap(Action.ToString(), TEXT("host_town_")))
+    else if (Action == HostIt || Action == "rush" || Action == "host_course" || Action == "host_duel" || Action == "furnace" || Action == "horde" || Action == "defense" || Action == "arena" || Action == "giants" || FBTownMap(Action.ToString(), TEXT("host_town_")))
     {
         const TCHAR* Hosted = FBTownMap(Action.ToString(), TEXT("host_town_"));
         Place = Hosted ? Hosted : Action == "giants" ? TEXT("/Game/Firebird/Maps/L_Town") : TEXT("");
@@ -448,6 +469,7 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         PendingActivity = Hosted ? FBResolveTownActivity(TownMode, Action.ToString(), bDefaultHostDuel)
             : (Action == "giants") ? EFirebirdActivity::Giants
             : Action == "furnace" ? EFirebirdActivity::Furnace
+            : Action == "defense" ? EFirebirdActivity::Defense
             : Action == "horde" ? EFirebirdActivity::Horde
             : Action == "arena" ? EFirebirdActivity::Arena
             : Action == "host_duel" ? EFirebirdActivity::Duel
@@ -488,7 +510,18 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
         Activity = EFirebirdActivity::Course;
         UGameplayStatics::OpenLevel(GetGameInstance(), TEXT("/Engine/Maps/Entry"));
     }
-    else if (Action == JoinIt) Join(Room);
+    else if (Action == JoinIt)
+    {
+        for (const auto& Candidate : Rooms())
+            if (Candidate.Room == Room)
+            {
+                if (!Candidate.bSameBuild) Status = Candidate.BuildMessage;
+                else if (Candidate.Players >= Candidate.MaxPlayers) Status = UFirebirdArcadeLan::MSG_FULL;
+                else Join(Room);
+                return;
+            }
+        Status = TEXT("THAT ROOM CLOSED. PICK AN OPEN GAME.");
+    }
     else if (Action == BackIt) Back();
     else if (Action == Resume) ClosePause();
     else if (Action == Leave) Go(EFirebirdScreen::Leave);
@@ -578,6 +611,8 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         else if (Cmd.Contains(TEXT("L_CinderYard"))) Activity = EFirebirdActivity::Arena;
         else if (Cmd.Contains(TEXT("L_TownTwin")) || Cmd.Contains(TEXT("L_TownSubway")) || Cmd.Contains(TEXT("L_Skylark"))) Activity = EFirebirdActivity::Duel;
         else if (Cmd.Contains(TEXT("?rush"))) Activity = EFirebirdActivity::Rush;
+        for (const auto& Row : FBTogether::Entries)
+            if (Cmd.Contains(FString(TEXT("?friends=")) + Row.Key)) Activity = Row.Activity;
     }
     else if ((Cmd.Contains(TEXT("FBMoment=")) || Cmd.Contains(TEXT("FBSpot="))) && !FParse::Param(*Cmd, TEXT("FBAuto")))
     {
@@ -601,7 +636,7 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         RivalSkill = 2;
     }
     else if (!FPlatformMisc::GetEnvironmentVariable(TEXT("ARCADE_JOIN")).IsEmpty()) Mode = EFirebirdSessionMode::Menu;   // joins at once (Tick)
-    else if (FParse::Param(*Cmd, TEXT("FBAuto")) && !Cmd.Contains(TEXT("FBScenario=menu")) && !Cmd.Contains(TEXT("FBScenario=frontend")) && !Cmd.Contains(TEXT("FBScenario=hall")) && !Cmd.Contains(TEXT("FBScenario=rival")) && !Cmd.Contains(TEXT("FBScenario=contract")) && !Cmd.Contains(TEXT("FBScenario=row"))) Mode = EFirebirdSessionMode::Solo;
+    else if (FParse::Param(*Cmd, TEXT("FBAuto")) && !Cmd.Contains(TEXT("FBScenario=menu")) && !Cmd.Contains(TEXT("FBScenario=frontend")) && !Cmd.Contains(TEXT("FBScenario=hall")) && !Cmd.Contains(TEXT("FBScenario=rival")) && !Cmd.Contains(TEXT("FBScenario=contract")) && !Cmd.Contains(TEXT("FBScenario=friends")) && !Cmd.Contains(TEXT("FBScenario=row"))) Mode = EFirebirdSessionMode::Solo;
     else
     {
         // a bare address to join (e.g. 192.168.1.20:27705) as the first word
@@ -666,7 +701,7 @@ void UFirebirdSession::Host(EFirebirdActivity Choice)
     Status = TEXT("STARTING YOUR GAME...");
     UGameplayStatics::OpenLevel(GetGameInstance(), !Place.IsEmpty() ? *Place :
         Choice == EFirebirdActivity::Arena ? TEXT("/Game/Firebird/Maps/L_CinderYard") :
-        Choice == EFirebirdActivity::Furnace || Choice == EFirebirdActivity::Horde ? TEXT("/Game/Firebird/Maps/L_Furnace") :
+        Choice == EFirebirdActivity::Furnace || Choice == EFirebirdActivity::Horde || Choice == EFirebirdActivity::Defense ? TEXT("/Game/Firebird/Maps/L_Furnace") :
         Choice == EFirebirdActivity::Course
         ? TEXT("/Engine/Maps/Entry") : TEXT("/Game/Firebird/Maps/L_LookRoom"), true, TEXT("listen"));
 }
@@ -764,6 +799,7 @@ bool UFirebirdSession::Tick(float DeltaTime)
             const TCHAR* Label = Activity == EFirebirdActivity::Patrol ? TEXT("patrol") : Activity == EFirebirdActivity::Contract ? TEXT("contract") : Activity == EFirebirdActivity::March ? TEXT("march") : Activity == EFirebirdActivity::Giants ? TEXT("giants") : Activity == EFirebirdActivity::Furnace ? TEXT("furnace") :
                 Activity == EFirebirdActivity::Horde ? TEXT("horde") : Activity == EFirebirdActivity::Arena ? TEXT("arena") :
                 Activity == EFirebirdActivity::Duel ? TEXT("duel") : Activity == EFirebirdActivity::Rush ? TEXT("rush") : Activity == EFirebirdActivity::Course ? TEXT("course") : TEXT("siege");
+            for (const auto& Row : FBTogether::Entries) if (Activity == Row.Activity) Label = Row.Key;
             // Another Firebird on this computer may hold the usual port, and the engine then takes the next one: say the real one.
             UNetDriver* Net = W->GetNetDriver();
             const TSharedPtr<const FInternetAddr> Here = Net ? Net->GetLocalAddr() : nullptr;

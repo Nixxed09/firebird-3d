@@ -61,11 +61,13 @@ private:
     FVector MotionFoot = FVector::ZeroVector;
     FVector MotionHand = FVector::ZeroVector;
     void TickController(AFirebirdCharacter* P);
+    void TickFriends(AFirebirdCharacter* P);
     void TickFrontend(AFirebirdCharacter* P);   // -FBScenario=frontend: the title menu and the pause menu
     void TickGun(AFirebirdCharacter* P, float DeltaSeconds);   // -FBScenario=gun: the sidearm's poses, for a person to judge
     void TickCarry(AFirebirdCharacter* P, class AFBHall* Hall);   // -FBCarry: hall bots fight with every gun in turn
     void ProveCarry(AFirebirdCharacter* P);
     void TickArms(AFirebirdCharacter* P, float DeltaSeconds);  // -FBScenario=arms: every weapon in the table (FirebirdAutomationArms.cpp)
+    void TickBody(AFirebirdCharacter* P, float DeltaSeconds);  // -FBScenario=body: the body gym, every joint measured as men fall (FirebirdAutomationBody.cpp)
     void TickTown(AFirebirdCharacter* P, float DeltaSeconds);  // -FBScenario=town: pictures and safe places (FirebirdAutomationTown.cpp)
     void TickAshgate(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=ashgate: live Day<->Night, breachable gates, marks & vents (FirebirdAutomationAshgate.cpp)
     void TickContract(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=contract: Dispatch Board & Canton Hostage Rescue (FirebirdAutomationContract.cpp)

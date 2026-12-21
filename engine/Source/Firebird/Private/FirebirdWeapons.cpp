@@ -526,6 +526,7 @@ bool AFirebirdCharacter::DuelHit(AActor* Other, float Amount, const FVector& At,
     if (!Target || Target == this || Target->bDead || !HasAuthority()) return false;
     auto* Hall = AFBHall::Get(GetWorld());
     if (!Hall || !Hall->DuelLive() || GetWorld()->GetTimeSeconds() < Target->ProtectedUntil) return false;
+    if (Hall->Together.Game == EFBGame::Flags && Hall->Together.IsSun(PlayerIndex) == Hall->Together.IsSun(Target->PlayerIndex)) return false;
     ProtectedUntil = 0.f;
     Target->Hurt(Amount, GetActorLocation(), this);
     if (Target->bDead) Hall->Credit(this);

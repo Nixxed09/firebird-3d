@@ -131,6 +131,7 @@ public:
     bool IsAlive() const { return State != EHollowState::Gone; }
 
     float Hp = 40.f;
+    bool bRaider = false; // Host directs this Hollow toward the Furnace core.
     UPROPERTY(Replicated) bool bUndead = false;
     UPROPERTY(Replicated) EHollowState State = EHollowState::Idle;
     UPROPERTY(Replicated) float WindupT = 0.f;   // counts up during a windup (automation reads it to dodge)

@@ -2,6 +2,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "FBContract.h"
+#include "FBTogether.h"
+#include "FBParty.h"
 #include "FBHall.generated.h"
 
 class AFirebirdCharacter;
@@ -84,7 +86,11 @@ public:
     bool Lifted(int32 Seat) const { return Seat >= 0 && Seat < 31 && (LiftedSeats >> Seat & 1); }
     float LiftProgress(int32 Seat) const { return Seat >= 0 && Seat < 4 ? float((LiftPack >> (Seat * 8)) & 0xFFu) / 255.f : 0.f; }
     float BleedRemaining(int32 Seat) const { return Seat >= 0 && Seat < 4 ? float((BleedPack >> (Seat * 8)) & 0xFFu) / 255.f : 0.f; }
-    bool DuelLive() const { return bDuel && !bWaiting && !Countdown && Winner < 0 && Wave > 0; }
+    UPROPERTY(Replicated) FFBTogether Together;
+    UPROPERTY(Replicated) FFBParty Party;
+    void PartyPress(int32 Seat, int32 Serial, int32 Button, int32 Beat);
+    bool Defense() const { return Together.Room == EFBGame::Defense; }
+    bool DuelLive() const { return bDuel && (!Together.Versus() || Together.Game == EFBGame::Flags) && !bWaiting && !Countdown && Winner < 0 && Wave > 0; }
     UPROPERTY(Replicated) bool bDuel = false;
     static constexpr int32 Goal = 10;
     static constexpr int32 Waves = 3;
@@ -130,6 +136,10 @@ private:
     float React = 0.f;
     float Sidestep = 0.f;
     void ResetField();
+    int32 FriendTurn = 0;
+    int32 NextLeg = 1;
+    void TickFriends(float Dt, const TArray<AFirebirdCharacter*>& Players);
+    void TickBase(float Dt, const TArray<AFirebirdCharacter*>& Players);
     void TickMarch(float Dt, const TArray<AFirebirdCharacter*>& Players);
     void TickContract(float Dt, const TArray<AFirebirdCharacter*>& Players);
     bool SpawnOnMarch(const TArray<AFirebirdCharacter*>& Players);

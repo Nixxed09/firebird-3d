@@ -1,9 +1,10 @@
 # Two independent clients use the actual LAN menu entries and compare round results.
-param([switch]$Packaged, [switch]$Rush, [switch]$Duel, [ValidateSet("Furnace","Horde","Arena")][string]$Foundry, [switch]$Private, [switch]$Carry, [ValidateSet('','day','fire','ash','march','dawn','dusk')][string]$Town='', [int]$BeaconPort=27542, [string]$Extra='',   # more switches for both games, e.g. '-FBDie=6'
+param([ValidateSet('Party','Defense')][string]$Together, [switch]$Packaged, [switch]$Rush, [switch]$Duel, [ValidateSet("Furnace","Horde","Arena")][string]$Foundry, [switch]$Private, [switch]$Carry, [ValidateSet('','day','fire','ash','march','dawn','dusk')][string]$Town='', [int]$BeaconPort=27542, [string]$Extra='',   # more switches for both games, e.g. '-FBDie=6'
    
     [ValidateSet('host','guest','none','both')][string]$HeadlessRole='none')
 . "$PSScriptRoot\ue-common.ps1"
 $mode = if ($Foundry) { $Foundry } elseif ($Duel) { "duel" } elseif ($Rush) { 'rush' } else { 'siege' }
+if ($Together) { $mode = $Together }
 if ($Private) { $mode += '-private' }
 $root = Join-Path $FBRoot "captures\ue\$mode-$(Get-Date -Format yyyyMMdd-HHmmss)"
 $exe = if ($Packaged) { Join-Path $FBRoot 'builds\windows\Firebird.exe' } else { $FBEditor }
@@ -18,6 +19,10 @@ try {
         $a = @('-windowed','-ResX=1280','-ResY=720','-nosplash','-nosound','-unattended','-NoGamepad',
             '-FBAuto','-FBScenario=hall',"-FBLanBeaconPort=$BeaconPort",'-FBLanTarget=127.0.0.1',
             "-FBOut=`"$dir`"", "-abslog=`"$dir\game.log`"", '-ExecCmds="DisableAllScreenMessages, t.MaxFPS 40"')
+        if ($Together) {
+            $a = @($a -replace '^-FBScenario=hall$','-FBScenario=friends') + '-RenderOffscreen'
+            if ($Together -eq 'Defense') { $a += '-FBBase' }
+        }
         if (!$Packaged) { $a = @("`"$FBProject`"",'-game') + $a }
         if ($Foundry) { $a += "-FB$Foundry",'-RenderOffscreen' }
         if ($Duel) { $a += '-FBDuel','-RenderOffscreen' }
@@ -48,6 +53,15 @@ try {
             Start-Sleep -Seconds 1
         }
         $data = Get-Content -Raw $file | ConvertFrom-Json
+        if ($Together) {
+            $required = if ($Together -eq 'Party') { 'room','pickup','flag_point','seeker_point','result','ballot','next_game','new_scores' } else { 'room','breach','result' }
+            foreach ($check in $required) {
+                if (!$data.proofs.$check.ok) { throw "Failed $check in $file" }
+            }
+            if (!$data.all_ok) { throw "Failed scenario in $file" }
+            "$($data.proofs.room.detail) $($data.proofs.result.detail)"
+            continue
+        }
         # Travel creates a new automation world. The setup checks live in the pre-travel log.
         $checks = if ($role -eq 'host') { 'requires_name','name_entry' } elseif ($Private) { 'unlisted','wrong_code' } else { 'named_game' }
         foreach ($check in $checks) {

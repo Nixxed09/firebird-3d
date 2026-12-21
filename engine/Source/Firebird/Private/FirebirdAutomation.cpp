@@ -1,5 +1,6 @@
 #include "FirebirdAutomation.h"
 #include "FBBellRow.h"
+#include "FBParty.h"
 #include "NavigationSystem.h"
 #include "NavigationPath.h"
 #include "Firebird.h"
@@ -163,7 +164,8 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
     {
     case 0:   // the title screen
         if (S->Mode != EFirebirdSessionMode::Menu || Hud->MenuItems.Num() == 0 || !Step(3.f)) break;
-        Proof(TEXT("title_items"), Labels() == TEXT("PLAY, PLAY LAN, QUICK PLAY, CHARACTER, SETTINGS, CONTROLS, QUIT"), Labels());
+        Proof(TEXT("title_items"), Labels() == TEXT("PLAY, PLAY LAN, PLAY WITH FAMILY, QUICK PLAY, CHARACTER, SETTINGS, CONTROLS, QUIT"), Labels());
+        Proof(TEXT("party_rules"), FBParty::CheckRounds(), TEXT("16-game schedule, voting, all 13 new games won and timed out"));
         Shot(TEXT("01-title"));
         break;
     case 1: if (Step(.3f)) { Tap(EKeys::Enter); Stage = 40; } break;
@@ -172,17 +174,87 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
         if (!Step(.7f)) break;
         int32 Loaded = 0;
         for (const auto& Pair : Hud->PlayArt) if (Pair.Value) ++Loaded;
-        Proof(TEXT("picture_modes"), Labels() == TEXT("Story, Co-op, Duel, Party, Training, Back") && Loaded == 5,
+        Proof(TEXT("picture_modes"), Labels() == TEXT("Play Together, Story, Co-op, Duel, Rivals, Training, Back") && Loaded == 6,
             FString::Printf(TEXT("%s (%d pictures)"), *Labels(), Loaded));
         Shot(TEXT("08-modes"));
         break;
     }
-    case 41: if (Step(.25f)) Tap(EKeys::Right); break;
+    case 41: if (Step(.25f)) { Tap(EKeys::Enter); Stage=70; } break;
+    case 70:
+        if (!Step(.6f)) break;
+        Proof(TEXT("five_games"), Labels() == TEXT("Party Night, Capture the Flag, Hide and Seek, Infection, Base Defense, Back"), Labels());
+        Shot(TEXT("11-together"));
+        S->SelectedItem = 0;
+        S->Activate("pick_place");
+        Stage = 81;
+        break;
+    case 81:
+        if (!Step(.4f)) break;
+        S->Activate("party_format", FString(), 1);
+        S->Activate("party_format", FString(), 1);
+        S->Activate("party_format", FString(), 1);
+        S->Activate("party_first",FString(),-1);
+        break;
+    case 82:
+        if (!Step(.5f)) break;
+        Proof(TEXT("custom_playlist"), S->PartyFormat==FBParty::Custom && S->PartyOrder==0x21f && Labels().Contains(TEXT("Third")),Labels());
+        Shot(TEXT("14-playlist"));
+        break;
+    case 83:
+        if (!Step(.3f)) break;
+        S->PartyFormat = FBParty::Quick;
+        S->PartyOrder = 0x210;
+        S->Back();
+        Stage = 78;
+        break;
+    case 78:
+        if (!Step(.15f)) break;
+        Stage = 71;
+        {
+            bool Routes = true;
+            for (int32 I=0; I<5; ++I)
+            {
+                S->SelectedItem = I;
+                S->Activate("pick_place");
+                S->Activate("pick_host");
+                const TCHAR* Map = I == 4 ? TEXT("") : I == 2 ? TEXT("/Game/Firebird/Maps/L_TownTwinNight") : TEXT("/Game/Firebird/Maps/L_TownTwinDay");
+                Routes &= S->Screen == EFirebirdScreen::HostSetup && S->PendingActivity == FBTogether::Entries[I].Activity && S->Place == Map;
+                S->Back();
+                S->Back();
+                Routes &= S->Screen == EFirebirdScreen::PickPlace && S->SelectedItem == I;
+            }
+            Proof(TEXT("group_routes"),Routes,TEXT("each room opens the matching rules and map, back restores the selection"));
+            S->SelectedItem = 0;
+        }
+        Tap(EKeys::Down);
+        break;
+    case 71: if (Step(.4f)) { Shot(TEXT("12-flags")); Stage = 79; } break;
+    case 79: if (Step(.15f)) { Tap(EKeys::Enter); Stage = 72; } break;
+    case 72:
+        if (!Step(.5f)) break;
+        Proof(TEXT("friends_only"), Labels() == TEXT("Host for friends, Join a friend, Back"), Labels());
+        Shot(TEXT("13-friends"));
+        Stage = 80;
+        break;
+    case 80:
+        if (!Step(.15f)) break;
+        Stage = 73;
+        Tap(EKeys::Enter);
+        break;
+    case 73:
+        if (!Step(.4f)) break;
+        Proof(TEXT("flag_payload"), S->PendingActivity == EFirebirdActivity::Flags && S->Place.EndsWith(TEXT("L_TownTwinDay")), S->Place);
+        Tap(EKeys::Escape);
+        break;
+    case 74: if (Step(.3f)) Tap(EKeys::Escape); break;
+    case 75: if (Step(.3f)) Tap(EKeys::Escape); break;
+    case 76: if (Step(.3f)) Tap(EKeys::Right); break;
+    case 77: if (Step(.25f)) { Tap(EKeys::Right); Stage = 42; } break;
     case 42: if (Step(.25f)) Tap(EKeys::D); break;
     case 43: if (Step(.35f)) Tap(EKeys::Enter); break;
     case 44:
         if (!Step(.65f)) break;
-        Proof(TEXT("duel_places"), S->PlayModeIndex==2 && Labels().Contains(TEXT("Twin Yards, Twin Yards, The Skylark")), Labels());
+        Proof(TEXT("duel_places"), S->PlayModeIndex==3 && Labels().Contains(TEXT("Twin Yards, Twin Yards, The Skylark")), Labels());
         Shot(TEXT("09-places"));
         break;
     case 45: if (Step(.3f)) Tap(EKeys::Right); break;
@@ -237,7 +309,14 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
         Proof(TEXT("town_returns_to_quick_play"), S->Screen == EFirebirdScreen::QuickPlay, Labels());
         Tap(EKeys::Escape);
         break;
-    case 60: if (Step(.3f)) { Tap(EKeys::Down); Stage=2; } break;
+    case 60:
+        if (!Step(.3f)) break;
+        S->Activate("family");
+        Proof(TEXT("family_shortcut"), S->Screen==EFirebirdScreen::PickPlace && S->PlayModeIndex==0, TEXT("direct to group games"));
+        S->Back();
+        Tap(EKeys::Down);
+        Stage=2;
+        break;
     case 2:
         if (!Step(0.4f)) break;
         Proof(TEXT("down_key_moves_the_choice"), S->SelectedItem == 1, FString::Printf(TEXT("chosen item %d"), S->SelectedItem));
@@ -581,6 +660,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
         if (bFrames && !bShotTaken && FinishT < 0.f && !FScreenshotRequest::IsScreenshotRequested())
             FScreenshotRequest::RequestScreenshot(OutDir / FString::Printf(TEXT("frames/f_%05d.png"), Frame++), true, false);
     };
+    if (Scenario == TEXT("friends")) { TickFriends(P); return; }
     if (Scenario == TEXT("hall") || Scenario == TEXT("solo") || Scenario == TEXT("rival"))
     {
         auto* S = UFirebirdSession::Get(P);
@@ -1077,6 +1157,7 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
     if (Scenario == TEXT("contract")) { TickContract(P, DeltaSeconds); return; }
     if (Scenario == TEXT("underworld")) { TickUnderworld(P, DeltaSeconds); return; }
     if (Scenario == TEXT("arms")) { TickArms(P, DeltaSeconds); return; }
+    if (Scenario == TEXT("body")) { TickBody(P, DeltaSeconds); return; }
     if (Scenario == TEXT("train")) { TickTrain(P, DeltaSeconds); return; }
     if (Scenario == TEXT("brains") || Scenario == TEXT("impacts")) { TickBrains(P, DeltaSeconds); return; }
     if (Scenario == TEXT("kinds"))

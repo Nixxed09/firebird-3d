@@ -115,6 +115,7 @@ public:
     float BellRemaining() const;
     void GrantBlessing(int32 Wave, int32 Kind);
     UFUNCTION(Server, Reliable) void Server_Blessing(int32 Wave, int32 Kind);
+    UFUNCTION(Server, Reliable) void Server_PartyPress(int32 Serial, int32 Button, int32 Beat);
     UFUNCTION(Server, Reliable) void Server_RingBell(FVector_NetQuantize Origin, FRotator Aim, const TArray<class AHollow*>& Seen);
     void RingBell();
     TMap<class AHollow*, int32> BellContacts(const FVector& Origin, const FRotator& Aim) const;

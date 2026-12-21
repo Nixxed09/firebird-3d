@@ -393,7 +393,16 @@ void AFirebirdCharacter::ReadInput()
     if (!bModeChanged && PC->PlayerInput) { Mx = PC->PlayerInput->GetRawKeyValue(EKeys::MouseX); My = PC->PlayerInput->GetRawKeyValue(EKeys::MouseY); }
     // [ and ] change the mouse sensitivity during play (saved; also on the start menu)
     const auto* Hall = AFBHall::Get(GetWorld());
-    if (Hall && Hall->OffersBlessing())
+    if (Hall && Hall->Together.Versus() &&
+        ((Hall->Winner >= 0 && Hall->Together.Room == EFBGame::Party) ||
+         Hall->Together.Game == EFBGame::Festival || Hall->Together.Game == EFBGame::Hide))
+    {
+        const int32 Button = PC->WasInputKeyJustPressed(EKeys::One) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left) ? 1 :
+            PC->WasInputKeyJustPressed(EKeys::Two) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down) ? 2 :
+            PC->WasInputKeyJustPressed(EKeys::Three) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Right) ? 3 : 0;
+        if (Button) Server_PartyPress(Hall->Party.Serial,Button,Hall->Party.Beat());
+    }
+    else if (Hall && Hall->OffersBlessing())
     {
         const int32 Pick = PC->WasInputKeyJustPressed(EKeys::One) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left) ? 1 :
             PC->WasInputKeyJustPressed(EKeys::Two) || PC->WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down) ? 2 :
@@ -469,7 +478,7 @@ void AFirebirdCharacter::ReadInput()
     if (S && S->bInvertLook) I.Look.Y = -I.Look.Y;
     Input = I;
     // Post-round 1-key Instant Rematch (R) & Day/Night Flip (N)
-    if (Hall && Hall->Winner >= 0 && (GetNetMode() == NM_Standalone || HasAuthority()))
+    if (Hall && Hall->Winner >= 0 && Hall->Together.Room == EFBGame::None && (GetNetMode() == NM_Standalone || HasAuthority()))
     {
         if (PC->WasInputKeyJustPressed(EKeys::R) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))
         {
@@ -651,6 +660,12 @@ void AFirebirdCharacter::Tick(float DeltaSeconds)
 
     if (!bAutoDriven) ReadInput();
     FFirebirdInput I = Input;
+    if (const auto* Match = AFBHall::Get(GetWorld()); Match && Match->Together.Versus() && Match->Together.Game != EFBGame::Flags)
+    {
+        if (Match->Together.Blind(PlayerIndex)) I = FFirebirdInput();
+        I.bFireHeld = I.bFirePressed = I.bThrow = I.bFist = I.bBell = I.bReload = false;
+        Input.bAimHeld = I.bAimHeld = false;
+    }
     // one-shot presses are consumed this frame
     Input.bJump = Input.bDash = Input.bFist = Input.bCrouchPressed = Input.bFirePressed = Input.bReload = Input.bBell = Input.bUse = Input.bPing = Input.bSalute = Input.bThrow = false;
     Input.Slot = Input.Cycle = 0;

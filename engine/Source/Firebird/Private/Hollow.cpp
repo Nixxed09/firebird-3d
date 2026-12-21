@@ -12,6 +12,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "FBBody.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "EngineUtils.h"
@@ -634,6 +635,11 @@ void AHollow::Swarm(const FFBSense& S, float Dt)
 // host: who to fight, where to stand, when to throw, when the crack closes
 void AHollow::Think(float Dt)
 {
+    if (bRaider && State == EHollowState::Chase)
+    {
+        Go(FBTogether::Base(), Dt);
+        return;
+    }
     FFBSense S;
     if (!Sense(S, Dt)) return;
     switch (State)
@@ -960,29 +966,20 @@ void AHollow::Multi_Break_Implementation(bool bReleased, FVector_NetQuantizeNorm
     if (!bMan) AFBFx::Burst(GetWorld(), At, 18, FB::Ash * 3.f, 420.f, 0.9f, 12.f, 900.f, 0.f);   // an old shell crumbles
     SetSeams(FLinearColor::Black, 0.f);
 
-    // Hybrid Bone-Targeted Ragdoll KO: if the skeletal mesh has a valid PhysicsAsset, let UE physics
-    // tumble the body naturally across stairs/crates from the exact killing blow!
+    // A person falls as a body: the shared GamesOS joints and weights (FBBody), pushed where the killing
+    // blow landed and carrying the speed he had. Anything that is not a person keeps the animated fall.
     USkeletalMeshComponent* M = GetMesh();
-    if (M && M->GetSkeletalMeshAsset() && M->GetPhysicsAsset() && !bReleased)
+    const FName TargetBone = (M && Part == TEXT("head") && M->GetBoneIndex(TEXT("head")) != INDEX_NONE) ? FName(TEXT("head"))
+        : (M && M->GetBoneIndex(TEXT("chest")) != INDEX_NONE ? FName(TEXT("chest")) : FName(TEXT("pelvis")));
+    const FVector ImpulseDir = (FVector(HitDir).GetSafeNormal2D() + FVector(0.f, 0.f, 0.34f)).GetSafeNormal();
+    const float ClampedVel = FMath::Clamp(HitForce, 320.f, 980.f) / FMath::Max(1.f, float(GetActorScale3D().Z));
+    if (M && !bReleased && FBBody::Knockout(M, GetVelocity(), ImpulseDir * ClampedVel, TargetBone))
     {
         bRagdolled = true;
-        M->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-        M->SetCollisionResponseToAllChannels(ECR_Ignore);
-        M->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
-        M->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
-        M->SetAllBodiesSimulatePhysics(true);
-        M->SetSimulatePhysics(true);
-        M->WakeAllRigidBodies();
-
-        const FName TargetBone = (Part == TEXT("head") && M->GetBoneIndex(TEXT("head")) != INDEX_NONE) ? FName(TEXT("head"))
-            : (M->GetBoneIndex(TEXT("chest")) != INDEX_NONE ? FName(TEXT("chest")) : FName(TEXT("pelvis")));
-        const FVector ImpulseDir = (FVector(HitDir).GetSafeNormal2D() + FVector(0.f, 0.f, 0.34f)).GetSafeNormal();
-        const float ClampedVel = FMath::Clamp(HitForce, 320.f, 980.f) / FMath::Max(1.f, float(GetActorScale3D().Z));
-        M->AddImpulse(ImpulseDir * ClampedVel, TargetBone, true);   // bVelChange=true -> consistent punchy tumble regardless of mass
     }
     else if (Anim)
     {
-        // Clean animated knockback fallback when a mesh has no PhysicsAsset
+        // Clean animated knockback fallback when a mesh is not a person
         Anim->KickZone(HitDir, Part, 28.f / FMath::Max(1.f, float(GetActorScale3D().Z)));
     }
 }

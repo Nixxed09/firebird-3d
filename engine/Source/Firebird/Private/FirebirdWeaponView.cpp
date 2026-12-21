@@ -2,6 +2,7 @@
 // Part 1, what they do, is FirebirdWeapons.cpp. The poses are numbers in FBWeapons.cpp.
 #include "FirebirdCharacter.h"
 #include "Firebird.h"
+#include "FBHall.h"
 #include "FBArt.h"
 #include "FBFx.h"
 #include "FBWeaponModel.h"
@@ -312,7 +313,8 @@ void AFirebirdCharacter::UpdateWeapon(float DeltaSeconds)
         bScopeHidden = false;
     }
     // through a scope you see the scope, not the gun around it
-    const bool bHide = Weapon().bScope && AimBlend > .82f;
+    const AFBHall* Match = AFBHall::Get(GetWorld());
+    const bool bHide = (Match && Match->Together.Unarmed()) || (Weapon().bScope && AimBlend > .82f);
     if (bHide != bScopeHidden)
     {
         bScopeHidden = bHide;
@@ -447,12 +449,14 @@ void AFirebirdCharacter::UpdateBodyGun()
     if (!BodyGun) return;
     const uint8 Kind = Held[Slot].IsEmpty() ? 0 : Held[Slot].Kind;
     // put away while down; otherwise held, pointing the way the forearm points (low at rest, level when the Fire clip raises the arm)
-    if (ShownBody != Kind || BodyGun->IsVisible() == bDead)
+    const AFBHall* Match = AFBHall::Get(GetWorld());
+    const bool Stowed = bDead || (Match && Match->Together.Unarmed());
+    if (ShownBody != Kind || BodyGun->IsVisible() == Stowed)
     {
         BodyWeapon(Kind);
         ShownBody = Kind;
-        BodyGun->SetVisibility(!bDead);
-        for (auto& Root : BodyRoots) Root.Value->SetVisibility(!bDead && Root.Key == Kind, true);
+        BodyGun->SetVisibility(!Stowed);
+        for (auto& Root : BodyRoots) Root.Value->SetVisibility(!Stowed && Root.Key == Kind, true);
         BodyMuzzle->SetRelativeLocation(FBWeapons::Get(Kind).Muzzle * (Kind ? .72f : 1.f) + FVector(1, 0, 0));
     }
     const USkeletalMeshComponent* Visual = GetMesh();
