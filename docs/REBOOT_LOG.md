@@ -2,6 +2,28 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, The Bookseller's Bell
+
+**Built on WhiteNova.** The [market route](LEVELS.md#build-the-next-street)
+adds the bookseller's warning bell to the campaign road. Try it with
+`Play-Booksellers-Bell.cmd` at the arch or `Play-Market-Gate.cmd` for the
+full approach. The timing window follows the Clockhound's windup.
+
+**Bot-played in solo.** `Build-Firebird.cmd -Check bookseller -CheckOnly`
+passed all five checks in the local playable copy. The bot rang the bell
+early, caught the flash with its second shot, released the Hound with the
+Ember Fist and climbed the back stair. The solo wave fell from seven to
+five and sparks rose from 106 to 118 at the desk. The gate check passed
+16 traversal and six combat checks. Shooting the foreleg instead left
+the full wave in place and the bot dodged with 100 health.
+
+**Seen in Unreal.** The silent 768 by 432 software capture has 385 frames
+including eight stills. The thin blue ring is subtle in sunlight. A wider
+ripple confirms success. Look for the arch between the bell and wagon,
+then the stairs on the left outside the shop. The last frame shows Odo's
+message and 118 sparks. At this size the convoy banner briefly overlaps
+the squad display upstairs. Human timing, sound and co-op remain untested.
+
 ## 2026-12-20, One Sixgun across three streets
 
 **Built locally on WhiteNova.** [First Torches, Market Gate and Bellfounders' Row](LEVELS.md#build-the-next-street)

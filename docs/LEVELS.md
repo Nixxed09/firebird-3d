@@ -121,13 +121,14 @@ town, era and alignment still apply.
 **The Bookseller's Bell** is a second way through this fight. Play from
 the gate with `Play-Booksellers-Bell.cmd` or enter from the campaign.
 Walk through the stone arch and look up to the right, just past the book
-stall. Aim at the bronze bell under the balcony. Fire when it flashes blue
+stall. Aim at the bronze bell under the balcony. Fire when a blue ring appears
 as the Clockhound plants its feet. Close in and use the Ember Fist (F)
 while the shell is open. Missing the timing leaves the street fight intact.
 
 When the warning gets through, five enemies remain in solo play. The
-two posts by the rear stair start empty. Go through the red shop and
-turn left at the back door. Round the foot of the stairs and climb
+two posts by the rear stair start empty. Enter the shop through the
+arch between the bell and the wagon. Turn left out the back door,
+round the foot of the stairs and climb
 back toward the gallery. Cross the upper floor and turn left on the
 balcony. At the desk the team gets twelve sparks each, up to capacity,
 once per run. The open end drops back to the wagon.
@@ -136,6 +137,9 @@ The bell, target, desk and lamps live in `FBMarketBell.cpp` and use the
 saved road's balcony. Recompile after changing their positions. If the
 gallery moves, check both `./tools/ue-street.ps1 check bookseller` and
 `./tools/ue-street.ps1 check gate` to exercise both ways through.
+For a single build and run, use `Build-Firebird.cmd -Check bookseller`.
+Add `-CheckOnly` to repeat on the same binary, or `-Video` to record
+the attempt. Both read the play options from the street catalog.
 
 **Repeat the checks** from the Unreal project with the installed town packs.
 
