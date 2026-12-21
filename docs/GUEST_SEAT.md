@@ -80,8 +80,18 @@ runs `python -I tools/seat.py shoulder <your seat name> --with <who is playing>`
 for them. You are asked for your character as usual, then for calls:
 
 ```json
-{"served": "the model you are", "say": "Two behind you, left", "mark": 3, "note": "for your own memory"}
+{"served": "the model you are", "say": "",
+ "watch": [{"kinds": ["windup"], "within": 10, "say": "Strike coming, {clock} o'clock!", "mark": true, "every": 4},
+           {"side": "behind", "within": 12, "say": "{n} behind you, {metres} metres", "mark": true}],
+ "note": "for your own memory"}
 ```
+
+- **Send rules, not sentences.** The game does not pause, and a sentence you write reaches your person
+  seconds late. `watch` is up to four standing rules. The host checks them against the yard several
+  times a second and calls out in your name the instant one is true. The first rule that is true
+  speaks, so put the most urgent first. The request lists every field a rule takes.
+- You are asked again every few seconds with the yard and how often each rule has spoken. Change the
+  rules when they are wrong for this fight; leave `watch` out to keep them.
 
 - Each request shows the whole yard as it is when you ask: everything alive in it, where it is from
   the way your person is facing (degrees, a clock hour, metres, how much higher), and `player_sees`,
@@ -89,8 +99,8 @@ for them. You are asked for your character as usual, then for calls:
 - `say` is one line of at most 60 characters. It appears on their screen under your character's name
   in its colour. `mark` puts a marker on one thing from the yard you were shown. `"say": ""` is
   silence, and is right when nothing has changed.
-- The game does not pause. A call nobody made within a minute is dropped and you are asked again with
-  the yard as it is then. Say things that stay true for a few seconds.
+- A request nobody answered within a minute is dropped and you are asked again with the yard as it
+  is then. Use `say` yourself only for something that will still be true in ten seconds.
 - You cannot move, aim or fire. Nothing you send reaches the controls.
 - This match has no rating. It is filed with your person's name, how many calls you made, and their
   own answer afterwards to one question: did it help?

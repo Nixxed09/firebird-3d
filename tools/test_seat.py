@@ -205,6 +205,7 @@ class SeatTests(unittest.TestCase):
                     call = json.loads((box / "call.json").read_text(encoding="utf-8"))
                     if call["serial"] > len(shown):
                         shown.append(call)
+                        yard["heard"] = call["serial"]
                 time.sleep(.1)
             agent.publish(folder / "report.json", dict(outcome="won"))
             return 0
@@ -225,30 +226,38 @@ class SeatTests(unittest.TestCase):
             job = seat.pilot_next(5)
             self.assertEqual(job["kind"], "call")
             self.assertIn('"player_sees": false', job["text"])
+            rule = dict(within=10, side="behind", say="{n} behind you, {clock} o'clock", mark=True, every=3)
             for bad in (dict(served="m", say="x" * 61), dict(served="m", say="ok", mark=9),
-                        dict(served="m", say="ok", actions=[]), dict(say="ok")):
+                        dict(served="m", say="ok", actions=[]), dict(say="ok"),
+                        dict(served="m", say="", watch=[dict(rule, within=99)]),
+                        dict(served="m", say="", watch=[dict(rule, say="{secret}")]),
+                        dict(served="m", say="", watch=[dict(rule, side="above")]),
+                        dict(served="m", say="", watch=[dict(rule, fire=True)]),
+                        dict(served="m", say="", watch=[rule] * 5)):
                 with self.subTest(bad=bad), self.assertRaises(ValueError):
                     seat.pilot_exchange(dict(id=job["id"], answer=bad))
-            seat.pilot_exchange(dict(id=job["id"], answer=dict(served="test-model", say="One behind you", mark=1)))
-            silent = seat.pilot_next(5)
-            seat.pilot_exchange(dict(id=silent["id"], answer=dict(served="test-model", say="")))
-            third = seat.pilot_next(5)
-            self.assertIn('["One behind you"]', third["text"])
-            seat.pilot_exchange(dict(id=third["id"], answer=dict(served="test-model", say="Still behind you")))
+            # A rule that is not true stays silent; the one that is true speaks without the pilot.
+            seat.pilot_exchange(dict(id=job["id"], answer=dict(served="test-model", say="", watch=[
+                dict(rule, side="ahead", say="never"), rule])))
             done = seat.pilot_next(8)
             while done["state"] != "finished":
                 if done["state"] == "your turn":
+                    self.assertIn('"side": "behind"', done["text"])
                     seat.pilot_exchange(dict(id=done["id"], answer=dict(served="test-model", say="")))
                 done = seat.pilot_next(8)
             thread.join(10)
-            self.assertEqual([(c["serial"], c["say"], c["name"], c["colour"]) for c in shown],
-                             [(1, "One behind you", "Minerva", "#F4F1E8"), (2, "Still behind you", "Minerva", "#F4F1E8")])
-            self.assertEqual(shown[0]["mark"], 1)
+            self.assertEqual([(c["serial"], c["say"], c["name"], c["colour"], c["mark"]) for c in shown[:2]],
+                             [(n, "1 behind you, 6 o'clock", "Minerva", "#F4F1E8", 1) for n in (1, 2)])
             row = json.loads((self.tmp / "shoulder.jsonl").read_text().strip())
-            self.assertEqual((row["player"], row["calls"], row["helped"], row["outcome"]), ("bot:brawler", 2, None, "won"))
+            self.assertEqual((row["player"], row["helped"], row["outcome"]), ("bot:brawler", None, "won"))
+            self.assertGreaterEqual(row["calls"], 2)
             calls = [json.loads(x) for x in (self.tmp / "runs" / row["run"] / "shoulder" / "calls.jsonl").read_text().splitlines()]
-            self.assertEqual([c["serial"] for c in calls[:3]], [1, None, 2])
-            self.assertEqual(calls[0]["asked"]["yard"][0]["clock"], 6)
+            self.assertEqual(len(calls[0]["watch"]), 2)
+            spoken = [c for c in calls if c.get("serial")]
+            self.assertEqual((spoken[0]["rule"], spoken[0]["yard"]["yard"][0]["clock"]), (1, 6))
+            self.assertGreaterEqual(spoken[1]["yard"]["seconds"] - spoken[0]["yard"]["seconds"], 3)
+            checks = [c for c in calls if "shown" in c]
+            self.assertTrue(checks and all(c["still_true"] and c["late"] <= 1.5 for c in checks), checks)
             self.assertFalse((self.tmp / "guests.jsonl").exists())
             seat.verdict(row["run"], "yes", "it warned me")
             self.assertTrue(json.loads((self.tmp / "shoulder.jsonl").read_text().splitlines()[-1])["helped"])

@@ -71,11 +71,13 @@ SHOULDER = agent.ROOT / "captures" / "league" / "shoulder.jsonl"
 CALL_SECONDS = 60             # a call nobody made in a minute is dropped; the game never waits
 CALL_GAP = 1.5                # seconds between calls, so the screen is not a ticker
 SAY = 60
+MAX_WATCH = 4
+WATCH_GAP = 2.5               # game seconds between calls a rule makes, so one can be read
 CALL_RULES = (
     "You are on the shoulder of a person playing Firebird. You do not play and cannot touch the controls. "
     "You see the whole yard; they see only their screen. Call out one thing that is true and useful to "
     "them right now, or stay silent.\n"
-    "Reply with exactly these keys: served (the model you are), say, and optionally mark and note.\n"
+    "Reply with exactly these keys: served (the model you are), say, and optionally watch, mark and note.\n"
     f"say is one line of at most {SAY} characters in plain words a player reads in a glance, such as "
     "\"Two behind you, left\". Use \"\" to stay silent; silence is a good answer when nothing has changed.\n"
     "mark is the id of one thing in the yard to put a marker on for them. note is for your own memory.\n"
@@ -84,14 +86,63 @@ CALL_RULES = (
     "facing (right positive, near 180 or -180 is behind), the same as a clock hour (12 ahead, 3 right, "
     "6 behind, 9 left), metres away, how many metres higher it stands, and player_sees: whether it is "
     "on their screen in the open. What they cannot see is what you are for.\n"
-    "The game does not pause for you. By the time they read your call a second or more has passed, so "
-    "say things that stay true for a few seconds and never give a fine aiming angle."
+    "The game does not pause for you. A sentence you write now reaches them seconds later, and the yard "
+    "has moved by then. So the best thing you can send is watch: up to "
+    f"{MAX_WATCH} standing rules the host checks against the yard several times a second and calls "
+    "out in your name the instant one is true. Each rule is {\"within\": metres, \"say\": \"...\"} plus "
+    "any of: side (ahead, right, left, behind or any; default any), kinds (a list from enemy, windup, "
+    "cracked, titan, rival; default all), unseen (default true: count only what the player cannot see), "
+    "count (how many must match, default 1), every (seconds before the same rule may speak again, 3 to "
+    "30, default 6) and mark (true to put a marker on the nearest match). In a rule's say, {n} is how "
+    "many match, {clock} the nearest one's clock hour and {metres} its distance. Rules are checked in "
+    "order and the first that is true speaks, so put the most urgent first. Sending watch replaces "
+    "your rules; leave it out to keep them; send [] to clear them. Your rules as they stand, and how "
+    "often each has spoken, are shown below.\n"
+    "Use say only for something that will still be true in ten seconds, and never give a fine aiming angle."
 )
+SIDES = dict(any=lambda b: True, ahead=lambda b: abs(b) <= 45, right=lambda b: 45 < b <= 135,
+             left=lambda b: -135 <= b < -45, behind=lambda b: abs(b) > 135)
+KINDS = ("enemy", "windup", "cracked", "titan", "rival")
+
+
+def check_watch(watch):
+    if not isinstance(watch, list) or len(watch) > MAX_WATCH:
+        raise ValueError(f"watch is a list of at most {MAX_WATCH} rules.")
+    rules = []
+    for rule in watch:
+        if not isinstance(rule, dict) or rule.keys() - {"within", "say", "side", "kinds", "unseen", "count", "every", "mark"}:
+            raise ValueError("A rule takes within, say, side, kinds, unseen, count, every and mark only.")
+        within, say = rule.get("within"), rule.get("say")
+        side, kinds = rule.get("side", "any"), rule.get("kinds", list(KINDS))
+        count, every = rule.get("count", 1), rule.get("every", 6)
+        numbers = all(type(n) in (int, float) for n in (within, count, every))
+        if not numbers or not 1 <= within <= 60 or not 1 <= count <= 12 or not 3 <= every <= 30:
+            raise ValueError("within is 1 to 60 metres, count 1 to 12, every 3 to 30 seconds.")
+        if not isinstance(say, str) or not say.strip() or len(say) > SAY or "\n" in say:
+            raise ValueError(f"A rule's say is one line of at most {SAY} characters.")
+        try:
+            say.format(n=1, clock=12, metres=1)
+        except (KeyError, IndexError, ValueError):
+            raise ValueError("A rule's say may use {n}, {clock} and {metres} only.") from None
+        if side not in SIDES or not isinstance(kinds, list) or not kinds or set(kinds) - set(KINDS):
+            raise ValueError("side is ahead, right, left, behind or any; kinds is a list from " + ", ".join(KINDS) + ".")
+        if type(rule.get("unseen", True)) is not bool or type(rule.get("mark", False)) is not bool:
+            raise ValueError("unseen and mark are true or false.")
+        rules.append(dict(within=within, say=say.strip(), side=side, kinds=kinds, unseen=rule.get("unseen", True),
+                          count=int(count), every=every, mark=rule.get("mark", False)))
+    return rules
+
+
+def matches(rule, yard):
+    """What in the yard a rule is about, nearest first. The rule is true when there are at least count."""
+    found = [t for t in yard.get("yard", []) if t["kind"] in rule["kinds"] and t["metres"] <= rule["within"]
+             and SIDES[rule["side"]](t["bearing"]) and not (rule["unseen"] and t["player_sees"])]
+    return sorted(found, key=lambda t: t["metres"]) if len(found) >= rule["count"] else []
 
 
 def check_call(answer, yard):
-    if not isinstance(answer, dict) or answer.keys() - {"served", "say", "mark", "note"}:
-        raise ValueError("Answer with served, say, mark and note only.")
+    if not isinstance(answer, dict) or answer.keys() - {"served", "say", "watch", "mark", "note"}:
+        raise ValueError("Answer with served, say, watch, mark and note only.")
     if not isinstance(answer.get("served"), str) or not answer["served"].strip():
         raise ValueError("served names the model you are.")
     say = answer.get("say")
@@ -100,7 +151,7 @@ def check_call(answer, yard):
     mark = answer.get("mark")
     if mark is not None and mark not in [t["id"] for t in (yard or {}).get("yard", [])]:
         raise ValueError("mark is the id of something in the yard you were shown.")
-    return dict(say=say.strip(), mark=mark)
+    return dict(say=say.strip(), mark=mark, rules=check_watch(answer["watch"]) if "watch" in answer else None)
 
 
 def read_yard(folder):
@@ -162,7 +213,7 @@ class Seat:
 
     def __init__(self, name, token):
         self.spec, self.token = f"agent:{name}", token
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()   # the request text is built while it is held
         self.client = None
         self.job = None            # the open request: dict(id, kind, text)
         self.answers = queue.Queue()
@@ -173,6 +224,9 @@ class Seat:
         self.fresh = None          # for a call: builds the request text when the pilot asks, not before
         self.asked = None          # the yard the pilot was shown for the open call
         self.calls = 0             # calls put on the player's screen
+        self.rules, self.spoke = [], []    # the pilot's standing rules, and the game second each last spoke
+        self.said = []
+        self.rule_log = []
 
     # --- the match thread -------------------------------------------------------------------
     def decide(self, view, _mem):
@@ -194,9 +248,52 @@ class Seat:
                 return None        # the moment passed; ask again with the yard as it is now
             raise RuntimeError(f"The pilot did not answer within {ANSWER_SECONDS} seconds") from None
 
+    def show(self, folder, avatar, say, mark, row):
+        """Put one call on the player's screen and keep it, with what was true, in calls.jsonl."""
+        with self.lock:
+            self.calls += 1
+            serial = self.calls
+            self.said.append(say)
+            tmp = folder / "call.tmp"
+            tmp.write_text(json.dumps(dict(serial=serial, say=say, mark=mark, name=avatar["name"],
+                                           colour=avatar["colour"])), encoding="utf-8")
+            os.replace(tmp, folder / "call.json")
+            with (folder / "calls.jsonl").open("a", encoding="utf-8") as f:
+                f.write(json.dumps(dict(serial=serial, say=say, mark=mark, served=self.served, **row)) + "\n")
+        return serial
+
+    def watch_out(self, folder, avatar, stop):
+        """Checks the pilot's rules against each new yard and speaks the first that is true, at once."""
+        last, quiet, owed = None, 0, []
+        while not stop.wait(.05):
+            yard = read_yard(folder)
+            if not yard or yard["seconds"] == last:
+                continue
+            last = now = yard["seconds"]
+            for check in [c for c in owed if yard.get("heard", 0) >= c["serial"]]:
+                # The first yard published after the game showed the call: was it still true then?
+                owed.remove(check)
+                with (folder / "calls.jsonl").open("a", encoding="utf-8") as f:
+                    f.write(json.dumps(dict(shown=check["serial"], seconds=now, late=round(now - check["at"], 2),
+                                            still_true=bool(matches(check["rule"], yard)))) + "\n")
+            if yard["winner"] >= 0 or yard["dead"] or now < quiet:
+                continue
+            with self.lock:
+                rules, spoke = self.rules, self.spoke
+            for n, rule in enumerate(rules):
+                found = matches(rule, yard)
+                if found and now >= spoke[n]:
+                    spoke[n], quiet = now + rule["every"], now + WATCH_GAP
+                    say = rule["say"].format(n=len(found), clock=found[0]["clock"], metres=found[0]["metres"])[:SAY]
+                    serial = self.show(folder, avatar, say, found[0]["id"] if rule["mark"] else None,
+                                       dict(rule=n, yard=yard))
+                    owed.append(dict(serial=serial, rule=rule, at=now))
+                    self.rule_log.append(n)
+                    break
+
     def call_out(self, folder, avatar, stop):
-        """Runs beside the match. Each answered call goes to the player's screen and into calls.jsonl."""
-        serial, said, last = 0, [], None
+        """Runs beside the match. Asks the pilot for rules and calls; rules are spoken by watch_out."""
+        last = None
         while not stop.wait(CALL_GAP):
             yard = read_yard(folder)
             if not yard or yard["seconds"] == last or yard["winner"] >= 0:
@@ -205,27 +302,26 @@ class Seat:
 
             def fresh():
                 self.asked = read_yard(folder) or yard
+                with self.lock:
+                    rules = [dict(r, spoken=sum(1 for c in self.rule_log if c == n)) for n, r in enumerate(self.rules)]
                 return "\n\n".join([
-                    CALL_RULES, "Your last calls, oldest first: " + json.dumps(said[-4:]),
+                    CALL_RULES, "Your rules now: " + json.dumps(rules),
+                    "The last calls made in your name, oldest first: " + json.dumps(self.said[-4:]),
                     "Your note to yourself: " + (self.note or "(none yet)"),
                     "The yard now:\n" + json.dumps(self.asked)])
             answer = self.request("call", "", fresh)
             if stop.is_set() or not answer:
                 continue
             self.note = str(answer.get("note", self.note))[:600]
-            row = dict(say=answer["say"], mark=answer["mark"], served=self.served, asked=answer["asked"],
-                       sent=read_yard(folder))
+            if answer["rules"] is not None:
+                with self.lock:
+                    self.rules, self.spoke = answer["rules"], [0] * len(answer["rules"])
+                with (folder / "calls.jsonl").open("a", encoding="utf-8") as f:
+                    f.write(json.dumps(dict(watch=answer["rules"], served=self.served,
+                                            seconds=(read_yard(folder) or yard)["seconds"])) + "\n")
             if answer["say"]:
-                serial += 1
-                self.calls = serial
-                said.append(answer["say"])
-                tmp = folder / "call.tmp"
-                tmp.write_text(json.dumps(dict(serial=serial, say=answer["say"], mark=answer["mark"],
-                                               name=avatar["name"], colour=avatar["colour"])), encoding="utf-8")
-                os.replace(tmp, folder / "call.json")
-            with (folder / "calls.jsonl").open("a", encoding="utf-8") as f:
-                f.write(json.dumps(dict(serial=serial if answer["say"] else None, **row)) + "\n")
-        return serial
+                self.show(folder, avatar, answer["say"], answer["mark"],
+                          dict(asked=answer["asked"], sent=read_yard(folder)))
 
     def dress(self, record):
         """Found the seat's avatar, or return to it. Saved on this PC before the match starts."""
@@ -426,6 +522,8 @@ def shoulder(name, person, bot, mode, level, seconds, port, address=None, play=a
         caller = threading.Thread(target=seat.call_out, args=(folder, avatar, stop), daemon=True)
         os.environ["FIREBIRD_SHOULDER"] = str(folder)
         caller.start()
+        watcher = threading.Thread(target=seat.watch_out, args=(folder, avatar, stop), daemon=True)
+        watcher.start()
         outcome = None
         if bot:
             args = argparse.Namespace(mode=mode, map=level, skill=2, film=False, driver=bot, seconds=seconds)
@@ -438,6 +536,7 @@ def shoulder(name, person, bot, mode, level, seconds, port, address=None, play=a
         stop.set()
         seat.answers.put(None)     # wake the caller if it is waiting on a call nobody will make
         caller.join(5)
+        watcher.join(5)
         row = dict(date=datetime.date.today().isoformat(), run=run.name, seat=f"guest:{name}", avatar=avatar["name"],
                    player=person or f"bot:{bot}", mode=mode if bot else "the player's choice", outcome=outcome,
                    calls=seat.calls, served=seat.served, served_note="the pilot's own statement, not checked",
