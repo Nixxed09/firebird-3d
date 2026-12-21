@@ -184,7 +184,48 @@ fire_kit.spawn_treaty_lantern(box_fn, light_fn, x, y, z, yaw=0, fire_mats=fm, na
 
 ## 6. Game feel
 
+### Bellfounders' Row
 
+Play with `Play-Firebird.cmd row` or **Quick Play → New Missions → Bellfounders' Row**.
+Keep changes inside this solo encounter. Use the existing town, character and sixgun systems.
+
+| Piece | Source and edit boundary | Check |
+| --- | --- | --- |
+| Street | Place the existing town kit in `tools/editor/build_town.py::bellfounders_row`. Save with `tools/ue-town.ps1 -Moments row -NoShots -NullRHI`. The start faces +X from (-990, 0, 110). Preserve the run down the middle and lateral cover. | The saved level has three pairs tagged Relit0 through Relit2. One light and one bright lantern mesh share each tag. Check the cold glass remains when the hot pair goes dark. |
+| Throw | `FBBellRow.cpp::AFBWickman::Think` samples visible movement until 0.42 seconds before release. The first windup lasts 1.45 seconds, subsequent ones 1.12. | Stand still for the first hit. On a second run, change direction at the click. The brand must keep its old target. |
+| Interrupt | Use the actual animated torch tip and the existing ember zone. The first clean ember hit opens 3.5 seconds for an Ember Fist release. A wound to the leg retains the shared limp. | Shoot the flame, advance and press F. Test waiting out the opening too. Never give release credit for a bullet kill. |
+| Vesper | `FBSixgun.cpp` places bands on the body and index marks on the moving cylinder. `FirebirdWeaponView.cpp` fits the sights. Keep the standard shot ray, ammo and loading gate. | Sight from spawn, fire once, reload and watch the chamber index. Check against a standard sixgun outside the Row. |
+
+Run `tools/ue-capture.ps1 -Scenario row` for the menu, approach, throw, aimed interrupt and release.
+The bot must take an actual projectile hit and finish with one shot and one release.
+Review the pictures and play at ordinary speed before judging timing, legibility or sound.
+
+### First Torches
+
+* `tools/editor/market_breakfast.py` places scanned objects in a local
+  frame. Give each piece a footprint centre, a supporting height in cm
+  and the longest dimension. Use its returned top for the next object.
+  `dress()` replaces only tagged scenery. The Dawn map build calls it.
+  Run the file in Unreal Python to refresh Dawn and the hound material
+  together without rebuilding other towns or importing the crew.
+* `FBClockwork::Index` samples slack, travel, stop and return over a
+  normalized cycle. The Sixgun samples it between successive chamber
+  angles. The hound uses `Skip` for a brief reversal and one tooth of
+  travel. Keep cylinder presentation separate from ammunition and aim.
+* `AFBHound::TakeShot` resolves the traced bone on the host. A body shot
+  jars the nearest wheel. A leg shot selects its folding joint, which
+  remains impaired through recovery. The pose proxy receives the bend
+  and weight transfer. A foreleg costs 12% of launch speed and a rear
+  leg costs 24%. The locked direction, bite and rescue rules stay intact.
+* `M_BG_ClockHound` uses the unposed impact centres for the dent and
+  raised rim. Wheel dimensions in `ue-import-torch-men.py` follow
+  `art/source/clockhound/clockhound.py`. Recheck the shoulder geometry
+  if that model changes. `AFBFx::Impact` gives brass a swept first bounce
+  against world geometry and retires the spark on the second contact.
+* `tools/ue-capture.ps1 -Scenario market` opens the same bookmark as
+  `tools/ue-moment.ps1 market_hound`. It holds movement for the hit
+  comparison, releases the enemy and records a live dodge. Inspect the
+  saved frames alongside the measurements in `summary.json`.
 
 **First playtest.** Walk up to a Torchman. Put a round into his coat. Read which shoulder took the blow, see fibres kick off that spot and find the worn patch again when he raises his arm. Hit his goggles and hear a short metal ping. Read the opening for the Ember Fist at combat distance. Repeat against a charging Clockhound. Its plate should catch the light around a dent and ring like brass. The two enemies should be easy to tell apart even with the HUD off. This is the target. The table below tracks individual pieces of it.
 

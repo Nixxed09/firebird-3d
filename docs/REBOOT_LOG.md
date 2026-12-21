@@ -2,7 +2,156 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, The fun loop: research, bot audit, experiments and duel rule switches
 
+**Asked.** Check the maps and the game, and build the shooter research into the system so it is more fun.
+
+**Did.** `docs/SHOOTER_RESEARCH.md` (lessons and target ranges), `tools/fun_audit.py` (bots on every map
+and mode, scored in `docs/FUN_BOARD.md`), `tools/experiment.py` (one change at a time on one game build)
+and rule R11. Four duel rule sets in `engine/Content/Firebird/Data/Duel/duel-rules.v1.json`: classic
+(default, unchanged), longer, fresh and slower. V or d-pad right on the duel end screen flips
+between two of them, shown only as A and B (now classic and slower).
+
+**Found.** Respawn distance (9 or 15 m) made no clear difference. Moving the porches out to 11 m made
+players meet again sooner, not later, so 7 m stays. Neither brought duels into the 2 to 5 minute target.
+Duels are 20 to 60 s; `longer` had a 63 s median against 44 s for classic, 4 matches each (p about 0.3).
+
+**Proof kind.** Bot matches. `longer` was also run once by itself, to 4-5 in 100 s. Nobody has pressed V
+yet or played `fresh` or `slower`, and no person has judged any of the rules.
+
+**Next.**
+1. Finish the rule comparison: `python -I tools/experiment.py fill tools/experiments/duel-rules.json`.
+   If the game has been rebuilt since 15:55 on 2026-12-20, delete `captures/experiments/duel-rules/runs.json`
+   and use `run` for a fresh round instead: rule sets are only comparable on one build.
+2. Press V on a real end screen with keyboard and controller and check the rules change on the rematch.
+3. The family plays A and B; write the answers in `docs/experiments/duel-rules.md`. Phoenix decides.
+4. Fix from the audit: Twin Yards night (first contact 18 to 62 s), Ashgate town duels (mostly hits
+   from out of view), and bots stuck in the hall's Rush (70%) and Siege (28%).
+
+## 2026-12-20, Family roadmap and one-task briefs
+
+**Asked.** Put the long-term family vision and the steps for other agents into the roadmap.
+
+**Recorded.** [Family milestones](REBOOT_PLAN.md#family-roadmap) connect the existing five-game review to room discovery, motion previews, persistent groups, bot seats, the 16-round library, boss phases, progression and repeat visits. The GamesOS roadmap owns the examples and tests. The master world roadmap separates match changes from permanent world state.
+
+**Checked.** The GamesOS helper resolves 41 briefs including the six existing integration assignments. The GamesOS vision map now connects rooms to Firebird and Firebird to family records as proposed handoffs. This is design work. It adds no gameplay or human playtest evidence. PT-01 is still the first integration task.
+
+## 2026-12-20, An agent league with one record, and rule R12 for saving work
+
+**Did.** `tools/league.py` and `tools/clubs/{claude,gpt}`. Each AI keeps a club: a clan, hero, look and a
+playing brain that only its own model edits, with a history line per turn. Every brain plays with the
+same human-speed turning and a little aim error. Every finished match goes to one record,
+`docs/league/ledger.jsonl`, rated against the house rival's four fixed levels. Matches with a person in
+them stay on this PC (`captures/league/people.jsonl`). The rules are in `docs/AGENT_LEAGUE.md`. Added R12 to
+the plan: commit and push to private within the hour, the HEAD-patch way to commit in shared files,
+nothing to the public origin without the user's yes, and whoever breaks the ship fixes it first.
+
+**Checked.** Offline only so far: the rating sums and the turn cap (72 degrees over a 6-frame action).
+The first live matches are queued behind the duel-rules experiment.
+
+**Proof kind.** Code check only. Nobody has watched a club play yet.
+
+## 2026-12-20, One command for a local build and a Row playtest
+
+**Did.** Run `.\Build-Firebird.cmd` directly from the project folder. It waits
+for playtests before compiling, then plays the encounter from the menu.
+`-Status` locates the current job, compiler log and latest Row runs. Use
+`-CheckOnly` to play the saved build between matches. See the [options](../README.md#from-source).
+
+**Checked.** `pwsh -NoProfile -File tools/test-ue-queue.ps1` passed contention,
+nested calls, stale PID, cleanup and incomplete evidence cases. An initial
+compile stopped at FBDuelRules.cpp line 62. After the duel code was corrected,
+the default command waited 21m 39s for shared Unreal access, built in 29s
+and checked gameplay in 18s. See `captures/builds/editor-20261220-154704-972-80520.log`.
+
+**Bot-played.** All five checks passed in `captures/checks/row-20261220-154733-453-80520`.
+The earlier `-CheckOnly -SoftwareAdapter 1` run also passed and produced seven
+readable 960x540 PNGs in `captures/ue/row-20261220-150818-333-76732`.
+
+**Limits.** Local Windows tooling only. Used the saved map throughout. After
+editing the town generator, use `-RebuildRow` to regenerate it explicitly.
+
+## 2026-12-20, Faster gameplay checks and complete impact recordings
+
+**Did.** The [build launcher](../README.md#from-source) can check gameplay
+without rendering, or record a registered scenario with `-Video`. A waiting
+build stays in the Windows wait list while another job runs. The recorder
+tracks the ticks used for named stills across level changes. The encoder
+includes those ticks, checks the MP4 length and keeps raw frames on failure.
+
+**Bot-played.** First Torches passed nine checks in 35 seconds using the
+saved copy and the headless market scenario. On the development checkout,
+`-Check kinds -CheckOnly` passed eight Hound and Bellkeeper checks in
+15 seconds after the queue. The rendered run with
+`.\Build-Firebird.cmd -Check impacts -Video -SoftwareAdapter 1` passed nine checks.
+The WhiteNova capture in `captures/ue/impacts-20261220-153538-134-52708` has
+229 numbered frames and six stills in a 235-frame, 30 fps movie. Decoded
+frame 180 shows the Clockhound hit. The test used software rendering and no sound.
+
+**Checked.** A 65-second queue test acquired the slot with one wait. Ten
+encoder tests passed, including decoded frame order and failure recovery.
+No human playtest or release in this tooling pass.
+
+**Next.** Use `-Check gun -Video` after changing the Sixgun and compare the
+firing and reload ticks with their named stills.
+
+## 2026-12-20, Play Together handoff across the two repos
+
+**Asked.** Keep the family vision and parallel assignments in the specs so the next agents can pick up the existing build.
+
+**Recorded.** [Play Together integration](REBOOT_PLAN.md#play-together--december-20-integration) points to the GamesOS spec, the five-game branch pair and the WhiteNova review copy. Read that spec before merging the older branch into the current town.
+
+**Checked against saved results.** Windows development build `90da8bd5f871c34e` from `4847fd3` passed 34 frontend checks. The same-PC scripted host and guest recorded a 2-1 Party finish and an undefended core loss. Both source bundles verified. This documentation pass made no engine changes. Separate PCs, a Defense win, family play and managed delivery of these modes remain open.
+
+## 2026-12-20, Bellfounders' Row
+
+**Asked.** Build one street, one enemy and one weapon that work together.
+
+**Did.** Added a solo duel under Quick Play → New Missions. The Wickman takes
+light from successive lanterns before throwing. Vesper is a sighted, brass-inlaid
+variant of the working sixgun. Shoot the flame, then close in and press F while
+the short release window lasts. F5 starts again. See PRIMITIVES_REFERENCE §6.
+
+**Checked.** Saved L_TownRow in the editor and built FirebirdEditor Win64.
+The first run exposed a one-frame lantern delay and a strong reflection behind
+the flame. Moved the bell wagon left, relit the street and made the lamps
+update after the Wickman.
+
+**Bot-played.** `tools/ue-capture.ps1 -Scenario row -SoftwareAdapter 1 -ResX 960 -ResY 540`
+passed all five checks. The first throw took 32 health. One aimed shot interrupted
+the second with five rounds left. One release restored 20 health. Menu, encounter
+frames and summary are in `captures/ue/row-20261220-143204` on WhiteNova.
+
+**Limits.** Local development build only. Software rendering and muted sound.
+No human playtest or Family Arcade release for this encounter.
+
+## 2026-12-20, First Torches at the bookseller's stall
+
+**Local playtest.** Open `Play-First-Torches.cmd` in the development copy.
+The Dawn market has two unfinished place settings, a toppled chair and a
+bookseller's counter. A hit turns a real shoulder or hip wheel, raises a
+lip around the dent and throws sparks that skip off stone. Wounding a leg
+changes the next charge. The Sixgun shares the mechanical stop with the
+hound. See [First Torches](PRIMITIVES_REFERENCE.md#first-torches).
+
+**Bot-played on WhiteNova.** The first recording showed a pivot hiding
+the damaged side. The second build slows the first quarter-second of the
+pivot. All nine checks passed in a headless Dawn run. The Sixgun spent one
+round, the left foreleg took 12 damage, and the hound shifted its weight
+and launched at 1,320 cm/s. A dash after lock made it miss and skid open.
+The development copy keeps the run in `captures/logic/summary.json`.
+
+**Checked on screen.** The rendered repeat passed the same nine checks
+and eight style checks. See `captures/FirstTorches/First-Torches.mp4`
+on WhiteNova for real speed and a half-speed replay. The seven stills
+and measurements are under `captures/ue/market-20261220-135609` in that
+copy. The shot now holds the shoulder in view while sparks scatter
+across the paving. The individual tooth and dent are small at 960 by
+540. The software capture uses reduced shadows and no audio.
+
+**Next.** Have Phoenix call out which leg was hit before the charge,
+with normal graphics and sound. No human verdict or network playtest
+has been recorded for this encounter.
 
 ## 2026-12-20, Brass and dust on Family Arcade
 
