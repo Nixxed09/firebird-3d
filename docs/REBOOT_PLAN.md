@@ -14,7 +14,7 @@ Use the [Firebird family roadmap](https://github.com/Traviseric/ProductOS/blob/m
 | Verify the five integrated modes | PT-01 to PT-06 | Play a full match on two household PCs and ask to play again |
 | Find family | F01 to F04 | See real moving gameplay, choose a recognizable hero and join the intended room |
 | Stay together | F05 to F10 | Vote, change maps together, rotate roles and replace a bot between rounds |
-| Party Night | F11 to F13 and G01 to G13 | Keep Quick Three. Grow to six, ten and sixteen distinct games with surprises and a cup |
+| Playlists | F11 to F13 and G01 to G13 | Keep Quick Three. Playtest all 16 rounds, the Cup, custom sets and Grand Tour |
 | Face the giants | F14 to F16 | Learn each phase, open a route through cover and finish the rescue together |
 | Return tomorrow | F17 to F22 | Keep outfits, heroes, co-op abilities and family trophies. Find a secret or try an optional daily challenge |
 

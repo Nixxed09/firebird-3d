@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "FBTogether.generated.h"
 
-// The room advertises one activity. Party Night changes the current game without travelling.
+// The room advertises one activity. A playlist changes the current game without travelling.
 UENUM()
 enum class EFBGame : uint8 { None, Party, Flags, Hide, Infection, Defense, Festival };
 
@@ -13,7 +13,7 @@ namespace FBTogether
     {
         switch (Game)
         {
-        case EFBGame::Party: return TEXT("PARTY NIGHT");
+        case EFBGame::Party: return TEXT("PLAYLISTS");
         case EFBGame::Flags: return TEXT("CAPTURE THE FLAG");
         case EFBGame::Hide: return TEXT("HIDE AND SEEK");
         case EFBGame::Infection: return TEXT("INFECTION");
