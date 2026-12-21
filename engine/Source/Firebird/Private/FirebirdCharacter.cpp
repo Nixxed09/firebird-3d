@@ -10,6 +10,9 @@
 #include "FBFx.h"
 #include "FBMoment.h"
 #include "FBHall.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "HAL/FileManager.h"
 #include "FBDuelRules.h"
 #include "FBAshgateWorld.h"
 #include "FBUnderworldDirector.h"
@@ -588,9 +591,37 @@ void AFirebirdCharacter::NotePadUse(APlayerController* PC, UFirebirdSession* S)
 
 // ---- the frame ------------------------------------------------------------------------------
 
+// Winner and HallScore are replicated. Record only the local human seat, on
+// both listen server and guest, once per completed round including rematches.
+void AFirebirdCharacter::SavePlayResult()
+{
+    static const FString Folder = FPlatformMisc::GetEnvironmentVariable(TEXT("TENEO_FIREBIRD_RESULTS"));
+    if (Folder.IsEmpty() || GetNetMode() == NM_Standalone || !IsLocallyControlled() ||
+        !Cast<APlayerController>(GetController())) return;
+    const AFBHall* Hall = AFBHall::Get(GetWorld());
+    if (!Hall || Hall->Winner < 0) { bSavedPlayResult = false; return; }
+    if (bSavedPlayResult) return;
+    bSavedPlayResult = true;
+    const TCHAR* Mode = Hall->bArena ? TEXT("Arena") : Hall->bDuel ? TEXT("Duel") :
+        Hall->bRush ? TEXT("Spark Rush") : Hall->bHorde ? TEXT("Swarms") :
+        Hall->bMission ? TEXT("Furnace") : Hall->bContract ? TEXT("Contract") : TEXT("Siege");
+    const bool bWon = Hall->Winner == 0 || Hall->Winner == PlayerIndex + 1;
+    const FDateTime Now = FDateTime::UtcNow();
+    const FString Record = FString::Printf(
+        TEXT("{\"v\":1,\"utc\":%lld,\"mode\":\"%s\",\"won\":%s,\"score\":%d,\"wave\":%d,\"seat\":%d}"),
+        Now.ToUnixTimestamp(), Mode, bWon ? TEXT("true") : TEXT("false"), HallScore, Hall->Wave, PlayerIndex + 1);
+    const FString File = Folder / (FGuid::NewGuid().ToString(EGuidFormats::Digits) + TEXT(".json"));
+    const FString Temp = File + TEXT(".tmp");
+    if (!IFileManager::Get().MakeDirectory(*Folder, true) ||
+        !FFileHelper::SaveStringToFile(Record, *Temp, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) ||
+        !IFileManager::Get().Move(*File, *Temp, false))
+        UE_LOG(LogFirebird, Warning, TEXT("Could not save the round in Teneo Play."));
+}
+
 void AFirebirdCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    SavePlayResult();
     // the figure and the weapon are built once we know who we are (PlayerIndex arrives by replication)
     // (replicated properties arrive before BeginPlay, but whether this one is ours can take a frame)
     if (!bBuilt) { bBuilt = true; BuildBody(); }
