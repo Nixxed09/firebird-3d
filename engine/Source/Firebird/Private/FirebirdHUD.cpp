@@ -1875,6 +1875,21 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
     }
 }
 
+int32 AFirebirdHUD::ScrollFirst(int32 First, int32 Chosen, int32 Count, int32 Visible, bool bLookAhead)
+{
+    Visible = FMath::Max(1, Visible);
+    const int32 Edge = bLookAhead && Visible > 2 ? 1 : 0;
+    First = FMath::Min(First, Chosen - Edge);                    // the chosen row is not above the window
+    First = FMath::Max(First, Chosen + Edge - (Visible - 1));    // and not below it
+    return FMath::Clamp(First, 0, FMath::Max(0, Count - Visible));
+}
+
+void AFirebirdHUD::ScrollMenu(int32 Rows, int32& Chosen)
+{
+    MenuFirst = FMath::Clamp(MenuFirst + Rows, 0, FMath::Max(0, MenuItems.Num() - MenuVisible));
+    Chosen = FMath::Clamp(Chosen, MenuFirst, MenuFirst + MenuVisible - 1);   // the chosen row rides along at the edge
+}
+
 void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
 {
     const float W = Canvas->ClipX, H = Canvas->ClipY;
@@ -1887,6 +1902,8 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         bShownPaused = S->bPaused;
         ScreenT = 0.f;
         ItemEase.Reset();
+        MenuFirst = 0;
+        bMenuLookAhead = true;
     }
     ScreenT += Dt;
     if (S->PickingCards() || S->Screen == EFirebirdScreen::PickPlayers)
@@ -1967,7 +1984,7 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         DrawRect(FBUI::A(FBUI::BrassDark, 0.85f * In), L + 4.f * Sc, Ty + 118.f * Sc, Tw * 0.65f, 1.f * Sc);
         Diamond(L + 4.f * Sc, Ty + 115.f * Sc, 3.6f * Sc, FBUI::A(FBUI::Gold, In));
         Spaced(TEXT("SET THE LIGHT FREE"), 13.5f, FBUI::A(FBUI::Parchment, In), L + 16.f * Sc, Ty + 128.f * Sc, 6.5f * Sc, true);
-        ListY = 236.f * Sc;
+        ListY = 228.f * Sc;   // room for all eight title rows without scrolling
     }
     else
     {
@@ -2029,8 +2046,14 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
     const float RowW = (bCharScreen ? 348.f : 616.f) * Sc, RowH = 46.f * Sc, Size = bMain ? 26.f : 24.f;
     const int32 PreviewHero = (bCharScreen && S->SelectedItem >= 0 && S->SelectedItem < FBHeroes::Count) ? S->SelectedItem : S->HeroIndex;
     UpdateHeroShowcase(bCharScreen, PreviewHero);
-    const int32 VisibleRows = 7;
-    const int32 First = FMath::Clamp(S->SelectedItem - (VisibleRows - 2), 0, FMath::Max(0, MenuItems.Num() - VisibleRows));
+    // as many rows as fit above the line about the chosen item and the key hints
+    float Extra = 0.f;
+    for (const FMenuItem& It : MenuItems) Extra += (It.Header.IsEmpty() ? 0.f : 38.f) + (It.Note.IsEmpty() ? 0.f : 34.f);
+    MenuVisible = FMath::Clamp(FMath::FloorToInt((H / Sc - 94.f - ListY / Sc - Extra) / 49.f), 4, 10);
+    const int32 VisibleRows = MenuVisible;
+    MenuFirst = ScrollFirst(MenuFirst, S->SelectedItem, MenuItems.Num(), VisibleRows, bMenuLookAhead);
+    bMenuLookAhead = false;
+    const int32 First = MenuFirst;
     float Y = ListY;
     for (int32 i = 0; i < MenuItems.Num(); ++i)
     {
@@ -2105,6 +2128,19 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
     {
         const FString More = FString::Printf(TEXT("%d / %d"), S->SelectedItem + 1, MenuItems.Num());
         Txt(More, 11.5f, FBUI::A(FBUI::Brass, 0.80f * In), L - 14.f * Sc + RowW - 22.f * Sc, ListY - 20.f * Sc, 2, true, true, true);
+        // a small brass chevron where there are more rows above or below
+        const float Cx = L - 14.f * Sc + RowW - 10.f * Sc, Cw = 5.f * Sc;
+        const FLinearColor Cc = FBUI::A(FBUI::BrassBright, 0.9f * In);
+        if (First > 0)
+        {
+            DrawLine(Cx - Cw, ListY - 8.f * Sc, Cx, ListY - 13.f * Sc, Cc, 1.6f * Sc);
+            DrawLine(Cx, ListY - 13.f * Sc, Cx + Cw, ListY - 8.f * Sc, Cc, 1.6f * Sc);
+        }
+        if (First + VisibleRows < MenuItems.Num())
+        {
+            DrawLine(Cx - Cw, Y + 1.f * Sc, Cx, Y + 6.f * Sc, Cc, 1.6f * Sc);
+            DrawLine(Cx, Y + 6.f * Sc, Cx + Cw, Y + 1.f * Sc, Cc, 1.6f * Sc);
+        }
     }
 
     // Hero Dossier Plaque on the right when browsing the 20-character roster (leaving the center stage open for the live 3D hero!)

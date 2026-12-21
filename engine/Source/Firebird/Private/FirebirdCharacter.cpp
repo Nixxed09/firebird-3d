@@ -319,18 +319,26 @@ void AFirebirdCharacter::ReadInput()
         if (S->IsRoomForm() && Pressed({ EKeys::Gamepad_FaceButton_Left })) { S->SelectedItem = 0; S->TypeRoomChar(8); return; }
         if (N == 0) return;
         const bool Form = S->IsRoomForm();
-        if (Pressed({ EKeys::Down, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_LeftStick_Down }) || (!Form && Pressed({ EKeys::S }))) { S->SelectedItem = (S->SelectedItem + 1) % N; FB::Sound2D(this, TEXT("ui_tick")); }
-        if (Pressed({ EKeys::Up, EKeys::Gamepad_DPad_Up, EKeys::Gamepad_LeftStick_Up }) || (!Form && Pressed({ EKeys::W }))) { S->SelectedItem = (S->SelectedItem + N - 1) % N; FB::Sound2D(this, TEXT("ui_tick")); }
+        if (Pressed({ EKeys::Down, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_LeftStick_Down }) || (!Form && Pressed({ EKeys::S }))) { S->SelectedItem = (S->SelectedItem + 1) % N; Hud->bMenuLookAhead = true; FB::Sound2D(this, TEXT("ui_tick")); }
+        if (Pressed({ EKeys::Up, EKeys::Gamepad_DPad_Up, EKeys::Gamepad_LeftStick_Up }) || (!Form && Pressed({ EKeys::W }))) { S->SelectedItem = (S->SelectedItem + N - 1) % N; Hud->bMenuLookAhead = true; FB::Sound2D(this, TEXT("ui_tick")); }
         S->SelectedItem = FMath::Clamp(S->SelectedItem, 0, N - 1);
+        // the wheel moves a long list; the chosen row stays where it is unless it would leave the screen
+        const bool bListScreen = !S->PickingCards() && S->Screen != EFirebirdScreen::PickPlayers;
+        const int32 Wheel = int32(Pressed({ EKeys::MouseScrollDown })) - int32(Pressed({ EKeys::MouseScrollUp }));
+        if (Wheel && bListScreen) Hud->ScrollMenu(Wheel, S->SelectedItem);
         // the mouse: pointing at a row chooses it (only when the mouse moves, so it never fights the keys)
         int32 Pick = -1, Dir = 0;
         float Mx = 0.f, My = 0.f;
-        const bool bMouse = PC->GetMousePosition(Mx, My);
-        const bool bClick = bMouse && PC->WasInputKeyJustPressed(EKeys::LeftMouseButton);
+        // a test run has no pointer of its own: it points and clicks through MenuTestMouse
+        const bool bAuto = FParse::Param(FCommandLine::Get(), TEXT("FBAuto"));
+        const bool bMouse = bAuto ? MenuTestMouse.X >= 0 : PC->GetMousePosition(Mx, My);
+        if (bAuto && bMouse) { Mx = MenuTestMouse.X; My = MenuTestMouse.Y; }
+        const bool bClick = bMouse && (bAuto ? bMenuTestClick : PC->WasInputKeyJustPressed(EKeys::LeftMouseButton));
+        bMenuTestClick = false;
         const bool bMoved = bMouse && LastMenuMouse.X >= 0 && FVector2D::Distance(FVector2D(Mx, My), LastMenuMouse) > 1.f;
         if (bMouse) LastMenuMouse = FVector2D(Mx, My);
         auto In = [Mx, My](const FVector2D& Min, const FVector2D& Max) { return Mx >= Min.X && Mx <= Max.X && My >= Min.Y && My <= Max.Y; };
-        if ((bMoved && !Form && !FParse::Param(FCommandLine::Get(), TEXT("FBAuto"))) || bClick)
+        if ((bMoved && !Form) || bClick)
             for (int32 i = 0; i < N; ++i)
             {
                 const AFirebirdHUD::FMenuItem& It = Hud->MenuItems[i];

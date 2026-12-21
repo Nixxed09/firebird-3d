@@ -184,6 +184,9 @@ public:
 
     // automation: when true, ReadInput is skipped and Input is what the driver set
     bool bAutoDriven = false;
+    // test runs point at the menus with these (screen pixels; X below zero means no pointer)
+    FVector2D MenuTestMouse = FVector2D(-1, -1);
+    bool bMenuTestClick = false;
     FFirebirdInput Input;
 
     // feel and co-op numbers for proofs

@@ -166,7 +166,86 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
         if (S->Mode != EFirebirdSessionMode::Menu || Hud->MenuItems.Num() == 0 || !Step(3.f)) break;
         Proof(TEXT("title_items"), Labels() == TEXT("PLAY, PLAY LAN, PLAY WITH FAMILY, QUICK PLAY, CHARACTER, SETTINGS, CONTROLS, QUIT"), Labels());
         Proof(TEXT("party_rules"), FBParty::CheckRounds(), TEXT("16-game schedule, voting, all 13 new games won and timed out"));
+        Proof(TEXT("title_fits_without_scrolling"), Hud->MenuVisible >= Hud->MenuItems.Num() && Hud->MenuItems.Last().Max.Y > 0,
+            FString::Printf(TEXT("%d rows shown of %d"), Hud->MenuVisible, Hud->MenuItems.Num()));
         Shot(TEXT("01-title"));
+        Stage = 300;
+        break;
+    // The mouse on the menus: pointing at any row chooses that row and the list stays where it is.
+    // 300-302 the title, 303-306 the long Golden Town list, with the wheel and a click.
+    case 300:
+    case 304:
+    {
+        // the title is walked from its last row up, the long list from the top of its window down
+        const bool bTitle = Stage == 300;
+        if (!Step(.2f)) break;
+        HoverRow = bTitle ? FMath::Min(Hud->MenuVisible, Hud->MenuItems.Num()) - 1 : 0;
+        HoverBad = HoverWait = 0;
+        HoverAsked = -1;
+        HoverFirst = Hud->MenuFirst;
+        P->MenuTestMouse = FVector2D(1, 1);   // the pointer arrives; pointing starts on the next move
+        break;
+    }
+    case 301:
+    case 305:
+    {
+        // one row per frame: check the row pointed at last frame, then point at the next
+        const bool bTitle = Stage == 301;
+        const int32 Shown = FMath::Min(Hud->MenuVisible, Hud->MenuItems.Num());
+        if (HoverAsked >= 0)
+        {
+            if (++HoverWait < 3) break;   // the character reads the pointer, then the menu is drawn
+            HoverWait = 0;
+            if (S->SelectedItem != HoverAsked || Hud->MenuFirst != HoverFirst) ++HoverBad;
+            HoverAsked = -1;
+            HoverRow += bTitle ? -1 : 1;
+        }
+        const int32 Row = Hud->MenuFirst + HoverRow;
+        if (HoverRow < 0 || HoverRow >= Shown)
+        {
+            Proof(bTitle ? TEXT("mouse_title_rows_hold_still") : TEXT("mouse_long_list_holds_still"), HoverBad == 0,
+                FString::Printf(TEXT("%d of %d rows moved or chose another row; list starts at row %d"), HoverBad, Shown, Hud->MenuFirst));
+            P->MenuTestMouse = FVector2D(-1, -1);
+            FrontT = 0.f;
+            ++Stage;
+            break;
+        }
+        const AFirebirdHUD::FMenuItem& It = Hud->MenuItems[Row];
+        P->MenuTestMouse = (It.Min + It.Max) * 0.5f + FVector2D(HoverRow % 2 ? 3.f : -3.f, 0.f);
+        HoverAsked = Row;
+        break;
+    }
+    case 302: if (Step(.2f)) { S->Activate("quick_play"); S->SelectedItem = 0; S->Activate("town"); } break;
+    case 303:
+        if (!Step(.5f)) break;
+        Proof(TEXT("long_list_is_long"), S->Screen == EFirebirdScreen::Town && Hud->MenuItems.Num() > Hud->MenuVisible + 6,
+            FString::Printf(TEXT("%d rows, %d shown"), Hud->MenuItems.Num(), Hud->MenuVisible));
+        Hud->ScrollMenu(6, S->SelectedItem);   // six clicks of the wheel
+        break;
+    case 306:
+    {
+        if (!Step(.2f)) break;
+        Proof(TEXT("wheel_scrolls_and_stays"), Hud->MenuFirst == 6 && HoverFirst == 6, FString::Printf(TEXT("list starts at row %d"), Hud->MenuFirst));
+        Shot(TEXT("15-town-scrolled"));
+        // click BACK: scroll to the end, point at the last row, press
+        Hud->ScrollMenu(100, S->SelectedItem);
+        break;
+    }
+    case 307:
+    {
+        if (!Step(.2f)) break;
+        const AFirebirdHUD::FMenuItem& Last = Hud->MenuItems.Last();
+        P->MenuTestMouse = (Last.Min + Last.Max) * 0.5f;
+        P->bMenuTestClick = true;
+        break;
+    }
+    case 308:
+        if (!Step(.3f)) break;
+        Proof(TEXT("click_on_last_row_goes_back"), S->Screen == EFirebirdScreen::QuickPlay, FString::Printf(TEXT("screen %d"), (int32)S->Screen));
+        P->MenuTestMouse = FVector2D(-1, -1);
+        S->Back();
+        S->SelectedItem = 0;
+        Stage = 1;
         break;
     case 1: if (Step(.3f)) { Tap(EKeys::Enter); Stage = 40; } break;
     case 40:

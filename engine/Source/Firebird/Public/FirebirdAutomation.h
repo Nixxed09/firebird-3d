@@ -84,6 +84,7 @@ private:
     float TrainBest = -1.f;
     float FrontT = 0.f;
     float FrontValue = 0.f;
+    int32 HoverRow = 0, HoverAsked = -1, HoverBad = 0, HoverFirst = 0, HoverWait = 0;   // the mouse-over-rows check
     int32 MouseFrames = 0;
     double MaxTurnError = 0.0;
     FKey FrontKey;

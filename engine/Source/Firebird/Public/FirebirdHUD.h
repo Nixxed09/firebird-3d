@@ -58,6 +58,13 @@ public:
         FVector2D LessMin, LessMax, MoreMin, MoreMax;   // its < and > arrows
     };
     TArray<FMenuItem> MenuItems;
+    // A long list shows MenuVisible rows starting at MenuFirst. The list moves only as far as it
+    // must to keep the chosen row on screen, so a row the mouse points at never slides away.
+    int32 MenuFirst = 0;
+    int32 MenuVisible = 7;
+    bool bMenuLookAhead = false;   // set by a key move: show one row past the chosen one
+    static int32 ScrollFirst(int32 First, int32 Chosen, int32 Count, int32 Visible, bool bLookAhead);
+    void ScrollMenu(int32 Rows, int32& Chosen);   // the mouse wheel
     void DrawMenu(class UFirebirdSession* S);
     void DrawPlayMenu(UFirebirdSession* S, float Dt);
     UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> PlayArt;
