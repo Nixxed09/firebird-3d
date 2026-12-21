@@ -2,6 +2,32 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-20, The fun loop: research, bot audit, experiments and duel rule switches
+
+**Asked.** Check the maps and the game, and build the shooter research into the system so it is more fun.
+
+**Did.** `docs/SHOOTER_RESEARCH.md` (lessons and target ranges), `tools/fun_audit.py` (bots on every map
+and mode, scored in `docs/FUN_BOARD.md`), `tools/experiment.py` (one change at a time on one game build)
+and rule R11. Four duel rule sets in `engine/Content/Firebird/Data/Duel/duel-rules.v1.json`: classic
+(default, unchanged), longer, fresh and slower. V or d-pad right on the duel end screen flips
+between two of them, shown only as A and B (now classic and slower).
+
+**Found.** Respawn distance (9 or 15 m) made no clear difference. Moving the porches out to 11 m made
+players meet again sooner, not later, so 7 m stays. Neither brought duels into the 2 to 5 minute target.
+Duels are 20 to 60 s; `longer` had a 63 s median against 44 s for classic, 4 matches each (p about 0.3).
+
+**Proof kind.** Bot matches. `longer` was also run once by itself, to 4-5 in 100 s. Nobody has pressed V
+yet or played `fresh` or `slower`, and no person has judged any of the rules.
+
+**Next.**
+1. Finish the rule comparison: `python -I tools/experiment.py fill tools/experiments/duel-rules.json`.
+   If the game has been rebuilt since 15:55 on 2026-12-20, delete `captures/experiments/duel-rules/runs.json`
+   and use `run` for a fresh round instead: rule sets are only comparable on one build.
+2. Press V on a real end screen with keyboard and controller and check the rules change on the rematch.
+3. The family plays A and B; write the answers in `docs/experiments/duel-rules.md`. Phoenix decides.
+4. Fix from the audit: Twin Yards night (first contact 18 to 62 s), Ashgate town duels (mostly hits
+   from out of view), and bots stuck in the hall's Rush (70%) and Siege (28%).
+
 ## 2026-12-20, Family roadmap and one-task briefs
 
 **Asked.** Put the long-term family vision and the steps for other agents into the roadmap.

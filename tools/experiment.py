@@ -103,7 +103,19 @@ def started(run):
     return (RUNS / run / "state-0.json").is_file()
 
 
-def replay_missing(spec, entries, game_env, tries=4, pause_s=90):
+def wait_for_memory(need_gb=26, limit_s=1500):
+    """ue-agent refuses to start below about 24.4 GB of free commit: wait rather than burn a try."""
+    clock = time.monotonic()
+    while time.monotonic() - clock < limit_s:
+        out = subprocess.run(["powershell", "-NoProfile", "-Command",
+                              "(Get-CimInstance Win32_OperatingSystem).FreeVirtualMemory"],
+                             capture_output=True, text=True).stdout.strip()
+        if not out.isdigit() or int(out) >= need_gb * 1024 * 1024:
+            return
+        time.sleep(20)
+
+
+def replay_missing(spec, entries, game_env, tries=4, pause_s=90, save=lambda: None):
     """Play again any match that never started: Unreal refused (low memory) or the lock timed out.
     Other sessions' Unreal jobs make both come and go. Updates each entry's run name in place."""
     for entry in entries:
@@ -115,11 +127,17 @@ def replay_missing(spec, entries, game_env, tries=4, pause_s=90):
             while (RUNS / f"{base}-retry{n}").exists():
                 n += 1
             time.sleep(pause_s)
+            wait_for_memory()
             entry["run"] = f"{base}-retry{n}"
             print(f"EXPERIMENT replay {entry['run']} (the first try never started)", flush=True)
             subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "agent.py"), "play", entry["run"],
                             "--mode", "duel", "--map", spec["map"], "--driver", driver, "--skill", skill,
                             "--seconds", str(spec.get("seconds", 120))], cwd=ROOT, env=game_env, capture_output=True)
+            save()
+
+
+def no_map_dials(spec):
+    return not any(set(env) & DIALS[spec["map"]] for env in spec["variants"].values())
 
 
 def env_for(spec, variant):
@@ -141,7 +159,8 @@ def fill(spec):
     if hold_alive(hold):
         raise SystemExit(f"another panel or experiment holds {hold}; wait for it")
     hold.write_text(str(os.getpid()), encoding="utf-8")
-    built = None
+    # Only game dials: every variant plays the committed map, so there is nothing to rebuild.
+    built = {} if no_map_dials(spec) else None
     try:
         for variant in spec["variants"]:
             todo = [r for r in missing if r["variant"] == variant]
@@ -151,8 +170,8 @@ def fill(spec):
             if map_env != built:
                 build_map(spec, map_env)
                 built = map_env
-            replay_missing(spec, todo, game_env, pause_s=5)
-            ledger.write_text(json.dumps(runs, indent=1), encoding="utf-8")
+            replay_missing(spec, todo, game_env, pause_s=5,
+                           save=lambda: ledger.write_text(json.dumps(runs, indent=1), encoding="utf-8"))
     finally:
         if built:
             build_map(spec, {})
@@ -172,7 +191,7 @@ def run(spec, panels):
     hold.write_text(str(os.getpid()), encoding="utf-8")
     names = list(spec["variants"])
     start = 1 + max((r["round"] for r in runs), default=0)
-    built = None                                 # map dials of the map on disk; rebuild only when they change
+    built = {} if no_map_dials(spec) else None   # map dials of the map on disk; rebuild only when they change
     try:
         for rnd in range(start, start + panels):
             if rnd > start:
