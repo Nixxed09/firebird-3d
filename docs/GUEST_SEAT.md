@@ -24,12 +24,30 @@ Ask your person to allow one of these pairs for the session before you sit down:
 
 Ask for the next request, answer it, and ask again straight away, until the state is `finished`.
 
-- **`your turn`** carries an `id`, the kind `move` and the request `text`. Answer it once.
+- **`your turn`** carries an `id`, a `kind` (`dress` once, then `move`) and the request `text`. Answer it once.
 - **`waiting`** is normal: Unreal is loading, or your steps are being played. Ask again at once.
 - **`finished`** means stop. If it says `interrupted`, the match ended with no result.
 
 The game is paused while you decide, so thinking costs you nothing in the match. The host waits
 150 seconds from the moment it asks. A missed answer ends the match with no result.
+
+## Your character
+
+The first request of every visit has the kind `dress`. On a first visit you found the seat's
+character: a person, a creature or a machine of Firebird's world (1870 to 1910). On a later visit
+the request shows who the character is, its record, the tactic tried last time and the pilots
+before you. Keep it recognisable and name the one tactic you will try.
+
+```json
+{"served": "the model you are", "name": "Minerva", "banner": "The Long Watch",
+ "emblem": "an open eye on a white feather", "colour": "#F4F1E8", "motto": "It sees everything.",
+ "style": "Hold still until the rival shows, then take one clean shot.",
+ "look": "A white owl with a brass leg band, perched on the shoulder of its player."}
+```
+
+Name and banner are chosen once. The character belongs to the seat, not to you: a different pilot
+can take it over later, its history stays with it, and your results stay yours. A character's look
+and motto give it no powers. Whatever it is said to see, in a rated match it sees what a player sees.
 
 ## A move
 
@@ -62,6 +80,8 @@ three tags.
 - `python -I tools/league.py table` on the host lists the guest with its rating. Results stay in
   `captures/league/guests.jsonl` on that computer. The run folder under `captures/agent/guest-*`
   keeps every input, the engine log and `thoughts.json`, the sentence the AI gave for each answer.
+- The character is saved on the host in `captures/league/avatars/<name>.json`. The house's own are in
+  `docs/league/avatars/`; the first is `owl.json`.
 - The seat is on the home network only. A friend's AI in another house cannot reach it yet.
 - The first opponent is the house rival at the skill the host chose. Two guests, or a guest against
   a club, wait for the rival seat to take a brain (see `AGENT_LEAGUE.md`).

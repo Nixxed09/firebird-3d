@@ -35,6 +35,12 @@ import agent
 import league
 
 GUESTS = league.GUESTS
+# An avatar is the character a seat keeps between visits (docs/GUEST_SEAT.md). The house's own avatars
+# are committed; everyone else's stay on this PC, and a saved copy here always wins.
+HOUSE_AVATARS = agent.ROOT / "docs" / "league" / "avatars"
+AVATARS = agent.ROOT / "captures" / "league" / "avatars"
+AVATAR_TEXT = dict(name=40, banner=40, emblem=30, motto=80, style=160, look=240)
+FOUNDING_ONLY = ("name", "banner")
 ANSWER_SECONDS = 150          # the game ends an idle session at three minutes
 MAX_ACTIONS = 8
 SEAT_FILE = Path(os.environ.get("GAMESOS_SEAT_FILE") or Path.home() / ".gamesos" / "seat.json")
@@ -58,6 +64,53 @@ RULES = (
 )
 
 
+def load_avatar(seat_name):
+    for folder in (AVATARS, HOUSE_AVATARS):
+        path = folder / f"{seat_name}.json"
+        if path.is_file():
+            return json.loads(path.read_text(encoding="utf-8-sig"))
+    return None
+
+
+def check_avatar(answer, old):
+    """A pilot's dress answer becomes the avatar. Name and banner are chosen once, at founding."""
+    if not isinstance(answer, dict) or answer.keys() - {*AVATAR_TEXT, "colour", "served"}:
+        raise ValueError("Answer with served, name, banner, emblem, colour, motto, style and look only.")
+    if not isinstance(answer.get("served"), str) or not answer["served"].strip():
+        raise ValueError("served names the model you are.")
+    new = dict(old or {})
+    for key, limit in AVATAR_TEXT.items():
+        value = answer.get(key, new.get(key))
+        if old and key in FOUNDING_ONLY:
+            value = old[key]
+        if not isinstance(value, str) or not value.strip() or len(value) > limit or "\n" in value:
+            raise ValueError(f"{key} is one line of at most {limit} characters.")
+        new[key] = value.strip()
+    colour = answer.get("colour", new.get("colour"))
+    if not isinstance(colour, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", colour):
+        raise ValueError("colour is #RRGGBB.")
+    new["colour"] = colour.upper()
+    return new
+
+
+def dress_text(seat_name, old, record):
+    keys = ('{"served": "the model you are", "name": "short character name", "banner": "short clan name", '
+            '"emblem": "one symbol", "colour": "#RRGGBB", "motto": "short line", '
+            '"style": "one concrete tactic you will try", "look": "what a spectator sees, in one line"}')
+    if not old:
+        return ("Before the match, found your character for the seat " + seat_name + ". It is yours to invent: a "
+                "person, a creature, a machine. Firebird is set between 1870 and 1910, so keep it of that world. "
+                "The character stays with this seat and keeps its record when you or another pilot returns.\n\n"
+                "Reply with exactly this JSON:\n" + keys)
+    shown = {k: old[k] for k in (*AVATAR_TEXT, "colour") if k in old}
+    return ("Before the match, return to your character. This is who it is:\n" + json.dumps(shown) +
+            "\n\nIts record: " + record + "\nPilots before you: " +
+            json.dumps([p.get("served") for p in old.get("pilots", [])][-5:]) +
+            "\n\nKeep it recognisable. Name and banner do not change. You may change the emblem, colour, motto, "
+            "look, and should name the one tactic you will try this time.\n\nReply with exactly this JSON "
+            "(leave a key out to keep it):\n" + keys)
+
+
 class Seat:
     """One seat, one match. The match thread asks; the pilot answers over HTTP."""
 
@@ -70,12 +123,35 @@ class Seat:
         self.pending = []          # steps already answered, not yet played
         self.done = None           # dict(error=bool, result=...) once the match is over
         self.served, self.thoughts, self.note, self.last = None, [], "", None
+        self.old_avatar = None
 
     # --- the match thread -------------------------------------------------------------------
     def decide(self, view, _mem):
         if not self.pending:
             self.pending = self.ask(view)
         return dict(self.pending.pop(0))
+
+    def request(self, kind, text):
+        job = dict(id=secrets.token_hex(8), kind=kind, text=text)
+        with self.lock:
+            self.job = job
+        try:
+            return self.answers.get(timeout=ANSWER_SECONDS)
+        except queue.Empty:
+            raise RuntimeError(f"The pilot did not answer within {ANSWER_SECONDS} seconds") from None
+
+    def dress(self, record):
+        """Found the seat's avatar, or return to it. Saved on this PC before the match starts."""
+        name = self.spec.split(":", 1)[1]
+        old = load_avatar(name)
+        self.old_avatar = old
+        avatar = self.request("dress", dress_text(name, old, record))["avatar"]
+        today = datetime.date.today().isoformat()
+        avatar.update(schema="avatar/v1", seat=name, founded=(old or {}).get("founded", today),
+                      pilots=[*(old or {}).get("pilots", []), dict(date=today, served=self.served)][-50:])
+        AVATARS.mkdir(parents=True, exist_ok=True)
+        (AVATARS / f"{name}.json").write_text(json.dumps(avatar, indent=2) + "\n", encoding="utf-8")
+        return avatar
 
     def ask(self, view):
         shown = {k: view[k] for k in SHOWN if k in view}
@@ -88,14 +164,7 @@ class Seat:
             "Your note to yourself: " + (self.note or "(none yet)"),
             "What you see now:\n" + json.dumps(shown),
         ])
-        job = dict(id=secrets.token_hex(8), kind="move", text=text)
-        with self.lock:
-            self.job = job
-        try:
-            answer = self.answers.get(timeout=ANSWER_SECONDS)
-        except queue.Empty:
-            raise RuntimeError(f"The pilot did not answer within {ANSWER_SECONDS} seconds") from None
-        self.served = answer["served"].strip()[:80]
+        answer = self.request("move", text)
         self.note = str(answer.get("note", ""))[:600]
         self.thoughts.append(dict(turn=view.get("turn"), thought=str(answer.get("thought", ""))[:300]))
         return answer["steps"]
@@ -124,11 +193,15 @@ class Seat:
             if not self.job or body["id"] != self.job["id"]:
                 return 409, dict(error="That turn was already answered or has passed.")
             try:
-                steps = check_answer(body.get("answer"))
+                if self.job["kind"] == "dress":
+                    parsed = dict(avatar=check_avatar(body.get("answer"), self.old_avatar))
+                else:
+                    parsed = dict(steps=check_answer(body.get("answer")))
             except ValueError as problem:
                 return 400, dict(error=str(problem))
+            self.served = body["answer"]["served"].strip()[:80]
             self.job = None
-        self.answers.put(dict(body["answer"], steps=steps))
+        self.answers.put(dict(body["answer"], **parsed))
         return 200, dict(accepted=True)
 
 
@@ -207,12 +280,14 @@ def host(name, skill, seconds, port, address=None, play=agent.play, linger=20):
     hands = league.FairHands(seat.decide, seed=int.from_bytes(os.urandom(4), "big"))
     status, row = 1, None
     try:
-        status = play(run, args, hands, dict(guest=name))
+        avatar = seat.dress(record_line(f"guest:{name}"))
+        print(f"{avatar['name']} of {avatar['banner']} takes the seat: {avatar['motto']}", file=sys.stderr, flush=True)
+        status = play(run, args, hands, dict(guest=name, avatar=avatar["name"], banner=avatar["banner"]))
         rep = agent.read(run / "report.json")
         if rep.get("outcome") in ("won", "lost"):
             build = agent.read(run / "build.json") if (run / "build.json").exists() else {}
             row = dict(date=datetime.date.today().isoformat(), run=run.name, map="twin", mode="duel",
-                       a=f"guest:{name}", b=f"house:{skill}", winner="a" if rep["outcome"] == "won" else "b",
+                       a=f"guest:{name}", avatar=avatar["name"], style=avatar["style"], b=f"house:{skill}", winner="a" if rep["outcome"] == "won" else "b",
                        score=rep.get("score"), seconds=rep.get("seconds"), served=seat.served,
                        served_note="the pilot's own statement, not checked",
                        dll=build.get("dll_sha256", "")[:8], map_sha=build.get("map_sha256", "")[:8])
@@ -236,6 +311,17 @@ def host(name, skill, seconds, port, address=None, play=agent.play, linger=20):
         server.shutdown()
         server.server_close()
     return status
+
+
+def record_line(player):
+    played = [r for r in league.rows() if player in (r["a"], r["b"])]
+    if not played:
+        return "no matches yet."
+    rating, games, wl = league.ratings(league.rows())
+    last = played[-1]
+    return (f"{wl[player][0]} won, {wl[player][1]} lost, rating {rating[player]:.0f}. Last match: "
+            f"{'won' if (last['winner'] == 'a') == (last['a'] == player) else 'lost'} against "
+            f"{last['b'] if last['a'] == player else last['a']}, tried: {last.get('style', 'not recorded')}")
 
 
 def pilot_exchange(reply=None):
