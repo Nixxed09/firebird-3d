@@ -76,6 +76,7 @@ private:
     void TickMarket(AFirebirdCharacter* P, float Dt);
     void TickBookseller(AFirebirdCharacter* P);
     int32 BeforeDelivery = 0;
+    void TickQuay(AFirebirdCharacter* P, class AFBHall* Hall);
     void TickFinishes(AFirebirdCharacter* P);
     TWeakObjectPtr<class AFBHound> MarketHound;
     FName NearForeleg;

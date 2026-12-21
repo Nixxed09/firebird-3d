@@ -418,6 +418,12 @@ void AFirebirdCharacter::Server_Fire_Implementation(FVector_NetQuantize Eye, FRo
             if (Cast<USphereComponent>(Hit.GetComponent()) && Bell->Strike(this)) Client_HitConfirm(false);
             continue;
         }
+        if (A && A->ActorHasTag(TEXT("QuayPin")))
+        {
+            if (AFBHall* Hall = AFBHall::Get(GetWorld()))
+                if (Hall->TripQuay(A)) Client_HitConfirm(false);
+            continue;
+        }
         if (AFBGate* Gate = Cast<AFBGate>(A))
         {
             if (Gate->bBreachable && Gate->IsShut())

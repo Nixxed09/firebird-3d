@@ -189,6 +189,28 @@ fire_kit.spawn_treaty_lantern(box_fn, light_fn, x, y, z, yaw=0, fire_mats=fm, na
 Play with `Play-Firebird.cmd row` or **Quick Play → New Missions → Bellfounders' Row**.
 Keep changes inside this solo encounter. Use the existing town, character and sixgun systems.
 
+### Freight bridge
+
+[Odo's Quay](LEVELS.md#odos-quay) is the working example of a moving route.
+The [builder](../tools/editor/freight_bridge.py) takes both hinge positions,
+the crossing centre and the height of the towpath in centimetres. It
+authors the two halves flat. Each half has one solid deck. The individual
+boards and straps follow that deck without catching a player's feet.
+
+The [hall](../engine/Source/Firebird/Private/FBHallQuay.cpp) reads the
+`QuayWestAxle` and `QuayEastAxle` actors as pivots. Each moving piece
+has the corresponding leaf tag and a movable mesh. A hit on `QuayPin`
+releases the pair. The host replicates the start time. Each machine
+uses server time and the original transforms to lower the leaves, then
+turns on `QuayReady`. No idle animation tick is needed. This version
+supports one pair on the road. For a second crossing on the same map,
+group parts and release times by crossing ID first.
+
+Run `check quay` through the street tool. The [walk](../engine/Source/Firebird/Private/FirebirdAutomationQuay.cpp)
+checks the obstruction before the shot, a single round spent, the time
+to seat, actual floor contact and the exit height. Update its waypoints
+if the banks move. A flat sweep alone can pass over a hole.
+
 ### Street and weapon components
 
 Use [the street workflow](LEVELS.md#build-the-next-street) to assemble

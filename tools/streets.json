@@ -32,6 +32,13 @@
         {"scenario":"solo","marketPass":true,"checks":["market_opener","market_leg","market_sparks","market_thrust","market_dodge","market_route"],"frames":["market-pings","market-sights","market-hit","market-charge","market-skid","market-clear"]}
       ]
     },
+    "quay": {
+      "title":"Odo's Quay", "level":"road", "play":["-FBStory","-FBQuay"],
+      "uses":["town","sixgun","routes","hud","freight"],
+      "tests":[{"scenario":"solo","quayPass":true,
+        "checks":["quay_raised","quay_shot","quay_seated","quay_deck","quay_exit"],
+        "frames":["01-freight","02-lock","03-falling","04-crossing","05-deck","06-quay"]}]
+    },
     "row": {
       "title":"Bellfounders' Row", "level":"row", "play":[],
       "uses":["town","sixgun","wickman","impact","lanterns","hud"],

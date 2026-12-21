@@ -73,6 +73,28 @@ then the stairs on the left outside the shop. The last frame shows Odo's
 message and 118 sparks. At this size the convoy banner briefly overlaps
 the squad display upstairs. Human timing, sound and co-op remain untested.
 
+## 2026-12-20, Odo's Quay
+
+**Built locally on WhiteNova.** [The south towpath](LEVELS.md#odos-quay) now
+connects both banks of the campaign road. A customs ledger, a flask and a
+shipment of bells sit beside a stalled freight bridge. Shoot either red
+lock to release the two leaves. The lamps mark the moment the deck seats.
+Use [the freight bridge parts](PRIMITIVES_REFERENCE.md#freight-bridge)
+for the next moving crossing. Both street bookmarks share one map build.
+
+**Bot-played.** The first walk reached the far stairs but fell past their
+crest. A stone landing kept the player up, then a balustrade stopped the
+turn. Moving the rail alongside each flight opened both exits. On the
+rebuilt road, the solo bot found the raised route blocked, fired one
+Sixgun round, measured a clear path at 1.70 seconds, walked on the east
+leaf and reached the upper street in 8.13 seconds. The walk ends there,
+before the guards are cleared.
+
+Run `./tools/ue-street.ps1 check -Uses routes` after rebuilding. All 27
+headless checks passed on the same road (5 crossing, 16 town and 6 Market
+Gate combat checks). Use `./tools/ue-street.ps1 capture quay` for the six
+views. Human play, sound, LAN and Family Arcade deployment remain open.
+
 ## 2026-12-20, One Sixgun across three streets
 
 **Built locally on WhiteNova.** [First Torches, Market Gate and Bellfounders' Row](LEVELS.md#build-the-next-street)

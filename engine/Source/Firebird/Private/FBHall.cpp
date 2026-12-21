@@ -71,6 +71,7 @@ bool AFBHall::IsTown(const UWorld* World) { return World && World->GetMapName().
 void AFBHall::BeginPlay()
 {
     Super::BeginPlay();
+    InitQuay();
     if (!HasAuthority()) { SetActorTickEnabled(false); ShowStep(); return; }
     if (const auto* S = UFirebirdSession::Get(this))
     {
@@ -355,6 +356,7 @@ void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(AFBHall, bHorde);
     DOREPLIFETIME(AFBHall, bMarch);
     DOREPLIFETIME(AFBHall, bLaneSafe);
+    DOREPLIFETIME(AFBHall, QuayRelease);
     DOREPLIFETIME(AFBHall, bContract);
     DOREPLIFETIME(AFBHall, bPatrol);
     DOREPLIFETIME(AFBHall, ContractIndex);
@@ -534,6 +536,8 @@ void AFBHall::Tick(float Dt)
         bWaiting = true;
         Wave = Countdown = Charge = Step = Lights = 0;
         bLaneSafe = false;
+        QuayRelease = -1.f;
+        SyncQuay();
         HeldSeats = LiftedSeats = 0;
         if (Defense()) { Together.Core = 100; Together.Shield = 0; Together.Build = 0.f; }
         ShowStep();
@@ -544,6 +548,15 @@ void AFBHall::Tick(float Dt)
         if (!bPair || !N) return;
         bWaiting = false;
         Delay = (bMarch || bContract) ? 0.f : 4.f;
+        if (bMarch && GetNetMode() == NM_Standalone && FParse::Param(FCommandLine::Get(), TEXT("FBQuay")))
+        {
+            Step = 3;
+            Pending = Left = Stop().Foes;
+            SpawnIndex = 0;
+            SpawnDelay = 3.f;
+            ShowStep();
+            Players[0]->TeleportOwned(FVector(-7160,-2980,-303), 16.f);
+        }
         if (bContract)
         {
             const FFBContractStage& S0 = ContractStage();

@@ -63,6 +63,11 @@ public:
     UPROPERTY(Replicated) bool bPatrol = false;
     UPROPERTY(Replicated) int32 ContractIndex = 0;
     UPROPERTY(ReplicatedUsing = ShowStep) int32 Step = 0;
+    UPROPERTY(ReplicatedUsing = SyncQuay) float QuayRelease = -1.f;
+    UFUNCTION() void SyncQuay();
+    bool TripQuay(AActor* Pin);
+    bool QuayAvailable() const { return !QuayParts.IsEmpty(); }
+    bool bQuayDown = false;
     UFUNCTION() void ShowStep();        // every place you take back lights up again (LILA_ALIGNMENT.md, Resonance)
     const FFBStop& Stop() const { return Stops()[FMath::Clamp(Step, 0, Stops().Num() - 1)]; }
     const FFBContractDef& Contract() const;
@@ -119,6 +124,18 @@ public:
     static FVector SteerDuelist(AFirebirdCharacter* Me, AFirebirdCharacter* Foe, float Dt, int32 Skill, FDuelMind& Mind, bool& bSees);
 
 private:
+    struct FQuayPart
+    {
+        TWeakObjectPtr<AActor> Actor;
+        FTransform Rest;
+        bool West;
+    };
+    TArray<FQuayPart> QuayParts;
+    TArray<TWeakObjectPtr<AActor>> QuayPins, QuayLights;
+    FVector WestPivot = FVector::ZeroVector, EastPivot = FVector::ZeroVector;
+    FTimerHandle QuayTimer;
+    void InitQuay();
+    void MoveQuay();
     struct FFallen { float For = 0.f, Lift = 0.f, ClearIn = 0.f; bool bSent = false, bHeld = false; FVector DiedAt = FVector::ZeroVector, To = FVector::ZeroVector; };
     struct FUsed { TWeakObjectPtr<AFirebirdCharacter> Who; FVector At; double When; };
     TMap<TWeakObjectPtr<AFirebirdCharacter>, FFallen> Fallen;
