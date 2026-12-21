@@ -10,6 +10,7 @@
 #include "IPAddress.h"
 #include "Engine/NetDriver.h"
 #include "FBHall.h"
+#include "FBDeckRules.h"
 #include "Firebird.h"
 #include "FirebirdArcadeLan.h"
 #include "Engine/Engine.h"
@@ -540,6 +541,19 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     }
     else if (Action == BackIt) Back();
     else if (Action == Resume) ClosePause();
+    else if (Action == "deck_invite" || Action == "deck_accept" || Action == "deck_stop" || Action == "deck_bot")
+    {
+        auto* Hall = AFBHall::Get(GetWorld());
+        auto* PC = GetWorld()->GetFirstPlayerController();
+        auto* Player = PC ? Cast<AFirebirdCharacter>(PC->GetPawn()) : nullptr;
+        if (Hall && Player && bPaused && Screen == EFirebirdScreen::Pause)
+        {
+            const uint8 Request = Action == "deck_invite" ? FBDeck::Invite : Action == "deck_accept" ? FBDeck::Accept :
+                                  Action == "deck_bot" ? FBDeck::Practice : FBDeck::Stop;
+            Player->Server_DeckAction(Request, Hall->DeckSerial);
+            ClosePause();
+        }
+    }
     else if (Action == Leave) Go(EFirebirdScreen::Leave);
     else if (Action == LeaveYes) BackToMenu(FString());
 }

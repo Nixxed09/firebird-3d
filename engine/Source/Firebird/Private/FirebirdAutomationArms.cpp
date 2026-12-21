@@ -7,6 +7,8 @@
 #include "FBRange.h"
 #include "FBHall.h"
 #include "FBWeaponPickup.h"
+#include "FBSunBolt.h"
+#include "Components/StaticMeshComponent.h"
 #include "FBWeapons.h"
 #include "FirebirdCharacter.h"
 #include "Hollow.h"
@@ -22,6 +24,9 @@
 
 namespace FBArms
 {
+    TSet<TWeakObjectPtr<AFBSunBolt>> Rockets;
+    bool RocketShape = false, RocketMoved = false, RocketGone = false;
+    FVector RocketStart = FVector::ZeroVector;
     int32 Kind = 0;
     TWeakObjectPtr<AHollow> Target;
     TWeakObjectPtr<AFBWeaponPickup> Pickup;
@@ -230,9 +235,42 @@ void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
         {
             PitchBefore = PitchTop = FRotator::NormalizeAxis(P->GetControlRotation().Pitch);
             DrumBefore = P->Drum; SparksBefore = P->Sparks; DealtBefore = P->DamageDealt; HitsBefore = P->ConfirmedHits;
+            Rockets.Reset();
+            RocketShape = RocketMoved = RocketGone = false;
         }
         WatchParts(P, bFirst);
         if (At(.1f)) I.bFirePressed = true;
+        if (Kind == int32(EFBWeapon::SunLance))
+        {
+            bool Visible = false;
+            for (TActorIterator<AFBSunBolt> It(GetWorld()); It; ++It)
+            {
+                if (It->GetOwner() != P || It->IsHidden()) continue;
+                Visible = true;
+                if (Rockets.IsEmpty())
+                {
+                    RocketStart = It->GetActorLocation();
+                    int32 Fins = 0;
+                    bool Casing = false, Plume = false, Solid = false;
+                    TInlineComponentArray<UStaticMeshComponent*> Parts(*It);
+                    for (const auto* Part : Parts)
+                    {
+                        Fins += Part->GetName().StartsWith(TEXT("Vane")) ? 1 : 0;
+                        Casing |= Part->GetFName() == "Casing";
+                        Plume |= Part->GetFName() == "Plume";
+                        Solid |= Part->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
+                    }
+                    RocketShape = Fins == 4 && Casing && Plume && !Solid;
+                }
+                Rockets.Add(TWeakObjectPtr<AFBSunBolt>(*It));
+                if (!RocketMoved && FVector::Dist(RocketStart, It->GetActorLocation()) > 80.f)
+                {
+                    RocketMoved = true;
+                    Shot(Name(TEXT("rocket-flight")));
+                }
+            }
+            if (!Visible && RocketMoved) RocketGone = true;
+        }
         PitchTop = FMath::Max(PitchTop, FRotator::NormalizeAxis(P->GetControlRotation().Pitch));
         if (At(.1f + 2.f * Dt)) Shot(Name(TEXT("d-fire")));
         if (D.bCycleShot && At(.1f + D.Interval * .45f)) Shot(Name(TEXT("e-cycle")));
@@ -240,6 +278,9 @@ void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
         {
             const float Pitch = FRotator::NormalizeAxis(P->GetControlRotation().Pitch);
             const float Climb = PitchTop - PitchBefore, Left = Pitch - PitchBefore;
+            if (Kind == int32(EFBWeapon::SunLance))
+                Proof(TEXT("rocket_flight"), Rockets.Num() == 1 && RocketShape && RocketMoved && RocketGone,
+                    FString::Printf(TEXT("actors=%d shape=%d moved=%d gone=%d"), Rockets.Num(), RocketShape, RocketMoved, RocketGone));
             Proof(FString::Printf(TEXT("%s_one_shot_one_round"), D.Id), DrumBefore - P->Drum == 1 || (D.Mag == 1 && P->IsReloading()) || (D.Mag == 1 && P->Drum <= 1),
                 FString::Printf(TEXT("%d to %d loaded"), DrumBefore, P->Drum));
             Proof(FString::Printf(TEXT("%s_spends_sparks"), D.Id), SparksBefore - P->Sparks == D.SparkCost, FString::Printf(TEXT("%d sparks"), SparksBefore - P->Sparks));

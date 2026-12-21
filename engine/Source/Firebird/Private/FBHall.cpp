@@ -1,4 +1,5 @@
 #include "FBHall.h"
+#include "FBDeckRules.h"
 #include "FBWorldDrama.h"
 #include "FBAshgateWorld.h"
 #include "Firebird.h"
@@ -399,6 +400,9 @@ void AFBHall::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(AFBHall, bMarch);
     DOREPLIFETIME(AFBHall, bContract);
     DOREPLIFETIME(AFBHall, bPatrol);
+    DOREPLIFETIME(AFBHall, DeckOffer);
+    DOREPLIFETIME(AFBHall, DeckSerial);
+    DOREPLIFETIME(AFBHall, bDeckDuel);
     DOREPLIFETIME(AFBHall, ContractIndex);
     DOREPLIFETIME(AFBHall, Step);
     DOREPLIFETIME(AFBHall, bArena);
@@ -531,13 +535,120 @@ void AFBHall::EndRound(int32 Result)
     ForceNetUpdate();
 }
 
+bool AFBHall::OnSkylark() const
+{
+    return GetWorld()->GetMapName().EndsWith(TEXT("L_Skylark"));
+}
+
+void AFirebirdCharacter::Server_DeckAction_Implementation(uint8 Action, uint32 Serial)
+{
+    if (auto* Hall = AFBHall::Get(GetWorld())) Hall->DeckAction(this, Action, Serial);
+}
+
+void AFBHall::DeckAction(AFirebirdCharacter* Player, uint8 Action, uint32 Serial)
+{
+    if (!HasAuthority() || !OnSkylark() || !IsValid(Player) || !Player->IsPlayerControlled()) return;
+    if ((DeckOffer || bDeckDuel) && Player != DeckHost.Get() && Player != DeckGuest.Get()) return;
+    int32 Seats = 0;
+    AFirebirdCharacter* Other = nullptr;
+    bool Ready = true;
+    for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
+        if (It->GetController())
+        {
+            ++Seats;
+            Ready &= It->IsPlayerControlled() && !It->bDead;
+            if (*It != Player) Other = *It;
+        }
+    const bool Recipient = Player == DeckGuest.Get() && Other == DeckHost.Get() && DeckRemaining > 0.f;
+    const auto Decision = FBDeck::Decide(Action, Serial == DeckSerial, bPatrol, bDeckDuel,
+        DeckOffer != 0, Recipient, GetNetMode() == NM_Standalone, Seats, Ready);
+    if (Decision == FBDeck::Ignore) return;
+    if (Decision == FBDeck::Return) { ReturnToPatrol(); return; }
+    if (Decision == FBDeck::Offer)
+    {
+        DeckHost = Player;
+        DeckGuest = Other;
+        DeckOffer = Player->PlayerIndex + 1;
+        DeckRemaining = FBDeck::OfferSeconds;
+        ++DeckSerial;
+        UE_LOG(LogFirebird, Display, TEXT("FB_DECK offer from=%d serial=%u"), DeckOffer, DeckSerial);
+        ForceNetUpdate();
+        return;
+    }
+    DeckOffer = 0;
+    bPatrol = false;
+    bDuel = bDeckDuel = bWaiting = true;
+    Winner = -1;
+    Wave = Countdown = 0;
+    Delay = 0;
+    ++DeckSerial;
+    if (Decision == FBDeck::StartBot)
+    {
+        DeckHost = Player;
+        RivalSkill = 2;
+        RivalMind = FDuelMind();
+        DriveRival(0.f);
+        DeckGuest = Rival;
+        if (!IsValid(Rival)) { ReturnToPatrol(); return; }
+    }
+    for (auto* Seat : { DeckHost.Get(), DeckGuest.Get() })
+    {
+        Seat->HallScore = 0;
+        Seat->Health = Seat->MaxHealth;
+        Seat->ForceNetUpdate();
+    }
+    UE_LOG(LogFirebird, Display, TEXT("FB_DECK start bot=%d serial=%u"), RivalSkill, DeckSerial);
+    ForceNetUpdate();
+}
+
+void AFBHall::ReturnToPatrol()
+{
+    if (bDeckDuel)
+    {
+        if (RivalSkill && IsValid(Rival))
+        {
+            if (auto* Brain = Cast<AAIController>(Rival->GetController())) Brain->Destroy();
+            Rival->Destroy();
+        }
+        RivalSkill = 0;
+        Rival = nullptr;
+        for (auto* Seat : { DeckHost.Get(), DeckGuest.Get() })
+            if (IsValid(Seat))
+            {
+                Seat->HallScore = 0;
+                Seat->ForceNetUpdate();
+            }
+        bDuel = bDeckDuel = bWaiting = false;
+        bPatrol = true;
+        Winner = -1;
+        Wave = Countdown = 0;
+        Delay = 0;
+    }
+    DeckOffer = 0;
+    DeckHost.Reset();
+    DeckGuest.Reset();
+    ++DeckSerial;
+    UE_LOG(LogFirebird, Display, TEXT("FB_DECK patrol serial=%u"), DeckSerial);
+    ForceNetUpdate();
+}
+
 void AFBHall::Tick(float Dt)
 {
     Super::Tick(Dt);
-    if (RivalSkill) DriveRival(Dt);
+    if (RivalSkill && (!bDeckDuel || DeckGuest.IsValid())) DriveRival(Dt);
     TArray<AFirebirdCharacter*> Players;
     for (TActorIterator<AFirebirdCharacter> It(GetWorld()); It; ++It)
         if (It->GetController()) Players.Add(*It);
+    if (DeckOffer || bDeckDuel)
+    {
+        if (DeckOffer) DeckRemaining -= Dt;
+        const bool Pair = Players.Num() == 2 && Players.Contains(DeckHost.Get()) && Players.Contains(DeckGuest.Get());
+        if (FBDeck::MustReturn(bDeckDuel, Pair, DeckOffer ? DeckRemaining : Delay - Dt, Winner >= 0))
+        {
+            ReturnToPatrol();
+            return;
+        }
+    }
     TickFallen(Dt, Players);
     if (Together.Versus()) { TickFriends(Dt, Players); return; }
     if (bPatrol)

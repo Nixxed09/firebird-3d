@@ -524,7 +524,7 @@ void AFirebirdCharacter::ReadInput()
     if (S && S->bInvertLook) I.Look.Y = -I.Look.Y;
     Input = I;
     // Post-round 1-key Instant Rematch (R) & Day/Night Flip (N)
-    if (Hall && Hall->Winner >= 0 && Hall->Together.Room == EFBGame::None && (GetNetMode() == NM_Standalone || HasAuthority()))
+    if (Hall && !Hall->bDeckDuel && Hall->Winner >= 0 && Hall->Together.Room == EFBGame::None && (GetNetMode() == NM_Standalone || HasAuthority()))
     {
         if (PC->WasInputKeyJustPressed(EKeys::R) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))
         {

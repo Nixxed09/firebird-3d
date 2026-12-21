@@ -60,6 +60,11 @@ public:
     UPROPERTY(Replicated) bool bMarch = false;
     UPROPERTY(Replicated) bool bContract = false;
     UPROPERTY(Replicated) bool bPatrol = false;
+    UPROPERTY(Replicated) int32 DeckOffer = 0; // inviting player number, 1-based
+    UPROPERTY(Replicated) bool bDeckDuel = false;
+    UPROPERTY(Replicated) uint32 DeckSerial = 0;
+    bool OnSkylark() const;
+    void DeckAction(AFirebirdCharacter* Player, uint8 Action, uint32 Serial);
     UPROPERTY(Replicated) int32 ContractIndex = 0;
     UPROPERTY(ReplicatedUsing = ShowStep) int32 Step = 0;
     UFUNCTION() void ShowStep();        // every place you take back lights up again (LILA_ALIGNMENT.md, Resonance)
@@ -118,6 +123,9 @@ public:
     static FVector SteerDuelist(AFirebirdCharacter* Me, AFirebirdCharacter* Foe, float Dt, int32 Skill, FDuelMind& Mind, bool& bSees);
 
 private:
+    TWeakObjectPtr<AFirebirdCharacter> DeckHost, DeckGuest;
+    float DeckRemaining = 0.f;
+    void ReturnToPatrol();
     struct FFallen { float For = 0.f, Lift = 0.f, ClearIn = 0.f; bool bSent = false, bHeld = false; FVector DiedAt = FVector::ZeroVector, To = FVector::ZeroVector; };
     struct FUsed { TWeakObjectPtr<AFirebirdCharacter> Who; FVector At; double When; };
     TMap<TWeakObjectPtr<AFirebirdCharacter>, FFallen> Fallen;

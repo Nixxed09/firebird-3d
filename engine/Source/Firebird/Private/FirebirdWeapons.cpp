@@ -16,6 +16,7 @@
 #include "FBAudio.h"
 #include "FBFx.h"
 #include "FBHall.h"
+#include "FBDeckRules.h"
 #include "FBGate.h"
 #include "FBConvoy.h"
 #include "FBUnderworldDirector.h"
@@ -358,6 +359,20 @@ void AFirebirdCharacter::FireSpark()
     const FVector Eye = Camera->GetComponentLocation();
     const FVector2D Off = FMath::RandPointInCircle(1.f) * FMath::Tan(FMath::DegreesToRadians(SpreadDeg));
     const FRotator Aim = GetControlRotation().RotateVector(FVector(1.f, Off.X, Off.Y)).Rotation();
+    // A local sight check, separate from the shot. The real trace still
+    // passes through a companion and can hit something behind them.
+    if (IsLocallyControlled() && IsPlayerControlled() && GetWorld()->GetTimeSeconds() - AllyHintAt >= FBDeck::HintCooldown)
+        if (const auto* Mode = AFBHall::Get(GetWorld()); Mode && Mode->bPatrol)
+        {
+            FCollisionObjectQueryParams Types(ECC_Pawn);
+            Types.AddObjectTypesToQuery(ECC_WorldStatic);
+            Types.AddObjectTypesToQuery(ECC_WorldDynamic);
+            FHitResult Seen;
+            if (GetWorld()->LineTraceSingleByObjectType(Seen, Eye, Eye + Aim.Vector() * D.Range, Types,
+                                                         FCollisionQueryParams(SCENE_QUERY_STAT(AllySight), false, this)))
+                if (const auto* Ally = Cast<AFirebirdCharacter>(Seen.GetActor()); Ally && !Ally->bDead)
+                    AllyHintAt = GetWorld()->GetTimeSeconds();
+        }
     // the kick on your aim comes after the shot it belongs to
     RecoilPending += FVector2D(D.KickUp * FMath::FRandRange(.9f, 1.1f), D.KickSide * FMath::FRandRange(-1.f, 1.f))
         * FMath::Lerp(1.f, .75f, AimBlend) * (bIsCrouched ? .85f : 1.f);

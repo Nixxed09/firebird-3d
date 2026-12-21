@@ -7,6 +7,7 @@
 #include "Hollow.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "EngineUtils.h"
 #include "Net/UnrealNetwork.h"
 
@@ -20,7 +21,6 @@ AFBSunBolt::AFBSunBolt()
     Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Mesh->SetCastShadow(false);
     Mesh->SetMobility(EComponentMobility::Movable);
-    Mesh->SetWorldScale3D(FVector(.42f, .13f, .13f));
     RootComponent = Mesh;
     Light = CreateDefaultSubobject<UPointLightComponent>(TEXT("Light"));
     Light->SetupAttachment(Mesh);
@@ -55,10 +55,33 @@ void AFBSunBolt::BeginPlay()
 {
     Super::BeginPlay();
     const FLinearColor C = FBWeapons::Get(Gun.Kind).Tracer;
-    Mesh->SetStaticMesh(FB::Sphere());
-    Mesh->SetMaterial(0, FB::MakeGlow(this, C, 5.f));
     Light->SetLightColor(C);
     SetActorRotation(FVector(Velocity).Rotation());
+    if (GetNetMode() == NM_DedicatedServer) return;
+    // The unscaled root follows the original sphere sweep. All fittings
+    // are visual only, with the nose at the sweep centre and exhaust aft.
+    auto* Brass = FB::MakeSurface(this, FB::Brass, .16f, .32f, .85f);
+    auto* Iron = FB::MakeSurface(this, FLinearColor(.06f,.045f,.03f), .03f, .45f, .65f);
+    auto* Fire = FB::MakeGlow(this, C, 7.f);
+    auto Part = [&](FName Name, FVector Size, FVector At, UMaterialInterface* Mat,
+                    UStaticMesh* Shape, FRotator Rot = FRotator::ZeroRotator)
+    {
+        auto* Piece = FB::AddPart(this, Mesh, Name, Size, At, Mat, Shape);
+        Piece->SetCastShadow(false);
+        Piece->SetRelativeRotation(Rot);
+    };
+    Part(TEXT("Casing"), {12,12,30}, {-23,0,0}, Brass, FB::Cylinder(), FRotator(90,0,0));
+    Part(TEXT("Nose"), {22,12,12}, {-10,0,0}, Iron, FB::Sphere());
+    Part(TEXT("Fuse"), {13,13,3}, {-10,0,0}, Fire, FB::Cylinder(), FRotator(90,0,0));
+    Part(TEXT("Nozzle"), {14,14,6}, {-37,0,0}, Iron, FB::Cylinder(), FRotator(90,0,0));
+    Part(TEXT("Plume"), {32,9,9}, {-53,0,0}, Fire, FB::Sphere());
+    for (int32 I = 0; I < 4; ++I)
+    {
+        const FRotator Roll(0,0,I*90.f);
+        Part(FName(*FString::Printf(TEXT("Vane%d"), I)), {15,2,10},
+            Roll.RotateVector(FVector(-33,0,9)), Iron, FB::Cube(), Roll);
+    }
+    Light->SetRelativeLocation(FVector(-43,0,0));
 }
 
 void AFBSunBolt::Multi_Burst_Implementation(FVector_NetQuantize At)
@@ -109,9 +132,10 @@ void AFBSunBolt::Tick(float Dt)
         }
     }
     SetActorLocation(To);
-    if (Age > .05f && (TrailT -= Dt) <= 0.f)   // not in the shooter's face
+    if (GetNetMode() != NM_DedicatedServer && Age > .05f && (TrailT -= Dt) <= 0.f)
     {
         TrailT = .022f;
-        AFBFx::Spawn(GetWorld(), From + FMath::VRand() * 4.f, FRotator::ZeroRotator, FVector(9.f), FBWeapons::Get(Gun.Kind).Tracer, 9.f, .3f, 0.f, 0.f, FMath::VRand() * 30.f + FVector(0, 0, 30), 0.f, true);
+        const FVector Tail = To - V.GetSafeNormal() * 65.f;
+        AFBFx::Spawn(GetWorld(), Tail, V.Rotation(), FVector(74,5,5), FBWeapons::Get(Gun.Kind).Tracer, 4.f, .13f, 0.f, 0.f, FVector(0,0,18), 0.f, true);
     }
 }
