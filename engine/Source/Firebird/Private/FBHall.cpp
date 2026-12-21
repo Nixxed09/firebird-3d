@@ -232,6 +232,60 @@ void AFBHall::DriveOneBot(AFirebirdCharacter*& Slot, int32 BotSeat, FDuelMind& M
         if (BotSeat == 1) Focus.Reset();
         return;
     }
+    if (Together.Room == EFBGame::Flags)
+    {
+        // Offline practice. Navigate to public objectives, never to a hidden runner.
+        if (Together.Game != EFBGame::Flags) return;
+        const bool Gold = Together.IsSun(BotSeat);
+        const bool Carry = (Gold ? Together.SunRunner : Together.MoonRunner) == BotSeat;
+        const FVector FlagGoal = FBTogether::Flag(Carry ? Gold : !Gold);
+        const FVector Here = Slot->GetActorLocation();
+        FVector Next = FlagGoal;
+        const int32 BotSkill = FMath::Clamp(RivalSkill,1,4);
+        Mind.Since += Dt;
+        Mind.Side += Dt;
+        if (Mind.Since >= .55f)
+        {
+            Mind.Stuck = FVector::Dist2D(Mind.Was,Here) < 55.f ? Mind.Stuck + Mind.Since : 0.f;
+            Mind.Was = Here;
+            Mind.Since = 0.f;
+            I.bJump = Mind.Stuck > 0.f;
+        }
+        FCollisionQueryParams PathQuery(SCENE_QUERY_STAT(FlagRoute),false,Slot);
+        if (FVector::Dist2D(Here,FlagGoal) > 260.f &&
+            (Mind.Stuck > 0.f || W->LineTraceTestByChannel(Here,FlagGoal,ECC_Visibility,PathQuery)))
+        {
+            if (UFBTactics* Grid = UFBTactics::Get(Slot))
+            {
+                Grid->Reach(Here);
+                Grid->Reach(FlagGoal);
+                TArray<FVector> Path;
+                if (Grid->Route(Here,FlagGoal,Path))
+                    for (int32 K=1; K<Path.Num(); ++K)
+                        if (FVector::Dist2D(Here,Path[K]) > 105.f) { Next = Path[K]; break; }
+            }
+        }
+        FVector AimPoint = Next;
+        auto* Human = W->GetFirstPlayerController() ? W->GetFirstPlayerController()->GetPawn() : nullptr;
+        if (Human && Human != Slot && !Carry && Brain->LineOfSightTo(Human) &&
+            Slot->GetDistanceTo(Human) < 450.f + 180.f*BotSkill)
+        {
+            AimPoint = Human->GetActorLocation();
+            Mind.Seen += Dt;
+            I.bFireHeld = Mind.Seen > 1.05f-.20f*BotSkill && FMath::Fmod(Mind.Seen,2.f)<.65f+.25f*BotSkill;
+        }
+        else Mind.Seen = 0.f;
+        Brain->ClearFocus(EAIFocusPriority::Gameplay);
+        Brain->bSetControlRotationFromPawnOrientation = false;
+        const FRotator Want = (AimPoint-Here).Rotation();
+        const FRotator Facing = FMath::RInterpConstantTo(Brain->GetControlRotation(),Want,Dt,250.f+60.f*BotSkill);
+        Brain->SetControlRotation(Facing);
+        const FVector Local = FRotator(0,Facing.Yaw,0).UnrotateVector((Next-Here).GetSafeNormal2D());
+        I.Move = FVector2D(Local.Y,Local.X)*(.40f+.15f*BotSkill);
+        if (Mind.Stuck > 1.f) I.Move.X = FMath::Sin(Mind.Side*2.f)>0.f ? 1.f : -1.f;
+        I.bDash = BotSkill > 2 && FVector::Dist2D(Here,Next)>780.f && FMath::Fmod(Mind.Side,3.f)<Dt;
+        return;
+    }
     if (bDuel)
     {
         // Pick closest living opponent (supports both 1v1 Duel and 4-player Free For All with multiple AI bots!)
