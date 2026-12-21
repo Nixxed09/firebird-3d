@@ -165,6 +165,13 @@ void AFirebirdCharacter::TickWeapon(float Dt, const FFirebirdInput& I)
     UCharacterMovementComponent* M = GetCharacterMovement();
     SparkCooldown -= Dt;
     FistCooldown -= Dt;
+    if (!GunBody)
+    {
+        // UpdateView runs these down with the drawn hands. A computer player has none, and
+        // without this its first punch or bell held the trigger shut for the rest of its life.
+        FistAnim = FMath::Max(0.f, FistAnim - Dt / .22f);
+        BellAnim = FMath::Max(0.f, BellAnim - Dt / .54f);
+    }
     SinceShot += Dt;
     DrawnFor += Dt;
     EquipT = FMath::Max(0.f, EquipT - Dt);

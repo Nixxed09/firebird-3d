@@ -1,5 +1,5 @@
 # An unattended walk through the packaged menu. Only the game's own viewport receives keys.
-param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$Run, [switch]$Jamb)
+param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$Run, [switch]$Jamb, [switch]$Punch)
 $ErrorActionPreference = 'Stop'
 $exe = (Resolve-Path -LiteralPath (Join-Path $Package 'Firebird/Binaries/Win64/Firebird.exe')).Path
 $folder = Join-Path (Split-Path -Parent $PSScriptRoot) "captures/league/walks/$Run"
@@ -9,6 +9,7 @@ $opts = @('-FBRivetWalk','-FBRivetTrace','-unattended','-nosound','-NoSplash','-
           '-RenderOffscreen','-windowed','-ResX=960','-ResY=540','-benchmark','-fps=30',
           "-abslog=`"$log`"","-UserDir=`"$folder`"",'-LogCmds="LogConfig off"')
 if ($Jamb) { $opts += '-FBRivetJamb' }
+if ($Punch) { $opts += '-FBRivetPunch' }   # the club punches first, then must still shoot
 $game = Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -ArgumentList $opts -WindowStyle Hidden -PassThru
 try {
     $game.PriorityClass = 'BelowNormal'

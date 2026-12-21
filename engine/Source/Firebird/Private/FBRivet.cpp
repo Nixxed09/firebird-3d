@@ -175,6 +175,17 @@ namespace FBRivet
             M.Search = 11;
             UE_LOG(LogFirebird, Display, TEXT("RIVET_JAMB start=%s"), *Me->GetActorLocation().ToString());
         }
+        // A club that has just punched must still be able to shoot. One stood here for six minutes, unable to.
+        if (Seat == 1 && Hall->DuelLive() && M.Search == 0 && M.Lock == 0 && !M.Respawned &&
+            FParse::Param(FCommandLine::Get(), TEXT("FBRivetWalk")) &&
+            FParse::Param(FCommandLine::Get(), TEXT("FBRivetPunch")))
+        {
+            if (auto* Rival = Cast<AFirebirdCharacter>(UGameplayStatics::GetPlayerPawn(Me, 0)))
+                Rival->TeleportOwned(FVector(650., 585., 94.15), 196.f);
+            Me->TeleportOwned(FVector(420.845, 519.284, 199.585), 16.f);
+            M.Search = 11;
+            UE_LOG(LogFirebird, Display, TEXT("RIVET_PUNCHED start=%s"), *Me->GetActorLocation().ToString());
+        }
         if (!Hall->DuelLive() || Me->bDead || UFirebirdSession::Get(Me)->MenuOpen())
         {
             if (Me->bDead) { M = Mind(); M.Respawned = true; }
@@ -187,6 +198,7 @@ namespace FBRivet
             auto* Other = Seat ? Cast<AFirebirdCharacter>(UGameplayStatics::GetPlayerPawn(Me, 0)) : Hall->Rival;
             const View V = Observe(Me, Other);
             Action A = M.Decide(Style, V);
+            if (Seat == 1 && M.Lock == 1 && FParse::Param(FCommandLine::Get(), TEXT("FBRivetPunch"))) A.Fist = true;   // test only
             M.Misses = V.Visible ? 0 : M.Misses + 1;
             const FVector At = Me->GetActorLocation();
             if (!V.Visible && (M.Misses > 10 || FMath::Abs(At.X) > 750 || FMath::Abs(At.Y) > 725))
