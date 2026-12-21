@@ -9,7 +9,7 @@
 # brains shows the bad guys side by side, checks where shots count on them, then their pathfinding, cover, flanks and turns.
 # impacts freezes a coat and a clockwork hound for matched clean, contact and settled damage frames.
 param(
-  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'body', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'row')][string]$Scenario = 'feel',
+  [ValidateSet('feel', 'nodash', 'art', 'motion', 'frontend', 'gun', 'arms', 'body', 'solo', 'rival', 'kinds', 'brains', 'impacts', 'timber', 'town', 'ashgate', 'contract', 'underworld', 'row', 'deck')][string]$Scenario = 'feel',
   [switch]$Video,
   [switch]$KeepFrames,   # retain the PNG sequence after a verified encode
   [switch]$Visible,
@@ -48,7 +48,7 @@ if ($Scenario -eq 'town' -or $Scenario -eq 'ashgate' -or $Scenario -eq 'underwor
   $argList = @($argList[0], $(if ($Map) { $Map } else { "/Game/Firebird/Maps/$level" })) + $argList[1..($argList.Count-1)]
 }
 elseif ($Town) { $argList += "-FBTown=$Town" }
-if ($Scenario -notin @('frontend','solo','rival','timber','town','ashgate','contract','underworld','row')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
+if ($Scenario -notin @('frontend','solo','rival','timber','town','ashgate','contract','underworld','row','deck')) { $argList = @($argList[0], '/Engine/Maps/Entry') + $argList[1..($argList.Count-1)] }
 $captureExe = $FBEditor
 if ($Packaged) {
   $captureExe = Join-Path $FBRoot 'builds\windows\Firebird.exe'

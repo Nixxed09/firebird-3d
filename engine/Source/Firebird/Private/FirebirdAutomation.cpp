@@ -847,7 +847,33 @@ void UFirebirdAutomation::Tick(float DeltaSeconds)
             {
                 static AFBHall::FDuelMind Mind;
                 bool Visible = false;
-                AimAt(P, AFBHall::SteerDuelist(P, Other, DeltaSeconds, 3, Mind, Visible));
+                FVector Look = AFBHall::SteerDuelist(P, Other, DeltaSeconds, Guest ? 2 : 3, Mind, Visible);
+                // Give the guest a different approach. Two identical strafes can
+                // leave both players circling opposite faces of the same cover.
+                if (Guest && Visible)
+                {
+                    P->Input.Move.X *= -.45f;
+                    P->Input.Move.Y = P->GetDistanceTo(Other) > 550.f ? .85f : 0.f;
+                    P->Input.bAimHeld = true;
+                }
+                if (!Visible && DeckLAN)
+                {
+                    // Break off a fruitless chase and cross the open centre lane.
+                    // Use movement inputs only, preserving cover and collisions.
+                    const float Phase = FMath::Fmod(StageT + (Guest ? 4.f : 0.f), 10.f);
+                    if (Phase > 6.f && P->GetActorLocation().Size2D() > 240.f)
+                    {
+                        Look = FVector(0, Guest ? -120.f : 120.f, P->GetPawnViewLocation().Z);
+                        P->Input.Move.Y = 1.f;
+                        P->Input.Move.X = Guest ? -.35f : .35f;
+                        P->Input.bJump = FMath::Fmod(Phase, 1.4f) < DeltaSeconds;
+                    }
+                }
+                AimAt(P, Look);
+                if (FMath::Fmod(StageT, 5.f) < DeltaSeconds)
+                    UE_LOG(LogFirebird, Display, TEXT("FB_DECK t=%.0f me=%s other=%s sees=%d score=%d-%d ammo=%d sparks=%d"),
+                        StageT, *P->GetActorLocation().ToCompactString(), *Other->GetActorLocation().ToCompactString(),
+                        Visible ? 1 : 0, P->HallScore, Other->HallScore, P->Drum, P->Sparks);
             }
         }
         else if (Stage == 7 && Hall->bPatrol && StageT > 1.f && Hall->Winner < 0 && P->HallScore == 0)
