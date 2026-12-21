@@ -2091,7 +2091,14 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         const FLinearColor Off(0.48f, 0.43f, 0.37f);
         const FLinearColor C = !It.bEnabled ? Off : FMath::Lerp(FBUI::A(FBUI::Parchment, 0.84f), FBUI::Gold, E);
         const float Ty = Y + (RowH - Size * Sc * 1.28f) * 0.5f;
-        const float FontSize = It.Action == "join" ? FMath::Min(19.f, 19.f * 360.f * Sc / FMath::Max(1.f, float(Measure(It.Label, 19.f, true, true).X))) : Size;
+        float FontSize = It.Action == "join" ? FMath::Min(19.f, 19.f * 360.f * Sc / FMath::Max(1.f, float(Measure(It.Label, 19.f, true, true).X))) : Size;
+        if (!It.Value.IsEmpty() && !It.bAdjust && It.Action != "join" && It.Action != "room_name" && It.Action != "invite")
+        {
+            // a long name gives way to the word on its right
+            const float Room = RowW - 88.f * Sc - Measure(It.Value, 15.f, true, true).X;
+            const float Need = Measure(It.Label, FontSize, true, true).X;
+            if (Need > Room && Room > 0.f) FontSize *= Room / Need;
+        }
         Txt(It.Label, FontSize, FBUI::A(C, In), L + 6.f * Sc + E * 10.f * Sc, Ty, 0, true, true, true);
         if (!It.Value.IsEmpty())
         {
