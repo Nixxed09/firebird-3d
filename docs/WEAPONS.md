@@ -87,7 +87,7 @@ quarter more in duels.
 ### Two gun feels
 
 Settings has **GUN FEEL**. FIREBIRD is the feel in the table above and stays the default. OLD WAR handles the same
-guns like the 2003 war shooters (Travis asked, 2026-12-21). Its numbers are in `OldWarTable()` in `FBWeapons.cpp`.
+guns like the 2003 war shooters (added 2026-12-21). Its numbers are in `OldWarTable()` in `FBWeapons.cpp`.
 
 | | Firebird | Old War |
 |---|---|---|
@@ -105,7 +105,7 @@ The hip cone, bloom, recovery and sight times start from a Call of Duty weapon f
 unofficial and is not the first game's M1 or Kar98k, so treat the numbers as a starting point and tune by playing.
 
 Check both: `ue-capture.ps1 -Scenario arms`, and again with `-GunFeel 1`. A test run always starts on Firebird
-unless it is told otherwise. Phoenix plays both before this ships.
+unless it is told otherwise. The person whose game this is plays both before this ships.
 
 Change one number, build, play it, then change the next. Write what Phoenix said in [REBOOT_LOG.md](REBOOT_LOG.md).
 
