@@ -84,6 +84,29 @@ quarter more in duels.
 - **Too good far away:** bring `FalloffStart` in. 100 is one metre.
 - **Burns through sparks:** lower `SparkCost`.
 
+### Two gun feels
+
+Settings has **GUN FEEL**. FIREBIRD is the feel in the table above and stays the default. OLD WAR handles the same
+guns like the 2003 war shooters (Travis asked, 2026-12-21). Its numbers are in `OldWarTable()` in `FBWeapons.cpp`.
+
+| | Firebird | Old War |
+|---|---|---|
+| Hip fire | true when you stand still | a wide cone, wider for each shot, widest on the run |
+| Sights | up in 0.16 to 0.28 s | up in 0.22 to 0.40 s, then almost exact |
+| Kick, aimed | light, a quarter of it hidden | about twice as far (the sixgun nearly three times), all of it shown |
+| After the shot | the sights settle | the sights settle in about a quarter of a second |
+| Breathing | none in the aim | a slow small drift down the sights, half as much crouched |
+| View punch | the view jumps wider | none |
+
+Damage, rate of fire, loading, range, sparks and every movement number are the same in both, so two people on
+different feels can play each other. The choice is saved per person. Bots and other people's figures ignore it.
+
+The hip cone, bloom, recovery and sight times start from a Call of Duty weapon file a player posted online. It is
+unofficial and is not the first game's M1 or Kar98k, so treat the numbers as a starting point and tune by playing.
+
+Check both: `ue-capture.ps1 -Scenario arms`, and again with `-GunFeel 1`. A test run always starts on Firebird
+unless it is told otherwise. Phoenix plays both before this ships.
+
 Change one number, build, play it, then change the next. Write what Phoenix said in [REBOOT_LOG.md](REBOOT_LOG.md).
 
 ## 5. The roadmap

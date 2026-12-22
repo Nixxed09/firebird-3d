@@ -102,6 +102,7 @@ public:
     void AdjustSensitivity(int32 Steps);
     FString SensitivityText() const { return FString::Printf(TEXT("%.1f"), MouseSensitivity); }
     bool bInvertLook = false;         // up on the mouse or stick looks down
+    bool bOldWarGuns = false;         // GUN FEEL: false = Firebird, true = Old War (FBWeapons::GetOldWar)
     int32 Volume = 10;                // 0 to 10, the whole game's loudness
     bool bFullscreen = false;         // borderless full screen instead of a window
     int32 RenderScale = 100;

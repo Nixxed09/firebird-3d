@@ -1618,6 +1618,11 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
         FMenuItem& Quality = Add(TEXT("RENDER SCALE"), TEXT("quality"), TEXT("Lower the 3D resolution for smoother play. Menus and text stay sharp."));
         Quality.Value = S->RenderScale == 100 ? TEXT("NATIVE") : S->RenderScale == 83 ? TEXT("83%") : TEXT("67%");
         Quality.bAdjust = true;
+        FMenuItem& Feel = Add(TEXT("GUN FEEL"), TEXT("gun_feel"), S->bOldWarGuns
+            ? TEXT("Old War: hard kick, slow steady sights, wild from the hip. Same damage.")
+            : TEXT("Firebird: quick sights, light kick, true from the hip. Same damage."));
+        Feel.Value = S->bOldWarGuns ? TEXT("OLD WAR") : TEXT("FIREBIRD");
+        Feel.bAdjust = true;
         FMenuItem& HeroRow = Add(TEXT("CHARACTER"), TEXT("hero_cycle"), TEXT("Cycle through all 20 playable heroes with left/right, or open Character Select from Town & LAN."));
         HeroRow.Value = FBHeroes::Get(S->HeroIndex).Name;
         HeroRow.bAdjust = true;

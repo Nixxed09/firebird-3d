@@ -52,6 +52,11 @@ struct FFBWeaponDef
     float AimTime = .16f;           // seconds from the hip to the sights
     float AimZoom = .72f;           // field of view multiplier
     float AimMove = .85f;           // running speed while aiming
+    float AimOut = 0.f;             // seconds from the sights back to the hip; 0 = AimTime
+    float AimSway = 0.f;            // degrees your aim drifts while you breathe down the sights
+    float AimedKick = .75f;         // share of the climb left down the sights
+    float AimedJump = .45f;         // share of the jump in your hands left down the sights
+    float ZoomKick = 1.f;           // how much a shot punches the view wider
     bool bScope = false;
 
     // ---- how it looks. Empty Mesh = the sixgun, which is built from parts
@@ -97,6 +102,9 @@ namespace FBWeapons
 {
     constexpr int32 Slots = 3;                    // the sixgun always has the first one
     FIREBIRD_API const FFBWeaponDef& Get(uint8 Kind);          // a bad id gives the sixgun
+    // The same gun handled the old way (settings, GUN FEEL). Only aiming, spread and kick differ. Damage, rate of
+    // fire, loading and range are the same entry, so two players on different feels are still in a fair fight.
+    FIREBIRD_API const FFBWeaponDef& GetOldWar(uint8 Kind);
     FIREBIRD_API uint8 Find(const FString& Id);                // 255 when there is no such weapon
     FIREBIRD_API FLinearColor RarityColor(uint8 Rarity);
     FIREBIRD_API const TCHAR* RarityName(uint8 Rarity);

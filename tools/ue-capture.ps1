@@ -17,6 +17,7 @@ param(
   [switch]$Packaged,
   [switch]$Portraits,   # with -Scenario brains: only clean close-ups of each enemy, for the Game Studio
   [ValidateSet('', 'day', 'fire', 'ash', 'march', 'dawn', 'dusk', 'vault')][string]$Town = '',   # town: pictures of that moment; solo: the round played there
+  [ValidateRange(0,1)][int]$GunFeel = 0,   # 1: play the scenario on the Old War gun feel (docs/WEAPONS.md)
   [string]$Views = '',    # with -Scenario town: your own camera places, x,y,z,yaw,pitch;...
   [switch]$Men,           # with -Views: a Torchman and a Warden stand in front of each camera
   [string]$Map = '',      # with -Scenario town: any other map, /Game/...
@@ -56,6 +57,7 @@ if ($Packaged) {
   $argList = $argList | Where-Object { $_ -ne "`"$FBProject`"" -and $_ -ne '-game' }
 }
 if ($Video) { $argList += "-FBFrames" }
+if ($GunFeel) { $argList += "-FBGunFeel=$GunFeel" }
 if ($SoftwareAdapter -ge 0) {
   $argList += @('-d3d11','-sm5','-AllowSoftwareRendering',"-graphicsadapter=$SoftwareAdapter",'-RenderOffscreen',
     '-ini:Engine:[/Script/Engine.RendererSettings]:r.AntiAliasingMethod=1,[/Script/Engine.RendererSettings]:r.DynamicGlobalIlluminationMethod=0,[/Script/Engine.RendererSettings]:r.ReflectionMethod=0')

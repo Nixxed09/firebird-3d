@@ -48,8 +48,8 @@ static FString SettingsPath()
 void UFirebirdSession::SaveSettings() const
 {
     if (!bPersist) return;
-    FFileHelper::SaveStringToFile(FString::Printf(TEXT("mouse_sensitivity=%.1f\r\ninvert_look=%d\r\nvolume=%d\r\nfullscreen=%d\r\nrender_scale=%d\r\nhero=%d\r\n"),
-        MouseSensitivity, bInvertLook ? 1 : 0, Volume, bFullscreen ? 1 : 0, RenderScale, HeroIndex), *SettingsPath());
+    FFileHelper::SaveStringToFile(FString::Printf(TEXT("mouse_sensitivity=%.1f\r\ninvert_look=%d\r\nvolume=%d\r\nfullscreen=%d\r\nrender_scale=%d\r\nhero=%d\r\nold_war_guns=%d\r\n"),
+        MouseSensitivity, bInvertLook ? 1 : 0, Volume, bFullscreen ? 1 : 0, RenderScale, HeroIndex, bOldWarGuns ? 1 : 0), *SettingsPath());
 }
 
 void UFirebirdSession::SetHero(int32 To)
@@ -269,6 +269,7 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     if (Action == Sens) { if (Dir != 0) AdjustSensitivity(Dir); }
     else if (Action == Vol) { if (Dir != 0) SetVolume(Volume + Dir); }
     else if (Action == Invert) { bInvertLook = !bInvertLook; SaveSettings(); }
+    else if (Action == "gun_feel") { bOldWarGuns = !bOldWarGuns; SaveSettings(); }
     else if (Action == Display) SetFullscreen(!bFullscreen);
     else if (Action == "quality")
     {
@@ -531,7 +532,14 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         if (FParse::Value(*Saved, TEXT("volume="), Number)) Volume = FMath::Clamp(Number, 0, 10);
         if (FParse::Value(*Saved, TEXT("fullscreen="), Number)) bFullscreen = Number != 0;
         if (FParse::Value(*Saved, TEXT("render_scale="), Number) && (Number == 67 || Number == 83)) RenderScale = Number;
+        if (FParse::Value(*Saved, TEXT("old_war_guns="), Number)) bOldWarGuns = Number != 0;
         if (FParse::Value(*Saved, TEXT("hero="), Number)) HeroIndex = FBHeroes::ClampIndex(Number);
+    }
+    // The checks measure the standard feel whatever this PC's player chose; -FBGunFeel=1 asks for Old War.
+    {
+        int32 Feel = 0;
+        if (FParse::Value(FCommandLine::Get(), TEXT("FBGunFeel="), Feel)) bOldWarGuns = Feel == 1;
+        else if (!bPersist) bOldWarGuns = false;
     }
     // tests: -FBHero=N plays hero N this run only (never saved), e.g. the movement-lock feel run per hero
     { int32 Forced = 0; if (FParse::Value(FCommandLine::Get(), TEXT("FBHero="), Forced)) HeroIndex = FBHeroes::ClampIndex(Forced); }

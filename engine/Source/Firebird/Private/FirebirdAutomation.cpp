@@ -274,6 +274,11 @@ void UFirebirdAutomation::TickFrontend(AFirebirdCharacter* P)
         const bool bFlipped = S->bInvertLook != bWas;
         S->Activate(FName("invert"));
         Proof(TEXT("invert_look_toggles"), bFlipped && S->bInvertLook == bWas, bFlipped ? TEXT("on and back") : TEXT("did not change"));
+        const bool bFeel = S->bOldWarGuns;
+        S->Activate(FName("gun_feel"));
+        const bool bFeelFlipped = S->bOldWarGuns != bFeel;
+        S->Activate(FName("gun_feel"));
+        Proof(TEXT("gun_feel_toggles"), bFeelFlipped && S->bOldWarGuns == bFeel, bFeelFlipped ? TEXT("on and back") : TEXT("did not change"));
         const int32 Vol = S->Volume;
         S->Activate(FName("volume"), FString(), Vol > 0 ? -1 : 1);
         const bool bVolChanged = S->Volume != Vol;

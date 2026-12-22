@@ -136,7 +136,7 @@ void UFirebirdAutomation::TickArms(AFirebirdCharacter* P, float Dt)
     I = FFirebirdInput();
     const bool bFirst = StageT <= Dt * 1.5f;
     auto At = [&](float T) { return StageT >= T && StageT < T + Dt; };   // true on exactly one frame
-    const FFBWeaponDef& D = FBWeapons::Get(uint8(Kind));
+    const FFBWeaponDef& D = P->UsesOldWar() ? FBWeapons::GetOldWar(uint8(Kind)) : FBWeapons::Get(uint8(Kind));
     auto Name = [&](const TCHAR* Step) { return FString::Printf(TEXT("%d-%s-%s"), Kind + 1, D.Id, Step); };
     const FVector Here(6450, 0, 100);
     auto Look = [&] { if (Target.IsValid()) AimAt(P, Target->GetActorLocation() + FVector(0, 0, 22)); };

@@ -165,7 +165,8 @@ void AFirebirdCharacter::TickWeapon(float Dt, const FFirebirdInput& I)
     SinceShot += Dt;
     DrawnFor += Dt;
     EquipT = FMath::Max(0.f, EquipT - Dt);
-    AimBlend = FMath::FInterpConstantTo(AimBlend, IsAiming() ? 1.f : 0.f, Dt, 1.f / D.AimTime);
+    AimZoom = D.AimZoom;   // the feel can change in the pause menu with the gun already in hand
+    AimBlend = FMath::FInterpConstantTo(AimBlend, IsAiming() ? 1.f : 0.f, Dt, 1.f / (!IsAiming() && D.AimOut > 0.f ? D.AimOut : D.AimTime));
     const float HarmonyBoost = (GetWorld() && GetWorld()->GetTimeSeconds() < HarmonyUntil) ? 1.12f : 1.f;
     M->MaxWalkSpeed = RunSpeed * HarmonyBoost * FMath::Lerp(1.f, D.AimMove, AimBlend);
 
@@ -235,6 +236,13 @@ void AFirebirdCharacter::TickWeapon(float Dt, const FFirebirdInput& I)
     CritMarker = FMath::Max(0.f, CritMarker - Dt);
 }
 
+bool AFirebirdCharacter::UsesOldWar() const
+{
+    if (!IsLocallyControlled() || !IsPlayerControlled()) return false;
+    const UFirebirdSession* S = UFirebirdSession::Get(GetWorld());
+    return S && S->bOldWarGuns;
+}
+
 // Your aim really climbs, and most of it comes back when you stop. Pulling down against the climb
 // uses it up, so fighting the recoil never leaves you looking at the floor.
 void AFirebirdCharacter::TickRecoil(float Dt, const FFirebirdInput& I)
@@ -250,7 +258,16 @@ void AFirebirdCharacter::TickRecoil(float Dt, const FFirebirdInput& I)
         RecoilOwed.Y = FMath::Sign(RecoilOwed.Y) * FMath::Max(0.0, FMath::Abs(RecoilOwed.Y) - FMath::Abs(I.Look.X));
     FVector2D Back = FVector2D::ZeroVector;
     if (SinceShot > .12f) { Back = RecoilOwed * (1.f - FMath::Exp(-9.f * Dt)); RecoilOwed -= Back; }
-    const FVector2D Turn = Step - Back;
+    // breathing: a slow drift that is always given back, steadier when crouched
+    const float Breath = Weapon().AimSway * AimBlend * (bIsCrouched ? .5f : 1.f);
+    FVector2D Drift = FVector2D::ZeroVector;
+    if (Breath > 0.f)
+    {
+        const double T = GetWorld()->GetTimeSeconds();
+        Drift = FVector2D(FMath::Sin(T * 1.7), .7 * FMath::Sin(T * .9 + 1.)) * Breath;
+    }
+    const FVector2D Turn = Step - Back + Drift - SwayShown;
+    SwayShown = Drift;
     if (Turn.IsNearlyZero(1.e-5)) return;
     FRotator R = C->GetControlRotation();
     R.Pitch = FMath::Clamp(FRotator::NormalizeAxis(R.Pitch) + Turn.X, -89.0, 89.0);
@@ -347,11 +364,11 @@ void AFirebirdCharacter::FireSpark()
         SixgunShot();   // the hammer falls, and the cylinder turns as it is cocked again
     }
     // the kick in your hands, on springs, less down the sights
-    const float AimK = FMath::Lerp(1.f, 0.45f, AimBlend);
+    const float AimK = FMath::Lerp(1.f, D.AimedJump, AimBlend);
     KickPitchV += 900.f * AimK * D.ViewKick;
     KickBackV += 260.f * AimK * D.ViewKick;
     Shake += .16f * AimK * D.ViewKick;
-    FovKick += 1.2f * D.ViewKick;
+    FovKick += 1.2f * D.ViewKick * D.ZoomKick;
     // enough to light a wall beside you without whiting it out; far less on a fast gun, or it strobes
     if (GunBody) MuzzleLight->SetIntensity((D.bAuto ? 110.f : 380.f) * FMath::Min(1.6f, D.FlashSize));
 
@@ -360,7 +377,7 @@ void AFirebirdCharacter::FireSpark()
     const FRotator Aim = GetControlRotation().RotateVector(FVector(1.f, Off.X, Off.Y)).Rotation();
     // the kick on your aim comes after the shot it belongs to
     RecoilPending += FVector2D(D.KickUp * FMath::FRandRange(.9f, 1.1f), D.KickSide * FMath::FRandRange(-1.f, 1.f))
-        * FMath::Lerp(1.f, .75f, AimBlend) * (bIsCrouched ? .85f : 1.f);
+        * FMath::Lerp(1.f, D.AimedKick, AimBlend) * (bIsCrouched ? .85f : 1.f);
     Bloom = FMath::Min(Bloom + D.BloomShot, D.BloomMax);
     ++ShotSeed;
     const FVector Muzzle = GunBody ? DrawnMuzzle() : GetActorLocation() + GetActorRotation().RotateVector(FVector(55.f, 22.f, 20.f));

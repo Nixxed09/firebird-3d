@@ -119,11 +119,42 @@ namespace
         }();
         return T;
     }
+
+    // OLD WAR: shooting like the 2003 war shooters. docs/WEAPONS.md, "Two gun feels", says where the numbers start.
+    // From the hip the cone is wide, wider for each shot and widest on the run. The sights take longer to come up
+    // and are then almost exact. Each shot throws the sights well off the target, and they settle by themselves.
+    const TArray<FFBWeaponDef>& OldWarTable()
+    {
+        static const TArray<FFBWeaponDef> T = []
+        {
+            TArray<FFBWeaponDef> W = Table();
+            auto Feel = [&W](EFBWeapon K, float Stand, float Run, float Shot, float Max, float Up, float Side, float Return, float In, float Zoom, float Sway)
+            {
+                FFBWeaponDef& D = W[int32(K)];
+                D.Stand = Stand; D.Run = Run; D.Air = Run;
+                D.BloomShot = Shot; D.BloomMax = Max; D.BloomDecay = 3.25f;
+                D.KickUp = Up; D.KickSide = Side; D.KickReturn = Return;
+                D.AimTime = In; D.AimOut = In * 1.33f; D.AimZoom = Zoom; D.AimSway = Sway;
+                D.AimedSpread = D.Pellets > 1 ? .5f : D.bScope ? 0.f : .05f;
+                D.AimedKick = 1.f; D.AimedJump = .8f; D.ZoomKick = 0.f;
+            };
+            //                          stand  run   shot  max    up     side  back   in    zoom   sway
+            Feel(EFBWeapon::Sixgun,      .8f,  2.6f, 1.f,  4.f,  1.15f, .4f,  .95f, .22f, .72f,  .10f);
+            Feel(EFBWeapon::Repeater,    .8f, 3.75f, 1.f,  4.f,  1.6f,  .5f,  .95f, .30f, .625f, .12f);
+            Feel(EFBWeapon::CoachGun,    .8f,  1.2f, .8f,  1.6f, 3.2f,  .8f,  .95f, .25f, .80f,  .08f);
+            Feel(EFBWeapon::CoilCarbine, 1.f,  3.f,  .5f,  4.f,  .42f,  .32f, .80f, .26f, .65f,  .06f);
+            Feel(EFBWeapon::LongRifle,  2.4f, 4.75f, 1.f,  4.f,  3.8f,  .7f,  .95f, .40f, .30f,  .30f);
+            Feel(EFBWeapon::SunLance,    .6f,  1.5f, .8f,  2.f,  2.8f,  .5f,  .95f, .32f, .75f,  .12f);
+            return W;
+        }();
+        return T;
+    }
 }
 
 namespace FBWeapons
 {
     const FFBWeaponDef& Get(uint8 Kind) { return Table()[Kind < Table().Num() ? Kind : 0]; }
+    const FFBWeaponDef& GetOldWar(uint8 Kind) { return OldWarTable()[Kind < OldWarTable().Num() ? Kind : 0]; }
 
     uint8 Find(const FString& Id)
     {

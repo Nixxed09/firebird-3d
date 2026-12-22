@@ -134,7 +134,9 @@ public:
     // ---- weapons: three slots, the sixgun always in the first ---------------------
     UPROPERTY(Replicated) FFBHeld Held[FBWeapons::Slots];
     UPROPERTY(Replicated) uint8 Slot = 0;        // the owner decides and shows it at once
-    const FFBWeaponDef& Weapon() const { return FBWeapons::Get(Held[Slot].Kind); }
+    // The gun in hand, handled the way this player chose. Bots and other people's figures use the table as it is.
+    const FFBWeaponDef& Weapon() const { return UsesOldWar() ? FBWeapons::GetOldWar(Held[Slot].Kind) : FBWeapons::Get(Held[Slot].Kind); }
+    bool UsesOldWar() const;
     uint8 WeaponKind() const { return Held[Slot].Kind; }
     // host: put a weapon in a slot. Returns the slot, and what had to be dropped for it.
     int32 GiveWeapon(uint8 Kind, uint8 Rarity, bool bEquip, FFBHeld& OutDropped);
@@ -360,6 +362,7 @@ private:
     float CycleT = -1.f;             // seconds into the lever or bolt cycle; below 0 = at rest
     FVector2D RecoilOwed = FVector2D::ZeroVector;     // climb still to come back (pitch, yaw)
     FVector2D RecoilPending = FVector2D::ZeroVector;  // kick not yet shown
+    FVector2D SwayShown = FVector2D::ZeroVector;      // breathing drift now in the aim (pitch, yaw)
     float SinceShot = 10.f;
     uint8 ShotSeed = 0;
     float ServerShotAt = -10.f;
