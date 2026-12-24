@@ -19,6 +19,8 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "ReferenceSkeleton.h"
+#include "TimerManager.h"
+#include "Engine/World.h"
 
 // A name of its own, not an unnamed namespace: a clean build compiles several files as one, and short
 // names such as Cache and Find then collide with other files' helpers.
@@ -131,6 +133,8 @@ namespace FBBodyImpl
         Out.Asset.Reset(PA);
 
         FVector Dir[Num];      // where each part points at rest
+        FVector SegA[Num], SegB[Num];   // each shape's core line at rest, and
+        float SegR[Num];                // its radius: to find parts that already touch
         FQuat Bent[Num];       // how far each part's rest pose is turned from the anatomical position
         for (int32 I = 0; I < Num; ++I)
         {
@@ -153,6 +157,7 @@ namespace FBBodyImpl
                 FKSphereElem S(R / Scale(Bone[I]));
                 S.Center = Plain(Bone[I]).InverseTransformPosition(C) / Scale(Bone[I]);
                 BS->AggGeom.SphereElems.Add(S);
+                SegA[I] = SegB[I] = C; SegR[I] = R;
             }
             else
             {
@@ -180,6 +185,7 @@ namespace FBBodyImpl
                 S.Center = Local.GetLocation() / Scale(Bone[I]);
                 S.Rotation = Local.Rotator();
                 BS->AggGeom.SphylElems.Add(S);
+                SegA[I] = C - Axis * (Cyl * .5f); SegB[I] = C + Axis * (Cyl * .5f); SegR[I] = R;
             }
             FBodyInstance& BI = BS->DefaultInstance;
             BI.SetMassOverride(P.Mass * Out.MassKg, true);
@@ -188,8 +194,10 @@ namespace FBBodyImpl
             BI.bUseCCD = true;
             BI.bOverrideMaxAngularVelocity = true;
             BI.MaxAngularVelocity = MaxSpinDegS;
-            BI.SetMaxDepenetrationVelocity(MaxUnstickCmS);
-            BI.SetPositionSolverIterationCount(12);
+            // no cap on how fast a part is pushed back out of the floor: capped at 3 m/s, a body landing at 10 m/s
+            // sank 30 to 40 cm into the stone and was then thrown back up (gym timeline, 2026-12-20)
+            BI.SetPositionSolverIterationCount(24);
+            BI.SetVelocitySolverIterationCount(4);
             PA->SkeletalBodySetups.Add(BS);
 
             Dir[I] = (E - J).GetSafeNormal();
@@ -232,19 +240,34 @@ namespace FBBodyImpl
             CI.Pos1 = L1.GetLocation() / Scale(Bone[I]); CI.PriAxis1 = L1.GetUnitAxis(EAxis::X); CI.SecAxis1 = L1.GetUnitAxis(EAxis::Y);
             CI.Pos2 = L2.GetLocation() / Scale(Bone[Par]); CI.PriAxis2 = L2.GetUnitAxis(EAxis::X); CI.SecAxis2 = L2.GetUnitAxis(EAxis::Y);
             CI.SetLinearLimits(LCM_Locked, LCM_Locked, LCM_Locked, 0.f);
-            CI.SetAngularSwing1Limit(HalfF > .5f ? ACM_Limited : ACM_Locked, HalfF);
-            CI.SetAngularSwing2Limit(HalfA > .5f ? ACM_Limited : ACM_Locked, HalfA);
-            CI.SetAngularTwistLimit(Twist > .5f ? ACM_Limited : ACM_Locked, Twist);
+            // No axis is welded: an axis the spec holds at zero gets a few degrees of give. The limits are firm;
+            // a pose that starts outside them is eased in by Knockout, not by a spring.
+            // FB_BODY_TUNE=stiffness,damping,give overrides the three numbers for a test run.
+            float Stiff = 0.f, Damp = 0.f, Give = 8.f, ToneX = 1.f;   // stiffness 0: firm limits (springs stored the fall and threw it back)
+            {
+                TArray<FString> Tune;
+                FPlatformMisc::GetEnvironmentVariable(TEXT("FB_BODY_TUNE")).ParseIntoArray(Tune, TEXT(","));
+                if (Tune.Num() >= 3) { Stiff = FCString::Atof(*Tune[0]); Damp = FCString::Atof(*Tune[1]); Give = FCString::Atof(*Tune[2]); }
+                if (Tune.Num() >= 4) ToneX = FCString::Atof(*Tune[3]);
+            }
+            CI.SetAngularSwing1Limit(ACM_Limited, FMath::Max(HalfF, Give));
+            CI.SetAngularSwing2Limit(ACM_Limited, FMath::Max(HalfA, Give));
+            CI.SetAngularTwistLimit(ACM_Limited, FMath::Max(Twist, Give));
             CI.ProfileInstance.bDisableCollision = true;
             CI.ProfileInstance.bEnableProjection = true;
-            CI.ProfileInstance.ConeLimit.bSoftConstraint = false;
-            CI.ProfileInstance.TwistLimit.bSoftConstraint = false;
+            CI.ProfileInstance.ProjectionAngularAlpha = 1.f;   // a limit is a limit: what the solver leaves over is put right, with no speed added
+            CI.ProfileInstance.ConeLimit.bSoftConstraint = Stiff > 0.f;
+            CI.ProfileInstance.ConeLimit.Stiffness = Stiff;
+            CI.ProfileInstance.ConeLimit.Damping = Damp;
+            CI.ProfileInstance.TwistLimit.bSoftConstraint = Stiff > 0.f;
+            CI.ProfileInstance.TwistLimit.Stiffness = Stiff;
+            CI.ProfileInstance.TwistLimit.Damping = Damp;
             // muscle tone: a limp joint still resists being moved, or the body flops like a string of sausages
             CI.SetAngularDriveMode(EAngularDriveMode::TwistAndSwing);
             CI.SetOrientationDriveTwistAndSwing(false, false);
             CI.SetAngularVelocityDriveTwistAndSwing(Twist > .5f, true);
             CI.SetAngularVelocityTarget(FVector::ZeroVector);
-            CI.SetAngularDriveParams(0.f, P.Tone * ToneToUnreal * Out.MassKg / RefMassKg, 0.f);
+            CI.SetAngularDriveParams(0.f, ToneX * P.Tone * ToneToUnreal * Out.MassKg / RefMassKg, 0.f);
 #if WITH_EDITOR
             // Run from the editor's build (every test, and Play-Firebird.cmd), Unreal swaps each joint's limits
             // for the template's default profile, which is blank: every joint came out free and a shot man
@@ -276,7 +299,14 @@ namespace FBBodyImpl
                 const FGOSBodyPart& B = Parts[K];
                 const bool bGrand = A.Parent >= 0 && Parts[A.Parent].Parent == K && A.Side == 0 && B.Side == 0;
                 const bool bSiblings = A.Parent == B.Parent && (A.Side == 0 || B.Side == 0);
-                if (A.Parent == K || bGrand || bSiblings) PA->CollisionDisableTable.Add(FRigidBodyIndexPair(K, I), false);
+                // and any two parts that already touch standing up (the thighs at the hips, an upper arm against the
+                // chest): left to collide, they shove each other apart on every step and the body never lies still
+                FVector OnA, OnB;
+                FMath::SegmentDistToSegmentSafe(SegA[I], SegB[I], SegA[K], SegB[K], OnA, OnB);
+                const bool bTouch = FVector::Dist(OnA, OnB) < SegR[I] + SegR[K] + 4.f;
+                if (bTouch && A.Parent != K && !bGrand && !bSiblings)
+                    UE_LOG(LogFirebird, Display, TEXT("FB_BODY %s and %s touch at rest: they pass through each other"), A.Id, B.Id);
+                if (A.Parent == K || bGrand || bSiblings || bTouch) PA->CollisionDisableTable.Add(FRigidBodyIndexPair(K, I), false);
             }
         PA->UpdateBodySetupIndexMap();
         PA->UpdateBoundsBodiesArray();
@@ -325,11 +355,114 @@ bool FBBody::Knockout(USkeletalMeshComponent* M, const FVector& Velocity, const 
     M->SetCollisionResponseToAllChannels(ECR_Ignore);
     M->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
     M->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
-    M->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Block);   // its own parts, and other fallen bodies
+    {
+        TArray<FString> Tune;   // test runs: a fifth number of 0 lets the body's own parts pass through each other
+        FPlatformMisc::GetEnvironmentVariable(TEXT("FB_BODY_TUNE")).ParseIntoArray(Tune, TEXT(","));
+        M->SetCollisionResponseToChannel(ECC_PhysicsBody, Tune.Num() >= 5 && FCString::Atoi(*Tune[4]) == 0 ? ECR_Ignore : ECR_Block);
+    }   // its own parts, and other fallen bodies
+    // Whatever he carries or wears (a torch, a hat, a rifle) rides on a bone. If it has collision of its own it is
+    // an unstoppable object strapped to the body, shoving the very parts that carry it; so it stops colliding.
+    {
+        TArray<USceneComponent*> Worn;
+        M->GetChildrenComponents(true, Worn);
+        for (USceneComponent* W : Worn)
+            if (UPrimitiveComponent* Prim = Cast<UPrimitiveComponent>(W))
+                if (Prim->GetCollisionEnabled() != ECollisionEnabled::NoCollision)
+                {
+                    UE_LOG(LogFirebird, Display, TEXT("FB_BODY worn %s had collision (%s): off for the fall"), *Prim->GetName(), *UEnum::GetValueAsString(Prim->GetCollisionObjectType()));
+                    Prim->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                }
+    }
     M->SetAllBodiesSimulatePhysics(true);
     M->SetSimulatePhysics(true);
     M->WakeAllRigidBodies();
     M->SetAllPhysicsLinearVelocity(Velocity);
+
+    // Going still. A dropped body only loses speed, apart from what gravity gives it. So once its fastest part has
+    // slowed under 3 m/s it is settling: from then on it is damped hard, and no part may move faster than 4 m/s
+    // unless it is falling. Without this, one fall in a few wedges a limb under the body and the solver feeds it
+    // until the man is flung across the room (gym, headfirst, 2026-12-20: 60 m/s, three seconds after landing).
+    if (UWorld* W = M->GetWorld())
+    {
+        TWeakObjectPtr<USkeletalMeshComponent> Weak(M);
+        TWeakObjectPtr<UWorld> World(W);
+        TSharedRef<int32> Tick = MakeShared<int32>(0);
+        TSharedRef<bool> bSettling = MakeShared<bool>(false);
+        TSharedRef<FTimerHandle> Handle = MakeShared<FTimerHandle>();
+        W->GetTimerManager().SetTimer(*Handle, FTimerDelegate::CreateLambda([Weak, World, Tick, bSettling, Handle]()
+        {
+            USkeletalMeshComponent* Mesh = Weak.Get();
+            if (!Mesh || ++*Tick > 60 * 8)   // watched for 8 seconds
+            {
+                if (World.IsValid()) World->GetTimerManager().ClearTimer(*Handle);
+                return;
+            }
+            float Fastest = 0.f;
+            for (const FBodyInstance* Body : Mesh->Bodies)
+                if (Body && Body->IsValidBodyInstance()) Fastest = FMath::Max(Fastest, float(Body->GetUnrealWorldVelocity().Size()));
+            if (!*bSettling && *Tick > 18 && Fastest < 300.f)
+            {
+                *bSettling = true;
+                for (FBodyInstance* Body : Mesh->Bodies)
+                    if (Body && Body->IsValidBodyInstance()) { Body->LinearDamping = 1.5f; Body->AngularDamping = 4.f; Body->UpdateDampingProperties(); }
+            }
+            if (*bSettling)
+                for (FBodyInstance* Body : Mesh->Bodies)
+                {
+                    if (!Body || !Body->IsValidBodyInstance()) continue;
+                    const FVector V = Body->GetUnrealWorldVelocity();
+                    if (V.Z > -100.f && V.SizeSquared() > 400.f * 400.f) Body->SetLinearVelocity(V.GetSafeNormal() * 400.f, false);
+                    const FVector Spin = Body->GetUnrealWorldAngularVelocityInRadians();
+                    if (Spin.SizeSquared() > 2.f * PI * 2.f * PI) Body->SetAngularVelocityInRadians(Spin.GetSafeNormal() * 2.f * PI, false);
+                }
+        }), 1.f / 60.f, true);
+    }
+
+    // An animated pose is rarely anatomical (a torch arm's elbow sits 50 degrees out of its hinge plane), and a
+    // firm limit that starts that far out is snapped back in one step, which tears the joint. So each joint's
+    // limits open just far enough to hold the pose it was handed, then close to the real range over half a
+    // second: the limb goes slack into where a real one can be.
+    {
+        struct FEase { float From[3], To[3]; };
+        TArray<FEase> Ease;
+        bool bAny = false;
+        for (FConstraintInstance* C : M->Constraints)
+        {
+            FEase E{};
+            if (C)
+            {
+                const float Now[3] = { float(FMath::Abs(FMath::RadiansToDegrees(C->GetCurrentSwing1()))), float(FMath::Abs(FMath::RadiansToDegrees(C->GetCurrentSwing2()))), float(FMath::Abs(FMath::RadiansToDegrees(C->GetCurrentTwist()))) };
+                E.To[0] = C->GetAngularSwing1Limit(); E.To[1] = C->GetAngularSwing2Limit(); E.To[2] = C->GetAngularTwistLimit();
+                for (int32 A = 0; A < 3; ++A) { E.From[A] = FMath::Min(175.f, FMath::Max(E.To[A], Now[A] + 2.f)); bAny |= E.From[A] > E.To[A]; }
+                C->SetAngularSwing1Limit(ACM_Limited, E.From[0]);
+                C->SetAngularSwing2Limit(ACM_Limited, E.From[1]);
+                C->SetAngularTwistLimit(ACM_Limited, E.From[2]);
+            }
+            Ease.Add(E);
+        }
+        if (bAny && M->GetWorld())
+        {
+            TWeakObjectPtr<USkeletalMeshComponent> Weak(M);
+            TWeakObjectPtr<UWorld> World(M->GetWorld());
+            TSharedRef<int32> Step = MakeShared<int32>(0);
+            TSharedRef<FTimerHandle> Handle = MakeShared<FTimerHandle>();
+            const int32 Steps = 15;   // every 1/30 s for half a second
+            M->GetWorld()->GetTimerManager().SetTimer(*Handle, FTimerDelegate::CreateLambda([Weak, World, Step, Handle, Ease, Steps]()
+            {
+                USkeletalMeshComponent* Mesh = Weak.Get();
+                const float T = float(++*Step) / Steps;
+                if (Mesh && Mesh->Constraints.Num() == Ease.Num())
+                    for (int32 I = 0; I < Ease.Num(); ++I)
+                        if (FConstraintInstance* C = Mesh->Constraints[I])
+                        {
+                            C->SetAngularSwing1Limit(ACM_Limited, FMath::Lerp(Ease[I].From[0], Ease[I].To[0], T));
+                            C->SetAngularSwing2Limit(ACM_Limited, FMath::Lerp(Ease[I].From[1], Ease[I].To[1], T));
+                            C->SetAngularTwistLimit(ACM_Limited, FMath::Lerp(Ease[I].From[2], Ease[I].To[2], T));
+                        }
+                if ((!Mesh || *Step >= Steps) && World.IsValid()) World->GetTimerManager().ClearTimer(*Handle);
+            }), 1.f / 30.f, true);
+        }
+    }
     if (!Push.IsNearlyZero())
     {
         // the push lands on the body part that carries the struck bone
@@ -343,7 +476,7 @@ bool FBBody::Knockout(USkeletalMeshComponent* M, const FVector& Velocity, const 
         bSaid = true;
         for (const FBodyInstance* Body : M->Bodies)
             if (Body && Body->IsValidBodyInstance())
-                UE_LOG(LogFirebird, Display, TEXT("FB_BODY part %s: %.1f kg, %.0f cm across"), *Body->BodySetup->BoneName.ToString(), Body->GetBodyMass(), Body->GetBodyBounds().GetSize().GetMax());
+                UE_LOG(LogFirebird, Display, TEXT("FB_BODY part %s: %.1f kg, %.0f cm across, turning weight %s kg cm2, scale %s"), *Body->BodySetup->BoneName.ToString(), Body->GetBodyMass(), Body->GetBodyBounds().GetSize().GetMax(), *Body->GetBodyInertiaTensor().ToCompactString(), *Body->Scale3D.ToCompactString());
     }
     return true;
 }
@@ -381,9 +514,9 @@ FBBody::FWorst FBBody::Measure(const USkeletalMeshComponent* M, ERange Range)
         const FJoint* J = B.Joints.FindByPredicate([&](const FJoint& X) { return X.Bone == C->ConstraintBone1; });
         if (!J) continue;
         const float Over = FMath::Max3(
-            FMath::Abs(FMath::RadiansToDegrees(C->GetCurrentSwing1())) - (J->Flex[1] - J->Flex[0]) * .5f,
-            FMath::Abs(FMath::RadiansToDegrees(C->GetCurrentSwing2())) - (J->Abduct[1] - J->Abduct[0]) * .5f,
-            FMath::Abs(FMath::RadiansToDegrees(C->GetCurrentTwist())) - J->Twist);
+            FMath::Abs(FMath::RadiansToDegrees(C->GetCurrentSwing1())) - C->GetAngularSwing1Limit(),
+            FMath::Abs(FMath::RadiansToDegrees(C->GetCurrentSwing2())) - C->GetAngularSwing2Limit(),
+            FMath::Abs(FMath::RadiansToDegrees(C->GetCurrentTwist())) - C->GetAngularTwistLimit());
         if (Over > W.LimitOverDeg) { W.LimitOverDeg = Over; W.Limit = J->Name; }
     }
     for (const FBodyInstance* Body : M->Bodies)
