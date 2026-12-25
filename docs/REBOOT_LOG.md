@@ -2481,3 +2481,18 @@ Asked by Phoenix: unify lighting across the whole simulation from the True-Earth
   - `L_TownTwinDay` cross-verification (`captures/ue/ashgate-20261224-212112-379-36488/`): **9/9 live proofs PASS** + `FB_SELF_REVIEW PASS (6 shots, 0 defects)` under the exact same single `sky-lighting.v1.json`.
   - 2×2 review sheets visually inspected: `captures/previews/barcelona-review-sheet.png` and `captures/previews/twin-review-sheet.png`.
 - **Not yet checked:** Human playtest by Phoenix (`.\tools\ue-moment.ps1 barcelona_day` or `barcelona_balcony`).
+
+## 2026-12-25: Restored Old-World Grand Cathedral (`L_GrandCathedral`) — Zero-C++ Manifest Proof
+
+Asked by Phoenix: keep building the old cathedral buildings and bring them back from the dead.
+
+- **Built & Wired:**
+  - 2K PBR Cathedral texture set (`tools/art/make_cathedral_textures.py`: *Pierre de Lutèce* limestone ashlar, carved tracery stone, diagonal Crema Marfil & charcoal checkered marble nave floor, parvis cobbles, carved dark oak, Chartres-style stained glass, weathered heritage copper).
+  - 10 sculpted Blender 4.5 Gothic FBX meshes (`tools/art/make_cathedral_meshes.py`): pointed compound nave arcade bays, twin open clerestory lancet bays, ribbed stone vault arches, 18.5 m triple-portal 7.2 m Rose Window façade, twin 31 m bell towers with cast-bronze bells & copper spires, exterior flying buttresses, 31-pipe gilded-brass Grand Pipe Organ, suspended medieval iron ring chandeliers, 5-branch candelabras, and carved oak pews.
+  - Complete outdoor-to-indoor playable level (`/Game/Firebird/Maps/L_GrandCathedral`, 361 actors): sunlit Parvis Square → triple open pointed portals → 6-bay ribbed marble nave → playable 2nd-story Triforium choir galleries reached by 20-step stone staircases → Chancel & Pipe Organ + SW Cloister Café Déjà Vu door (`FBCafeDejaVu`) + Night breachable Chancel Barricade (`gate_cath_mid_breach`), driven strictly by the unified `sky-lighting.v1.json` + 1900K Candlelight Law.
+  - Registered into Co-op, Duel, Spawns, Sites, and 6 `ue-moment.ps1` bookmarks via **zero-C++** `engine/Content/Firebird/Data/Levels/cathedral.json` + `engine/Content/Firebird/UI/Play/cathedral.jpg`.
+- **Proof (`automated/bot-played + pixel-audited — not yet human-played`):**
+  - `FB_KIT_PREFLIGHT PASS (33/33)`, `FB_STYLE_GATE PASS (103/103)`, `FB_SELF_REVIEW PASS (8 shots, 0 defects)`.
+  - `L_GrandCathedral` (`captures/ue/ashgate-20261225-012459-880-55328/`): **13/13 live proofs PASS** (`all_ok: true`, including real normal-input `west_portal_walk_into_nave` `(-786,0,94)`, real 20-step swept `triforium_balcony_walkable` `(13,491,514)`, `level_manifest_loaded`, `cafe_deja_vu_door_present`, 4-hour sky clock, and breach persistence).
+  - Visually inspected 2×2 sheet (`captures/previews/cathedral-review-sheet.png`), Nave (`16-cathedral-nave-dusk.png`), and Triforium (`17-cathedral-triforium-dusk.png`).
+- **Not yet checked:** Human playtest by Phoenix (`.\tools\ue-moment.ps1 cathedral_day`, `cathedral_nave`, `cathedral_triforium`).

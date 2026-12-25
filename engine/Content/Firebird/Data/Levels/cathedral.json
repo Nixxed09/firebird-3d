@@ -1,0 +1,116 @@
+{
+  "schema": "firebird/level-manifest/v1",
+  "slug": "cathedral",
+  "map_path": "/Game/Firebird/Maps/L_GrandCathedral",
+  "map_short": "L_GrandCathedral",
+  "place_id": "grand_cathedral_old_world_1888",
+  "lat": 48.853,
+  "lon": 2.350,
+  "cafe_spot": "SW Parvis Cloister Wall (X=-2180, Y=-1300)",
+  "is_town": true,
+  "default_duel": true,
+  "place": {
+    "bounds_min": [-2860, -1320],
+    "bounds_max": [1610, 1320],
+    "enemy_sites": [
+      [-1820, 0, 118],
+      [-2180, -680, 118],
+      [-2180, 680, 118],
+      [-680, 0, 118],
+      [-240, 0, 118],
+      [160, 0, 118],
+      [780, 0, 118],
+      [200, -860, 118],
+      [200, 860, 118],
+      [-320, 520, 538],
+      [420, -520, 538],
+      [880, 520, 538]
+    ],
+    "boss_sites": [
+      [-1600, 0, 208],
+      [620, 0, 208]
+    ],
+    "pickups": [
+      [-1680, 0],
+      [-460, 0],
+      [760, 0],
+      [0, -860],
+      [0, 860],
+      [-1920, -860]
+    ]
+  },
+  "menus": [
+    {
+      "mode": "Co-op",
+      "name": "Grand Cathedral",
+      "tag": "Old World 1888",
+      "art": "cathedral",
+      "tip": "Defend the restored Gothic Cathedral Square, towering ribbed nave, and 2nd-story Triforium galleries.",
+      "move": "Fight from the sunlit Parvis through the triple portals into the candlelit nave. Press H to shift the sky clock.",
+      "local": "town_cathedral",
+      "host": "host_town_cathedral",
+      "rules": 1
+    },
+    {
+      "mode": "Duel",
+      "name": "Grand Cathedral",
+      "tag": "Old World 1888",
+      "art": "cathedral",
+      "tip": "Duel across the twin-spired Parvis, Gothic nave pews, and elevated Triforium organ galleries.",
+      "move": "Take the corner aisle stairs to command the Triforium high ground. First to three tags wins.",
+      "local": "town_cathedral",
+      "host": "host_town_cathedral",
+      "rules": 3
+    }
+  ],
+  "moments": [
+    {
+      "name": "cathedral_dawn",
+      "pos": [-2740, -200, 118],
+      "yaw": 5,
+      "pitch": 10,
+      "hour": "dawn",
+      "label": "GRAND CATHEDRAL  •  PARVIS DAWN"
+    },
+    {
+      "name": "cathedral_day",
+      "pos": [-2740, -200, 118],
+      "yaw": 5,
+      "pitch": 10,
+      "hour": "day",
+      "label": "GRAND CATHEDRAL  •  RESTORED 1888"
+    },
+    {
+      "name": "cathedral_dusk",
+      "pos": [-2740, -200, 118],
+      "yaw": 5,
+      "pitch": 10,
+      "hour": "dusk",
+      "label": "GRAND CATHEDRAL  •  ROSE WINDOW DUSK"
+    },
+    {
+      "name": "cathedral_night",
+      "pos": [-2740, -200, 118],
+      "yaw": 5,
+      "pitch": 10,
+      "hour": "night",
+      "label": "GRAND CATHEDRAL  •  CANDLELIGHT NIGHT"
+    },
+    {
+      "name": "cathedral_nave",
+      "pos": [-880, 0, 118],
+      "yaw": 0,
+      "pitch": 4,
+      "hour": "dusk",
+      "label": "GRAND CATHEDRAL  •  NAVE & PIPE ORGAN"
+    },
+    {
+      "name": "cathedral_triforium",
+      "pos": [-260, 525, 538],
+      "yaw": -26,
+      "pitch": -12,
+      "hour": "dusk",
+      "label": "GRAND CATHEDRAL  •  TRIFORIUM GALLERY"
+    }
+  ]
+}

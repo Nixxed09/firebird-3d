@@ -63,6 +63,20 @@ BARCELONA_KIT_ASSETS = [
     ("Firebird/Data/Realm/sky-lighting.v1.json", 512),
 ]
 
+CATHEDRAL_KIT_ASSETS = [
+    ("Firebird/ArtKitV01/Cathedral/SM_CATH_GothicNaveBay.uasset", 4096),
+    ("Firebird/ArtKitV01/Cathedral/SM_CATH_ClerestoryBay.uasset", 4096),
+    ("Firebird/ArtKitV01/Cathedral/SM_CATH_VaultRibArch.uasset", 4096),
+    ("Firebird/ArtKitV01/Cathedral/SM_CATH_RoseFacade.uasset", 4096),
+    ("Firebird/ArtKitV01/Cathedral/SM_CATH_BellTower.uasset", 4096),
+    ("Firebird/ArtKitV01/Cathedral/SM_CATH_PipeOrgan.uasset", 4096),
+    ("Firebird/ArtKitV01/Cathedral/SM_CATH_RingChandelier.uasset", 4096),
+    ("Firebird/Materials/Cathedral/M_CATH_Limestone.uasset", 1024),
+    ("Firebird/Materials/Cathedral/M_CATH_MarbleFloor.uasset", 1024),
+    ("Firebird/Materials/Cathedral/M_CATH_StainedGlass.uasset", 1024),
+    ("Firebird/Data/Levels/cathedral.json", 512),
+]
+
 WEAPON_PBR_SETS = [
     ("Packs/PeriodArms/Sixgun", "sixgun"),
     ("Packs/PeriodArms", "lever_rifle"),
@@ -274,6 +288,9 @@ def main() -> int:
             check_file(rel, min_b, errors, passed)
 
         for rel, min_b in BARCELONA_KIT_ASSETS:
+            check_file(rel, min_b, errors, passed)
+
+        for rel, min_b in CATHEDRAL_KIT_ASSETS:
             check_file(rel, min_b, errors, passed)
 
         check_district_builders(errors, passed)
