@@ -17,12 +17,23 @@ class FIREBIRD_API AFirebirdHUD : public AHUD
 public:
     virtual void DrawHUD() override;
 
-    // a line at the top (Riley's radio, Odo, Reckoner), set by the game
+    // a line at the top (Clara, Vane, Reckoner, Riley, Odo, Elder Lin), set by the game
+    struct FRadioBeat
+    {
+        FString Text;
+        float Seconds = 5.2f;
+        FLinearColor Color = FBUI::Gold;
+        FName VoiceCue = NAME_None;
+    };
     FString Banner;
     FLinearColor BannerColor = FBUI::Aether;
     int32 SaidLeg = -1;         // the last mission line shown on this screen
     float BannerT = 0.f;
-    void Say(const FString& Text, float Seconds = 4.f, FLinearColor Color = FBUI::Aether);
+    TArray<FRadioBeat> RadioQueue;
+    TWeakObjectPtr<class UAudioComponent> ActiveRadioVoice;
+    void Say(const FString& Text, float Seconds = 4.f, FLinearColor Color = FBUI::Aether, FName VoiceCue = NAME_None);
+    void QueueSay(const FString& Text, float Seconds = 5.2f, FLinearColor Color = FBUI::Gold, FName VoiceCue = NAME_None);
+    static FLinearColor SpeakerTone(const FString& Line);
     // co-op world ping marker (3D projected brass diamond + callout tag)
     struct FWorldPing
     {
@@ -68,6 +79,9 @@ public:
     void DrawMenu(class UFirebirdSession* S);
     void DrawPlayMenu(UFirebirdSession* S, float Dt);
     UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> PlayArt;
+    UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> MenuArt;
+    UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> SpeakerPortraits;
+    TSet<FString> SpeakerPortraitChecked;
 
 private:
     friend class UFirebirdAutomation; // Headless LAN checks build the same menu without a canvas.
@@ -76,6 +90,7 @@ private:
     FVector2D Measure(const FString& T, float Size, bool bBold = true, bool bDisplay = false) const;
     void Diamond(float Cx, float Cy, float R, const FLinearColor& C);
     void DrawHeroEmblem(float Cx, float Cy, float R, EFBHeroCrest Crest, const FLinearColor& Primary, const FLinearColor& Accent, float Alpha = 1.f);
+    void DrawSpeakerMedallion(const FString& Who, float X, float Y, float Size, const FLinearColor& Tone, float Alpha);
     void FiligreeRule(float Cx, float Y, float HalfW, const FLinearColor& C, float Alpha = 1.f);
     void Plaque(float X, float Y, float W, float H, const FLinearColor& Accent = FBUI::Brass, float Alpha = 0.88f, bool bOrnate = true);
     void BrassBar(float X, float Y, float W, float H, float Fill, float GhostFill, const FLinearColor& FillCol, float Alpha = 1.f, int32 Ticks = 4);
@@ -87,6 +102,8 @@ private:
     void FadeDown(const FLinearColor& C, float X, float Y, float W, float H, float A0, float A1);
     float KeyHint(const FString& Cap, const FString& What, float X, float Y, float Alpha);         // a keycap and its word; returns the next X
     void BuildMenuItems(class UFirebirdSession* S);
+    void DrawMenuBackdrop(const FString& Key, float Dt, float DimAlpha, bool bKenBurns = true);
+    FString ResolveMenuBackdrop(const UFirebirdSession* S, FString& OutTag, FString& OutDetail) const;
     // FBWeaponHud.cpp
     void DrawCartridge(float X, float Y, float W, float H, bool bLit, bool bReloading, float Alpha = 1.f);
     void DrawAim(class AFirebirdCharacter* P, bool bRescue);
@@ -117,4 +134,7 @@ private:
     float OfferEase = 0.f;       // timed mid-battle Syndicate Offer slide-in
     float LedgerEase = 0.f;      // [U] Underworld Ledger slide-in
     bool bHidPawnForMenu = false;
+    FString ActiveBackdropKey;   // current full-bleed menu backdrop art key (Content/Firebird/UI/Play/<key>.jpg)
+    FString PrevBackdropKey;     // previous backdrop key for smooth 0.35s cross-fade
+    float BackdropFade = 1.f;
 };

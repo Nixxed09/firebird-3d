@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CanvasItem.h"
+#include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
 #include "GameFramework/HUD.h"
 #include "ImageUtils.h"
@@ -53,5 +55,18 @@ namespace PictureRail
         const float Ratio = (Width * Image->GetSizeY()) / (Height * Image->GetSizeX());
         const float U = FMath::Min(1.f, Ratio) / Zoom, V = FMath::Min(1.f, 1.f / Ratio) / Zoom;
         Hud.DrawTexture(Image, X,Y,Width,Height, (1.f-U)*FocusX,(1.f-V)*FocusY,U,V);
+    }
+
+    inline void CoverAlpha(UCanvas* Canvas, UTexture2D* Image, float X, float Y, float Width, float Height,
+                           float Alpha, float Zoom = 1.f, float FocusX = .5f, float FocusY = .5f)
+    {
+        if (!Canvas || !Image || !Image->GetResource() || Width <= 0.f || Height <= 0.f || Alpha <= 0.005f) return;
+        const float Ratio = (Width * Image->GetSizeY()) / (Height * Image->GetSizeX());
+        const float U = FMath::Min(1.f, Ratio) / Zoom, V = FMath::Min(1.f, 1.f / Ratio) / Zoom;
+        const float U0 = (1.f - U) * FocusX, V0 = (1.f - V) * FocusY;
+        FCanvasTileItem Tile(FVector2D(X, Y), Image->GetResource(), FVector2D(Width, Height),
+            FVector2D(U0, V0), FVector2D(U0 + U, V0 + V), FLinearColor(1.f, 1.f, 1.f, FMath::Clamp(Alpha, 0.f, 1.f)));
+        Tile.BlendMode = SE_BLEND_Translucent;
+        Canvas->DrawItem(Tile);
     }
 }

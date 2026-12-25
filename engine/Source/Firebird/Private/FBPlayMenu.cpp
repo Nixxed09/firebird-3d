@@ -34,9 +34,14 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
         if (Length > MaxWidth) Size *= (MaxWidth-3*U)/Length;
         Txt(T,Size,Color,X,Y,Align,true,true,true);
     };
-    PictureRail::Cover(*this,Image(Modes ? TEXT("gold") : Mode.Card.Art),0,0,W,H,1.28f);
-    DrawRect(A(IronDeep,.90f),0,0,W,H);
-    FadeDown(IronDeep,0,H*.45f,W,H*.55f,0,1);
+    const int32 HoverMode = Modes && Catalog.IsValidIndex(S->SelectedItem) ? S->SelectedItem : S->PlayModeIndex;
+    const int32 HoverPlace = !Modes && !Players && Mode.Places.IsValidIndex(S->SelectedItem) ? S->SelectedItem : S->PlayPlaceIndex;
+    const FString BgKey = Modes ? FString(Catalog[HoverMode].Card.Art)
+        : (Mode.Places.IsValidIndex(HoverPlace) ? FString(Mode.Places[HoverPlace].Card.Art) : FString(Mode.Card.Art));
+    DrawMenuBackdrop(BgKey, Dt, Modes ? 0.56f : 0.62f, true);
+    DrawRect(A(IronDeep, .94f), 0, 0, W, Top + 84.f * U);
+    FadeDown(IronDeep,0,Top + 84.f * U,W,90.f * U,.94f,0);
+    FadeDown(IronDeep,0,H*.48f,W,H*.52f,0,.96f);
     // Folded wings, matching the title crest.
     for (int Side : {-1, 1})
         for (int Wing = 0; Wing < 3; ++Wing)
@@ -51,7 +56,12 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
         Txt(Steps[I],15,I == Step ? Gold : Parchment,Cx,Top+42*U,1);
         if (I == Step) Diamond(Cx,Top+84*U,5*U,Gold);
     }
-    Label(FBHeroes::Get(S->HeroIndex).Name,18,Cream,Right,Top+39*U,Width*.155f,2);
+    {
+        const FFBHeroDef& MyHero = FBHeroes::Get(S->HeroIndex);
+        const float NameW = FMath::Min(float(Measure(MyHero.Name, 18, true, true).X), Width * .14f);
+        DrawHeroEmblem(Right - NameW - 18.f * U, Top + 51.f * U, 10.f * U, MyHero.Crest, MyHero.Coat, MyHero.Metal, 0.96f);
+        Label(MyHero.Name,18,Cream,Right,Top+39*U,Width*.155f,2);
+    }
     DrawRect(A(Brass,.6f),Left,Top+84*U,Width,U);
     const FString Title = Modes ? TEXT("How do you want to play?") : Players ? TEXT("Who's playing?") : TEXT("Pick a game");
     Txt(Title,44,Cream,Left,Top+108*U,0,true,true,true);
@@ -65,7 +75,7 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
         It.Why = Tip;
         return It;
     };
-    const float Y = Top+192*U, Height = 390*U;
+    const float Y = Top+182*U, Height = Modes ? 364*U : 390*U;
     if (Modes)
     {
         const int32 Count = Modes ? Catalog.Num() : Mode.Places.Num();
@@ -88,11 +98,30 @@ void AFirebirdHUD::DrawPlayMenu(UFirebirdSession* S, float Dt)
                     Frame(X-5*U,Y-5*U,DX+10*U,Height+10*U,Gold,2*U);
                     Diamond(Mid,Y-4*U,7*U,Gold);
                 }
-                FiligreeRule(Mid,Y+245*U,DX*.22f,Selected ? Gold : BrassBright);
-                Label(It.Label.ToUpper(),(Modes?25.f:23.f)+10*Slot.Focus,Selected?Gold:Cream,Mid,Y+(278-8*Slot.Focus)*U,DX-14*U,1);
+                FiligreeRule(Mid,Y+Height-132*U,DX*.22f,Selected ? Gold : BrassBright);
+                Label(It.Label.ToUpper(),(Modes?25.f:23.f)+10*Slot.Focus,Selected?Gold:Cream,Mid,Y+Height-(100+8*Slot.Focus)*U,DX-14*U,1);
                 const FString Tag = Card.Tag;
-                Label(Tag,17,Parchment,Mid,Y+325*U,DX-10*U,1);
+                Label(Tag,17,Parchment,Mid,Y+Height-52*U,DX-10*U,1);
             });
+        // Show what expands inside the highlighted category right below the card rail.
+        if (Catalog.IsValidIndex(HoverMode))
+        {
+            const auto& Expanded = Catalog[HoverMode];
+            FString PreviewList;
+            for (int32 PIdx = 0; PIdx < Expanded.Places.Num(); ++PIdx)
+            {
+                if (PIdx > 0) PreviewList += TEXT("   •   ");
+                PreviewList += Expanded.Places[PIdx].Card.Name;
+                if (Expanded.Places[PIdx].Card.Tag && Expanded.Places[PIdx].Card.Tag[0])
+                    PreviewList += FString::Printf(TEXT(" (%s)"), Expanded.Places[PIdx].Card.Tag);
+            }
+            const float BarY = Y + Height + 14.f * U, BarH = 38.f * U;
+            Plaque(Left, BarY, Width, BarH, Gold, 0.86f, false);
+            const FString Head = FString::Printf(TEXT("%s  (%d):"), *FString(Expanded.Card.Name).ToUpper(), Expanded.Places.Num());
+            Txt(Head, 13.5f, Gold, Left + 16.f * U, BarY + 10.f * U, 0, true, true, true);
+            const float HeadW = Measure(Head, 13.5f, true, true).X + 28.f * U;
+            Label(PreviewList, 13.5f, Cream, Left + HeadW, BarY + 10.f * U, Width - HeadW - 16.f * U, 0);
+        }
     }
     else
     {

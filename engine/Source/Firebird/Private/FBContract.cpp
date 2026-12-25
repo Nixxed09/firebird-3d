@@ -23,11 +23,14 @@ namespace FBContracts
                 TEXT("canton"),
                 TEXT("SILK & SMOKE"),
                 TEXT("CANTON  •  HOSTAGES"),
-                TEXT("Grabbing tea and groceries in Canton Quarter when raiders slam the Moon-Gate and seize 3 neighbors."),
+                TEXT("Morning jasmine tea in Canton Quarter shatters when Harbor raiders slam the Moon-Gate and seize 3 neighbors."),
                 TEXT("/Game/Firebird/Maps/L_TownCantonDay"),
                 TEXT("canton_silk_guildhouse"),
-                TEXT("HOSTAGES RESCUED"),
-                TEXT("ELDER LIN: They skipped the gold and stole our brass astrolabe — watch out, their heavy's here!"),
+                TEXT("CANTON QUARTER SAVED"),
+                TEXT("ELDER LIN: They stepped over three chests of silver for my grandfather's brass astrolabe — brace, their heavy's here!"),
+                TEXT("RECKONER: Item 14, Canton Quarter — celestial brass secured. Balance: 61%. Dispatching one Titan to audit the remainder."),
+                TEXT("ASHGATE CHRONICLE: \"CANTON MOON-GATE REOPENS AT NOON; SILK GUILD REPORTS HEIRLOOM ASTROLABE STOLEN\""),
+                TEXT("LEDGER CLUE 1 / 6  •  RED-CHALK TALLY #14 FOUND ON THE TEA HOUSE BEAM — SIGNED \"R.\""),
                 FVector(-580.f, -120.f, 208.f),
                 0, // ForgeTitan
                 2, // Primary: Syndicate (Harbor/Syndicate raiders)
@@ -38,28 +41,32 @@ namespace FBContracts
                         TEXT("JADE PAVILION"),
                         TEXT("MEETING UP"),
                         FVector(-440.f, -140.f, 20.f), 380.f, 0.f, 0, 1,
-                        TEXT("PHOENIX: Easy morning run — grab tea by the Jade Pavilion before our watch shift.")
+                        TEXT("CLARA: Morning jasmine at Elder Lin's before watch shift — enjoy five quiet minutes while Ashgate lets us."),
+                        TEXT("PHOENIX: Deal. Though if you hear the Moon-Gate chains rattle, I'm drinking mine on the run.")
                     },
                     {
                         TEXT("RESCUE HOSTAGE 1 / 3   •   NW TEA HOUSE BALCONY"),
                         TEXT("HOSTAGE 1"),
                         TEXT("RESCUING HOSTAGE"),
                         FVector(-860.f, 490.f, 410.f), 290.f, 2.5f, 4, 1,
-                        TEXT("ELDER LIN: Help! Raiders shut the Moon-Gate — they grabbed neighbors in the Tea House!")
+                        TEXT("ELDER LIN: Raiders bolted the Moon-Gate! They've locked my tea-house weavers on the northwest balcony!"),
+                        TEXT("CLARA: Men who bolt the exits before drawing steel aren't street thieves. Move up the stairs!")
                     },
                     {
                         TEXT("RESCUE HOSTAGE 2 / 3   •   MOON-GATE ALLEY"),
                         TEXT("HOSTAGE 2"),
                         TEXT("RESCUING HOSTAGE"),
                         FVector(0.f, -880.f, 20.f), 290.f, 2.5f, 5, 2,
-                        TEXT("RILEY: Tea House clear! Second neighbor is pinned behind the South Moon-Gate.")
+                        TEXT("RILEY: Balcony clear — wait, Red-Lantern runners just jumped the raiders in Moon-Gate Alley! Grab our second neighbor!"),
+                        TEXT("PHOENIX: Let the crews bleed each other. Keep our people breathing.")
                     },
                     {
                         TEXT("RESCUE HOSTAGE 3 / 3   •   SE SILK GUILD LOFT"),
                         TEXT("HOSTAGE 3"),
                         TEXT("RESCUING ELDER LIN"),
                         FVector(860.f, -490.f, 410.f), 290.f, 2.5f, 6, 2,
-                        TEXT("PHOENIX: Two safe! Push across Silk Lane — Elder Lin is trapped in the Silk Guild loft.")
+                        TEXT("CLARA: Two safe! Elder Lin's pinned in the Silk Guild loft — they're prying something off the rafters!"),
+                        TEXT("RILEY: Hold on — there's a fresh red-chalk tally mark on that beam. Same handwriting as the harbor reports.")
                     }
                 }
             },
@@ -69,11 +76,14 @@ namespace FBContracts
                 TEXT("bank"),
                 TEXT("THE ASSAY HEIST"),
                 TEXT("SQUARE  •  BANK"),
-                TEXT("An armed crew hits Ashgate's Free-Port Gold Exchange. Hold the vault, intercept haulers, stop the wagon."),
+                TEXT("Someone canceled the Watch shift an hour before an armed crew hits Ashgate's Gold Exchange. Hold the vault and expose the real target."),
                 TEXT("/Game/Firebird/Maps/L_Town"),
                 TEXT("square_south_arcade"),
-                TEXT("BANK SECURED"),
-                TEXT("PHOENIX: The heist crew is cornered — their Foreman just rolled a heavy mech into the Square!"),
+                TEXT("ASSAY BANK SECURED"),
+                TEXT("CLARA: Vault's holding, but their Foreman just rolled a Forge Titan straight through the Square arches!"),
+                TEXT("RECKONER: Gold is decorative; copper conducts the Reset. Thank you for holding the street while we cleared the cellar."),
+                TEXT("ASHGATE CHRONICLE: \"GOLD EXCHANGE SAVED — BUT TOWN SQUARE'S ANCIENT COPPER COILS VANISHED\""),
+                TEXT("LEDGER CLUE 2 / 6  •  VAULT BRIBE RECEIPT: \"CLEAR WATCH SHIFT — PAID IN ASH-STAMPED BULLION\""),
                 FVector(1500.f, 400.f, 208.f),
                 0, // ForgeTitan
                 2, // Primary: Syndicate
@@ -84,28 +94,32 @@ namespace FBContracts
                         TEXT("FOUNTAIN"),
                         TEXT("CHECKING IN"),
                         FVector(-200.f, 0.f, 20.f), 460.f, 0.f, 0, 1,
-                        TEXT("PHOENIX: Quiet shift on the Square — meet me by the Fountain before we walk the arcades.")
+                        TEXT("CLARA: Meet me by the Square Fountain. The bank manager dismissed my morning Watch detail an hour early — I don't like quiet banks."),
+                        TEXT("PHOENIX: Nobody pays off a marshal shift for a routine bullion count. Let's check the North Arcade.")
                     },
                     {
                         TEXT("DEFEND THE BANK VAULT   •   NORTH ARCADE"),
                         TEXT("BANK VAULT"),
                         TEXT("SECURING VAULT"),
                         FVector(-250.f, 1650.f, 20.f), 310.f, 3.0f, 5, 1,
-                        TEXT("PHOENIX: Alarm bells! Armed crew just breached the Assay Bank in the North Arcade!")
+                        TEXT("CLARA: There it is — alarm bells! Armed crew just blew the Assay Bank shutters in the North Arcade!"),
+                        TEXT("RILEY: Wait — two different coats in there! Syndicate muscle at the front, gray Rebuilders slipping out the back!")
                     },
                     {
                         TEXT("INTERCEPT GOLD HAULERS   •   EAST TERRACE"),
                         TEXT("GOLD CHESTS"),
                         TEXT("RECOVERING GOLD"),
                         FVector(1950.f, 350.f, 20.f), 310.f, 3.0f, 6, 2,
-                        TEXT("RILEY: Vault's safe, but a second crew is hauling gold chests across the East Terrace!")
+                        TEXT("RILEY: Vault's clear, but haulers are sprinting chests across the East Terrace — and the Rebuilders are shooting at their own hired crew!"),
+                        TEXT("PHOENIX: Classic clean-up. Pin the chests down before they hit the tramway!")
                     },
                     {
                         TEXT("STOP THE GETAWAY WAGON   •   SOUTH ARCADE"),
                         TEXT("GETAWAY WAGON"),
                         TEXT("STOPPING WAGON"),
                         FVector(-600.f, -1700.f, 20.f), 310.f, 3.0f, 7, 3,
-                        TEXT("ODO: They're packing copper coils right beside the gold! Cut off their South Arcade wagon!")
+                        TEXT("ODO: Forget the gold — they wrapped our Square's old copper bell-coils in velvet on top of the bullion! Stop that South Arcade wagon!"),
+                        TEXT("CLARA: The robbery was smoke. Somebody's stripping Ashgate's lightning grid piece by piece.")
                     }
                 }
             },
@@ -115,11 +129,14 @@ namespace FBContracts
                 TEXT("fire"),
                 TEXT("SAVE THE WATER LINE"),
                 TEXT("CANAL  •  FIRE CREW"),
-                TEXT("Arsonists torch the canal docks and jam the fire-pumper sluices. Team up with Captain Vane to restore water."),
+                TEXT("Canal pressure drops to zero before a single torch is lit. Team up with Captain Vane to break the red-mercury sabotage and save the ward."),
                 TEXT("/Game/Firebird/Maps/L_TownDusk"),
                 TEXT("canal_sluice_bridge"),
                 TEXT("WATER LINE RESTORED"),
-                TEXT("CAPT. VANE: Pressure's back and hoses are roaring! Drop that Iron Colossus before it wrecks the bridge!"),
+                TEXT("CAPT. VANE: Eighty pounds on the gauge — hoses are roaring! Drop that Iron Colossus before it crushes my bridge!"),
+                TEXT("RECKONER: Dry canals reduce extinguishment variance by 84%. Captain Vane's devotion is noted — and overpriced."),
+                TEXT("ASHGATE CHRONICLE: \"FIRE BRIGADE SAVES CANAL QUAY; VANE FINDS SLUICES JAMMED WITH FOUNDRY MERCURY\""),
+                TEXT("LEDGER CLUE 3 / 6  •  SLUICE LOCK TAGGED: \"FIRE TEST #3 — DRY TIME 11 MINUTES — R.\""),
                 FVector(-3950.f, 0.f, 208.f),
                 1, // IronColossus
                 0, // Primary: Rebuilder Torchmen
@@ -130,28 +147,32 @@ namespace FBContracts
                         TEXT("CANAL BRIDGE"),
                         TEXT("MEETING VANE"),
                         FVector(-5900.f, 0.f, 150.f), 460.f, 0.f, 0, 1,
-                        TEXT("CAPT. VANE: Good timing, friend — meet my fire crew on the bridge before dusk settles.")
+                        TEXT("CAPT. VANE: Glad you made it before dusk, friend. My brass gauge just dropped from eighty pounds to dead zero — and there isn't a leak on the quay."),
+                        TEXT("PHOENIX: If the water died before a match was struck, somebody's planning a bonfire.")
                     },
                     {
                         TEXT("OPEN SLUICE VALVE 1 / 3   •   WEST QUAY"),
                         TEXT("WEST SLUICE"),
                         TEXT("OPENING VALVE"),
                         FVector(-7700.f, 1000.f, 20.f), 310.f, 3.0f, 5, 1,
-                        TEXT("CAPT. VANE: Torchmen set the wharf ablaze and jammed the West Sluice — crank it open!")
+                        TEXT("CAPT. VANE: Smoke on the West Quay! Torchmen packed the sluice teeth with red foundry mercury — break their grip and crank it open!"),
+                        TEXT("CAPT. VANE: Forty pounds of pressure is all that stands between this canal and a funeral. Turn that wheel!")
                     },
                     {
                         TEXT("OPEN SLUICE VALVE 2 / 3   •   SOUTH FOOTBRIDGE"),
                         TEXT("SOUTH PUMP"),
                         TEXT("OPENING PUMP"),
                         FVector(-5900.f, -1350.f, 20.f), 310.f, 3.0f, 6, 2,
-                        TEXT("CAPT. VANE: Half pressure! Push across the South Footbridge and free the pump valve!")
+                        TEXT("CAPT. VANE: Half pressure! Look — the local canal crew just realized the Torchmen mean to burn their own homes and turned on 'em!"),
+                        TEXT("PHOENIX: Good — let 'em fight. Push over the South Footbridge and free the second pump!")
                     },
                     {
                         TEXT("OPEN SLUICE VALVE 3 / 3   •   EAST WATER MAIN"),
                         TEXT("EAST MAIN"),
                         TEXT("RESTORING FLOW"),
                         FVector(-3950.f, 450.f, 20.f), 310.f, 3.0f, 7, 3,
-                        TEXT("RILEY: Riflemen on the East Bank are pinning the firemen — clear them and open the main!")
+                        TEXT("RILEY: Rebuilder marksmen on the East Bank are pinning Vane's pump crew — flush them out and throw the main!"),
+                        TEXT("CAPT. VANE: Nobody torches a canal with foundry paste for loot. They were timing how fast Ashgate burns dry.")
                     }
                 }
             },
@@ -161,11 +182,14 @@ namespace FBContracts
                 TEXT("harbor"),
                 TEXT("HARBOR GOLD RAID"),
                 TEXT("HARBOR  •  RAIDERS"),
-                TEXT("Port raiders storm the timber boat piers and Brass Mooring Spire to loot incoming bullion and cut the airship line."),
+                TEXT("Raiders swarm the timber piers beneath The Skylark while saboteurs climb the Mooring Spire broadcasting Riley's stolen signal codes."),
                 TEXT("/Game/Firebird/Maps/L_TownHarborDay"),
                 TEXT("harbor_west_customs"),
-                TEXT("HARBOR DEFENDED"),
-                TEXT("HARBOR MASTER: Mooring tether's holding — their Raider Giant just smashed through Customs!"),
+                TEXT("HARBOR QUAY DEFENDED"),
+                TEXT("HARBOR MASTER: Mooring tether's holding — brace yourself, a Bell Giant just tore straight through Customs!"),
+                TEXT("RECKONER: Miss Riley's margin notes on your flank habits are remarkably tidy. Let us test page nineteen against a Bell Giant."),
+                TEXT("ASHGATE CHRONICLE: \"MOORING SPIRE TETHER HOLDS ABOVE HARBOR; UNAUTHORIZED SIGNAL BOX SEIZED\""),
+                TEXT("LEDGER CLUE 4 / 6  •  TORN PAGE FROM RILEY'S NOTEBOOK ON THE WINCH: \"THEY KNOW HOW WE MOVE\""),
                 FVector(320.f, 200.f, 208.f),
                 2, // BellGiant
                 2, // Primary: Harbor Syndicate
@@ -176,28 +200,32 @@ namespace FBContracts
                         TEXT("CUSTOMS QUAY"),
                         TEXT("CHECKING QUAY"),
                         FVector(0.f, 500.f, 20.f), 420.f, 0.f, 0, 1,
-                        TEXT("HARBOR MASTER: Gold barge just tied up under the Spire — walk the quay with our crew.")
+                        TEXT("HARBOR MASTER: Morning bullion barge just tied up beneath The Skylark. Walk the quay with us — tide's quiet, which makes my knees itch."),
+                        TEXT("RILEY: Wait... that airship's shadow hasn't drifted a single yard in twenty minutes. Somebody's watching the piers.")
                     },
                     {
                         TEXT("SECURE WEST CARGO PIER   •   BULLION CRATES"),
                         TEXT("WEST PIER"),
                         TEXT("SECURING PIER"),
                         FVector(-1380.f, -620.f, 20.f), 310.f, 3.0f, 5, 1,
-                        TEXT("HARBOR MASTER: Raiders hitting the West Pier! Keep them off the bullion crates!")
+                        TEXT("HARBOR MASTER: Raiders over the West Pier pilings! Keep those wharf-rats off Ashgate's bullion crates!"),
+                        TEXT("CLARA: Hold the crane lane — they're moving in disciplined pairs, not a drunken raid.")
                     },
                     {
                         TEXT("SECURE EAST BOAT PIER   •   CRANE DECK"),
                         TEXT("EAST PIER"),
                         TEXT("SECURING PIER"),
                         FVector(1380.f, -620.f, 20.f), 310.f, 3.0f, 6, 2,
-                        TEXT("PHOENIX: West Pier's clear — a second raider gang is swarming the East Pier!")
+                        TEXT("PHOENIX: West Pier's ours — second crew's swarming the East Crane Deck to box in the Harbor Master!"),
+                        TEXT("RILEY: Listen to their brass whistles! Those are MY bell-flank callouts — they've got my stolen field notebook!")
                     },
                     {
                         TEXT("HOLD THE BRASS MOORING SPIRE   •   UPPER DECK"),
                         TEXT("MOORING SPIRE"),
                         TEXT("PROTECTING TETHER"),
                         FVector(-175.f, -240.f, 370.f), 330.f, 3.0f, 7, 3,
-                        TEXT("RILEY: They're climbing the Brass Mooring Spire to cut the airship line — get up top!")
+                        TEXT("HARBOR MASTER: Cut that mooring cable and forty tons of ballast drops straight through Customs! Get up the Spire!"),
+                        TEXT("RILEY: Don't fight the same angle twice — he's timing every dash you made in Canton and the Square!")
                     }
                 }
             },
@@ -207,11 +235,14 @@ namespace FBContracts
                 TEXT("antkin"),
                 TEXT("BURIED GALLERIES"),
                 TEXT("SUBWAY  •  ANT-KIN"),
-                TEXT("Rebuilder sappers drill beneath Central Station into ancient Ant-Kin tunnels. Seal the breaches during a 3-way clash."),
+                TEXT("Rebuilder sappers blast beneath Central Station into the ancient Ant-Kin vaults. Ring the truce before they crack Ashgate's foundation bell."),
                 TEXT("/Game/Firebird/Maps/L_TownSubwayNight"),
                 TEXT(""),
                 TEXT("BURIED SEALS DEFENDED"),
-                TEXT("ODO: The Deep Keepers hear us! Bring down that Rebuilder Iron Colossus on the tracks!"),
+                TEXT("ODO: The Deep Keepers heard your chord! Bring down that Rebuilder Iron Colossus before it shatters the tracks!"),
+                TEXT("RECKONER: Stratum minus-one was scheduled to stay silent until Tuesday. Closing the subterranean account now."),
+                TEXT("ASHGATE CHRONICLE: \"SUBWAY TREMORS CEASE AT DAWN; ANCIENT BRONZE SEALS FOUND LOCKED FROM BELOW\""),
+                TEXT("LEDGER CLUE 5 / 6  •  REBUILDER BLAST MAP DATED FOR FRIDAY: \"IGNITE FOUR CORNERS — POUR PLAIN BLOCKS\""),
                 FVector(0.f, 0.f, -1032.f),
                 1, // IronColossus
                 0, // Primary: Rebuilder Sappers
@@ -222,28 +253,32 @@ namespace FBContracts
                         TEXT("TRACK TRENCH"),
                         TEXT("CHECKING TUNNELS"),
                         FVector(0.f, 0.f, -1240.f), 420.f, 0.f, 0, 1,
-                        TEXT("ODO: Night train's in the west tunnel — drop down and check the buried seals with me.")
+                        TEXT("ODO: Last night train's tucked in the west tunnel. Put your hand on the rail — hear that C-sharp hum? Something's drilling into bronze."),
+                        TEXT("PHOENIX: If the old bells under the subway are singing at midnight, it isn't for a festival.")
                     },
                     {
                         TEXT("SEAL BREACH 1 / 3   •   WEST PLATFORM"),
                         TEXT("WEST TUNNEL SEAL"),
                         TEXT("SEALING BREACH"),
                         FVector(-1280.f, -540.f, -1140.f), 310.f, 3.0f, 5, 1,
-                        TEXT("ODO: Drilling charges! Rebuilder sappers just cracked an Ant-Kin chamber — they're fighting each other!")
+                        TEXT("ODO: Blast charges! Rebuilder sappers just cracked an Ant-Kin gallery — and the Deep Keepers are tearing into them!"),
+                        TEXT("ODO: Don't mistake who started this! The Ant-Kin remember the last Reset — they're bracing our foundation bell!")
                     },
                     {
                         TEXT("DEFEND BREACH 2 / 3   •   SOUTH STEALTH CULVERT"),
                         TEXT("SOUTH CULVERT"),
                         TEXT("SECURING CULVERT"),
                         FVector(0.f, -1180.f, -1240.f), 310.f, 3.0f, 6, 2,
-                        TEXT("RILEY: Watch the crossfire! Ant-Kin scouts and Rebuilders are clashing in the south culvert!")
+                        TEXT("RILEY: Crossfire in the south culvert! Sappers are planting thermite right on the copper resonance conduit!"),
+                        TEXT("PHOENIX: Clear the culvert and pull those charges before Stratum minus-one caves in!")
                     },
                     {
                         TEXT("HOLD THE CENTRAL BRASS OVERPASS   •   SIGNAL THE TRUCE"),
                         TEXT("BRASS OVERPASS"),
-                        TEXT("HOLDING OVERPASS"),
+                        TEXT("SIGNALING TRUCE"),
                         FVector(0.f, 0.f, -780.f), 330.f, 3.0f, 7, 3,
-                        TEXT("PHOENIX: Take the pneumatic vents up to the Brass Overpass — hold it so the Ant-Kin lock the lower gates!")
+                        TEXT("ODO: Ride the pneumatic vents to the Brass Overpass! Hold the rail-bell so the Ant-Kin hear we're friends and bolt the lower gates!"),
+                        TEXT("RILEY: Wait — look at the sapper map on the grate. Four corner ignition points across Ashgate... dated for tomorrow night!")
                     }
                 }
             },
@@ -253,11 +288,14 @@ namespace FBContracts
                 TEXT("twin"),
                 TEXT("NEIGHBORHOOD WATCH"),
                 TEXT("TWIN YARDS  •  HOME"),
-                TEXT("Rhenish Cartel and Bung-Hammer Coopers hit your home block after curfew. Hold Sun House, clear the buried cellar, and cross the roof bridge."),
+                TEXT("Every porch lantern dies at once as the Rhenish Cartel hits your home block — with a fresh red-chalk cross painted on your front door."),
                 TEXT("/Game/Firebird/Maps/L_TownTwinNight"),
                 TEXT("hanseatic_sun_house"),
                 TEXT("HOME BLOCK SAVED"),
-                TEXT("PHOENIX: South alley barricade is splintering — their Cartel Heavy just rolled into Twin Yards!"),
+                TEXT("CLARA: South barricade's splintering — Cartel Heavy in the courtyard! Hold our front porch!"),
+                TEXT("RECKONER: Ashgate is 97% counted. Remainder: one stubborn block and one bright flame. Let us settle the balance at your door."),
+                TEXT("ASHGATE CHRONICLE: \"TWIN YARDS STANDS THROUGH CURFEW; NEIGHBORS SCRUB RED-CHALK MARKS OFF EVERY DOOR\""),
+                TEXT("LEDGER CLUE 6 / 6  •  FINAL ENTRY IN CELLAR: \"ASHGATE RESET — SUNSET TOMORROW — SIGN THE SKYLARK\""),
                 FVector(0.f, -560.f, 208.f),
                 0, // ForgeTitan
                 2, // Primary: Syndicate (Rhenish Cellar Cartel)
@@ -268,28 +306,85 @@ namespace FBContracts
                         TEXT("BELL SHRINE"),
                         TEXT("HEADING HOME"),
                         FVector(0.f, 520.f, 20.f), 400.f, 0.f, 0, 1,
-                        TEXT("PHOENIX: Long shift — swing by the Bell-Shrine courtyard before curfew locks the alleys.")
+                        TEXT("CLARA: Long shift. Let's cut through the Bell-Shrine courtyard before curfew — wait. Why did every porch lantern on our block just go dark?"),
+                        TEXT("PHOENIX: Look at our front door. Fresh red chalk. We just became personal business.")
                     },
                     {
                         TEXT("DEFEND SUN HOUSE   •   EAST 2ND FLOOR"),
                         TEXT("SUN HOUSE"),
                         TEXT("SECURING HOUSE"),
                         FVector(960.f, 0.f, 410.f), 290.f, 2.5f, 5, 1,
-                        TEXT("PHOENIX: They followed us home! Rhenish Cartel hit Sun House — hold the upper gallery!")
+                        TEXT("CLARA: Rhenish Cartel hit Sun House with fire-oil! Take the second-floor gallery before they torch the shutters!"),
+                        TEXT("PHOENIX: Tea can wait till dawn. Nobody burns our neighbors out of their own beds.")
                     },
                     {
                         TEXT("FLUSH THE VAULTED CELLAR   •   STRATUM -1"),
                         TEXT("BURIED CELLAR"),
                         TEXT("CLEARING CELLAR"),
                         FVector(0.f, 0.f, -240.f), 310.f, 2.5f, 6, 2,
-                        TEXT("RILEY: Cellar hatches are wide open! Coopers and Cartel are clashing right beneath the shrine!")
+                        TEXT("RILEY: Cellar hatches are wide open! The Bung-Hammer Coopers realized they were hired to burn their own block and turned on the Cartel!"),
+                        TEXT("ODO: Good lads! Drop into the cellar and grab whatever ledger that Cartel captain is carrying!")
                     },
                     {
                         TEXT("HOLD MOON HOUSE   •   WEST ROOF BRIDGE"),
                         TEXT("MOON HOUSE"),
                         TEXT("HOLDING BLOCK"),
                         FVector(-960.f, 0.f, 410.f), 290.f, 2.5f, 6, 3,
-                        TEXT("ODO: Cross the high timber bridge to Moon House and drive the last crew off the roofs!")
+                        TEXT("ODO: Across the high timber bridge to Moon House! Sweep the eaves before the wind carries sparks to the market!"),
+                        TEXT("CLARA: We've got the cellar ledger. Every raid, every missing coil, every dry canal — it all signs back to The Skylark.")
+                    }
+                }
+            },
+
+            // 6: ACT III CLIMAX — THE GREAT FIRE (All Six Quarters Rally Beneath The Skylark on Harbor Fire Night!)
+            {
+                TEXT("greatfire"),
+                TEXT("THE GREAT FIRE"),
+                TEXT("ACT III  •  CLIMAX"),
+                TEXT("Sunset arrives and The Skylark lowers over Harbor Quay to ignite Ashgate. All six quarters rally together — break the Reset Engine and ring the full bell grid."),
+                TEXT("/Game/Firebird/Maps/L_TownHarborNight"),
+                TEXT("harbor_west_customs"),
+                TEXT("THE GREAT FIRE BROKEN"),
+                TEXT("CLARA: Every pier is holding — look out! The Reckoner's flagship Bell Giant just dropped off The Skylark's gantry!"),
+                TEXT("RECKONER: Ashgate: 99% counted. Remainder... refuses to close. Error in column one. Sending the final weight myself."),
+                TEXT("ASHGATE CHRONICLE EXTRA: \"GREAT FIRE BROKEN AT HARBOR QUAY — ALL SIX QUARTERS STAND; THE SKYLARK FLEES THE BAY\""),
+                TEXT("LEDGER CLOSED  •  ASHGATE REMAINS UNCOUNTABLE  •  THE BELLS STILL RING"),
+                FVector(320.f, 200.f, 208.f),
+                2, // BellGiant
+                0, // Primary: Rebuilder Torchmen & Sappers
+                2, // Rival: Harbor Syndicate breaking ranks in the chaos
+                {
+                    {
+                        TEXT("RALLY AT CUSTOMS QUAY   •   SIX QUARTERS ANSWER"),
+                        TEXT("CUSTOMS RALLY"),
+                        TEXT("RALLYING QUARTERS"),
+                        FVector(0.f, 500.f, 20.f), 440.f, 0.f, 0, 1,
+                        TEXT("CLARA: Six quarters answered the bell. Vane's fire-pumper is on the wharf, Elder Lin's lanterns lit the lanes, and Odo's Ant-Kin braced the vaults."),
+                        TEXT("CAPT. VANE: Eighty pounds on every hose and a whole city at our backs. Let the bastard try to burn Ashgate tonight!")
+                    },
+                    {
+                        TEXT("BREAK THE TORCH LINE   •   WEST CARGO PIER"),
+                        TEXT("WEST BRAZIER"),
+                        TEXT("BREAKING TORCH LINE"),
+                        FVector(-1380.f, -620.f, 20.f), 320.f, 3.0f, 6, 2,
+                        TEXT("ELDER LIN: Canton silk-lanterns are up — the whole harbor can see them coming! Break the Rebuilder torch line on the West Pier!"),
+                        TEXT("CAPT. VANE: Push 'em off the timber pilings! Keep that fire-oil out of our canal wind!")
+                    },
+                    {
+                        TEXT("HOLD THE CRANE DECK   •   STOP THE BALLAST DROP"),
+                        TEXT("EAST CRANE DECK"),
+                        TEXT("HOLDING CRANE"),
+                        FVector(1380.f, -620.f, 20.f), 320.f, 3.0f, 7, 3,
+                        TEXT("HARBOR MASTER: They're lowering incendiary ballast onto the East Crane Deck! Cut their rigging before the warehouse catches!"),
+                        TEXT("RILEY: He's broadcasting my page-nineteen timings straight from The Skylark's bridge — break pattern, don't fight the same angle twice!")
+                    },
+                    {
+                        TEXT("RING THE BRASS MOORING SPIRE   •   WAKE THE BELL GRID"),
+                        TEXT("MOORING SPIRE"),
+                        TEXT("RINGING BELL GRID"),
+                        FVector(-175.f, -240.f, 370.f), 340.f, 3.5f, 8, 3,
+                        TEXT("ODO: Climb the Brass Mooring Spire and strike the master chord! Every bell from Canton to Twin Yards is waiting to sing back!"),
+                        TEXT("PHOENIX: Hear that? Six districts ringing in harmony. You can't write off a city that refuses to forget!")
                     }
                 }
             }

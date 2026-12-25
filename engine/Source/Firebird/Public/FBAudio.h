@@ -20,6 +20,9 @@ namespace FB
     UAudioComponent* StartLoop(UObject* WorldContext, FName Name, float Volume = 1.f, float FadeIn = 1.5f);
     // The ambience and the music bed together, at mix levels that sit under the action
     void StartAmbience(UObject* WorldContext);
+    // Play a voiced 1889 brass-telegraph radio clip from /Game/Firebird/Audio/Radio/<Name> (returns null if absent)
+    USoundBase* FindRadioVoice(FName Name);
+    UAudioComponent* PlayRadioVoice(UObject* WorldContext, FName Name, float Volume = 0.94f, float* OutDuration = nullptr);
 
     // The asset for a name (loaded once and kept), or null
     USoundBase* FindSound(FName Name);

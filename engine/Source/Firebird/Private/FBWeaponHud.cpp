@@ -195,6 +195,14 @@ void AFirebirdHUD::DrawArms(AFirebirdCharacter* P, bool bPad, bool bRescue)
     FadeRight(FBUI::Brass, RuleRight - LineW - 14.f * S, Base - 6.f * S, LineW + 14.f * S, 1.5f * S, 0.f, 0.85f);
     Diamond(RuleRight - 2.f * S, Base - 5.2f * S, 3.f * S, FBUI::Gold);
 
+    // Compact active weapon tag above the cartridges so players always know what they hold
+    if (!AFBBellRow::Get(GetWorld()))
+    {
+        const FLinearColor RareCol = FMath::Lerp(FBWeapons::RarityColor(Gun.Rarity), FBUI::Cream, 0.35f);
+        const FString GunName = FString(D.Name).ToUpper();
+        Txt(GunName, 11.5f, FBUI::A(RareCol, 0.90f * (1.f - 0.55f * P->AimBlend)), CartAnchor, Base - 56.f * S, 2, true, true, true);
+    }
+
     // Reload / dry prompt in antique gold or crimson, left of the cartridges
     if (P->IsReloading())
         Txt(TEXT("RELOADING"), 12.f, FBUI::Gold, LeftEdge - 14.f * S, Base - 26.f * S, 2, true, true, true);

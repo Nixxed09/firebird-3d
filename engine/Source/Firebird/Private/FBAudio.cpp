@@ -17,6 +17,12 @@ namespace
         return C;
     }
 
+    TMap<FName, USoundBase*>& RadioCache()
+    {
+        static TMap<FName, USoundBase*> C;
+        return C;
+    }
+
     // ~40 m to silence, full volume inside 4 m: an arena-sized falloff
     USoundAttenuation* ArenaAttenuation()
     {
@@ -100,5 +106,28 @@ namespace FB
     {
         StartLoop(WorldContext, TEXT("ambience_loop"), 0.8f, 2.f);
         StartLoop(WorldContext, TEXT("music_loop"), 0.45f, 3.f);
+    }
+
+    USoundBase* FindRadioVoice(FName Name)
+    {
+        if (Name.IsNone()) return nullptr;
+        if (USoundBase** Found = RadioCache().Find(Name)) return *Found;
+        const FString Path = FString::Printf(TEXT("/Game/Firebird/Audio/Radio/%s.%s"), *Name.ToString(), *Name.ToString());
+        USoundBase* S = LoadObject<USoundBase>(nullptr, *Path);
+        if (S) S->AddToRoot();
+        RadioCache().Add(Name, S);
+        return S;
+    }
+
+    UAudioComponent* PlayRadioVoice(UObject* WorldContext, FName Name, float Volume, float* OutDuration)
+    {
+        if (OutDuration) *OutDuration = 0.f;
+        if (Name.IsNone() || !CanPlaySound(WorldContext)) return nullptr;
+        USoundBase* S = FindRadioVoice(Name);
+        if (!S) return nullptr;
+        if (OutDuration) *OutDuration = FMath::Max(0.f, S->GetDuration());
+        UAudioComponent* C = UGameplayStatics::CreateSound2D(WorldContext, S, Volume, 1.f, 0.f, nullptr, false, true);
+        if (C) C->Play();
+        return C;
     }
 }

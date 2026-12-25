@@ -1,4 +1,5 @@
 #include "FirebirdHUD.h"
+#include "PictureRail.h"
 #include "FBPlayStyles.h"
 #include "FBHudStyle.h"
 #include "FBHeroes.h"
@@ -19,6 +20,7 @@
 #include "FirebirdSession.h"
 #include "FirebirdArcadeLan.h"
 #include "FBPlayerAnimInstance.h"
+#include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -28,6 +30,7 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
+#include "Engine/Texture2D.h"
 #include "CanvasItem.h"
 #include "GlobalRenderResources.h"
 #include "Framework/Application/SlateApplication.h"
@@ -464,11 +467,101 @@ void AFirebirdHUD::DrawControls(float X, float Y, float Alpha, bool bMouseRow)
     DrawGroup(TEXT("ASHGATE & TEAM"), KbWorld, UE_ARRAY_COUNT(KbWorld), X + 496.f * Sc, 224.f * Sc);
 }
 
-void AFirebirdHUD::Say(const FString& Text, float Seconds, FLinearColor Color)
+FLinearColor AFirebirdHUD::SpeakerTone(const FString& Line)
 {
+    if (Line.StartsWith(TEXT("RECKONER")))      return FBUI::Blood;
+    if (Line.StartsWith(TEXT("CAPT. VANE")))    return FBUI::Ember;
+    if (Line.StartsWith(TEXT("RILEY")))         return FBUI::Aether;
+    if (Line.StartsWith(TEXT("CLARA")))         return FBUI::BrassBright;
+    if (Line.StartsWith(TEXT("ELDER LIN")))     return FBUI::Gold;
+    if (Line.StartsWith(TEXT("HARBOR MASTER"))) return FBUI::Gold;
+    if (Line.StartsWith(TEXT("ODO")))           return FBUI::Gold;
+    return FBUI::Gold;
+}
+
+void AFirebirdHUD::Say(const FString& Text, float Seconds, FLinearColor Color, FName VoiceCue)
+{
+    RadioQueue.Reset();
+    if (ActiveRadioVoice.IsValid())
+    {
+        ActiveRadioVoice->Stop();
+        ActiveRadioVoice.Reset();
+    }
     Banner = Text;
-    BannerT = Seconds;
     BannerColor = Color;
+    float FinalSec = Seconds;
+    if (!VoiceCue.IsNone())
+    {
+        float VoiceDur = 0.f;
+        if (UAudioComponent* Voice = FB::PlayRadioVoice(this, VoiceCue, 0.96f, &VoiceDur))
+        {
+            ActiveRadioVoice = Voice;
+            if (VoiceDur > 0.f) FinalSec = FMath::Max(FinalSec, VoiceDur + 0.35f);
+        }
+        else
+        {
+            FB::Sound2D(this, TEXT("riley_radio"), .6f);
+        }
+    }
+    BannerT = FinalSec;
+}
+
+void AFirebirdHUD::QueueSay(const FString& Text, float Seconds, FLinearColor Color, FName VoiceCue)
+{
+    if (Text.IsEmpty()) return;
+    if (BannerT <= 0.f || Banner.IsEmpty())
+    {
+        Say(Text, Seconds, Color, VoiceCue);
+        return;
+    }
+    RadioQueue.Add({ Text, Seconds, Color, VoiceCue });
+}
+
+void AFirebirdHUD::DrawSpeakerMedallion(const FString& Who, float X, float Y, float Size, const FLinearColor& Tone, float Alpha)
+{
+    FString Id, Mono;
+    if (Who.StartsWith(TEXT("RECKONER")))           { Id = TEXT("the_reckoner"); Mono = TEXT("RK"); }
+    else if (Who.StartsWith(TEXT("CAPT. VANE")))    { Id = TEXT("captain_vane"); Mono = TEXT("CV"); }
+    else if (Who.StartsWith(TEXT("CLARA")))         { Id = TEXT("clara_marshal"); Mono = TEXT("CL"); }
+    else if (Who.StartsWith(TEXT("ELDER LIN")))     { Id = TEXT("elder_lin"); Mono = TEXT("EL"); }
+    else if (Who.StartsWith(TEXT("RILEY")))         { Id = TEXT("riley"); Mono = TEXT("RL"); }
+    else if (Who.StartsWith(TEXT("ODO")))           { Id = TEXT("odo"); Mono = TEXT("OD"); }
+    else if (Who.StartsWith(TEXT("HARBOR MASTER"))) { Id = TEXT("harbor_master"); Mono = TEXT("HM"); }
+    else if (Who.StartsWith(TEXT("PHOENIX")))       { Id = TEXT("phoenix"); Mono = TEXT("PX"); }
+    else                                            { Id = TEXT("ashgate"); Mono = Who.Left(2).ToUpper(); }
+
+    // Lazily check once for an imported Wave 11/12 photoreal character portrait at /Game/Firebird/UI/Portraits/T_Portrait_<id>
+    if (!SpeakerPortraitChecked.Contains(Id))
+    {
+        SpeakerPortraitChecked.Add(Id);
+        const FString AssetPath = FString::Printf(TEXT("/Game/Firebird/UI/Portraits/T_Portrait_%s.T_Portrait_%s"), *Id, *Id);
+        if (UTexture2D* Tex = LoadObject<UTexture2D>(nullptr, *AssetPath))
+            SpeakerPortraits.Add(Id, Tex);
+    }
+
+    // Engraved dark-iron & burnished-brass medallion frame
+    DrawRect(FBUI::A(FBUI::IronDeep, 0.96f * Alpha), X, Y, Size, Size);
+    const float Rim = FMath::Max(1.5f, 1.8f * Sc);
+    DrawRect(FBUI::A(Tone, 0.92f * Alpha), X, Y, Size, Rim);
+    DrawRect(FBUI::A(Tone, 0.92f * Alpha), X, Y + Size - Rim, Size, Rim);
+    DrawRect(FBUI::A(Tone, 0.92f * Alpha), X, Y, Rim, Size);
+    DrawRect(FBUI::A(Tone, 0.92f * Alpha), X + Size - Rim, Y, Rim, Size);
+
+    if (TObjectPtr<UTexture2D>* Found = SpeakerPortraits.Find(Id); Found && IsValid(*Found))
+    {
+        FCanvasTileItem Tile(FVector2D(X + Rim, Y + Rim), (*Found)->GetResource(),
+            FVector2D(Size - Rim * 2.f, Size - Rim * 2.f), FBUI::A(FLinearColor::White, Alpha));
+        Tile.BlendMode = SE_BLEND_Translucent;
+        Canvas->DrawItem(Tile);
+    }
+    else
+    {
+        // Period-authentic stamped brass monogram seal fallback (zero broken textures)
+        DrawRect(FBUI::A(Tone, 0.16f * Alpha), X + Rim, Y + Rim, Size - Rim * 2.f, Size - Rim * 2.f);
+        Diamond(X + Size * 0.5f, Y + Rim, 2.4f * Sc, FBUI::A(Tone, Alpha));
+        Diamond(X + Size * 0.5f, Y + Size - Rim, 2.4f * Sc, FBUI::A(Tone, Alpha));
+        Txt(Mono, 13.5f, FBUI::A(Tone, Alpha), X + Size * 0.5f, Y + Size * 0.5f - 9.f * Sc, 1, true, true, true);
+    }
 }
 
 void AFirebirdHUD::ShowPing(const FVector& At, const FString& Label, bool bDanger, int32 BySeat)
@@ -503,6 +596,38 @@ void AFirebirdHUD::DrawHUD()
     PlayT += Dt;
     const float Cx = W * 0.5f, Cy = H * 0.5f;
     BannerT = FMath::Max(0.f, BannerT - Dt);
+    if (BannerT <= 0.f && RadioQueue.Num() > 0)
+    {
+        const FRadioBeat Next = RadioQueue[0];
+        RadioQueue.RemoveAt(0);
+        if (ActiveRadioVoice.IsValid())
+        {
+            ActiveRadioVoice->Stop();
+            ActiveRadioVoice.Reset();
+        }
+        Banner = Next.Text;
+        BannerColor = Next.Color;
+        float FinalSec = Next.Seconds;
+        float VoiceDur = 0.f;
+        if (!Next.VoiceCue.IsNone())
+        {
+            if (UAudioComponent* Voice = FB::PlayRadioVoice(this, Next.VoiceCue, 0.96f, &VoiceDur))
+            {
+                ActiveRadioVoice = Voice;
+                if (VoiceDur > 0.f) FinalSec = FMath::Max(FinalSec, VoiceDur + 0.35f);
+            }
+            else
+            {
+                FB::Sound2D(this, TEXT("riley_radio"), .55f);
+            }
+        }
+        else
+        {
+            FB::Sound2D(this, TEXT("riley_radio"), .55f);
+        }
+        BannerT = FinalSec;
+        UE_LOG(LogFirebird, Display, TEXT("FB_RADIO %s"), *Banner);
+    }
     BigT = FMath::Max(0.f, BigT - Dt);
 
     // Stratum -2 ("The Sunken Vault") voluntary dread vignette & Stalker grab-and-drag blackout
@@ -681,7 +806,10 @@ void AFirebirdHUD::DrawHUD()
     const float M = 30.f * S, PlH = 76.f * S, Base = H - 26.f * S;
     const float Now = GetWorld()->GetTimeSeconds();
     const FLinearColor Black(0.f, 0.f, 0.f);
-    FadeDown(FBUI::IronDeep, 0, H - 125.f * S, W, 125.f * S, 0.f, 0.62f);
+    FadeDown(FBUI::IronDeep, 0, H - 132.f * S, W, 132.f * S, 0.f, 0.68f);
+    // Tapered corner contrast anchors so white/gold numerals & brass cartridges stay crisp on sunlit Carrara marble
+    FadeRight(FBUI::IronDeep, 0, H - 148.f * S, 370.f * S, 148.f * S, 0.56f, 0.f);
+    FadeRight(FBUI::IronDeep, W - 380.f * S, H - 148.f * S, 380.f * S, 148.f * S, 0.f, 0.56f);
 
     // health: engraved serif numeral over a brass-beveled oxblood gauge (matching golden-day.jpg)
     const float Hp = FMath::Clamp(P->Health / P->MaxHealth, 0.f, 1.f);
@@ -1053,9 +1181,22 @@ void AFirebirdHUD::DrawHUD()
             {
                 SaidLeg = 100;
                 const FString Line = Hall->bContract ? FString(Hall->Contract().BossRadio) : FString(TEXT("RECKONER: ASHGATE: 97% COUNTED. REMAINDER: ONE FLAME."));
-                const FLinearColor Tone = Hall->bContract ? (Line.StartsWith(TEXT("CAPT. VANE")) ? FBUI::Ember : FBUI::Gold) : FBUI::Blood;
-                Say(Line, 5.f, Tone);
-                FB::Sound2D(this, TEXT("riley_radio"), .6f);
+                const FLinearColor Tone = SpeakerTone(Line);
+                if (Hall->bContract)
+                {
+                    const FName BossCue(*FString::Printf(TEXT("radio_%s_boss"), Hall->Contract().Id));
+                    Say(Line, 5.4f, Tone, BossCue);
+                    if (Hall->Contract().ReckonerBossRadio && Hall->Contract().ReckonerBossRadio[0])
+                    {
+                        const FName ReckCue(*FString::Printf(TEXT("radio_%s_reckoner"), Hall->Contract().Id));
+                        QueueSay(Hall->Contract().ReckonerBossRadio, 6.2f, FBUI::Blood, ReckCue);
+                    }
+                }
+                else
+                {
+                    Say(Line, 5.4f, Tone);
+                    FB::Sound2D(this, TEXT("riley_radio"), .6f);
+                }
                 UE_LOG(LogFirebird, Display, TEXT("FB_RADIO %s"), *Line);
             }
             const auto* Boss = Hall->Titan;
@@ -1101,15 +1242,18 @@ void AFirebirdHUD::DrawHUD()
             {
                 SaidLeg = Hall->Step;
                 const FString Line = St.Radio;
-                const FLinearColor Tone = Line.StartsWith(TEXT("RILEY")) ? FBUI::Aether
-                    : Line.StartsWith(TEXT("CAPT. VANE")) ? FBUI::Ember
-                    : FBUI::Gold;
-                Say(Line, 5.5f, Tone);
-                FB::Sound2D(this, TEXT("riley_radio"), .6f);
+                const FName CueA(*FString::Printf(TEXT("radio_%s_s%d_a"), Hall->Contract().Id, Hall->Step));
+                Say(Line, 5.4f, SpeakerTone(Line), CueA);
+                if (St.FollowUpRadio && St.FollowUpRadio[0])
+                {
+                    const FName CueB(*FString::Printf(TEXT("radio_%s_s%d_b"), Hall->Contract().Id, Hall->Step));
+                    QueueSay(St.FollowUpRadio, 5.2f, SpeakerTone(St.FollowUpRadio), CueB);
+                }
                 UE_LOG(LogFirebird, Display, TEXT("FB_RADIO %s"), *Line);
             }
+            const bool bInZoneNow = Delta.Size2D() <= St.Radius && FMath::Abs(Delta.Z) <= 220.f;
             if (Hall->Left > 0) Goal += FString::Printf(TEXT("   •   %d LEFT"), Hall->Left);
-            if (Hall->Charge > 0 && Hall->Charge < 100) Goal += FString::Printf(TEXT("   •   %s %d%%"), St.ActionVerb, Hall->Charge);
+            if (!bInZoneNow && Hall->Charge > 0 && Hall->Charge < 100) Goal += FString::Printf(TEXT("   •   %s %d%%"), St.ActionVerb, Hall->Charge);
             if (Hall->Countdown) Goal += FString::Printf(TEXT("   •   BLESSING  %d"), Hall->Countdown);
             if (Hall->Charge < 100)
             {
@@ -1215,9 +1359,12 @@ void AFirebirdHUD::DrawHUD()
         else Goal = FString::Printf(TEXT("WAVE  %d / %d   •   %d LEFT"), Hall->Wave, AFBHall::Waves, Hall->Left);
         if (!Rush && !Hall->bDuel && !Hall->Defense() && !Hall->bWaiting && Hall->Wave == 0 && Hall->Countdown)
             Txt(bPad ? TEXT("LB on a stunned enemy heals your team") : TEXT("F on a stunned enemy heals your team"), 15.f, FBUI::Aether, Cx, Y + 48 * S, 1);
-        const float Pw = Hall->bFinale && Hall->Winner < 0 ? FMath::Max(424 * S, Measure(Goal, 15.f, true, true).X + 58 * S) : Measure(Goal, 15.f, true, true).X + 58 * S;
+        const float MaxTopW = FMath::Max(260.f * S, W - (Hall->Together.Versus() ? 610.f : 490.f) * S);
+        const float RawGoalW = Measure(Goal, 15.f, true, true).X;
+        const float GoalFont = RawGoalW + 58.f * S > MaxTopW ? 15.f * (MaxTopW - 58.f * S) / FMath::Max(1.f, RawGoalW) : 15.f;
+        const float Pw = FMath::Min(MaxTopW, Hall->bFinale && Hall->Winner < 0 ? FMath::Max(424 * S, RawGoalW + 58 * S) : RawGoalW + 58 * S);
         Plaque(Cx - Pw * 0.5f, Y, Pw, 38 * S, Accent, 0.88f, true);
-        Txt(Goal, 15.f, FBUI::Cream, Cx, Y + 10 * S, 1, true, true, true);
+        Txt(Goal, GoalFont, FBUI::Cream, Cx, Y + (19.f - GoalFont * 0.6f) * S, 1, true, true, true);
         if (Hall->Winner >= 0)
         {
             const auto& Match = Hall->Together;
@@ -1233,14 +1380,31 @@ void AFirebirdHUD::DrawHUD()
                 Hall->bContract ? FString(Hall->Contract().VictoryTitle) :
                 Hall->bGiants ? TEXT("GIANTS VANQUISHED") :
                 Hall->bMission ? TEXT("FURNACE ONLINE") : Hall->Winner == 0 ? (AFBHall::IsTown(GetWorld()) ? TEXT("TOWN SAVED") : TEXT("HALL RESTORED")) : FString::Printf(TEXT("P%d WINS"), Hall->Winner);
-            FBGradient(Canvas, 0, Cy - 78 * S, W, 156 * S, FBUI::A(FBUI::IronDeep, 0.86f), FBUI::A(FBUI::Soot, 0.82f), true);
-            DrawRect(FBUI::A(FBUI::Gold, 0.92f), 0, Cy - 78 * S, W, 2 * S);
-            DrawRect(FBUI::A(FBUI::BrassDark, 0.9f), 0, Cy - 74 * S, W, 1 * S);
-            DrawRect(FBUI::A(FBUI::BrassDark, 0.9f), 0, Cy + 74 * S, W, 1 * S);
-            DrawRect(FBUI::A(FBUI::Gold, 0.92f), 0, Cy + 76 * S, W, 2 * S);
-            Txt(Result, 52.f, FBUI::Gold, Cx, Cy - 60 * S, 1, true, true, true);
-            FiligreeRule(Cx, Cy + 10 * S, 200.f * S, FBUI::Brass, 0.95f);
-            if (Hall->ReleasedBy) Txt(FString::Printf(TEXT("P%d FREED THE GIANT BOSS"), Hall->ReleasedBy), 16.f, FBUI::Cream, Cx, Cy + 24 * S, 1, true, true, true);
+            const bool bChronicle = Hall->bContract && Hall->Contract().ChronicleHeadline && Hall->Contract().ChronicleHeadline[0];
+            const float BandTop = Cy - (bChronicle ? 92.f : 78.f) * S;
+            const float BandH = (bChronicle ? 182.f : 156.f) * S;
+            FBGradient(Canvas, 0, BandTop, W, BandH, FBUI::A(FBUI::IronDeep, 0.88f), FBUI::A(FBUI::Soot, 0.84f), true);
+            DrawRect(FBUI::A(FBUI::Gold, 0.92f), 0, BandTop, W, 2 * S);
+            DrawRect(FBUI::A(FBUI::BrassDark, 0.9f), 0, BandTop + 4 * S, W, 1 * S);
+            DrawRect(FBUI::A(FBUI::BrassDark, 0.9f), 0, BandTop + BandH - 4 * S, W, 1 * S);
+            DrawRect(FBUI::A(FBUI::Gold, 0.92f), 0, BandTop + BandH - 2 * S, W, 2 * S);
+            Txt(Result, 50.f, FBUI::Gold, Cx, BandTop + 16 * S, 1, true, true, true);
+            FiligreeRule(Cx, BandTop + 82 * S, 220.f * S, FBUI::Brass, 0.95f);
+            if (bChronicle)
+            {
+                const FString News(Hall->Contract().ChronicleHeadline);
+                const float NewsSz = 14.5f * FMath::Min(1.f, (W - 96.f * S) / FMath::Max(1.f, Measure(News, 14.5f, false).X));
+                Txt(News, NewsSz, FBUI::Cream, Cx, BandTop + 96 * S, 1, false);
+                if (Hall->Contract().LedgerClue && Hall->Contract().LedgerClue[0])
+                {
+                    const FString Clue(Hall->Contract().LedgerClue);
+                    const float ClueSz = 13.f * FMath::Min(1.f, (W - 96.f * S) / FMath::Max(1.f, Measure(Clue, 13.f, true, true).X));
+                    Txt(Clue, ClueSz, FBUI::Ember, Cx, BandTop + 124 * S, 1, true, true, true);
+                }
+                if (Hall->ReleasedBy)
+                    Txt(FString::Printf(TEXT("P%d FREED THE GIANT BOSS"), Hall->ReleasedBy), 13.f, FBUI::Parchment, Cx, BandTop + 150 * S, 1, true, true, true);
+            }
+            else if (Hall->ReleasedBy) Txt(FString::Printf(TEXT("P%d FREED THE GIANT BOSS"), Hall->ReleasedBy), 16.f, FBUI::Cream, Cx, Cy + 24 * S, 1, true, true, true);
             else Spaced(AFBHall::IsTown(GetWorld()) ? TEXT("ASHGATE") : Hall->bArena ? TEXT("CINDER YARD") : Hall->bHorde || Hall->bMission || Hall->Defense() ? TEXT("THE FURNACE") : TEXT("ASHGATE"), 13.f, FBUI::Parchment, Cx - 52 * S, Cy + 24 * S, 5 * S, true);
 
             // Post-match Honors Plaque ("Who Did What") + 1-key Instant Rematch / Day-Night Flip
@@ -1269,8 +1433,9 @@ void AFirebirdHUD::DrawHUD()
             const float Hw = FMath::Clamp(Measure(HonorLine, 13.f, true, true).X + 64.f * S, 360.f * S, W - 80.f * S);
             // the duel rule test adds a third line below the prompt
             const bool bRulesLine = Hall->bDuel && !Hall->bArena && !Hall->Together.Versus() && FFBDuelRules::Letter();
-            Plaque(Cx - Hw * 0.5f, Cy + 92.f * S, Hw, (bRulesLine ? 84.f : 64.f) * S, FBUI::Brass, 0.90f, true);
-            Txt(HonorLine, 13.f, FBUI::Gold, Cx, Cy + 104.f * S, 1, true, true, true);
+            const float HonorTop = bChronicle ? (BandTop + BandH + 14.f * S) : (Cy + 92.f * S);
+            Plaque(Cx - Hw * 0.5f, HonorTop, Hw, (bRulesLine ? 84.f : 64.f) * S, FBUI::Brass, 0.90f, true);
+            Txt(HonorLine, 13.f, FBUI::Gold, Cx, HonorTop + 12.f * S, 1, true, true, true);
             const bool bHasPair = !Hall->IsRivet() && AFirebirdCharacter::DayNightPairMap(GetWorld()) != nullptr;
             if (Match.Room == EFBGame::Party)
             {
@@ -1299,12 +1464,12 @@ void AFirebirdHUD::DrawHUD()
                 Hall->Together.Room != EFBGame::None ? TEXT("STAY TO PLAY AGAIN") : bHasPair
                 ? (bPad ? TEXT("A: INSTANT REMATCH   •   Y: FLIP DAY / NIGHT   •   START: MENU") : TEXT("R: INSTANT REMATCH   •   N: FLIP DAY / NIGHT   •   ESC: MENU"))
                 : (bPad ? TEXT("A: INSTANT REMATCH   •   START: MENU") : TEXT("R: INSTANT REMATCH   •   ESC: MENU"));
-            Txt(Prompt, 12.f, FBUI::Parchment, Cx, Cy + 130.f * S, 1, false);
+            Txt(Prompt, 12.f, FBUI::Parchment, Cx, HonorTop + 38.f * S, 1, false);
             // Family rule test: blind letters only, so nobody knows which set is which.
             if (Hall->bDuel && !Hall->bDeckDuel && !Hall->bArena && !Hall->Together.Versus())
                 if (const TCHAR Letter = FFBDuelRules::Letter())
                     Txt(FString::Printf(TEXT("RULES %c   •   %s: TRY THE OTHER RULES"), Letter, bPad ? TEXT("D-PAD RIGHT") : TEXT("V")),
-                        12.f, FBUI::Gold, Cx, Cy + 150.f * S, 1, false);
+                        12.f, FBUI::Gold, Cx, HonorTop + 58.f * S, 1, false);
         }
     }
     const bool bWave = R && R->Wave > 0 && !R->bArenaClear;
@@ -1386,26 +1551,31 @@ void AFirebirdHUD::DrawHUD()
         }
         Diamond(ScPos.X, ScPos.Y, 9.5f * S * Pulse, FBUI::A(FBUI::IronDeep, 0.85f * Pa));
         Diamond(ScPos.X, ScPos.Y, 6.5f * S * Pulse, FBUI::A(Col, Pa));
-        Txt(Tag, 11.5f, FBUI::A(Col, Pa), ScPos.X, ScPos.Y - 26.f * S, 1, true, true, true);
+        const float TagW = Measure(Tag, 11.5f, true, true).X + 18.f * S;
+        Plaque(ScPos.X - TagW * 0.5f, ScPos.Y - 30.f * S, TagW, 20.f * S, Col, 0.82f * Pa, false);
+        Txt(Tag, 11.5f, FBUI::A(Col, Pa), ScPos.X, ScPos.Y - 27.f * S, 1, true, true, true);
     }
 
-    // Riley / Odo / Reckoner field-radio dispatch: framed brass telegraph plate at the top
+    // Clara / Vane / Reckoner / Riley / Odo / Elder Lin field-radio dispatch: framed brass telegraph plate + speaker medallion
     if (BannerT > 0.f && !Banner.IsEmpty())
     {
         const float A = FMath::Min(1.f, BannerT * 2.f);
         FString Who, Line = Banner;
-        if (Banner.Split(TEXT(": "), &Who, &Line) && Who.Len() > 12) { Who.Reset(); Line = Banner; }
+        if (Banner.Split(TEXT(": "), &Who, &Line) && Who.Len() > 18) { Who.Reset(); Line = Banner; }
+        const float MedSize = Who.IsEmpty() ? 0.f : 34.f * S;
+        const float MedPad = Who.IsEmpty() ? 0.f : MedSize + 12.f * S;
         const float Tag = Who.IsEmpty() ? 0.f : Measure(Who, 14.f, true, true).X + 26 * S;
-        const float Lw = Measure(Line, 17.f, false).X;
-        const float Pw = FMath::Min(W - 40 * S, Tag + Lw + 54 * S), Px = Cx - Pw * 0.5f, Py = (Hall ? 76 : 18) * S;
-        Plaque(Px, Py, Pw, 46 * S, BannerColor, 0.88f * A, true);
+        const float Lw = Measure(Line, 16.5f, false).X;
+        const float Pw = FMath::Min(W - 40 * S, MedPad + Tag + Lw + 54 * S), Px = Cx - Pw * 0.5f, Py = (Hall ? 76 : 18) * S;
+        Plaque(Px, Py, Pw, 50 * S, BannerColor, 0.90f * A, true);
         if (!Who.IsEmpty())
         {
-            Txt(Who, 14.f, FBUI::A(BannerColor, A), Px + 22 * S, Py + 14 * S, 0, true, true, true);
-            DrawRect(FBUI::A(FBUI::BrassDark, 0.8f * A), Px + 16 * S + Tag - 10 * S, Py + 11 * S, 1.5f * S, 24 * S);
+            DrawSpeakerMedallion(Who, Px + 14 * S, Py + 8 * S, MedSize, BannerColor, A);
+            Txt(Who, 14.f, FBUI::A(BannerColor, A), Px + 18 * S + MedPad, Py + 16 * S, 0, true, true, true);
+            DrawRect(FBUI::A(FBUI::BrassDark, 0.8f * A), Px + 14 * S + MedPad + Tag - 10 * S, Py + 12 * S, 1.5f * S, 26 * S);
         }
-        const float Font = 17.f * FMath::Min(1.f, (Pw - Tag - 44 * S) / FMath::Max(1.f, Lw));
-        Txt(Line, Font, FBUI::A(FBUI::Cream, A), Px + 22 * S + Tag, Py + (20.5f - Font * .5f) * S, 0, false);
+        const float Font = 16.5f * FMath::Min(1.f, (Pw - MedPad - Tag - 44 * S) / FMath::Max(1.f, Lw));
+        Txt(Line, Font, FBUI::A(FBUI::Cream, A), Px + 18 * S + MedPad + Tag, Py + (23.f - Font * .5f) * S, 0, false);
     }
 
     // Live Underworld Map Drama: 3D convoy markers over bridges, timed mid-battle Syndicate Offers, & [U] Ledger
@@ -1657,6 +1827,42 @@ void AFirebirdHUD::DrawUnderworld(AFirebirdCharacter* P, bool bPad, float Dt)
                 CyRow += 16.5f * S;
             }
         }
+
+        // Companion Right Plaque: Reckoner Conspiracy Ledger (persistent clues unlocked across all 7 contracts!)
+        if (OfferEase < 0.05f)
+        {
+            const float Rw = 432.f * S;
+            const float RSlideX = W - M - Rw + (1.f - LedgerEase) * (Rw + 36.f * S);
+            const int32 TotalC = FBContracts::Count();
+            int32 Solved = 0;
+            for (int32 i = 0; i < TotalC; ++i)
+                if (Drama.ClearedContracts.Contains(FString(FBContracts::Get(i).Id).ToLower())) ++Solved;
+
+            Plaque(RSlideX, Ly, Rw, Lh, Solved >= TotalC ? FBUI::Gold : FBUI::Blood, 0.92f * Alpha, true);
+            Spaced(TEXT("RECKONER CONSPIRACY"), 11.5f, FBUI::A(Solved >= TotalC ? FBUI::Gold : FBUI::Ember, Alpha), RSlideX + 16.f * S, Ly + 12.f * S, 2.0f * S, true);
+            Txt(FString::Printf(TEXT("%d / %d CLUES"), Solved, TotalC), 11.f, FBUI::A(FBUI::Gold, Alpha), RSlideX + Rw - 16.f * S, Ly + 12.f * S, 2, true, true, true);
+            FiligreeRule(RSlideX + Rw * 0.5f, Ly + 36.f * S, Rw * 0.43f, FBUI::Brass, 0.82f * Alpha);
+
+            float Ry = Ly + 45.f * S;
+            for (int32 i = 0; i < TotalC; ++i)
+            {
+                const FFBContractDef& C = FBContracts::Get(i);
+                const bool bDone = Drama.ClearedContracts.Contains(FString(C.Id).ToLower());
+                const FLinearColor DotCol = bDone ? FBUI::Gold : FBUI::BrassDark;
+                Diamond(RSlideX + 20.f * S, Ry + 7.f * S, 3.8f * S, FBUI::A(DotCol, Alpha));
+                Txt(FString::Printf(TEXT("%d. %s"), i + 1, C.Name), 11.f, FBUI::A(bDone ? FBUI::Gold : FBUI::Parchment, Alpha), RSlideX + 32.f * S, Ry, 0, true, true, true);
+                Txt(bDone ? TEXT("SOLVED") : C.Tag, 10.f, FBUI::A(bDone ? FBUI::Moss : FBUI::Muted, Alpha), RSlideX + Rw - 16.f * S, Ry + 1.f * S, 2, true, false, true);
+
+                FString ClueTxt = bDone && C.LedgerClue && C.LedgerClue[0]
+                    ? FString(C.LedgerClue)
+                    : FString(TEXT("[ REDACTED — RUN CONTRACT TO RECOVER CLUE ]"));
+                if (ClueTxt.Len() > 62) ClueTxt = ClueTxt.Left(59) + TEXT("...");
+                Txt(ClueTxt, 10.f, FBUI::A(bDone ? FBUI::Cream : FBUI::Muted, Alpha), RSlideX + 32.f * S, Ry + 15.f * S, 0, false);
+                Ry += 41.5f * S;
+            }
+            BrassBar(RSlideX + 16.f * S, Ly + Lh - 22.f * S, Rw - 32.f * S, 7.f * S,
+                TotalC > 0 ? float(Solved) / float(TotalC) : 0.f, 0.f, Solved >= TotalC ? FBUI::Gold : FBUI::Ember, 0.94f * Alpha, FMath::Max(1, TotalC));
+        }
     }
 }
 
@@ -1771,11 +1977,14 @@ void AFirebirdHUD::BuildMenuItems(UFirebirdSession* S)
             const FFBContractDef& C = FBContracts::Get(i);
             const FString Act = (S->bTownFriends ? FString(TEXT("host_contract_")) : FString(TEXT("contract_"))) + C.Id;
             const bool bHot = (i == Drama.HotContractIndex);
+            const bool bSolved = Drama.ClearedContracts.Contains(FString(C.Id).ToLower());
             const FString Why = bHot ? (Drama.Headline + TEXT("  —  ") + C.Summary) : FString(C.Summary);
             FMenuItem& It = Add(C.Name, *Act, Why);
             It.Value = bHot
                 ? (Drama.bTurfWarActive ? FString(TEXT("HOT  •  3-WAY TURF WAR")) : FString(TEXT("HOT DISPATCH")))
-                : FString(C.Tag);
+                : bSolved
+                    ? FString::Printf(TEXT("CLUE LOGGED  •  %s"), C.Tag)
+                    : FString(C.Tag);
         }
         Add(TEXT("BACK"), TEXT("back"), TEXT("Return to The Golden Town."));
         break;
@@ -2003,6 +2212,155 @@ void AFirebirdHUD::ScrollMenu(int32 Rows, int32& Chosen)
     Chosen = FMath::Clamp(Chosen, MenuFirst, MenuFirst + MenuVisible - 1);   // the chosen row rides along at the edge
 }
 
+void AFirebirdHUD::DrawMenuBackdrop(const FString& Key, float Dt, float DimAlpha, bool bKenBurns)
+{
+    if (!Canvas || Key.IsEmpty()) return;
+    if (Key != ActiveBackdropKey)
+    {
+        PrevBackdropKey = ActiveBackdropKey;
+        ActiveBackdropKey = Key;
+        BackdropFade = PrevBackdropKey.IsEmpty() ? 1.f : 0.f;
+    }
+    if (BackdropFade < 1.f)
+        BackdropFade = FMath::Min(1.f, BackdropFade + Dt / 0.20f);
+
+    auto LoadArt = [this](const FString& ArtKey) -> UTexture2D*
+    {
+        if (ArtKey.IsEmpty()) return nullptr;
+        return PictureRail::Load(MenuArt, FPaths::ProjectContentDir() / TEXT("Firebird/UI/Play") / (ArtKey + TEXT(".jpg")));
+    };
+
+    const float W = Canvas->ClipX, H = Canvas->ClipY;
+    const float Zoom = bKenBurns ? (1.05f + 0.035f * (0.5f + 0.5f * FMath::Sin(MenuClock * 0.22f))) : 1.04f;
+    const float Fx = bKenBurns ? (0.50f + 0.04f * FMath::Sin(MenuClock * 0.16f)) : 0.5f;
+    const float Fy = bKenBurns ? (0.48f + 0.025f * FMath::Cos(MenuClock * 0.13f)) : 0.5f;
+
+    if (BackdropFade < 0.995f && !PrevBackdropKey.IsEmpty())
+    {
+        if (UTexture2D* PrevTex = LoadArt(PrevBackdropKey))
+            PictureRail::CoverAlpha(Canvas, PrevTex, 0.f, 0.f, W, H, 1.f, Zoom, Fx, Fy);
+    }
+    if (UTexture2D* CurTex = LoadArt(ActiveBackdropKey))
+    {
+        const float Eased = FMath::InterpEaseInOut(0.f, 1.f, BackdropFade, 2.f);
+        PictureRail::CoverAlpha(Canvas, CurTex, 0.f, 0.f, W, H, Eased, Zoom, Fx, Fy);
+    }
+    if (DimAlpha > 0.005f)
+        DrawRect(FBUI::A(FBUI::IronDeep, DimAlpha), 0.f, 0.f, W, H);
+}
+
+FString AFirebirdHUD::ResolveMenuBackdrop(const UFirebirdSession* S, FString& OutTag, FString& OutDetail) const
+{
+    OutTag.Reset();
+    OutDetail.Reset();
+    if (!S) return TEXT("gold");
+
+    FString Act;
+    if (MenuItems.IsValidIndex(S->SelectedItem))
+    {
+        const FMenuItem& It = MenuItems[S->SelectedItem];
+        Act = It.Action.ToString();
+        OutDetail = It.Why;
+        if (!It.Value.IsEmpty()) OutTag = It.Value;
+    }
+
+    auto MapArt = [](const FString& Key, FString& Tag) -> FString
+    {
+        if (Key.Contains(TEXT("barcelona"))) { if (Tag.IsEmpty()) Tag = TEXT("BARCELONA 1888"); return TEXT("barcelona"); }
+        if (Key.Contains(TEXT("skylark")))   { if (Tag.IsEmpty()) Tag = TEXT("THE SKYLARK AIRSHIP"); return TEXT("sky"); }
+        if (Key.Contains(TEXT("twin_night")) || Key.EndsWith(TEXT("_twin"))) { if (Tag.IsEmpty()) Tag = TEXT("HANSEATIC NIGHT"); return TEXT("dark"); }
+        if (Key.Contains(TEXT("twin_day")))  { if (Tag.IsEmpty()) Tag = TEXT("HANSEATIC DAY"); return TEXT("twin"); }
+        if (Key.Contains(TEXT("subway")) || Key.Contains(TEXT("antkin"))) { if (Tag.IsEmpty()) Tag = TEXT("CENTRAL UNDERWAY"); return TEXT("station"); }
+        if (Key.Contains(TEXT("canton")))    { if (Tag.IsEmpty()) Tag = TEXT("CANTON QUARTER"); return TEXT("street"); }
+        if (Key.Contains(TEXT("harbor")))    { if (Tag.IsEmpty()) Tag = TEXT("HARBOR QUAY"); return TEXT("bridge"); }
+        if (Key.Contains(TEXT("march")))     { if (Tag.IsEmpty()) Tag = TEXT("ASHGATE CAMPAIGN"); return TEXT("square"); }
+        if (Key.Contains(TEXT("dawn")))      { if (Tag.IsEmpty()) Tag = TEXT("DAWN MARKET"); return TEXT("street"); }
+        if (Key.Contains(TEXT("dusk")) || Key.EndsWith(TEXT("_fire"))) { if (Tag.IsEmpty()) Tag = TEXT("VENETIAN CANAL"); return TEXT("bridge"); }
+        if (Key.Contains(TEXT("fire")) && !Key.Contains(TEXT("contract_fire"))) { if (Tag.IsEmpty()) Tag = TEXT("BURNING PALACE"); return TEXT("night"); }
+        if (Key.Contains(TEXT("ash")))       { if (Tag.IsEmpty()) Tag = TEXT("THE RUINS"); return TEXT("ash"); }
+        if (Key.Contains(TEXT("vault")) || Key.Contains(TEXT("furnace"))) { if (Tag.IsEmpty()) Tag = TEXT("THE BELL ENGINE"); return TEXT("vault"); }
+        if (Key.Contains(TEXT("giants")))    { if (Tag.IsEmpty()) Tag = TEXT("3 COLOSSAL BOSSES"); return TEXT("giant"); }
+        if (Key.Contains(TEXT("horde")))     { if (Tag.IsEmpty()) Tag = TEXT("5 SWARMS"); return TEXT("swarm"); }
+        if (Key.Contains(TEXT("arena")))     { if (Tag.IsEmpty()) Tag = TEXT("CINDER YARD"); return TEXT("dark"); }
+        if (Key.Contains(TEXT("bank")))      { if (Tag.IsEmpty()) Tag = TEXT("ASHGATE SQUARE"); return TEXT("square"); }
+        if (Key.Contains(TEXT("day")))       { if (Tag.IsEmpty()) Tag = TEXT("ASHGATE SQUARE"); return TEXT("siege"); }
+        return FString();
+    };
+
+    if (Act == TEXT("pick_game"))   { OutTag = TEXT("6 CATEGORIES  •  PICK & PLAY"); return TEXT("gold"); }
+    if (Act == TEXT("multiplayer")) { OutTag = TEXT("HOME NETWORK  •  2-4 PLAYERS"); return TEXT("siege"); }
+    if (Act == TEXT("family") || Act == TEXT("join")) { if (OutTag.IsEmpty()) OutTag = TEXT("NIX GAMES  •  PARTY"); return TEXT("rounds"); }
+    if (Act == TEXT("quick_play"))  { OutTag = TEXT("DISTRICTS & CUSTOM RULES"); return TEXT("square"); }
+    if (Act == TEXT("characters") || Act == TEXT("hero_cycle")) { OutTag = FString::Printf(TEXT("20 HEROES  •  %s"), FBHeroes::Get(S->HeroIndex).Name); return TEXT("street"); }
+    if (Act == TEXT("settings") || Act == TEXT("sens") || Act == TEXT("invert") || Act == TEXT("volume") || Act == TEXT("display") || Act == TEXT("quality") || Act == TEXT("play_style"))
+        { OutTag = TEXT("LOCAL PREFERENCES"); return TEXT("vault"); }
+    if (Act == TEXT("controls"))    { OutTag = TEXT("KEYBOARD, MOUSE & CONTROLLER"); return TEXT("course"); }
+    if (Act == TEXT("quit") || Act == TEXT("quit_yes")) { OutTag = TEXT("ASHGATE, 1893"); return TEXT("night"); }
+    if (Act == TEXT("town") || Act == TEXT("town_lan") || Act == TEXT("town_who") || Act == TEXT("town_mode") || Act == TEXT("town_ai"))
+        { if (OutTag.IsEmpty()) OutTag = TEXT("THE GOLDEN TOWN"); return TEXT("gold"); }
+    if (Act == TEXT("contracts") || Act == TEXT("roll_shift")) { if (OutTag.IsEmpty()) OutTag = TEXT("6 LIVING-PORT MISSIONS"); return TEXT("street"); }
+    if (Act == TEXT("foundry"))     { OutTag = TEXT("BELLFOUNDERS' ROW & FURNACE"); return TEXT("vault"); }
+    if (Act == TEXT("solo_row"))    { OutTag = TEXT("BELLFOUNDERS' ROW"); return TEXT("hall"); }
+    if (Act == TEXT("play") || Act == TEXT("host")) { OutTag = TEXT("3 WAVES + FORGE TITAN"); return TEXT("siege"); }
+    if (Act == TEXT("duel") || Act == TEXT("host_duel") || Act == TEXT("duel_ai")) { OutTag = TEXT("1 VS 1  •  FIRST TO 3"); return TEXT("twin"); }
+    if (Act == TEXT("rival") || Act == TEXT("rush")) { OutTag = TEXT("RACE TO 10"); return TEXT("spark"); }
+    if (Act == TEXT("course") || Act == TEXT("host_course")) { OutTag = TEXT("JUMP, DASH & SLIDE"); return TEXT("course"); }
+    if (Act == TEXT("enter_code") || Act == TEXT("join_code") || Act == TEXT("invite")) { OutTag = TEXT("PRIVATE LAN ROOM"); return TEXT("night"); }
+    if (Act == TEXT("rookie") || Act == TEXT("runner") || Act == TEXT("veteran") || Act == TEXT("champion"))
+        return S->Screen == EFirebirdScreen::DuelAI ? TEXT("twin") : TEXT("spark");
+
+    if (const FString Found = MapArt(Act, OutTag); !Found.IsEmpty()) return Found;
+
+    switch (S->Screen)
+    {
+    case EFirebirdScreen::HostSetup:
+    {
+        if (!S->Place.IsEmpty())
+        {
+            const FString Low = S->Place.ToLower();
+            if (Low.Contains(TEXT("barcelona"))) return TEXT("barcelona");
+            if (Low.Contains(TEXT("skylark")))   return TEXT("sky");
+            if (Low.Contains(TEXT("twinnight"))) return TEXT("dark");
+            if (Low.Contains(TEXT("twinday")))   return TEXT("twin");
+            if (Low.Contains(TEXT("subway")))    return TEXT("station");
+            if (Low.Contains(TEXT("canton")))    return TEXT("street");
+            if (Low.Contains(TEXT("harbor")))    return TEXT("bridge");
+            if (Low.Contains(TEXT("townfire")))  return TEXT("night");
+            if (Low.Contains(TEXT("townash")))   return TEXT("ash");
+            if (Low.Contains(TEXT("towndusk")))  return TEXT("bridge");
+            if (Low.Contains(TEXT("towndawn")))  return TEXT("street");
+            if (Low.Contains(TEXT("townvault"))) return TEXT("vault");
+            if (Low.Contains(TEXT("townroad")))  return TEXT("square");
+            if (Low.Contains(TEXT("town")))      return TEXT("gold");
+        }
+        if (S->PendingActivity == EFirebirdActivity::Party)     return TEXT("rounds");
+        if (S->PendingActivity == EFirebirdActivity::Flags)     return TEXT("flags");
+        if (S->PendingActivity == EFirebirdActivity::Hide)      return TEXT("seek");
+        if (S->PendingActivity == EFirebirdActivity::Infection) return TEXT("tag");
+        if (S->PendingActivity == EFirebirdActivity::Defense)   return TEXT("base");
+        if (S->PendingActivity == EFirebirdActivity::Horde)     return TEXT("swarm");
+        if (S->PendingActivity == EFirebirdActivity::Furnace)   return TEXT("vault");
+        if (S->PendingActivity == EFirebirdActivity::Arena)     return TEXT("dark");
+        if (S->PendingActivity == EFirebirdActivity::Duel)      return TEXT("twin");
+        if (S->PendingActivity == EFirebirdActivity::Rush)      return TEXT("spark");
+        if (S->PendingActivity == EFirebirdActivity::Course)    return TEXT("course");
+        return TEXT("siege");
+    }
+    case EFirebirdScreen::EnterCode:   return TEXT("night");
+    case EFirebirdScreen::Multiplayer: return TEXT("siege");
+    case EFirebirdScreen::Town:        return TEXT("gold");
+    case EFirebirdScreen::Contracts:   return TEXT("street");
+    case EFirebirdScreen::Foundry:     return TEXT("vault");
+    case EFirebirdScreen::Duel:
+    case EFirebirdScreen::DuelAI:      return TEXT("twin");
+    case EFirebirdScreen::Rival:       return TEXT("spark");
+    case EFirebirdScreen::Controls:    return TEXT("course");
+    case EFirebirdScreen::Settings:    return TEXT("vault");
+    case EFirebirdScreen::Quit:        return TEXT("night");
+    default:                           return TEXT("gold");
+    }
+}
+
 void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
 {
     const float W = Canvas->ClipX, H = Canvas->ClipY;
@@ -2028,17 +2386,34 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
     const float In = FMath::InterpEaseOut(0.f, 1.f, FMath::Clamp(ScreenT / 0.22f, 0.f, 1.f), 2.f);   // each screen eases in
     const bool bTitleMenu = !S->bPaused;
     const bool bMain = bTitleMenu && S->Screen == EFirebirdScreen::Main;
+    const bool bCharScreen = S->Screen == EFirebirdScreen::Characters;
     const float L = 76.f * Sc - (1.f - In) * 16.f * Sc;
     const FLinearColor Black(0.f, 0.f, 0.f);
     const FLinearColor Muted = FBUI::Muted;
 
-    // the backdrop: the burning golden town stays visible on the right; a warm wrought-iron shade
-    // anchors the left column with a fine architectural brass margin rule
-    DrawRect(FBUI::A(Black, bTitleMenu ? 0.08f : 0.60f), 0, 0, W, H);
-    FadeRight(FBUI::IronDeep, 0, 0, 520 * Sc, H, .96f, .78f);
-    FadeRight(FBUI::IronDeep, 520 * Sc, 0, 380 * Sc, H, .78f, 0.f);
-    FadeDown(FBUI::IronDeep, 0, 0, W, 96.f * Sc, 0.52f, 0.f);
-    FadeDown(FBUI::IronDeep, 0, H - 155.f * Sc, W, 155.f * Sc, 0.f, 0.84f);
+    // Build menu items first so the dynamic backdrop & right-side preview reflect the chosen option immediately.
+    BuildMenuItems(S);
+    S->SelectedItem = FMath::Clamp(S->SelectedItem, 0, MenuItems.Num() - 1);
+    ItemEase.SetNumZeroed(MenuItems.Num());
+
+    FString PreviewTag, PreviewDetail;
+    const FString BgKey = ResolveMenuBackdrop(S, PreviewTag, PreviewDetail);
+
+    // Dynamic option-reactive backdrop on title menus (Characters keeps the live 3D studio; Pause keeps the live match!)
+    if (bTitleMenu && !bCharScreen)
+    {
+        DrawMenuBackdrop(BgKey, Dt, 0.20f, true);
+        FadeRight(FBUI::IronDeep, 0, 0, 520 * Sc, H, .93f, .72f);
+        FadeRight(FBUI::IronDeep, 520 * Sc, 0, 360 * Sc, H, .72f, 0.f);
+    }
+    else
+    {
+        DrawRect(FBUI::A(Black, bTitleMenu ? 0.08f : 0.60f), 0, 0, W, H);
+        FadeRight(FBUI::IronDeep, 0, 0, 520 * Sc, H, .96f, .78f);
+        FadeRight(FBUI::IronDeep, 520 * Sc, 0, 380 * Sc, H, .78f, 0.f);
+    }
+    FadeDown(FBUI::IronDeep, 0, 0, W, 96.f * Sc, 0.56f, 0.f);
+    FadeDown(FBUI::IronDeep, 0, H - 155.f * Sc, W, 155.f * Sc, 0.f, 0.86f);
 
     // Architectural brass margin rule along the left side of the menu column
     const float RuleX = L - 28.f * Sc;
@@ -2135,7 +2510,22 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
             if (!S->HostDetails().IsEmpty()) Under = S->HostDetails();
             break;
         }
-        Spaced(TEXT("FIREBIRD"), 13.f, FBUI::A(FBUI::Brass, In), L + 2.f * Sc, 56.f * Sc, 7.f * Sc, true);
+        FString Breadcrumb = S->bPaused ? TEXT("FIREBIRD  >  IN MATCH") : TEXT("FIREBIRD");
+        switch (S->Screen)
+        {
+        case EFirebirdScreen::Town:      Breadcrumb = TEXT("FIREBIRD  >  QUICK PLAY  >  GOLDEN TOWN"); break;
+        case EFirebirdScreen::Contracts: Breadcrumb = TEXT("FIREBIRD  >  GOLDEN TOWN  >  CONTRACTS"); break;
+        case EFirebirdScreen::Foundry:   Breadcrumb = TEXT("FIREBIRD  >  QUICK PLAY  >  NEW MISSIONS"); break;
+        case EFirebirdScreen::Duel:      Breadcrumb = TEXT("FIREBIRD  >  QUICK PLAY  >  DUEL"); break;
+        case EFirebirdScreen::DuelAI:    Breadcrumb = TEXT("FIREBIRD  >  DUEL  >  FIGHT AI"); break;
+        case EFirebirdScreen::Rival:     Breadcrumb = TEXT("FIREBIRD  >  QUICK PLAY  >  SPARK RUSH"); break;
+        case EFirebirdScreen::HostSetup: Breadcrumb = TEXT("FIREBIRD  >  PLAY LAN  >  HOST SETUP"); break;
+        case EFirebirdScreen::EnterCode: Breadcrumb = TEXT("FIREBIRD  >  PLAY LAN  >  JOIN BY CODE"); break;
+        case EFirebirdScreen::Multiplayer: Breadcrumb = TEXT("FIREBIRD  >  HOME NETWORK"); break;
+        case EFirebirdScreen::Characters:  Breadcrumb = TEXT("FIREBIRD  >  ROSTER"); break;
+        default: break;
+        }
+        Spaced(Breadcrumb, 12.f, FBUI::A(FBUI::Brass, In), L + 2.f * Sc, 56.f * Sc, 3.6f * Sc, true);
         Txt(Name, 48.f, FBUI::A(FBUI::Gold, In), L, 78.f * Sc, 0, true, true, true);
         DrawRect(FBUI::A(FBUI::Brass, In), L + 2.f * Sc, 146.f * Sc, 88.f * Sc, 2.f * Sc);
         FadeRight(FBUI::Brass, L + 90.f * Sc, 146.f * Sc, 180.f * Sc, 2.f * Sc, In, 0.f);
@@ -2151,11 +2541,22 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
         }
     }
 
-    // the list
-    BuildMenuItems(S);
-    S->SelectedItem = FMath::Clamp(S->SelectedItem, 0, MenuItems.Num() - 1);
-    ItemEase.SetNumZeroed(MenuItems.Num());
-    const bool bCharScreen = S->Screen == EFirebirdScreen::Characters;
+    // Top-right equipped Hero chip on title screens (so you always know who you are launching as)
+    if (bTitleMenu && !bCharScreen)
+    {
+        const FFBHeroDef& MyHero = FBHeroes::Get(S->HeroIndex);
+        const FString HeroLabel = FString(MyHero.Name).ToUpper();
+        const float ChipW = FMath::Max(168.f * Sc, Measure(HeroLabel, 13.5f, true, true).X + 68.f * Sc);
+        const float ChipH = 38.f * Sc;
+        const float ChipX = W - 52.f * Sc - ChipW;
+        const float ChipY = 44.f * Sc;
+        Plaque(ChipX, ChipY, ChipW, ChipH, FMath::Lerp(MyHero.Coat, FBUI::Gold, 0.35f), 0.84f * In, false);
+        DrawHeroEmblem(ChipX + 20.f * Sc, ChipY + ChipH * 0.5f, 10.f * Sc, MyHero.Crest, MyHero.Coat, MyHero.Metal, In);
+        Spaced(TEXT("HERO"), 9.f, FBUI::A(FBUI::Muted, In), ChipX + 38.f * Sc, ChipY + 5.f * Sc, 2.f * Sc, true);
+        Txt(HeroLabel, 13.5f, FBUI::A(FBUI::Gold, In), ChipX + 38.f * Sc, ChipY + 16.f * Sc, 0, true, true, true);
+    }
+
+    // the list (already built above so backdrop & briefing stay in sync)
     const float RowW = (bCharScreen ? 348.f : 616.f) * Sc, RowH = 46.f * Sc, Size = bMain ? 26.f : 24.f;
     const int32 PreviewHero = (bCharScreen && S->SelectedItem >= 0 && S->SelectedItem < FBHeroes::Count) ? S->SelectedItem : S->HeroIndex;
     UpdateHeroShowcase(bCharScreen, PreviewHero);
@@ -2320,6 +2721,95 @@ void AFirebirdHUD::DrawMenu(UFirebirdSession* S)
             Txt(Line1, 14.f, FBUI::A(FBUI::Cream, In), CardX + 24.f * Sc, CardY + 258.f * Sc, 0, false);
             if (!Line2.IsEmpty())
                 Txt(Line2, 14.f, FBUI::A(FBUI::Cream, In), CardX + 24.f * Sc, CardY + 282.f * Sc, 0, false);
+        }
+    }
+    // Lower-right Live Preview Briefing Card on title screens (leaves the right-side vista wide open!)
+    else if (bTitleMenu && S->Screen != EFirebirdScreen::Controls && MenuItems.IsValidIndex(S->SelectedItem))
+    {
+        const FMenuItem& SelIt = MenuItems[S->SelectedItem];
+        const float CardW = 396.f * Sc, CardH = 148.f * Sc;
+        const float CardX = W - 52.f * Sc - CardW;
+        const float CardY = H - 102.f * Sc - CardH;
+        if (CardX > L + RowW + 24.f * Sc && !SelIt.Label.IsEmpty() && SelIt.Action != "back")
+        {
+            Plaque(CardX, CardY, CardW, CardH, FBUI::Gold, 0.86f * In, true);
+            const FString TagTxt = PreviewTag.IsEmpty() ? TEXT("ASHGATE, 1893") : PreviewTag.ToUpper();
+            Spaced(TagTxt, 10.f, FBUI::A(FBUI::BrassBright, In), CardX + 20.f * Sc, CardY + 16.f * Sc, 2.2f * Sc, true);
+            const float TitleMaxW = CardW - 40.f * Sc;
+            const float TitleRawW = Measure(SelIt.Label, 22.f, true, true).X;
+            const float TitleSz = TitleRawW > TitleMaxW ? 22.f * TitleMaxW / FMath::Max(1.f, TitleRawW) : 22.f;
+            Txt(SelIt.Label, TitleSz, FBUI::A(FBUI::Gold, In), CardX + 20.f * Sc, CardY + 38.f * Sc, 0, true, true, true);
+            FiligreeRule(CardX + CardW * 0.5f, CardY + 76.f * Sc, CardW * 0.41f, FBUI::Brass, 0.85f * In);
+            const FString Detail = PreviewDetail.IsEmpty() ? FString(TEXT("Press Enter or A to open.")) : PreviewDetail;
+            FString L1, L2;
+            TArray<FString> Words;
+            Detail.ParseIntoArrayWS(Words);
+            for (const FString& Wd : Words)
+            {
+                const FString Cand = L1.IsEmpty() ? Wd : (L1 + TEXT(" ") + Wd);
+                if (L2.IsEmpty() && Measure(Cand, 13.f, false).X <= TitleMaxW) L1 = Cand;
+                else L2 = L2.IsEmpty() ? Wd : (L2 + TEXT(" ") + Wd);
+            }
+            Txt(L1, 13.f, FBUI::A(FBUI::Cream, 0.96f * In), CardX + 20.f * Sc, CardY + 88.f * Sc, 0, false);
+            if (!L2.IsEmpty())
+                Txt(L2, 13.f, FBUI::A(FBUI::Parchment, 0.92f * In), CardX + 20.f * Sc, CardY + 110.f * Sc, 0, false);
+        }
+    }
+    // Pause Menu Match Status & Private Invite Code Card on the right
+    else if (!bTitleMenu && S->Screen == EFirebirdScreen::Pause)
+    {
+        const float CardW = 372.f * Sc;
+        const bool bPrivateHost = S->Mode == EFirebirdSessionMode::Hosting && S->bPrivate && !S->InviteCode.IsEmpty();
+        const float CardH = (bPrivateHost ? 216.f : 148.f) * Sc;
+        const float CardX = W - 52.f * Sc - CardW;
+        const float CardY = ListY;
+        if (CardX > L + RowW + 24.f * Sc)
+        {
+            const AFBHall* PauseHall = AFBHall::Get(GetWorld());
+            const FFBHeroDef& MyHero = FBHeroes::Get(S->HeroIndex);
+            Plaque(CardX, CardY, CardW, CardH, bPrivateHost ? FBUI::Gold : FBUI::Brass, 0.90f * In, true);
+            Spaced(TEXT("MATCH STATUS"), 10.5f, FBUI::A(FBUI::BrassBright, In), CardX + 20.f * Sc, CardY + 16.f * Sc, 2.5f * Sc, true);
+            const FString RawMap = GetWorld() ? UGameplayStatics::GetCurrentLevelName(GetWorld(), true) : TEXT("");
+            auto FriendlyMap = [](const FString& M) -> FString
+            {
+                if (M.Equals(TEXT("L_LookRoom"), ESearchCase::IgnoreCase))        return TEXT("The Old Hall");
+                if (M.Equals(TEXT("L_Town"), ESearchCase::IgnoreCase))            return TEXT("Ashgate Square");
+                if (M.Equals(TEXT("L_TownRoad"), ESearchCase::IgnoreCase))        return TEXT("Ashgate Road");
+                if (M.Equals(TEXT("L_TownDawn"), ESearchCase::IgnoreCase))        return TEXT("Dawn Market");
+                if (M.Equals(TEXT("L_TownDusk"), ESearchCase::IgnoreCase))        return TEXT("Venetian Canal");
+                if (M.Equals(TEXT("L_TownFire"), ESearchCase::IgnoreCase))        return TEXT("Burning Palace");
+                if (M.Equals(TEXT("L_TownAsh"), ESearchCase::IgnoreCase))         return TEXT("Ashgate Ruins");
+                if (M.Equals(TEXT("L_TownVault"), ESearchCase::IgnoreCase))       return TEXT("Bell Engine Vault");
+                if (M.Equals(TEXT("L_TownTwinDay"), ESearchCase::IgnoreCase))     return TEXT("Twin Yards (Day)");
+                if (M.Equals(TEXT("L_TownTwinNight"), ESearchCase::IgnoreCase))   return TEXT("Twin Yards (Night)");
+                if (M.Equals(TEXT("L_TownSubwayDay"), ESearchCase::IgnoreCase))   return TEXT("Central Subway (Day)");
+                if (M.Equals(TEXT("L_TownSubwayNight"), ESearchCase::IgnoreCase)) return TEXT("Central Subway (Night)");
+                if (M.Equals(TEXT("L_TownCantonDay"), ESearchCase::IgnoreCase))   return TEXT("Canton Quarter (Day)");
+                if (M.Equals(TEXT("L_TownCantonNight"), ESearchCase::IgnoreCase)) return TEXT("Canton Quarter (Night)");
+                if (M.Equals(TEXT("L_TownHarborDay"), ESearchCase::IgnoreCase))   return TEXT("Harbor Quay (Day)");
+                if (M.Equals(TEXT("L_TownHarborNight"), ESearchCase::IgnoreCase)) return TEXT("Harbor Quay (Night)");
+                if (M.Equals(TEXT("L_BarcelonaPlaca"), ESearchCase::IgnoreCase))  return TEXT("Plaça Reial");
+                if (M.Equals(TEXT("L_Skylark"), ESearchCase::IgnoreCase))         return TEXT("The Skylark");
+                if (M.Equals(TEXT("L_Furnace"), ESearchCase::IgnoreCase))         return TEXT("The Furnace");
+                if (M.Equals(TEXT("L_CinderYard"), ESearchCase::IgnoreCase))      return TEXT("Cinder Yard");
+                if (M.Equals(TEXT("Entry"), ESearchCase::IgnoreCase))             return TEXT("Training Course");
+                return M.IsEmpty() ? TEXT("Ashgate") : M;
+            };
+            const FString MapClean = FriendlyMap(RawMap);
+            const FString ModeLabel = PauseHall ? (PauseHall->bContract ? FString(PauseHall->Contract().Name) : PauseHall->bMarch ? TEXT("TAKE BACK THE TOWN") : PauseHall->bGiants ? TEXT("GIANTS' GAUNTLET") : PauseHall->bHorde ? TEXT("ZOMBIE SWARMS") : PauseHall->bDuel ? TEXT("DUEL") : PauseHall->bArena ? TEXT("FREE FOR ALL") : PauseHall->bPatrol ? TEXT("FREE PATROL") : TEXT("SIEGE")) : TEXT("ASHGATE");
+            Txt(ModeLabel, 22.f, FBUI::A(FBUI::Gold, In), CardX + 20.f * Sc, CardY + 38.f * Sc, 0, true, true, true);
+            FiligreeRule(CardX + CardW * 0.5f, CardY + 74.f * Sc, CardW * 0.40f, FBUI::Brass, 0.85f * In);
+            Txt(FString::Printf(TEXT("HERO   %s   •   MAP   %s"), MyHero.Name, *MapClean), 13.f, FBUI::A(FBUI::Cream, In), CardX + 20.f * Sc, CardY + 86.f * Sc, 0, false);
+            const FString NetLine = S->Mode == EFirebirdSessionMode::Hosting ? TEXT("Hosting LAN room (live)")
+                : S->Mode == EFirebirdSessionMode::Joined ? TEXT("Connected to friend's LAN room")
+                : TEXT("Solo session (world paused)");
+            Txt(NetLine, 13.f, FBUI::A(FBUI::Parchment, In), CardX + 20.f * Sc, CardY + 110.f * Sc, 0, false);
+            if (bPrivateHost)
+            {
+                Plaque(CardX + 18.f * Sc, CardY + 142.f * Sc, CardW - 36.f * Sc, 56.f * Sc, FBUI::Gold, 0.92f * In, false);
+                Spaced(TEXT("PRIVATE INVITE CODE"), 9.5f, FBUI::A(FBUI::BrassBright, In), CardX + 32.f * Sc, CardY + 150.f * Sc, 2.f * Sc, true);
+                Txt(S->InviteCode, 22.f, FBUI::A(FBUI::Gold, In), CardX + CardW * 0.5f, CardY + 168.f * Sc, 1, true, true, true);
+            }
         }
     }
 

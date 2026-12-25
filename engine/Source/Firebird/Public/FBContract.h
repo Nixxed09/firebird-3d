@@ -14,7 +14,8 @@ struct FFBContractStage
     float HoldSec;              // 0 = instant reach trigger; >0 = seconds to hold inside zone
     int32 Foes;                 // Base enemies for 1 player (0 = calm routine beat)
     int32 Level;                // 1..3 enemy skill & roster tier
-    const TCHAR* Radio;         // One short character radio line when the stage begins
+    const TCHAR* Radio;         // Primary character radio line when the stage begins
+    const TCHAR* FollowUpRadio = nullptr; // Optional 2nd-beat character reply or Reckoner hijack
 };
 
 // One playable Port Contract (Solo or 1-4 player LAN Co-op) running directly on an Ashgate district map.
@@ -27,7 +28,10 @@ struct FFBContractDef
     const TCHAR* Map;           // Unreal map asset path
     const TCHAR* FireNodeId;    // Optional ashgate-fire-states.json node driven live (intact->burning->charred->restored_guild)
     const TCHAR* VictoryTitle;  // Post-mission victory banner
-    const TCHAR* BossRadio;     // Radio dispatch when the climax boss arrives
+    const TCHAR* BossRadio;     // Ally radio dispatch when the climax boss arrives
+    const TCHAR* ReckonerBossRadio; // Cold Reckoner ledger interruption queued right after BossRadio
+    const TCHAR* ChronicleHeadline; // Post-mission Ashgate Chronicle front-page aftermath headline
+    const TCHAR* LedgerClue;        // Numbered Reckoner conspiracy clue revealed on contract victory
     FVector BossAt;             // Climax boss spawn location
     uint8 BossKind;             // 0 = ForgeTitan, 1 = IronColossus, 2 = BellGiant
     uint8 PrimaryFaction;       // 0 = Rebuilder, 1 = StreetCrew, 2 = Syndicate, 3 = AntKin
