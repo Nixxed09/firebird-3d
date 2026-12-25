@@ -9,6 +9,42 @@
   "cafe_spot": "SW Parvis Cloister Wall (X=-2180, Y=-1300)",
   "is_town": true,
   "default_duel": true,
+  "monument": {
+    "historical_name": "Old-World Gothic Grand Cathedral (Notre-Dame de Paris Prototype)",
+    "city": "Paris",
+    "country": "France",
+    "era_year": 1888,
+    "kit_path": "engine/Content/Firebird/RawArt/Cathedral/kit.json",
+    "real_dimensions_m": {
+      "nave_length_m": 128.0,
+      "nave_span_m": 12.0,
+      "total_width_m": 48.0,
+      "vault_apex_m": 33.0,
+      "tower_height_m": 69.0,
+      "rose_window_diameter_m": 9.6,
+      "bay_pitch_m": 4.6
+    },
+    "arena_dimensions_m": {
+      "nave_length_m": 27.6,
+      "nave_span_m": 12.4,
+      "total_width_m": 26.4,
+      "vault_apex_m": 22.0,
+      "tower_height_m": 31.0,
+      "rose_window_diameter_m": 7.2,
+      "bay_pitch_m": 4.6
+    },
+    "scale_rule": "1:1 human nave span (12.4 m), bay pitch (4.6 m), and Triforium gallery height (4.2 m); 6 nave bays + Parvis square for high-tempo FPS loops",
+    "aaa_tier": 0,
+    "nanite_enabled": false,
+    "weathered_materials": false,
+    "horizon_ring": false,
+    "reference_targets": [
+      "Twin Gothic bell towers and triple pointed West portals with 7.2 m stained-glass Rose Window",
+      "Compound pier nave arcades, ribbed groin vaults, exterior flying buttresses, and 31-pipe gilded organ",
+      "Playable 2nd-story Triforium galleries overlooking medieval wrought-iron ring chandeliers"
+    ],
+    "human_playtested": false
+  },
   "place": {
     "bounds_min": [-2860, -1320],
     "bounds_max": [1610, 1320],

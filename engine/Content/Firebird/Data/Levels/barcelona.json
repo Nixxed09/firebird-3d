@@ -9,6 +9,38 @@
   "cafe_spot": "SW corner portico (X=-2300, Y=-1480)",
   "is_town": true,
   "default_duel": true,
+  "monument": {
+    "historical_name": "Plaça Reial",
+    "city": "Barcelona",
+    "country": "Spain",
+    "era_year": 1888,
+    "kit_path": "engine/Content/Firebird/RawArt/Barcelona/kit.json",
+    "real_dimensions_m": {
+      "courtyard_length_m": 82.0,
+      "courtyard_width_m": 58.0,
+      "arcade_bay_pitch_m": 3.8,
+      "arcade_height_m": 4.2,
+      "facade_height_m": 16.8
+    },
+    "arena_dimensions_m": {
+      "courtyard_length_m": 49.2,
+      "courtyard_width_m": 34.4,
+      "arcade_bay_pitch_m": 3.8,
+      "arcade_height_m": 4.2,
+      "facade_height_m": 13.8
+    },
+    "scale_rule": "1:1 human arcade bay pitch (3.8 m) and portico height (4.2 m); compressed courtyard bay count for tight 45-second FPS sightlines",
+    "aaa_tier": 0,
+    "nanite_enabled": false,
+    "weathered_materials": false,
+    "horizon_ring": false,
+    "reference_targets": [
+      "1888 Francesc Daniel Molina Plaça Reial Montjuïc ashlar ground arcade",
+      "Antoni Gaudí six-branch wrought-iron streetlamps around Three Graces fountain",
+      "Isabelline ochre upper facades with Catalan dark-green louvered shutters and Piano Nobile balconies"
+    ],
+    "human_playtested": false
+  },
   "place": {
     "bounds_min": [-2460, -1720],
     "bounds_max": [2460, 1720],

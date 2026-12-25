@@ -1,0 +1,38 @@
+{
+  "schema": "gamesos/arch-kit/v1",
+  "kit_id": "milan_galleria_vittorio_1877",
+  "ue_material_dir": "/Game/Firebird/Materials/Galleria",
+  "ue_mesh_dir": "/Game/Firebird/ArtKitV01/Galleria",
+  "nanite": true,
+  "weathered_materials": true,
+  "conventions": {
+    "inward_face": "+Y",
+    "origin": "bottom_center",
+    "bay_width_cm": 480.0,
+    "arcade_span_cm": 1440.0,
+    "octagon_diameter_cm": 2200.0
+  },
+  "builder_scripts": [
+    "tools/editor/import_galleria_kit.py",
+    "tools/editor/build_galleria.py"
+  ],
+  "pbr_materials": [
+    { "name": "M_GAL_LombardyStone",  "texture_prefix": "T_GAL_LombardyStone",  "albedo_range": [0.42, 0.84] },
+    { "name": "M_GAL_MilanOchre",     "texture_prefix": "T_GAL_MilanOchre",     "albedo_range": [0.36, 0.78] },
+    { "name": "M_GAL_MosaicOctagon",  "texture_prefix": "T_GAL_MosaicOctagon",  "albedo_range": [0.30, 0.78] },
+    { "name": "M_GAL_PiazzaPaving",   "texture_prefix": "T_GAL_PiazzaPaving",   "albedo_range": [0.28, 0.72] },
+    { "name": "M_GAL_BoutiqueWalnut", "texture_prefix": "T_GAL_BoutiqueWalnut", "albedo_range": [0.06, 0.36] },
+    { "name": "M_GAL_CastIronRibs",   "texture_prefix": "T_GAL_CastIronRibs",   "albedo_range": [0.08, 0.38] },
+    { "name": "M_GAL_GlassSkylight",  "texture_prefix": "T_GAL_GlassSkylight",  "albedo_range": [0.32, 0.76], "two_sided": true }
+  ],
+  "meshes": [
+    { "name": "SM_GAL_TriumphalArch",    "fbx": "SM_GAL_TriumphalArch.fbx",    "complex_as_simple": true,  "nanite": true },
+    { "name": "SM_GAL_ArcadeBay",        "fbx": "SM_GAL_ArcadeBay.fbx",        "complex_as_simple": true,  "nanite": true },
+    { "name": "SM_GAL_OctagonGlassDome", "fbx": "SM_GAL_OctagonGlassDome.fbx", "complex_as_simple": false, "nanite": true },
+    { "name": "SM_GAL_GlassBarrelVault", "fbx": "SM_GAL_GlassBarrelVault.fbx", "complex_as_simple": false, "nanite": true },
+    { "name": "SM_GAL_GalleriaLamp",     "fbx": "SM_GAL_GalleriaLamp.fbx",     "complex_as_simple": false, "nanite": true },
+    { "name": "SM_GAL_BistroTable",      "fbx": "SM_GAL_BistroTable.fbx",      "complex_as_simple": true,  "nanite": true },
+    { "name": "SM_GAL_PlanterUrn",       "fbx": "SM_GAL_PlanterUrn.fbx",       "complex_as_simple": true,  "nanite": true },
+    { "name": "SM_GAL_PromenadeRail",    "fbx": "SM_GAL_PromenadeRail.fbx",    "complex_as_simple": false, "nanite": true }
+  ]
+}

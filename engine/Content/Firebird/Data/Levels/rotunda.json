@@ -9,6 +9,38 @@
   "cafe_spot": "SW Forecourt Wall (X=-2180, Y=-1442)",
   "is_town": true,
   "default_duel": true,
+  "monument": {
+    "historical_name": "Pantheon & Sky-Oculus Rotunda",
+    "city": "Rome",
+    "country": "Italy",
+    "era_year": 1888,
+    "kit_path": "engine/Content/Firebird/RawArt/Rotunda/kit.json",
+    "real_dimensions_m": {
+      "rotunda_diameter_m": 43.3,
+      "dome_apex_height_m": 43.3,
+      "oculus_diameter_m": 8.7,
+      "portico_width_m": 33.1,
+      "column_height_m": 11.8
+    },
+    "arena_dimensions_m": {
+      "rotunda_diameter_m": 25.6,
+      "dome_apex_height_m": 21.8,
+      "oculus_diameter_m": 7.4,
+      "portico_width_m": 16.4,
+      "column_height_m": 8.6
+    },
+    "scale_rule": "1:1 human portico walk clearance, Whispering Gallery height (4.2 m), and 7.4 m open Sky Oculus light shaft; radial drum proportioned for crisp radial FPS duels",
+    "aaa_tier": 0,
+    "nanite_enabled": false,
+    "weathered_materials": false,
+    "horizon_ring": false,
+    "reference_targets": [
+      "Roman Pantheon octostyle Corinthian portico with Imperial Porphyry monolithic columns",
+      "Watertight 5-ring coffered concrete/travertine hemisphere dome with open circular Sky Oculus",
+      "Inlaid radial Crema Marfil, Giallo Antico, and Porphyry marble pavement under bronze Celestial Armillary"
+    ],
+    "human_playtested": false
+  },
   "place": {
     "bounds_min": [-2860, -1560],
     "bounds_max": [1560, 1560],

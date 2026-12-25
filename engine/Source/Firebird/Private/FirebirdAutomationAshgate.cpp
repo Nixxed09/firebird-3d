@@ -56,9 +56,10 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
     const bool bBarcelona = MapName.Contains(TEXT("Barcelona"));
     const bool bCathedral = MapName.Contains(TEXT("Cathedral"));
     const bool bRotunda = MapName.Contains(TEXT("Rotunda"));
-    const FName BreachGateId = bRotunda ? FName(TEXT("gate_rot_mid_breach")) : bCathedral ? FName(TEXT("gate_cath_mid_breach")) : bBarcelona ? FName(TEXT("gate_bcn_mid_breach")) : bHarbor ? FName(TEXT("gate_harbor_mid_breach")) : bCanton ? FName(TEXT("gate_canton_mid_breach")) : FName(TEXT("gate_twin_mid_breach"));
-    const FVector BreachPos = bRotunda ? FVector(820.f, 0.f, 105.f) : bCathedral ? FVector(360.f, 0.f, 105.f) : bBarcelona ? FVector(0.f, -640.f, 105.f) : bHarbor ? FVector(0.f, 720.f, 105.f) : bCanton ? FVector(0.f, -540.f, 105.f) : FVector(0.f, -320.f, 105.f);
-    const FVector BreachShooter = bRotunda ? FVector(520.f, 0.f, 108.f) : bCathedral ? FVector(60.f, 0.f, 108.f) : bBarcelona ? FVector(340.f, -640.f, 108.f) : bHarbor ? FVector(0.f, 440.f, 108.f) : bCanton ? FVector(-280.f, -540.f, 108.f) : FVector(340.f, -320.f, 108.f);
+    const bool bGalleria = MapName.Contains(TEXT("Galleria"));
+    const FName BreachGateId = bGalleria ? FName(TEXT("gate_gal_mid_breach")) : bRotunda ? FName(TEXT("gate_rot_mid_breach")) : bCathedral ? FName(TEXT("gate_cath_mid_breach")) : bBarcelona ? FName(TEXT("gate_bcn_mid_breach")) : bHarbor ? FName(TEXT("gate_harbor_mid_breach")) : bCanton ? FName(TEXT("gate_canton_mid_breach")) : FName(TEXT("gate_twin_mid_breach"));
+    const FVector BreachPos = bGalleria ? FVector(955.f, 0.f, 105.f) : bRotunda ? FVector(820.f, 0.f, 105.f) : bCathedral ? FVector(360.f, 0.f, 105.f) : bBarcelona ? FVector(0.f, -640.f, 105.f) : bHarbor ? FVector(0.f, 720.f, 105.f) : bCanton ? FVector(0.f, -540.f, 105.f) : FVector(0.f, -320.f, 105.f);
+    const FVector BreachShooter = bGalleria ? FVector(650.f, 0.f, 108.f) : bRotunda ? FVector(520.f, 0.f, 108.f) : bCathedral ? FVector(60.f, 0.f, 108.f) : bBarcelona ? FVector(340.f, -640.f, 108.f) : bHarbor ? FVector(0.f, 440.f, 108.f) : bCanton ? FVector(-280.f, -540.f, 108.f) : FVector(340.f, -320.f, 108.f);
     AFBAshgateWorld* Ash = AFBAshgateWorld::Get(W);
     AFBRealmSkyActor* Sky = AFBRealmSkyActor::Get(W);
     AFirebirdHUD* Hud = nullptr;
@@ -89,6 +90,11 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
             {
                 P->TeleportOwned(FVector(-880.f, 620.f, -1032.f), -32.f);
                 AimAt(P, FVector(0.f, 0.f, -960.f));
+            }
+            else if (bGalleria)
+            {
+                P->TeleportOwned(FVector(-3140.f, -160.f, 138.f), 3.f);
+                AimAt(P, FVector(-1400.f, 0.f, 840.f));
             }
             else if (bRotunda)
             {
@@ -159,9 +165,9 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
         }
         else
         {
-            if (bBarcelona || bCathedral || bRotunda)
+            if (bBarcelona || bCathedral || bRotunda || bGalleria)
             {
-                const FString WantSlug = bRotunda ? TEXT("rotunda") : bCathedral ? TEXT("cathedral") : TEXT("barcelona");
+                const FString WantSlug = bGalleria ? TEXT("galleria") : bRotunda ? TEXT("rotunda") : bCathedral ? TEXT("cathedral") : TEXT("barcelona");
                 const FFBLevelDef* LvlDef = FBLevelRegistry::FindBySlug(WantSlug);
                 Proof(TEXT("level_manifest_loaded"), LvlDef != nullptr && LvlDef->bHasPlace && LvlDef->Moments.Num() >= 5,
                     FString::Printf(TEXT("slug=%s sites=%d moments=%d"),
@@ -170,10 +176,10 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
                         LvlDef ? LvlDef->Moments.Num() : 0));
             }
             AFBGate* MidB = FindGateById(W, BreachGateId);
-            Proof(bRotunda ? TEXT("rotunda_day_state") : bCathedral ? TEXT("cathedral_day_state") : bBarcelona ? TEXT("barcelona_day_state") : bHarbor ? TEXT("harbor_day_state") : bCanton ? TEXT("canton_day_state") : TEXT("twin_day_state"),
+            Proof(bGalleria ? TEXT("galleria_day_state") : bRotunda ? TEXT("rotunda_day_state") : bCathedral ? TEXT("cathedral_day_state") : bBarcelona ? TEXT("barcelona_day_state") : bHarbor ? TEXT("harbor_day_state") : bCanton ? TEXT("canton_day_state") : TEXT("twin_day_state"),
                 MidB && !MidB->IsShut() && HasVisibleHourActor(W, TEXT("dawn,day")),
                 TEXT("mid breach gate open + day pieces visible"));
-            Shot(bRotunda ? TEXT("01-rotunda-day-live") : bCathedral ? TEXT("01-cathedral-day-live") : bBarcelona ? TEXT("01-barcelona-day-live") : bHarbor ? TEXT("01-harbor-day-live") : bCanton ? TEXT("01-canton-day-live") : TEXT("01-twin-day-live"));
+            Shot(bGalleria ? TEXT("01-galleria-day-live") : bRotunda ? TEXT("01-rotunda-day-live") : bCathedral ? TEXT("01-cathedral-day-live") : bBarcelona ? TEXT("01-barcelona-day-live") : bHarbor ? TEXT("01-harbor-day-live") : bCanton ? TEXT("01-canton-day-live") : TEXT("01-twin-day-live"));
         }
         Next(1);
         return;
@@ -300,7 +306,12 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
     {
         if (StageT <= Dt * 1.5f)
         {
-            if (bRotunda)
+            if (bGalleria)
+            {
+                P->TeleportOwned(FVector(-3140.f, -160.f, 138.f), 3.f);
+                AimAt(P, FVector(-1400.f, 0.f, 840.f));
+            }
+            else if (bRotunda)
             {
                 P->TeleportOwned(FVector(-2680.f, -180.f, 118.f), 4.f);
                 AimAt(P, FVector(-1400.f, 0.f, 760.f));
@@ -334,12 +345,12 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
         }
         if (StageT < 1.2f) return;
         AFBGate* MidB = FindGateById(W, BreachGateId);
-        Proof(bRotunda ? TEXT("rotunda_live_night_swap") : bCathedral ? TEXT("cathedral_live_night_swap") : bBarcelona ? TEXT("barcelona_live_night_swap") : bHarbor ? TEXT("harbor_live_night_swap") : bCanton ? TEXT("canton_live_night_swap") : TEXT("twin_live_night_swap"),
+        Proof(bGalleria ? TEXT("galleria_live_night_swap") : bRotunda ? TEXT("rotunda_live_night_swap") : bCathedral ? TEXT("cathedral_live_night_swap") : bBarcelona ? TEXT("barcelona_live_night_swap") : bHarbor ? TEXT("harbor_live_night_swap") : bCanton ? TEXT("canton_live_night_swap") : TEXT("twin_live_night_swap"),
             Ash && Ash->ActiveHour == FName(TEXT("night")) &&
             MidB && MidB->IsShut() &&
             !HasVisibleHourActor(W, TEXT("dawn,day")) && HasVisibleHourActor(W, TEXT("dusk,night")),
             TEXT("day pieces hidden + night pieces active + breachable barricade shut"));
-        Shot(bRotunda ? TEXT("02-rotunda-night-live") : bCathedral ? TEXT("02-cathedral-night-live") : bBarcelona ? TEXT("02-barcelona-night-live") : bHarbor ? TEXT("02-harbor-night-live") : bCanton ? TEXT("02-canton-night-live") : TEXT("02-twin-night-live"));
+        Shot(bGalleria ? TEXT("02-galleria-night-live") : bRotunda ? TEXT("02-rotunda-night-live") : bCathedral ? TEXT("02-cathedral-night-live") : bBarcelona ? TEXT("02-barcelona-night-live") : bHarbor ? TEXT("02-harbor-night-live") : bCanton ? TEXT("02-canton-night-live") : TEXT("02-twin-night-live"));
         Next(2);
         return;
     }
@@ -362,7 +373,7 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
             Proof(TEXT("breachable_barricade_smashed"), bBreached,
                 FString::Printf(TEXT("shut=%d recorded=%d hp=%.0f"), MidB ? MidB->IsShut() : -1,
                     Ash ? Ash->IsGateBreached(BreachGateId) : 0, MidB ? MidB->BreachHp : -1.f));
-            Shot(bRotunda ? TEXT("03-rotunda-breached") : bCathedral ? TEXT("03-cathedral-breached") : bBarcelona ? TEXT("03-barcelona-breached") : bHarbor ? TEXT("03-harbor-breached") : bCanton ? TEXT("03-canton-breached") : TEXT("03-twin-breached"));
+            Shot(bGalleria ? TEXT("03-galleria-breached") : bRotunda ? TEXT("03-rotunda-breached") : bCathedral ? TEXT("03-cathedral-breached") : bBarcelona ? TEXT("03-barcelona-breached") : bHarbor ? TEXT("03-harbor-breached") : bCanton ? TEXT("03-canton-breached") : TEXT("03-twin-breached"));
             Next(3);
         }
         return;
@@ -387,7 +398,7 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
             MidB && !MidB->IsShut() && Ash && Ash->BreachedGates.Num() >= 1 && Ash->LitLanternNames.Num() >= 1,
             FString::Printf(TEXT("breached_still_open=%d breached=%d lit_lanterns=%d"),
                 MidB ? !MidB->IsShut() : 0, Ash ? Ash->BreachedGates.Num() : 0, Ash ? Ash->LitLanternNames.Num() : 0));
-        Shot(bRotunda ? TEXT("04-rotunda-marks-persist") : bCathedral ? TEXT("04-cathedral-marks-persist") : bBarcelona ? TEXT("04-barcelona-marks-persist") : bHarbor ? TEXT("04-harbor-marks-persist") : bCanton ? TEXT("04-canton-marks-persist") : TEXT("04-twin-marks-persist"));
+        Shot(bGalleria ? TEXT("04-galleria-marks-persist") : bRotunda ? TEXT("04-rotunda-marks-persist") : bCathedral ? TEXT("04-cathedral-marks-persist") : bBarcelona ? TEXT("04-barcelona-marks-persist") : bHarbor ? TEXT("04-harbor-marks-persist") : bCanton ? TEXT("04-canton-marks-persist") : TEXT("04-twin-marks-persist"));
         Next(4);
         return;
     }
@@ -395,7 +406,12 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
     {
         if (StageT <= Dt * 1.5f)
         {
-            if (bRotunda)
+            if (bGalleria)
+            {
+                P->TeleportOwned(FVector(-3140.f, -160.f, 138.f), 3.f);
+                AimAt(P, FVector(-1400.f, 0.f, 840.f));
+            }
+            else if (bRotunda)
             {
                 P->TeleportOwned(FVector(-2680.f, -180.f, 118.f), 4.f);
                 AimAt(P, FVector(-1400.f, 0.f, 760.f));
@@ -428,7 +444,7 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
             if (Ash) Ash->SetHour(FName(TEXT("dawn")), true);
         }
         if (StageT < 1.0f) return;
-        Shot(bRotunda ? TEXT("05-rotunda-dawn-live") : bCathedral ? TEXT("05-cathedral-dawn-live") : bBarcelona ? TEXT("05-barcelona-dawn-live") : bHarbor ? TEXT("05-harbor-dawn-live") : bCanton ? TEXT("05-canton-dawn-live") : TEXT("05-twin-dawn-live"));
+        Shot(bGalleria ? TEXT("05-galleria-dawn-live") : bRotunda ? TEXT("05-rotunda-dawn-live") : bCathedral ? TEXT("05-cathedral-dawn-live") : bBarcelona ? TEXT("05-barcelona-dawn-live") : bHarbor ? TEXT("05-harbor-dawn-live") : bCanton ? TEXT("05-canton-dawn-live") : TEXT("05-twin-dawn-live"));
         Next(5);
         return;
     }
@@ -447,14 +463,75 @@ void UFirebirdAutomation::TickAshgate(AFirebirdCharacter* P, float Dt)
                 Sky ? Sky->GetLastConditions().Sun.Az : -1.0,
                 Sky ? int32(Sky->AreLampsLit()) : 0,
                 Sky ? Sky->GetLastLighting().SkyIntensity : 0.f));
-        Shot(bRotunda ? TEXT("06-rotunda-dusk-live") : bCathedral ? TEXT("06-cathedral-dusk-live") : bBarcelona ? TEXT("06-barcelona-dusk-live") : bHarbor ? TEXT("06-harbor-dusk-live") : bCanton ? TEXT("06-canton-dusk-live") : TEXT("06-twin-dusk-live"));
-        if (bBarcelona || bCathedral || bRotunda)
+        Shot(bGalleria ? TEXT("06-galleria-dusk-live") : bRotunda ? TEXT("06-rotunda-dusk-live") : bCathedral ? TEXT("06-cathedral-dusk-live") : bBarcelona ? TEXT("06-barcelona-dusk-live") : bHarbor ? TEXT("06-harbor-dusk-live") : bCanton ? TEXT("06-canton-dusk-live") : TEXT("06-twin-dusk-live"));
+        if (bBarcelona || bCathedral || bRotunda || bGalleria)
         {
             Next(6);
             return;
         }
         Finish();
         Next(200);
+        return;
+    }
+    if (bGalleria && Stage == 6)
+    {
+        // REAL NORMAL-INPUT SWEPT WALK: step straight through Mengoni's Piazza del Duomo Triumphal Arch into the Glass-Vaulted Nave!
+        if (StageT <= Dt * 1.5f)
+        {
+            P->TeleportOwned(FVector(-2460.f, 0.f, 108.f), 0.f);
+            AimAt(P, FVector(0.f, 0.f, 920.f));
+        }
+        const FVector Loc = P->GetActorLocation();
+        if (Loc.X < -1180.f)
+        {
+            AimAt(P, FVector(0.f, 0.f, 880.f));
+            P->Input.Move.Y = 1.f;
+        }
+        if ((Loc.X >= -1180.f && StageT > 0.9f) || StageT > 4.2f)
+        {
+            Proof(TEXT("triumphal_arch_walk_into_galleria"), Loc.X > -1420.f,
+                FString::Printf(TEXT("walked_to=(%.0f,%.0f,%.0f)"), Loc.X, Loc.Y, Loc.Z));
+            if (Ash) Ash->SetHour(FName(TEXT("day")), true);
+            AimAt(P, FVector(0.f, 0.f, 940.f));
+            Shot(TEXT("07-galleria-dome-day"));
+            Next(7);
+        }
+        return;
+    }
+    if (bGalleria && Stage == 7)
+    {
+        // REAL NORMAL-INPUT SWEPT STAIR CLIMB: start on flat clear vestibule (-1980, 595), climb all 20 wide travertine steps
+        // (X=-1860..-1240, Y=510..685, Z=0->420) straight onto the 2nd-story wrought-iron Promenade Balcony overlooking the Octagon!
+        if (StageT <= Dt * 1.5f)
+        {
+            if (Ash) Ash->SetHour(FName(TEXT("dusk")), true);
+            P->TeleportOwned(FVector(-1980.f, 595.f, 108.f), 0.f);
+            AimAt(P, FVector(-220.f, 595.f, 440.f));
+        }
+        const FVector Loc = P->GetActorLocation();
+        if (Loc.X < -240.f)
+        {
+            AimAt(P, FVector(-120.f, 595.f, FMath::Max(Loc.Z + 40.f, 440.f)));
+            P->Input.Move.Y = 1.f;
+        }
+        else
+        {
+            AimAt(P, FVector(120.f, -320.f, 320.f));
+        }
+        const bool bReachedProm = (Loc.Z > 480.f && Loc.X > -1120.f);
+        if ((bReachedProm && StageT > 2.4f) || StageT > 6.5f)
+        {
+            bool bCafePresent = false;
+            for (TActorIterator<AActor> It(W); It; ++It)
+                if (It->ActorHasTag(FName(TEXT("FBCafeDejaVu")))) { bCafePresent = true; break; }
+            Proof(TEXT("promenade_balcony_walkable"), bReachedProm,
+                FString::Printf(TEXT("climbed_to=(%.0f,%.0f,%.0f)"), Loc.X, Loc.Y, Loc.Z));
+            Proof(TEXT("cafe_deja_vu_door_present"), bCafePresent, bCafePresent ? TEXT("SW Piazza Forecourt door tagged FBCafeDejaVu") : TEXT("missing"));
+            AimAt(P, FVector(120.f, -320.f, 320.f));
+            Shot(TEXT("08-galleria-promenade-dusk"));
+            Finish();
+            Next(200);
+        }
         return;
     }
     if (bRotunda && Stage == 6)

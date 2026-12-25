@@ -1,0 +1,150 @@
+{
+  "schema": "firebird/level-manifest/v1",
+  "slug": "galleria",
+  "map_path": "/Game/Firebird/Maps/L_MilanGalleria",
+  "map_short": "L_MilanGalleria",
+  "place_id": "milan_galleria_vittorio_1877",
+  "lat": 45.4658,
+  "lon": 9.1900,
+  "cafe_spot": "SW Piazza del Duomo Forecourt Wing (X=-2620, Y=-1265)",
+  "is_town": true,
+  "default_duel": true,
+  "monument": {
+    "historical_name": "Galleria Vittorio Emanuele II",
+    "city": "Milan",
+    "country": "Italy",
+    "era_year": 1877,
+    "kit_path": "engine/Content/Firebird/RawArt/Galleria/kit.json",
+    "real_dimensions_m": {
+      "arcade_arm_width_m": 14.5,
+      "main_nave_length_m": 196.0,
+      "octagon_crossing_diameter_m": 39.0,
+      "dome_apex_height_m": 47.0,
+      "bay_pitch_m": 4.8,
+      "story_height_m": 4.6
+    },
+    "arena_dimensions_m": {
+      "arcade_arm_width_m": 15.2,
+      "main_nave_length_m": 43.2,
+      "octagon_crossing_diameter_m": 22.0,
+      "dome_apex_height_m": 27.6,
+      "bay_pitch_m": 4.8,
+      "story_height_m": 4.2
+    },
+    "scale_rule": "1:1 human arcade arm width (15.2 m), Renaissance bay pitch (4.8 m), and 2nd-story Promenade height (4.2 m); 3-bay nave arms + 2-bay transepts for high-tempo cruciform FPS duels",
+    "aaa_tier": 1,
+    "nanite_enabled": true,
+    "weathered_materials": true,
+    "horizon_ring": true,
+    "reference_targets": [
+      "1877 Giuseppe Mengoni Milan Galleria Piazza del Duomo triple triumphal arch",
+      "Cruciform cast-iron and frosted-glass barrel vaults meeting the central octagonal glass dome",
+      "Inlaid Milanese Crema Marfil, Nero Marquina, and Giallo Siena mosaic marble octagon floor"
+    ],
+    "human_playtested": false
+  },
+  "place": {
+    "bounds_min": [-3240, -1680],
+    "bounds_max": [2160, 1680],
+    "enemy_sites": [
+      [-2480, -320, 118],
+      [-2480, 320, 118],
+      [-1440, 0, 118],
+      [-760, 0, 118],
+      [0, -420, 118],
+      [0, 420, 118],
+      [680, 0, 118],
+      [1520, 0, 118],
+      [0, -1180, 118],
+      [0, 1180, 118],
+      [0, 580, 538],
+      [0, -580, 538]
+    ],
+    "boss_sites": [
+      [-420, 0, 208],
+      [420, 0, 208]
+    ],
+    "pickups": [
+      [-2320, 0],
+      [-1040, 0],
+      [0, 0],
+      [1120, 0],
+      [0, -960],
+      [0, 960]
+    ]
+  },
+  "menus": [
+    {
+      "mode": "Co-op",
+      "name": "Milan Galleria",
+      "tag": "Milan 1877",
+      "art": "galleria",
+      "tip": "Hold Giuseppe Mengoni's glass-vaulted cruciform Galleria, octagonal mosaic crossing, and 2nd-story iron Promenades.",
+      "move": "Push through the Piazza del Duomo Triumphal Arch or take the 20-step travertine stairs to the Promenade high ground. Press H to shift the sky clock.",
+      "local": "town_galleria",
+      "host": "host_town_galleria",
+      "rules": 1
+    },
+    {
+      "mode": "Duel",
+      "name": "Milan Galleria",
+      "tag": "Milan 1877",
+      "art": "galleria",
+      "tip": "Cruciform 1v1 duel beneath the 22 m octagonal iron-and-glass dome, inlaid marble mosaic floor, and Promenade balconies.",
+      "move": "Control the central Savoy mosaic octagon or flank along the 2nd-story Promenade galleries. First to three tags wins.",
+      "local": "town_galleria",
+      "host": "host_town_galleria",
+      "rules": 3
+    }
+  ],
+  "moments": [
+    {
+      "name": "galleria_dawn",
+      "pos": [-3140, -160, 138],
+      "yaw": 3,
+      "pitch": 10,
+      "hour": "dawn",
+      "label": "MILAN GALLERIA  •  PIAZZA DAWN"
+    },
+    {
+      "name": "galleria_day",
+      "pos": [-3140, -160, 138],
+      "yaw": 3,
+      "pitch": 10,
+      "hour": "day",
+      "label": "MILAN GALLERIA  •  RESTORED 1877"
+    },
+    {
+      "name": "galleria_dusk",
+      "pos": [-3140, -160, 138],
+      "yaw": 3,
+      "pitch": 10,
+      "hour": "dusk",
+      "label": "MILAN GALLERIA  •  TRIUMPHAL ARCH DUSK"
+    },
+    {
+      "name": "galleria_night",
+      "pos": [-3140, -160, 138],
+      "yaw": 3,
+      "pitch": 10,
+      "hour": "night",
+      "label": "MILAN GALLERIA  •  GASLIGHT NIGHT"
+    },
+    {
+      "name": "galleria_dome",
+      "pos": [-1160, 0, 118],
+      "yaw": 0,
+      "pitch": 18,
+      "hour": "day",
+      "label": "MILAN GALLERIA  •  OCTAGON GLASS DOME"
+    },
+    {
+      "name": "galleria_promenade",
+      "pos": [-180, 585, 538],
+      "yaw": -42,
+      "pitch": -14,
+      "hour": "dusk",
+      "label": "MILAN GALLERIA  •  PROMENADE GALLERY"
+    }
+  ]
+}

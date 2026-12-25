@@ -182,6 +182,12 @@ def ue_import_kit(kit_path: Path) -> int:
         opts.static_mesh_import_data.combine_meshes = True
         opts.static_mesh_import_data.auto_generate_collision = not bool(mesh_def.get("complex_as_simple"))
         opts.static_mesh_import_data.convert_scene = True
+        use_nanite = bool(mesh_def.get("nanite", data.get("nanite", False)))
+        if use_nanite:
+            try:
+                opts.static_mesh_import_data.build_nanite = True
+            except Exception:
+                pass
 
         task = u.AssetImportTask()
         task.filename = str(fbx)
@@ -196,6 +202,13 @@ def ue_import_kit(kit_path: Path) -> int:
         sm = u.load_asset(f"{mesh_dest}/{mname}")
         if not sm:
             raise RuntimeError(f"Failed to import {mname} from {fbx}")
+        if use_nanite:
+            try:
+                ns = sm.get_editor_property("nanite_settings")
+                ns.enabled = True
+                sm.set_editor_property("nanite_settings", ns)
+            except Exception:
+                pass
         if mesh_def.get("complex_as_simple"):
             bs = sm.get_editor_property("body_setup")
             if bs:

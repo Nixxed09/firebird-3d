@@ -2,6 +2,30 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-25, morning: Old-World Monument Resurrection AAA System + Compliance Auditor + Milan Galleria Vittorio Emanuele II (1877, Tier-1 AAA)
+
+**Phoenix said.** *"keep resurrecting more Old-World cathedrals & palaces (e.g., Glass-Vaulted Milan Galleria / Crystal Palace Arcade, Byzantine Hagia Sophia Pendentive Basilica, or Sunken Cathedral Cloister & Catacomb Crypt); help us make a system for doing this and walking us all the way to aaa. So when were resurrecring these buildings we know how to achive tje best reaults for our steps and wjat model does what, and how we get realistic sizes and exact locations om buildings then continwlly bring in eveytbing needed to get to aaa wuality. Make sure the process is clear and we know if were following it"*
+
+**Did.**
+- **Authoritative Old-World Resurrection & AAA Ladder System (`docs/OLD_WORLD_RESURRECTION_AAA_SYSTEM.md`, mirrored in `ProductOS/GamesOS/docs/OLD_WORLD_RESURRECTION_AAA_SYSTEM.md`):**
+  - Codified the 7-stage SOP, real-world GPS + `real_dimensions_m` vs. `arena_dimensions_m` scale contract, live Model-to-Role Routing Matrix (`frontier`, `workhorse`, `image`, `vision`, Blender 4.5 / Hunyuan3D-2 / Megascans, UE 5.8 Nanite+Lumen), and the 4-tier AAA Remaster Ladder (`Tier 0 -> Tier 1 -> Tier 2 -> Tier 3`).
+- **Machine-Checked Compliance Board (`tools/resurrection_audit.py` + `ProductOS/GamesOS/tools/resurrection_audit.py` -> `docs/RESURRECTION_BOARD.md`):**
+  - Audits every resurrected monument across 10 core SOP gates + Tier-1/2/3 code checks (verifying `kit_compile.py --preflight`, real swept-walk `summary.json`, 0-defect `self-review.json`, Nanite/Weathered/Horizon code presence, and honest `human_playtested` status). Backfilled real-world `monument` specs into `barcelona.json`, `cathedral.json`, and `rotunda.json`.
+- **Tier-1 AAA Shared Pipeline Upgrades:**
+  - `tools/editor/aaa_material_kit.py`: UE 5.8 **Nanite** importer (`enable_nanite`) + **Weathered Micro-Detail PBR Material** (`make_weathered_pbr_mat` with world-space macro stone patina/roughness modulation & `SAMPLERTYPE_MASKS`), plus `build_nanite` support in `tools/art/kit_compile.py`.
+  - `tools/editor/old_world_horizon.py`: Reusable collision-free 360° **Old-World Distant Skyline, Rolling Hills & Cypress Foliage Horizon Ring** (213 horizon actors).
+- **Resurrected Monument #4 — Milan Galleria Vittorio Emanuele II (1877, `L_MilanGalleria`, FIRST Tier-1 AAA Monument):**
+  - Anchored at real Milan coordinates (`45.4658° N, 9.1900° E`) with 1:1 human bay pitch (`4.8 m`), arcade span (`15.6 m`), Mengoni Piazza del Duomo Triple Triumphal Arch, cruciform glass-and-iron barrel vaults + 22 m octagonal dome, inlaid marble mosaic floor, 3-story Lombardy limestone & terracotta-ochre Renaissance facades, playable 2nd-story wrought-iron Promenade Balconies (`Z = 420 cm`) via 20-step travertine stairs, SW Café Déjà Vu door, 1900K 3-globe candelabra streetlamps, and 1888 Milan Horizon Ring (448 actors).
+  - Visual self-review Pass 1 caught inward-flipped facade bays (Blender->UE Y flip), octagon dome corner gaps, faceted railing finials, and hero camera framing — all 4 fixed and re-verified on Pass 2.
+
+**Checked.**
+- **Automated / Bot-Played + Pixel-Audited (not yet human-played):**
+  - `FB_KIT_PREFLIGHT PASS [milan_galleria_vittorio_1877] (31 checks, 0 warnings)`.
+  - `FB_BUILD ok` (incremental `FirebirdAutomationAshgate.cpp`, 10.5 s).
+  - Live `ue-capture.ps1 -Scenario ashgate -Map /Game/Firebird/Maps/L_MilanGalleria` (`captures/ue/ashgate-20261225-092625-600-56804/`): **13/13 proofs PASS** (real swept walk `triumphal_arch_walk_into_galleria walked_to=(-1163,0,94)`, 20-step `promenade_balcony_walkable climbed_to=(-206,595,514)`, 4-hour sky clock, night curfew breach + persistence, Café Déjà Vu).
+  - `FB_SELF_REVIEW PASS (8 shots, 0 defects, 0 warnings)` + `FB_STYLE_GATE PASS (103/103)` + 2×2 `captures/previews/galleria-review-sheet.png` + `UI/Play/galleria.jpg`.
+  - `python tools/resurrection_audit.py --write --strict`: **4/4 monuments at 100% SOP compliance** (`barcelona`, `cathedral`, `rotunda` = Tier 0; `galleria` = **Tier 1**).
+
 ## 2026-12-24, evening: Story Engine v1 Cross-Director Compilation + Epilogues + Object Custody + Dynamic Memory Callbacks (83/83 Voiced)
 
 **Phoenix said.** *"Check on all the other director files in the system ... can you see how this informs our story making logic"* → *"Make sure akl these story linkinf syztems are cross references so we xan compile a story making system. Maybe we need a story-engine, like we have design-engine. Yes build the upgrade"*
