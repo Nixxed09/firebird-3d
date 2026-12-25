@@ -26,7 +26,8 @@ param(
   [string]$Map = '',      # with -Scenario town: any other map, /Game/...
   [int]$ResX = 1280,
   [int]$ResY = 720,
-  [ValidateRange(0,86400)][int]$WaitSeconds = 5400
+  [ValidateRange(0,86400)][int]$WaitSeconds = 5400,
+  [switch]$ResetZen
 )
 . "$PSScriptRoot\ue-common.ps1"
 if ($MarketPass -and $QuayPass) { throw 'Pick one campaign entry.' }
@@ -107,6 +108,24 @@ $style = if ($Visible) { "Normal" } else { "Hidden" }
 Enter-FBLock -WaitSeconds $WaitSeconds
 $p = $null
 try {
+  # Pre-flight ZenServer check: a stale/hung zenserver.exe can stall UE startup for 10+ minutes.
+  $zenProcs = @(Get-Process -Name 'zenserver' -ErrorAction SilentlyContinue)
+  if ($zenProcs.Count -gt 0) {
+    $zenHealthy = $false
+    if (!$ResetZen) {
+      try {
+        $tcp = New-Object System.Net.Sockets.TcpClient
+        $ar = $tcp.BeginConnect('127.0.0.1', 8558, $null, $null)
+        if ($ar.AsyncWaitHandle.WaitOne(750, $false) -and $tcp.Connected) { $zenHealthy = $true }
+        $tcp.Close()
+      } catch {}
+    }
+    if (!$zenHealthy) {
+      Write-Output "ue-capture: resetting unresponsive ZenServer ($($zenProcs.Id -join ', ')) before launch"
+      $zenProcs | Stop-Process -Force -ErrorAction SilentlyContinue
+      Start-Sleep -Milliseconds 400
+    }
+  }
   Write-Output "ue-capture: $Scenario at ${ResX}x${ResY}. Log: $log"
   $p = Start-Process -FilePath $captureExe -ArgumentList $argList -PassThru -WindowStyle $style
   $null = $p.Handle
@@ -147,6 +166,14 @@ if (!$LogicOnly -and (Test-Path -LiteralPath $styleGate)) {
   $gateOut = & python $styleGate --log-only --log $log --shots-dir $out 2>&1
   if ($LASTEXITCODE -ne 0) {
     throw "Style/texture/pixel regression detected in capture ($out):`n$($gateOut -join "`n")"
+  }
+}
+$selfReview = Join-Path $PSScriptRoot 'self_review.py'
+if (!$LogicOnly -and (Test-Path -LiteralPath $selfReview)) {
+  $srOut = & python $selfReview --capture $out 2>&1
+  Write-Output ($srOut -join "`n")
+  if ($LASTEXITCODE -ne 0) {
+    throw "Self-review gate failed in capture ($out):`n$($srOut -join "`n")"
   }
 }
 if ($Scenario -eq 'timber' -and (Select-String -Path $log -Pattern 'Ember(Beam|Plank).*([Ff]ailed to compile|default material)' -Quiet)) {

@@ -1,6 +1,7 @@
 // The five parts of the town that are levels of their own, each at its own hour (docs/LEVELS.md).
 // The whole town is L_TownRoad, where the mission is played.
 #include "FBHall.h"
+#include "FBLevelRegistry.h"
 #include "Engine/World.h"
 
 const FFBPlace& AFBHall::TownPlace(const UWorld* World)
@@ -62,11 +63,17 @@ const FFBPlace& AFBHall::TownPlace(const UWorld* World)
             { {-980,720,118}, {980,720,118}, {-980,720,478}, {980,720,478}, {-1380,-620,118}, {1380,-620,118}, {0,-1160,118}, {-175,-240,478}, {-240,1120,118} },
             { {-320,200,208}, {320,200,208} },
             { {0,-1140}, {-1360,-520}, {1360,-520}, {0,500}, {0,1160} } },
+        { TEXT("L_BarcelonaPlaca"), FBox2D({-2420,-1660}, {2420,1660}),         // 1859-1888 Barcelona Plaça Reial (36 portico arches, 4 palm planters, Three Graces fountain, Gaudi lamps)
+            { {-1280,1520,118}, {0,1520,118}, {1280,1520,118}, {-1280,-1520,118}, {0,-1520,118}, {1280,-1520,118},
+              {-2260,0,118}, {2260,0,118}, {-620,820,118}, {620,-820,118} },
+            { {0,780,208}, {0,-780,208} },
+            { {-480,0}, {480,0}, {0,1510}, {0,-1510}, {-2260,0}, {2260,0} } },
         { TEXT("L_TownRoad"), FBox2D({-14950,-3250}, {6750,3250}), Square, SquareBoss,
             { {-12600,250}, {-10350,420}, {-9300,1500}, {-7700,-600}, {-3950,250}, {-480,330}, {1000,-1720}, {3250,-1000}, {4700,0} } },
         { TEXT("L_Town"), FBox2D({-3500,-3250}, {6750,2600}), Square, SquareBoss, {} },          // the square, by day and on the morning after
     };
     const FString Name = World ? World->GetMapName() : FString();
+    if (const FFBPlace* ManifestPlace = FBLevelRegistry::FindPlace(Name)) return *ManifestPlace;
     for (const FFBPlace& Place : All) if (Name.EndsWith(Place.Map)) return Place;
     return All[4];
 }

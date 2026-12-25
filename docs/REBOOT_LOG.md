@@ -2,6 +2,90 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-24, afternoon: Act III Climax Contract 7 (`THE GREAT FIRE`) + Persistent `[U]` Reckoner Conspiracy Board + 70/70 Voiced Radio Assets
+
+**Phoenix said.** *"keep going hand me finished products"*
+
+**Did.**
+- **Playable Act III Climax Contract 7 (`greatfire` — `THE GREAT FIRE` on `L_TownHarborNight`):**
+  - Added the finale contract in `engine/Source/Firebird/Private/FBContract.cpp` and wired dynamic hotspot weighting, fire-node state, and world-state victory ripples in `engine/Source/Firebird/Private/FBWorldDrama.cpp`.
+  - All six quarters rally beneath *The Skylark* (Clara Marshal, Captain Vane, Elder Lin, Harbor Master, Riley, Bellwright Odo, Phoenix) culminating in the Reckoner's crimson Act III breakdown (`"Ashgate: 99% counted. Remainder... refuses to close. Error in column one."`), an *Ashgate Chronicle* Extra Edition victory headline, and `LEDGER CLOSED` epilogue.
+- **Persistent `[U]` Reckoner Conspiracy Board (`FBWorldDrama.h/.cpp`, `FirebirdHUD.cpp`):**
+  - Persisted `ClearedContracts` in `world_drama.ini` (`cleared=...`), auto-fed solved contract *Ashgate Chronicle* headlines into the live Street Wire, added `CLUE LOGGED` badges on the Contracts Dispatch Board, and added a companion right-hand **RECKONER CONSPIRACY (`X / 7 CLUES`)** brass plaque inside `[U]` (hidden automatically whenever a timed Syndicate Offer is active so zero HUD overlap).
+- **70 / 70 Voiced 1889 Radio Assets + Slot-Safe Importer (`tools/gen_radio_voices.py`, `tools/ue-import-radio-voices.ps1`, `tools/ue_import_radio_voices.py`):**
+  - Added incremental manifest caching to `gen_radio_voices.py`, generated the 10 new Act III voice clips (`70` total WAVs, `473.8s` / ~8 minutes across 8 neural actors), and built `tools/ue-import-radio-voices.ps1` using `ue-common.ps1`'s `Enter-FBLock`/`Exit-FBLock` to import the final 10 clips into `/Game/Firebird/Audio/Radio/` (`FB_RADIO_UASSETS=70/70`).
+- **Story & Voice Cast Visual Dossier (`docs/evidence/story/firebird-story-dossier.png`):**
+  - Rendered an 1889 collector-grade dossier sheet showcasing all 3 imported photoreal HUD portraits, all 7 contracts & Ledger Clues, and the 8-actor voice cast. Updated `docs/STORYTELLING_ENHANCEMENT_BIBLE.md`.
+
+**Checked.**
+- **C++ Compile (`BUILT` rung proven):** `UnrealEditor-Firebird.dll` built cleanly at `12/24/2026 16:25:36` (`Result: Succeeded`, `captures/builds/editor-20261224-162114-983-53452.log`), strictly newer than all modified storytelling C++ files (`FBContract.cpp`, `FBWorldDrama.cpp`, `FirebirdHUD.cpp`).
+- **UE Assets Verified on Disk:** `70 / 70` radio SoundWave `.uasset` files in `engine/Content/Firebird/Audio/Radio/` (`FB_RADIO_IMPORT imported 10 of 10 (total_src=70)`), plus `3 / 3` photoreal HUD portrait `.uasset` files in `engine/Content/Firebird/UI/Portraits/`.
+- **Audio & Visual QA:** Auditioned `radio_greatfire_reckoner.wav` and visually inspected `docs/evidence/story/firebird-story-dossier.png`.
+- **Blocked (external quota, non-blocking):** Generating photoreal portraits for the remaining 5 radio speakers (Elder Lin, Riley, Odo, Harbor Master, Phoenix) hit `image-generator` HTTP 429 (~4h cooldown); stamped brass monogram seals render cleanly in-game until generated.
+- **Not yet run:** Live in-game playtest / PIE walkthrough of Contract 7 & `[U]` Conspiracy Board (`WORKS` rung).
+
+## 2026-12-24, midday: Full 1889 Voiced Radio Cast (60 SoundWaves) + Imported Photoreal Portraits + Clean C++ Build
+
+**Phoenix said.** *"follow yoru hear tbrotherh"*
+
+**Did.**
+- **1889 Brass-Telegraph Radio Voice Pipeline (`tools/gen_radio_voices.py`):**
+  - Parses all 60 contract dialogue lines straight from `FBContract.cpp` (so voices never drift from text), synthesizes 8 distinct character actors via free neural `edge-tts` (**The Reckoner** `en-GB-RyanNeural`, **Captain Vane** `en-US-SteffanNeural`, **Clara Marshal** `en-US-AvaMultilingualNeural`, **Elder Lin** `en-HK-SamNeural`, **Riley** `en-GB-SoniaNeural`, **Bellwright Odo** `en-IE-ConnorNeural`, **Harbor Master** `en-AU-WilliamNeural`, **Phoenix** `en-US-BrianMultilingualNeural`), and runs every clip through a custom `scipy`/`numpy` 1889 spark-gap brass radio DSP chain (relay snap, warm twin-tone brass chime for allies vs. dark minor-fifth iron bell static hijack for The Reckoner, 260–3800 Hz band-pass, 1.85 kHz presence cut, carbon-mic warmth, subtle crackle floor, relay click-out).
+  - Generated 60 mono 44.1 kHz 16-bit WAVs (`399.4s` total) in `engine/Content/Firebird/Audio/Radio/Source/` plus an 8-actor audition reel at `docs/evidence/ue-sound/radio-cast-reel.wav`.
+- **Voiced Radio Playback & Auto-Duration Sync (`FBAudio.h/.cpp`, `FirebirdHUD.h/.cpp`):**
+  - Added `FB::FindRadioVoice` & `FB::PlayRadioVoice` (`/Game/Firebird/Audio/Radio/<Cue>`) with zero-overlap `ActiveRadioVoice` tracking and automatic HUD banner duration extension (`VoiceDur + 0.35s`) so subtitles hold cleanly until the actor finishes speaking before advancing the 2-beat `RadioQueue`.
+- **Unreal Asset Import (`tools/ue_import_story_assets.py`, `tools/ue_import_portraits.py`):**
+  - Imported all **60 voiced radio `USoundWave`s** into `/Game/Firebird/Audio/Radio/` and all **3 Wave 11 Hearted photoreal HUD portraits** (`T_Portrait_clara_marshal`, `T_Portrait_captain_vane`, `T_Portrait_the_reckoner`) into `/Game/Firebird/UI/Portraits/`.
+  - Note: Minting portraits for the remaining 4 radio speakers (Elder Lin, Riley, Odo, Harbor Master) hit `image-generator` HTTP 429 quota (~1h reset); stamped brass monogram seals render automatically as fallback until imported.
+
+**Checked.**
+- **Audio QA:** Auditioned all 8 character voices in `docs/evidence/ue-sound/radio-cast-reel.wav` — distinct accents, crisp intelligibility, authentic 1889 radio warmth, and chilling Reckoner hijack bell sting.
+- **C++ Compile (`BUILT` rung proven):** `tools/ue-build.ps1` succeeded cleanly (`Result: Succeeded`, `FB_BUILD ok`, `UnrealEditor-Firebird.dll` built in 122.75s, zero errors/warnings).
+- **UE Content verified on disk:** `60` radio `.uasset` files in `engine/Content/Firebird/Audio/Radio/` and `3` portrait `.uasset` files in `engine/Content/Firebird/UI/Portraits/`.
+- **Not yet run:** Live in-game playtest / rendered contract playthrough (`WORKS` rung) to listen to the 2-beat voiced exchanges and inspect the Brass Medallion portraits in PIE/packaged play.
+
+## 2026-12-24, early morning: Storytelling & Character Voice Upgrade (6 Contracts + Reckoner Hijacks + Ashgate Chronicle + HUD Portrait Medallions)
+
+**Phoenix said.** *"we dointg eh ebst story telling we dn ado? lets keep enehaing this"*
+
+**Did.**
+- **Unified Storytelling & Character Voice Bible (`docs/STORYTELLING_ENHANCEMENT_BIBLE.md`):**
+  - Fused Ashgate's Living-Port everyday life (`CAMPAIGN_DESIGN.md`) with The Reckoner's Ledger, Riley's stolen combat notebook, and the Law of Remembering (`STORY_BIBLE.md`) into one escalating 6-clue conspiracy arc across all 6 playable contracts (`canton` → `bank` → `fire` → `harbor` → `antkin` → `twin`).
+  - Authored distinct Character Voice Cards (wound, cadence, verbal tell, HUD tone) for Clara Marshal, Captain Vane, The Reckoner, Elder Lin, Riley, Bellwright Odo, Harbor Master, and Phoenix. Cross-linked from `docs/CAMPAIGN_DESIGN.md` and `docs/STORY_BIBLE.md`.
+- **Upgraded All 6 Playable Contracts in C++ (`engine/Source/Firebird/Public/FBContract.h`, `Private/FBContract.cpp`):**
+  - Extended `FFBContractStage` with `FollowUpRadio` (2-beat mid-mission character banter) and `FFBContractDef` with `ReckonerBossRadio`, `ChronicleHeadline`, and `LedgerClue`.
+  - Replaced utilitarian GPS-direction lines across all 6 contracts with personal human stakes (Elder Lin's heirloom astrolabe, cancelled Watch shift & stolen copper lightning coils, Vane's red-mercury smelter paste sabotage, Riley's stolen page-19 flank notes, Ant-Kin bronze foundation bell truce, red-chalk cross painted on your own front door in Twin Yards) and a cold Reckoner crimson radio hijack at every climax boss spawn.
+- **Upgraded HUD Telegraph Radio & Victory Broadsheet (`engine/Source/Firebird/Public/FirebirdHUD.h`, `Private/FirebirdHUD.cpp`):**
+  - Added 2-beat `RadioQueue` + `QueueSay()` auto-advance with `SpeakerTone()` color coding (`RECKONER` Crimson Blood, `CAPT. VANE` Ember, `RILEY` Aether, `CLARA`/`ELDER LIN`/`ODO`/`HARBOR MASTER`/`PHOENIX` Brass/Gold).
+  - Fixed the 12-char speaker prefix cap (raised to 18 chars so `HARBOR MASTER` renders cleanly with its badge).
+  - Added framed **Brass Speaker Medallions** on the radio telegraph plate that lazily load `/Game/Firebird/UI/Portraits/T_Portrait_<speaker_id>` with stamped brass monogram fallback (`CL`, `CV`, `RK`, `EL`, `RL`, `OD`, `HM`, `PX`).
+  - Upgraded the Contract Victory screen to display ***THE ASHGATE CHRONICLE* aftermath headline** and **Reckoner Ledger Clue (`1/6`–`6/6`)** above the Honors Plaque.
+- **Prepared Wave 11 Photoreal HUD Portraits (`art/human-forge/*/hero/hud_portrait_256.png` + `tools/ue_import_portraits.py`):**
+  - Cropped Clara Marshal, Captain Vane, and The Reckoner to 256×256 head-and-shoulders portraits and wrote `tools/ue_import_portraits.py` to import them into `/Game/Firebird/UI/Portraits/`.
+
+**Checked.**
+- Visually verified all three 256×256 HUD portrait crops and verified `git status` is scoped cleanly to docs, `FBContract`, `FirebirdHUD`, and `tools/ue_import_portraits.py`.
+- **UNVERIFIED (compile blocked by shared Unreal slot):** `tools/ue-build.ps1 -WaitSeconds 15` exited cleanly because another active job (`ue-barcelona.ps1 PID 44496` since `01:42:39`) holds the shared Firebird Unreal slot. Run `tools\ue-build.ps1` and `ue_import_portraits.py` once `ue-barcelona.ps1` finishes to promote from source-authored to `BUILT` / `WORKS`.
+
+## 2026-12-24, early morning: Wave 12 — Code-Translated Multi-View Photogrammetry 3D Faces (`photo_face_bake.py` + `photo_face_builder.py`)
+
+**Phoenix said.** *"life"* / *"they goiood"* → *"ye socntinue, we need to draw these faces in code sow e can translte them into the game"* (after Hearting all 4 Wave 11 `human-forge` cards).
+
+**Did.**
+- **Multi-View Photogrammetry UV Baker (`art/forge/photo_face_bake.py`):**
+  - Splits each Hearted Wave 11 4-angle neutral turnaround sheet into individual photogrammetry plates (`front.png`, `left_34.png`, `right_34.png`, `profile.png`, `336×756`), calibrates symmetric pupil/IPD/silhouette bounds (excluding `#787878` studio backdrop and dark studio t-shirt), and directionally projects all 5 views (`0°`, `±36°`, `±86°` mirrored) directly onto the morphed MakeHuman head UV at `2048×2048` (`art/human-forge/<id>/baked_3d/`).
+  - Mathematically extracts matched 2048×2048 PBR maps: `projected_albedo.png`, multi-scale DoG + Scharr `projected_normal.png` (real pores, freckles, crow's feet, wrinkles, stubble), 3D anatomical T-zone `projected_roughness.png` (satin nose/forehead/lips vs. matte cheeks/pores), and crevice `projected_ao.png`.
+- **Blender 4.5 Photogrammetry 3D Rig Builder (`art/forge/photo_face_builder.py` + `human_wardrobe.py`):**
+  - Wired `clara_marshal_forge3d`, `captain_vane_forge3d`, and `the_reckoner_forge3d` straight onto Firebird's rigged `torchman_rig.blend` / `FB_Man_Skeleton` pipeline (`C:/FBExport/w/ppl/high_<recipe>.blend`).
+  - Added physical optical eyes with upper-eyelid **Eye Occlusion Shadow Shell** (`rh_eye_occ`) + lower-eyelid **Wet Tearline Meniscus** (`rh_tearline`), replaced Torchman's inflated balloon `cape` collar with a tailored 1880s shoulder yoke + crisp standing collar + inner ivory linen shirt collar (`tailor_hero_collar`), hid legacy Torchman goggles (`cup/rim/glass/gstrap/bridge`) & Reckoner's oversized legacy collar, removed double procedural brow curves so real photographed brows show cleanly, and balanced directional 45° Kodak Portra 400 portrait lighting.
+- **Wave 12 Design Bench Delivery (`cards 79..82`):**
+  - Composed Wave 12 side-by-side comparison cards (`wave12-code-translated-3d-faces.png` + individual 3/4, Front, Full-Body & Stage 1 Target cards), promoted to **Ranks `#1–#4`** on `:4600` & `:4655`.
+
+**Checked.**
+- Visual QA via `read_file` on landmark calibration debug overlay, all 3 baked 2048×2048 UV maps, all 3 Blender Cycles OptiX 96-sample 3D renders (`head`, `front`, `full`), and composed Wave 12 gallery card.
+- Saved game-rigged blends: `high_clara_marshal_forge3d.blend` (177,420 new tris), `high_captain_vane_forge3d.blend` (177,940 new tris), `high_the_reckoner_forge3d.blend` (170,084 new tris).
+- **Not yet run:** 4K low-poly bake + rigged UE5 `.fbx` export (`mesh_ppl.py` → `export_human.py` → `ue-import-humans.ps1`) waits for Phoenix's Wave 12 ratings; UE 5.8 MetaHuman `lift --apply` also remains ready whenever **MetaHuman Creator Core Data** is installed in Epic Games Launcher.
+
 ## 2026-12-21, Punch fix and four joined features on the family PCs
 
 **Shipped.** `firebird-2259682`, build `e9b3e56ac7561ad7`, ProductOS `6b502bf8`. Replaces `firebird-c8e3c2c`. Includes everything in the entry below.
@@ -2358,3 +2442,19 @@ the Fab selling facts: `docs/PACK_FORGE.md`.
 - Also since the last entry (2026-11-11, later the same day): the look room's haze was
   cut and real fires added from the Vefects pack; 12 packs are in the project and git
   ignores them; the setting brief and rule R7 were rewritten (`docs/SETTING_BRIEF.md`).
+
+## 2026-12-24: Barcelona Plaça Reial (1888), Single Sky-Clock Lighting, Data-Driven Levels & Adversarial Self-Review
+
+Asked by Phoenix: unify lighting across the whole simulation from the True-Earth sky clock with warm 1900K candlelight (never LED bright whites), build an exact 1859–1888 Barcelona Plaça Reial replica turned into a full playable level, and optimize playtest + self-review so obvious defects are caught before human review.
+
+- **Built & Wired:**
+  - Single-source equinox sky-clock lighting law (`engine/Content/Firebird/Data/Realm/sky-lighting.v1.json`, synced to `GamesOS/engine/lila-foundation/data/sky-lighting.v1.json`) with global 1900K Candlelight Law & organic `±5.5%` flame breath (`FBRealmSkyActor`).
+  - Complete 1859–1888 Barcelona **Plaça Reial** playable level (`/Game/Firebird/Maps/L_BarcelonaPlaca`, 478 actors): 2K Montjuïc ashlar & Crema Marfil PBR kit, 10 Blender 4.5 sculpted architectural/prop meshes, 36 walkable portico arches with per-bay stonework, 4 royal palm planters, Three Graces Fountain, 2 Gaudí 6-arm lampposts, 2 walkable 2nd-story *Piano Nobile* balconies reached via 24-step corner portico stairs and open French loggia doorways, Day Catalan striped canopies, Night breachable curfew barricade, and SW corner Café Déjà Vu door (`FBCafeDejaVu`).
+  - Data-driven `FBLevelRegistry` (`Content/Firebird/Data/Levels/barcelona.json`) wired into `FBHall`, `FBTownPlaces`, `FBPlay`, `FirebirdSession`, `FBMoment`, and `ue-moment.ps1` so future city blocks need zero C++ edits.
+  - Hardened build/capture & self-review pipeline: RAM-aware `-NoUBA` auto-guard (`tools/ue-build.ps1`), ZenServer pre-flight (`tools/ue-capture.ps1`), 5-second kit pre-flight compiler (`tools/art/kit_compile.py`), adversarial pixel self-review gate (`tools/self_review.py` + `GamesOS/tools/visual_self_review.py`), and 2×2 Dawn/Day/Dusk/Night contact sheets (`tools/ue-review-sheet.ps1`).
+- **Proof (`automated/bot-played + pixel-audited — not yet human-played`):**
+  - `FB_BUILD ok`, `FB_KIT_PREFLIGHT PASS (39/39)`, `FB_STYLE_GATE PASS (91/91)`.
+  - `L_BarcelonaPlaca` (`captures/ue/ashgate-20261224-211045-510-11324/`): **12/12 live proofs PASS** (including real normal-input swept stair climb `climbed_to=(-1512,1166,514)`, `level_manifest_loaded`, `cafe_deja_vu_door_present`, 4-hour sky clock, breach persistence) + `FB_SELF_REVIEW PASS (8 shots, 0 defects)`.
+  - `L_TownTwinDay` cross-verification (`captures/ue/ashgate-20261224-212112-379-36488/`): **9/9 live proofs PASS** + `FB_SELF_REVIEW PASS (6 shots, 0 defects)` under the exact same single `sky-lighting.v1.json`.
+  - 2×2 review sheets visually inspected: `captures/previews/barcelona-review-sheet.png` and `captures/previews/twin-review-sheet.png`.
+- **Not yet checked:** Human playtest by Phoenix (`.\tools\ue-moment.ps1 barcelona_day` or `barcelona_balcony`).

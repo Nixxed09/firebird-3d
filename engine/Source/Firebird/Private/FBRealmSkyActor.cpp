@@ -445,6 +445,7 @@ void AFBRealmSkyActor::BeginPlay()
 void AFBRealmSkyActor::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    TickCandleFlicker(DeltaSeconds);
     if (!Sky.IsLoaded() || FMath::IsNearlyZero(TimeScale)) return;
     UnixTime += static_cast<double>(DeltaSeconds) * static_cast<double>(TimeScale);
     LiveAccum += DeltaSeconds;
@@ -742,14 +743,35 @@ void AFBRealmSkyActor::UpdateLanterns(bool bLit)
                 // Enforce True-Earth 1900K Candlelight Law: zero modern LED bright whites anywhere in the simulation!
                 PLC->SetLightColor(CandleColor);
                 PLC->SetSourceRadius(CandleSourceRadiusCm);
-                if (PLC->Intensity > CandleMaxIntensity)
-                {
-                    PLC->SetIntensity(CandleMaxIntensity);
-                }
+                const float Clamped = FMath::Min(PLC->Intensity, CandleMaxIntensity);
+                PLC->SetIntensity(Clamped);
+                LanternBaseIntensity.FindOrAdd(PLC) = Clamped;
             }
             const bool bPlayerMarked = Ash && Ash->LitLanternNames.Contains(It->GetFName());
             It->GetLightComponent()->SetVisibility(bLit || bPlayerMarked);
         }
+    }
+}
+
+void AFBRealmSkyActor::TickCandleFlicker(float DeltaSeconds)
+{
+    if (LanternBaseIntensity.IsEmpty()) return;
+    FlickerTime += DeltaSeconds;
+    for (auto It = LanternBaseIntensity.CreateIterator(); It; ++It)
+    {
+        UPointLightComponent* PLC = It.Key().Get();
+        if (!PLC)
+        {
+            It.RemoveCurrent();
+            continue;
+        }
+        if (!PLC->IsVisible()) continue;
+        // Organic 1900K gaslight / candle breath (+/-5.5% gentle multi-harmonic wave, zero strobe)
+        const FVector Loc = PLC->GetComponentLocation();
+        const float Phase = (Loc.X * 0.013f) + (Loc.Y * 0.017f);
+        const float Wave = 0.62f * FMath::Sin(FlickerTime * 3.1f + Phase)
+                         + 0.38f * FMath::Sin(FlickerTime * 7.4f + Phase * 1.9f);
+        PLC->SetIntensity(It.Value() * (1.0f + 0.055f * Wave));
     }
 }
 

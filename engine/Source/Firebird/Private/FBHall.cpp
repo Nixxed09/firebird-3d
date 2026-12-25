@@ -1,4 +1,5 @@
 #include "FBHall.h"
+#include "FBLevelRegistry.h"
 #include "FBMarketBell.h"
 #include "FBRivet.h"
 #include "FBDeckRules.h"
@@ -68,7 +69,7 @@ AFBHall* AFBHall::Get(UWorld* World)
     return nullptr;
 }
 
-bool AFBHall::IsTown(const UWorld* World) { return World && World->GetMapName().Contains(TEXT("L_Town")); }
+bool AFBHall::IsTown(const UWorld* World) { return World && (World->GetMapName().Contains(TEXT("L_Town")) || World->GetMapName().Contains(TEXT("L_Barcelona")) || FBLevelRegistry::IsTownMap(World->GetMapName())); }
 
 void AFBHall::BeginPlay()
 {

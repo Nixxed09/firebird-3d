@@ -37,6 +37,25 @@ $MomentMaps = @{
     "canton_night"   = "/Game/Firebird/Maps/L_TownCantonDay"
     "harbor_day"     = "/Game/Firebird/Maps/L_TownHarborDay"
     "harbor_night"   = "/Game/Firebird/Maps/L_TownHarborDay"
+    "barcelona_dawn" = "/Game/Firebird/Maps/L_BarcelonaPlaca"
+    "barcelona_day"  = "/Game/Firebird/Maps/L_BarcelonaPlaca"
+    "barcelona_dusk" = "/Game/Firebird/Maps/L_BarcelonaPlaca"
+    "barcelona_night"= "/Game/Firebird/Maps/L_BarcelonaPlaca"
+}
+
+# Dynamically load moments from data-driven level manifests (Content/Firebird/Data/Levels/*.json)
+$levelsDir = Join-Path $FBRoot "engine\Content\Firebird\Data\Levels"
+if (Test-Path -LiteralPath $levelsDir) {
+    foreach ($jf in Get-ChildItem -LiteralPath $levelsDir -Filter '*.json' -File -ErrorAction SilentlyContinue) {
+        try {
+            $lvl = Get-Content -Raw -LiteralPath $jf.FullName | ConvertFrom-Json
+            if ($lvl.map_path -and $lvl.moments) {
+                foreach ($m in $lvl.moments) {
+                    if ($m.name) { $MomentMaps[$m.name.ToLower()] = $lvl.map_path }
+                }
+            }
+        } catch {}
+    }
 }
 
 if (!$Map -and $Moment -and $MomentMaps.ContainsKey($Moment.ToLower())) {

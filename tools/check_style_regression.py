@@ -9,6 +9,7 @@ Usage:
   python tools/check_style_regression.py --log captures/ue/ashgate-.../game.log
 """
 import argparse
+import json
 import os
 import re
 import sys
@@ -48,6 +49,18 @@ MARBLE_KIT_ASSETS = [
     ("Firebird/Materials/Marble/T_Marble_Carrara_BaseColor.uasset", 4096),
     ("Firebird/Materials/Marble/T_Marble_Nero_BaseColor.uasset", 4096),
     ("Firebird/Materials/Marble/T_Marble_InlaidFloor_BaseColor.uasset", 4096),
+]
+
+BARCELONA_KIT_ASSETS = [
+    ("Firebird/ArtKitV01/Barcelona/SM_BCN_ArcadeBay.uasset", 4096),
+    ("Firebird/ArtKitV01/Barcelona/SM_BCN_UpperFacadeBay.uasset", 4096),
+    ("Firebird/ArtKitV01/Barcelona/SM_BCN_GaudiLamp.uasset", 4096),
+    ("Firebird/ArtKitV01/Barcelona/SM_BCN_ThreeGracesFountain.uasset", 4096),
+    ("Firebird/ArtKitV01/Barcelona/SM_BCN_PalmPlanter.uasset", 4096),
+    ("Firebird/Materials/Barcelona/M_BCN_MontjuicAshlar.uasset", 1024),
+    ("Firebird/Materials/Barcelona/M_BCN_CremaMarfil.uasset", 1024),
+    ("Firebird/Materials/Barcelona/M_BCN_PlazaLimestone.uasset", 1024),
+    ("Firebird/Data/Realm/sky-lighting.v1.json", 512),
 ]
 
 WEAPON_PBR_SETS = [
@@ -103,6 +116,7 @@ LOG_ERROR_PATTERNS = [
     ("weapon_model_missing", re.compile(r"FB_WEAPON_MODEL_MISSING")),
     ("art_missing", re.compile(r"FB_ART missing")),
     ("style_fallback", re.compile(r"FB_STYLE_FALLBACK")),
+    ("sky_lighting_fallback", re.compile(r"FB_SKY_LIGHTING fallback defaults used")),
 ]
 
 
@@ -154,8 +168,40 @@ def check_capture_log(log_path: Path, errors: list, passed: list):
         passed.append(f"log:{log_path.name}")
 
 
+def check_sky_lighting_law(errors: list, passed: list):
+    """Enforce the True-Earth Single Sky-Clock & 1900K Candlelight Law (never modern LED white)."""
+    p = CONTENT / "Firebird" / "Data" / "Realm" / "sky-lighting.v1.json"
+    if not p.exists():
+        errors.append("MISSING sky-lighting contract: engine/Content/Firebird/Data/Realm/sky-lighting.v1.json")
+        return
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as ex:
+        errors.append(f"INVALID JSON in sky-lighting.v1.json: {ex}")
+        return
+    if data.get("schema") != "gamesos/sky-lighting/v1":
+        errors.append(f"BAD sky-lighting schema: {data.get('schema')}")
+        return
+    candle = data.get("candlelight", {})
+    col = candle.get("color", [])
+    if not (isinstance(col, list) and len(col) == 3):
+        errors.append("MISSING candlelight.color [R,G,B] in sky-lighting.v1.json")
+        return
+    r, g, b = float(col[0]), float(col[1]), float(col[2])
+    # 1900K Candlelight Law: warm amber-orange (R >= 0.85, G <= 0.60, B <= 0.25, never blue-white LED)
+    if r < 0.85 or g > 0.60 or b > 0.25 or (r - b) < 0.65:
+        errors.append(f"CANDLELIGHT LAW VIOLATION in sky-lighting.v1.json: color={col} (must be warm ~1900K amber, never LED white)")
+    else:
+        passed.append(f"sky_lighting:candlelight_1900K({r:.2f},{g:.2f},{b:.2f})")
+    stops = data.get("stops", [])
+    if len(stops) < 3:
+        errors.append(f"sky-lighting.v1.json needs >= 3 stops (found {len(stops)})")
+    else:
+        passed.append(f"sky_lighting:stops({len(stops)})")
+
+
 def check_shots_dir(shots_dir: Path, errors: list, passed: list):
-    """Bellwake / Capture-Game-Previews pixel-variance & luminance guard: catches blank, wall-blocked, or clipped frames."""
+    """Bellwake / Capture-Game-Previews pixel-variance & hour-aware luminance guard."""
     if not shots_dir.exists():
         errors.append(f"Shots directory not found: {shots_dir}")
         return
@@ -178,10 +224,19 @@ def check_shots_dir(shots_dir: Path, errors: list, passed: list):
             lum = 0.2126 * arr[..., 0] + 0.7152 * arr[..., 1] + 0.0722 * arr[..., 2]
             mean_l = float(np.mean(lum))
             std_l = float(np.std(lum))
+            low_name = png.name.lower()
+            # Hour-aware luminance floors so a stone/albedo change can never silently crush Day/Dawn/Dusk to black.
+            min_mean = 0.015
+            if "day" in low_name and "night" not in low_name and "vault" not in low_name and "subway" not in low_name:
+                min_mean = 0.14
+            elif ("dawn" in low_name or "dusk" in low_name) and "vault" not in low_name and "subway" not in low_name:
+                min_mean = 0.055
+            elif "night" in low_name and "vault" not in low_name:
+                min_mean = 0.025
             if std_l < 0.038:
                 errors.append(f"SHOT FLAT/BLOCKED (std_lum={std_l:.3f} < 0.038, mean={mean_l:.3f}): {png.name}")
-            elif mean_l < 0.015:
-                errors.append(f"SHOT CRUSHED BLACK (mean_lum={mean_l:.3f} < 0.015): {png.name}")
+            elif mean_l < min_mean:
+                errors.append(f"SHOT TOO DARK (mean_lum={mean_l:.3f} < {min_mean:.3f}): {png.name}")
             elif mean_l > 0.94:
                 errors.append(f"SHOT CLIPPED WHITE (mean_lum={mean_l:.3f} > 0.94): {png.name}")
             else:
@@ -218,7 +273,12 @@ def main() -> int:
         for rel, min_b in MARBLE_KIT_ASSETS:
             check_file(rel, min_b, errors, passed)
 
+        for rel, min_b in BARCELONA_KIT_ASSETS:
+            check_file(rel, min_b, errors, passed)
+
         check_district_builders(errors, passed)
+
+    check_sky_lighting_law(errors, passed)
 
     if args.log:
         check_capture_log(Path(args.log), errors, passed)

@@ -427,7 +427,16 @@ void AFBAshgateWorld::SetHour(FName NewHour, bool bPlayFx)
             AFBGate* Gate = *It;
             if (BreachedGates.Contains(Gate->GateId)) { Gate->SetShut(false, false); continue; }
             const FFBAshgateGateDef* Def = GateDefs.Find(Gate->GateId);
-            if (!Def || Def->OpenHours.IsEmpty()) continue;
+            if (!Def)
+            {
+                if (Gate->bBreachable)
+                {
+                    const bool bDayOpen = (NewHour == FName(TEXT("dawn")) || NewHour == FName(TEXT("day")));
+                    Gate->SetShut(!bDayOpen, bPlayFx);
+                }
+                continue;
+            }
+            if (Def->OpenHours.IsEmpty()) continue;
             const bool bSliceOk = !S || (S->Districts.Contains(Def->From) && S->Districts.Contains(Def->To));
             Gate->SetShut(!(bSliceOk && Def->OpenHours.Contains(NewHour)), bPlayFx);
         }

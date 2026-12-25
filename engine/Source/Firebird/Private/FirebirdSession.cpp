@@ -11,6 +11,7 @@
 #include "IPAddress.h"
 #include "Engine/NetDriver.h"
 #include "FBHall.h"
+#include "FBLevelRegistry.h"
 #include "FBDeckRules.h"
 #include "Firebird.h"
 #include "FirebirdArcadeLan.h"
@@ -235,9 +236,10 @@ static const TCHAR* FBTownMap(const FString& Action, const TCHAR* Prefix)
         { TEXT("canton_night"), TEXT("/Game/Firebird/Maps/L_TownCantonNight") },
         { TEXT("harbor_day"), TEXT("/Game/Firebird/Maps/L_TownHarborDay") },
         { TEXT("harbor_night"), TEXT("/Game/Firebird/Maps/L_TownHarborNight") },
+        { TEXT("barcelona"), TEXT("/Game/Firebird/Maps/L_BarcelonaPlaca") },
         { TEXT("skylark"), TEXT("/Game/Firebird/Maps/L_Skylark") } };
     for (const auto& M : Maps) if (Action == FString(Prefix) + M[0]) return M[1];
-    return nullptr;
+    return FBLevelRegistry::ResolveActionMap(Action, Prefix);
 }
 
 const TCHAR* UFirebirdSession::TownModeName(int32 ModeIdx)
@@ -459,7 +461,9 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     }
     else if (const TCHAR* Map = FBTownMap(Action.ToString(), TEXT("town_")))
     {
-        const bool bDuelMap = Action == "town_twin_day" || Action == "town_twin_night" || Action == "town_subway_day" || Action == "town_subway_night" || Action == "town_canton_day" || Action == "town_canton_night" || Action == "town_harbor_day" || Action == "town_harbor_night" || Action == "town_skylark";
+        bool bManifestDuel = false;
+        FBLevelRegistry::ResolveActionMap(Action.ToString(), TEXT("town_"), &bManifestDuel);
+        const bool bDuelMap = bManifestDuel || Action == "town_twin_day" || Action == "town_twin_night" || Action == "town_subway_day" || Action == "town_subway_night" || Action == "town_canton_day" || Action == "town_canton_night" || Action == "town_harbor_day" || Action == "town_harbor_night" || Action == "town_barcelona" || Action == "town_skylark";
         Activity = FBResolveTownActivity(TownMode, Action.ToString(), bDuelMap);
         Mode = EFirebirdSessionMode::Solo;
         bSoloHall = true;
@@ -494,8 +498,10 @@ void UFirebirdSession::Activate(FName Action, const FString& Room, int32 Dir)
     else if (Action == HostIt || Action == "rush" || Action == "host_course" || Action == "host_duel" || Action == "furnace" || Action == "horde" || Action == "defense" || Action == "arena" || Action == "giants" || FBTownMap(Action.ToString(), TEXT("host_town_")))
     {
         const TCHAR* Hosted = FBTownMap(Action.ToString(), TEXT("host_town_"));
+        bool bManifestHostDuel = false;
+        FBLevelRegistry::ResolveActionMap(Action.ToString(), TEXT("host_town_"), &bManifestHostDuel);
         Place = Hosted ? Hosted : Action == "giants" ? TEXT("/Game/Firebird/Maps/L_Town") : TEXT("");
-        const bool bDefaultHostDuel = Action == "host_duel" || Action == "host_town_twin_day" || Action == "host_town_twin_night" || Action == "host_town_subway_day" || Action == "host_town_subway_night" || Action == "host_town_canton_day" || Action == "host_town_canton_night" || Action == "host_town_harbor_day" || Action == "host_town_harbor_night" || Action == "host_town_skylark";
+        const bool bDefaultHostDuel = bManifestHostDuel || Action == "host_duel" || Action == "host_town_twin_day" || Action == "host_town_twin_night" || Action == "host_town_subway_day" || Action == "host_town_subway_night" || Action == "host_town_canton_day" || Action == "host_town_canton_night" || Action == "host_town_harbor_day" || Action == "host_town_harbor_night" || Action == "host_town_barcelona" || Action == "host_town_skylark";
         PendingActivity = Hosted ? FBResolveTownActivity(TownMode, Action.ToString(), bDefaultHostDuel)
             : (Action == "giants") ? EFirebirdActivity::Giants
             : Action == "furnace" ? EFirebirdActivity::Furnace
@@ -655,7 +661,7 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         else if (Cmd.Contains(TEXT("?horde"))) Activity = EFirebirdActivity::Horde;
         else if (Cmd.Contains(TEXT("L_Furnace"))) Activity = EFirebirdActivity::Furnace;
         else if (Cmd.Contains(TEXT("L_CinderYard"))) Activity = EFirebirdActivity::Arena;
-        else if (Cmd.Contains(TEXT("L_TownTwin")) || Cmd.Contains(TEXT("L_TownSubway")) || Cmd.Contains(TEXT("L_Skylark"))) Activity = EFirebirdActivity::Duel;
+        else if (Cmd.Contains(TEXT("L_TownTwin")) || Cmd.Contains(TEXT("L_TownSubway")) || Cmd.Contains(TEXT("L_Barcelona")) || Cmd.Contains(TEXT("L_Skylark")) || FBLevelRegistry::IsDefaultDuelMap(Cmd)) Activity = EFirebirdActivity::Duel;
         else if (Cmd.Contains(TEXT("?rush"))) Activity = EFirebirdActivity::Rush;
         for (const auto& Row : FBTogether::Entries)
             if (Cmd.Contains(FString(TEXT("?friends=")) + Row.Key)) Activity = Row.Activity;
@@ -681,7 +687,7 @@ void UFirebirdSession::Initialize(FSubsystemCollectionBase& Collection)
         Activity = EFirebirdActivity::Patrol;
         bSoloHall = false;
     }
-    else if ((Cmd.Contains(TEXT("L_TownTwin")) || Cmd.Contains(TEXT("L_TownSubway")) || Cmd.Contains(TEXT("L_Skylark"))) && !FParse::Param(*Cmd, TEXT("FBAuto")))
+    else if ((Cmd.Contains(TEXT("L_TownTwin")) || Cmd.Contains(TEXT("L_TownSubway")) || Cmd.Contains(TEXT("L_Barcelona")) || Cmd.Contains(TEXT("L_Skylark")) || FBLevelRegistry::IsDefaultDuelMap(Cmd)) && !FParse::Param(*Cmd, TEXT("FBAuto")))
     {
         Mode = EFirebirdSessionMode::Solo;
         Activity = EFirebirdActivity::Duel;

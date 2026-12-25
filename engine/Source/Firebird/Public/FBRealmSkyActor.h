@@ -10,6 +10,7 @@ class ASkyAtmosphere;
 class AExponentialHeightFog;
 class APostProcessVolume;
 class UInstancedStaticMeshComponent;
+class UPointLightComponent;
 class UStaticMeshComponent;
 
 // Single-source lighting keyframe loaded from Content/Firebird/Data/Realm/sky-lighting.v1.json
@@ -123,6 +124,7 @@ private:
     void BuildProjectionComponents();
     void UpdateProjectionVault(const FFBRealmConditions& Cond, float StarOpacity);
     void UpdateLanterns(bool bLit);
+    void TickCandleFlicker(float DeltaSeconds);
     void UpdateSkyBounceLights(const FFBSkyLightingEval& Eval);
     static FVector AltAzToWorldDir(double AltDeg, double AzDeg);
     static FRotator AltAzToLightRotation(double AltDeg, double AzDeg);
@@ -131,6 +133,8 @@ private:
     FFBRealmConditions LastConditions;
     FFBSkyLightingEval LastEval;
     float LiveAccum = 0.f;
+    float FlickerTime = 0.f;
+    TMap<TWeakObjectPtr<UPointLightComponent>, float> LanternBaseIntensity;
 
     // Loaded from Content/Firebird/Data/Realm/sky-lighting.v1.json
     bool bLightingTableLoaded = false;

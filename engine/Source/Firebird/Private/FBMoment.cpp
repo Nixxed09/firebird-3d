@@ -1,4 +1,5 @@
 #include "FBMoment.h"
+#include "FBLevelRegistry.h"
 #include "Firebird.h"
 #include "FirebirdCharacter.h"
 #include "FirebirdHUD.h"
@@ -46,6 +47,10 @@ namespace FBMoment
         { TEXT("canton_night"),   TEXT("/Game/Firebird/Maps/L_TownCantonDay"), FVector(-1180.f, -120.f,   108.f),   8.f,   0.f, TEXT("night"), TEXT("CANTON LANTERN QUARTER  •  NIGHT"),             -1 },
         { TEXT("harbor_day"),     TEXT("/Game/Firebird/Maps/L_TownHarborDay"), FVector(-1240.f, -620.f,   108.f),  20.f,   5.f, TEXT("day"),   TEXT("HARBOR WHARF & DIRIGIBLE SPIRE  •  DAY"),       -1 },
         { TEXT("harbor_night"),   TEXT("/Game/Firebird/Maps/L_TownHarborDay"), FVector(-1240.f, -620.f,   108.f),  20.f,   5.f, TEXT("night"), TEXT("HARBOR WHARF & DIRIGIBLE SPIRE  •  NIGHT"),     -1 },
+        { TEXT("barcelona_dawn"), TEXT("/Game/Firebird/Maps/L_BarcelonaPlaca"),FVector(-1460.f, -760.f,   118.f),  26.f,  -2.f, TEXT("dawn"),  TEXT("BARCELONA  •  PLAÇA REIAL DAWN"),               -1 },
+        { TEXT("barcelona_day"),  TEXT("/Game/Firebird/Maps/L_BarcelonaPlaca"),FVector(-1460.f, -760.f,   118.f),  26.f,  -2.f, TEXT("day"),   TEXT("BARCELONA  •  PLAÇA REIAL 1888"),               -1 },
+        { TEXT("barcelona_dusk"), TEXT("/Game/Firebird/Maps/L_BarcelonaPlaca"),FVector(-1460.f, -760.f,   118.f),  26.f,  -2.f, TEXT("dusk"),  TEXT("BARCELONA  •  PLAÇA REIAL DUSK"),               -1 },
+        { TEXT("barcelona_night"),TEXT("/Game/Firebird/Maps/L_BarcelonaPlaca"),FVector(-1460.f, -760.f,   118.f),  26.f,  -2.f, TEXT("night"), TEXT("BARCELONA  •  PLAÇA REIAL NIGHT"),              -1 },
     };
 
     static const FBookmark* FindBookmark(const FString& Key)
@@ -105,7 +110,18 @@ namespace FBMoment
         {
             FParse::Value(*Raw, TEXT("moment="), MomentName);
         }
-        if (const FBookmark* B = FindBookmark(MomentName))
+        if (const FFBLevelMoment* LM = FBLevelRegistry::FindMoment(MomentName))
+        {
+            MapPath = LM->MapPath;
+            Pos = LM->Pos;
+            bHasPos = true;
+            Yaw = LM->Yaw;
+            Pitch = LM->Pitch;
+            Hour = LM->Hour;
+            Label = LM->Label;
+            WeaponKind = LM->WeaponKind;
+        }
+        else if (const FBookmark* B = FindBookmark(MomentName))
         {
             MapPath = B->Map;
             Pos = B->Pos;

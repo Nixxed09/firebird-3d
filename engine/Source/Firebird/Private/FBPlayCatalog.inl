@@ -18,12 +18,14 @@
         {{TEXT("The Morning After"), TEXT("Dawn"), TEXT("ash"), TEXT("Drive the last crews from the ruins."), TEXT("Free the gold enemies to heal each other.")}, TEXT("town_ash"), TEXT("host_town_ash"), 1},
         {{TEXT("The Vault"), TEXT("Underground"), TEXT("vault"), TEXT("Keep the Bell Engine safe beneath the town."), TEXT("Jump twice when the Iron Colossus slams twice.")}, TEXT("town_vault"), TEXT("host_town_vault"), 1},
         {{TEXT("Zombie Swarms"), TEXT("The furnace"), TEXT("swarm"), TEXT("Keep one player standing through five swarms."), TEXT("Stand by a fallen friend to save a team life.")}, TEXT("solo_horde"), TEXT("horde"), 0},
+        {{TEXT("Plaça Reial"), TEXT("Barcelona 1888"), TEXT("barcelona"), TEXT("Hold Barcelona's sunlit arcaded square through waves and night curfew."), TEXT("Use the shaded portico arches and marble palm planters for cover. Press H to shift the sky clock.")}, TEXT("town_barcelona"), TEXT("host_town_barcelona"), 1},
     }},
     {{TEXT("Duel"), TEXT("1 vs 1"), TEXT("twin"), TEXT("Face a friend or the computer. First to three tags wins."), TEXT("")}, {
         {{TEXT("Twin Yards"), TEXT("Day"), TEXT("twin"), TEXT("Race across the open courtyard to catch your rival."), TEXT("Use cover. The first player to three tags wins.")}, TEXT("town_twin_day"), TEXT("host_town_twin_day"), 3},
         {{TEXT("Twin Yards"), TEXT("Night"), TEXT("dark"), TEXT("Slip through the cellar and cross the roof bridge."), TEXT("Dodge through cover. First to three tags wins.")}, TEXT("town_twin_night"), TEXT("host_town_twin_night"), 3},
         {{TEXT("The Skylark"), TEXT("Airship"), TEXT("sky"), TEXT("Duel on deck above Ashgate."), TEXT("Duck behind the cargo. First to three tags wins.")}, TEXT("town_skylark"), TEXT("host_town_skylark"), 3},
         {{TEXT("The Underway"), TEXT("Underground"), TEXT("station"), TEXT("Use the vents to leap over the train."), TEXT("Keep moving. First to three tags wins.")}, TEXT("town_subway_day"), TEXT("host_town_subway_day"), 3},
+        {{TEXT("Plaça Reial"), TEXT("Barcelona 1888"), TEXT("barcelona"), TEXT("Duel across the fountain court and shaded Montjuic portico arches."), TEXT("Flank through the arches. First to three tags wins.")}, TEXT("town_barcelona"), TEXT("host_town_barcelona"), 3},
     }},
     {{TEXT("Rivals"), TEXT("Race or battle"), TEXT("sky"), TEXT("Race for sparks or take on everyone in a free-for-all."), TEXT("")}, {
         {{TEXT("The Skylark"), TEXT("Free-for-all"), TEXT("sky"), TEXT("Battle above the town. First to eight tags wins."), TEXT("Everyone is a rival. Use the cargo for cover.")}, TEXT("town_skylark"), TEXT("host_town_skylark"), 4},

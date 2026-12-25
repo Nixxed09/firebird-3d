@@ -1,0 +1,39 @@
+{
+  "schema": "gamesos/arch-kit/v1",
+  "kit_id": "barcelona_placa_reial_1888",
+  "ue_material_dir": "/Game/Firebird/Materials/Barcelona",
+  "ue_mesh_dir": "/Game/Firebird/ArtKitV01/Barcelona",
+  "conventions": {
+    "inward_face": "+Y",
+    "origin": "bottom_center",
+    "bay_width_cm": 380.0,
+    "arcade_height_cm": 420.0
+  },
+  "builder_scripts": [
+    "tools/editor/import_barcelona_kit.py",
+    "tools/editor/build_barcelona.py"
+  ],
+  "pbr_materials": [
+    { "name": "M_BCN_MontjuicAshlar",   "texture_prefix": "T_BCN_MontjuicAshlar",   "albedo_range": [0.45, 0.88] },
+    { "name": "M_BCN_CremaMarfil",      "texture_prefix": "T_BCN_CremaMarfil",      "albedo_range": [0.55, 0.92] },
+    { "name": "M_BCN_IsabellineStucco", "texture_prefix": "T_BCN_IsabellineStucco", "albedo_range": [0.48, 0.88] },
+    { "name": "M_BCN_PlazaLimestone",   "texture_prefix": "T_BCN_PlazaLimestone",   "albedo_range": [0.42, 0.85] },
+    { "name": "M_BCN_CatalanShutter",   "texture_prefix": "T_BCN_CatalanShutter",   "albedo_range": [0.14, 0.55] },
+    { "name": "M_BCN_PalmFrond",        "texture_prefix": "T_BCN_PalmFrond",        "albedo_range": [0.10, 0.52], "two_sided": true },
+    { "name": "M_BCN_PalmBark",         "texture_prefix": "T_BCN_PalmBark",         "albedo_range": [0.14, 0.55] },
+    { "name": "M_BCN_CatalanWalnut",    "texture_prefix": "T_BCN_CatalanWalnut",    "albedo_range": [0.06, 0.40] },
+    { "name": "M_BCN_MarketAwning",     "texture_prefix": "T_BCN_MarketAwning",     "albedo_range": [0.30, 0.86], "two_sided": true }
+  ],
+  "meshes": [
+    { "name": "SM_BCN_ArcadeBay",           "fbx": "SM_BCN_ArcadeBay.fbx",           "complex_as_simple": true },
+    { "name": "SM_BCN_UpperFacadeBay",      "fbx": "SM_BCN_UpperFacadeBay.fbx",      "complex_as_simple": false },
+    { "name": "SM_BCN_CorniceBalustrade",   "fbx": "SM_BCN_CorniceBalustrade.fbx",   "complex_as_simple": false },
+    { "name": "SM_BCN_GaudiLamp",           "fbx": "SM_BCN_GaudiLamp.fbx",           "complex_as_simple": false },
+    { "name": "SM_BCN_ThreeGracesFountain", "fbx": "SM_BCN_ThreeGracesFountain.fbx", "complex_as_simple": true },
+    { "name": "SM_BCN_PalmPlanter",         "fbx": "SM_BCN_PalmPlanter.fbx",         "complex_as_simple": true },
+    { "name": "SM_BCN_PorticoDoor",         "fbx": "SM_BCN_PorticoDoor.fbx",         "complex_as_simple": false },
+    { "name": "SM_BCN_CafeSet",             "fbx": "SM_BCN_CafeSet.fbx",             "complex_as_simple": false },
+    { "name": "SM_BCN_MarketCanopy",        "fbx": "SM_BCN_MarketCanopy.fbx",        "complex_as_simple": true },
+    { "name": "SM_BCN_StoneBench",          "fbx": "SM_BCN_StoneBench.fbx",          "complex_as_simple": false }
+  ]
+}

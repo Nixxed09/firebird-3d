@@ -1,0 +1,108 @@
+{
+  "schema": "firebird/level-manifest/v1",
+  "slug": "barcelona",
+  "map_path": "/Game/Firebird/Maps/L_BarcelonaPlaca",
+  "map_short": "L_BarcelonaPlaca",
+  "place_id": "barcelona_placa_reial_1888",
+  "lat": 41.380,
+  "lon": 2.175,
+  "cafe_spot": "SW corner portico (X=-2300, Y=-1480)",
+  "is_town": true,
+  "default_duel": true,
+  "place": {
+    "bounds_min": [-2460, -1720],
+    "bounds_max": [2460, 1720],
+    "enemy_sites": [
+      [-1280, 1520, 118],
+      [0, 1520, 118],
+      [1280, 1520, 118],
+      [-1280, -1520, 118],
+      [0, -1520, 118],
+      [1280, -1520, 118],
+      [-2260, 0, 118],
+      [2260, 0, 118],
+      [-620, 820, 118],
+      [620, -820, 118],
+      [-1520, 1160, 538],
+      [1520, -1160, 538]
+    ],
+    "boss_sites": [
+      [0, 780, 208],
+      [0, -780, 208]
+    ],
+    "pickups": [
+      [-480, 0],
+      [480, 0],
+      [0, 1510],
+      [0, -1510],
+      [-2260, 0],
+      [2260, 0]
+    ]
+  },
+  "menus": [
+    {
+      "mode": "Co-op",
+      "name": "Plaça Reial",
+      "tag": "Barcelona 1888",
+      "art": "barcelona",
+      "tip": "Hold Barcelona's sunlit arcaded square through waves, 2nd-story balconies, and night curfew.",
+      "move": "Use the shaded portico arches, corner balcony stairs, and palm planters for cover. Press H to shift the sky clock.",
+      "local": "town_barcelona",
+      "host": "host_town_barcelona",
+      "rules": 1
+    },
+    {
+      "mode": "Duel",
+      "name": "Plaça Reial",
+      "tag": "Barcelona 1888",
+      "art": "barcelona",
+      "tip": "Duel across the Three Graces fountain court, shaded Montjuic portico arches, and piano nobile balconies.",
+      "move": "Flank through the arches or take the corner stairs to the balcony. First to three tags wins.",
+      "local": "town_barcelona",
+      "host": "host_town_barcelona",
+      "rules": 3
+    }
+  ],
+  "moments": [
+    {
+      "name": "barcelona_dawn",
+      "pos": [-1220, -160, 118],
+      "yaw": 7,
+      "pitch": -2,
+      "hour": "dawn",
+      "label": "BARCELONA  •  PLAÇA REIAL DAWN"
+    },
+    {
+      "name": "barcelona_day",
+      "pos": [-1220, -160, 118],
+      "yaw": 7,
+      "pitch": -2,
+      "hour": "day",
+      "label": "BARCELONA  •  PLAÇA REIAL 1888"
+    },
+    {
+      "name": "barcelona_dusk",
+      "pos": [-1220, -160, 118],
+      "yaw": 7,
+      "pitch": -2,
+      "hour": "dusk",
+      "label": "BARCELONA  •  PLAÇA REIAL DUSK"
+    },
+    {
+      "name": "barcelona_night",
+      "pos": [-1220, -160, 118],
+      "yaw": 7,
+      "pitch": -2,
+      "hour": "night",
+      "label": "BARCELONA  •  PLAÇA REIAL NIGHT"
+    },
+    {
+      "name": "barcelona_balcony",
+      "pos": [-1340, 1160, 538],
+      "yaw": -42,
+      "pitch": -14,
+      "hour": "dusk",
+      "label": "BARCELONA  •  PIANO NOBILE BALCONY"
+    }
+  ]
+}

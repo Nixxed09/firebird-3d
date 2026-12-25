@@ -16,7 +16,8 @@ param(
   [switch]$Render,
   [switch]$Video,
   [int]$SoftwareAdapter = -1,
-  [switch]$Packaged
+  [switch]$Packaged,
+  [switch]$NoUBA
 )
 if ($Help) {
   Write-Output @'
@@ -113,11 +114,28 @@ try {
     $open = Get-FBProcesses
     if ($open.Count -gt 0) { throw "Close the Firebird editor/game before building (PID $($open.ProcessId -join ', '))." }
     $buildBat = Join-Path $FBEngineRoot "Engine\Build\BatchFiles\Build.bat"
+    # Auto-guard against UBA virtual-memory kill loops when parallel sessions share this PC.
+    $ubtExtra = @()
+    $osMem = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
+    if ($osMem) {
+      $freeCommitGB = [math]::Round($osMem.FreeVirtualMemory / 1MB, 1)
+      $freeRamGB = [math]::Round($osMem.FreePhysicalMemory / 1MB, 1)
+      if ($NoUBA -or $freeCommitGB -lt 18.0 -or $freeRamGB -lt 10.0) {
+        $ubtExtra += '-NoUBA'
+        $safeActions = if ($freeCommitGB -lt 10.0 -or $freeRamGB -lt 6.0) { 1 } else { 2 }
+        if (!$PSBoundParameters.ContainsKey('MaxParallelActions') -or $MaxParallelActions -gt $safeActions) {
+          $MaxParallelActions = $safeActions
+        }
+        Write-Output ("ue-build: low headroom ({0:N1} GB RAM / {1:N1} GB commit free) -> -NoUBA -MaxParallelActions={2}" -f $freeRamGB, $freeCommitGB, $MaxParallelActions)
+      }
+    } elseif ($NoUBA) {
+      $ubtExtra += '-NoUBA'
+    }
     # UnrealBuildTool reuses Log.txt, so keep this run's diagnostics across retries.
     $logs = New-Item -ItemType Directory -Force -Path "$FBRoot\captures\builds"
     $buildLog = Join-Path $logs.FullName ("editor-" + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + "-$PID.log")
     Write-Output "Building FirebirdEditor (queue ${wait}s). Log: $buildLog"
-    & $buildBat FirebirdEditor Win64 $Configuration "-Project=$FBProject" -WaitMutex -NoHotReloadFromIDE "-MaxParallelActions=$MaxParallelActions" 2>&1 |
+    & $buildBat FirebirdEditor Win64 $Configuration "-Project=$FBProject" -WaitMutex -NoHotReloadFromIDE "-MaxParallelActions=$MaxParallelActions" @ubtExtra 2>&1 |
       Tee-Object -FilePath $buildLog
     $code = $LASTEXITCODE
     if ($code -ne 0) {
