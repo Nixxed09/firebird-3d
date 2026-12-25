@@ -2496,3 +2496,18 @@ Asked by Phoenix: keep building the old cathedral buildings and bring them back 
   - `L_GrandCathedral` (`captures/ue/ashgate-20261225-012459-880-55328/`): **13/13 live proofs PASS** (`all_ok: true`, including real normal-input `west_portal_walk_into_nave` `(-786,0,94)`, real 20-step swept `triforium_balcony_walkable` `(13,491,514)`, `level_manifest_loaded`, `cafe_deja_vu_door_present`, 4-hour sky clock, and breach persistence).
   - Visually inspected 2×2 sheet (`captures/previews/cathedral-review-sheet.png`), Nave (`16-cathedral-nave-dusk.png`), and Triforium (`17-cathedral-triforium-dusk.png`).
 - **Not yet checked:** Human playtest by Phoenix (`.\tools\ue-moment.ps1 cathedral_day`, `cathedral_nave`, `cathedral_triforium`).
+
+## 2026-12-25: Restored Old-World Pantheon & Sky-Oculus Rotunda (`L_OldWorldRotunda`)
+
+Asked by Phoenix: keep bringing the great Old-World cathedral & sacred monumental buildings back from the dead.
+
+- **Built & Wired:**
+  - 2K PBR Rotunda texture set (`tools/art/make_rotunda_textures.py`: Roman Travertine, recessed Pantheon Coffered Stone, inlaid Crema Marfil / Giallo Antico / Imperial Porphyry marble floor, Imperial Porphyry, heritage ribbed Patina Dome, Dark Walnut).
+  - 8 sculpted Blender 4.5 monumental FBX meshes (`tools/art/make_rotunda_meshes.py`): watertight 27.6 m Coffered Hemisphere Dome with a genuine 7.4 m open gilded-bronze Sky Oculus, Octostyle Pantheon Pediment Portico, Monolithic Imperial Porphyry Corinthian colonnade bays, Cruciform barrel-vaulted Triumphal Arches, Gilded-Brass Celestial Armillary Sphere centerpiece, Cast-Bronze Tripod Braziers, Exedra Benches, and Whispering Gallery Balustrades.
+  - Complete radial outdoor-to-indoor playable level (`/Game/Firebird/Maps/L_OldWorldRotunda`, 284 actors): sunlit Forecourt → Octostyle Pantheon Portico → 25 m Coffered Oculus Rotunda → perimeter circular ambulatory → two playable 2nd-story Whispering Galleries reached via 20-step classical travertine stairs → SW Café Déjà Vu door (`FBCafeDejaVu`) + Night breachable East Apse Barricade (`gate_rot_mid_breach`), driven strictly by `sky-lighting.v1.json` + 1900K Candlelight Law at Rome Pantheon coordinates (`41.8986 N, 12.4769 E`).
+  - Registered via zero-C++ `engine/Content/Firebird/Data/Levels/rotunda.json` + `engine/Content/Firebird/UI/Play/rotunda.jpg`.
+- **Proof (`automated/bot-played + pixel-audited — not yet human-played`):**
+  - `FB_KIT_PREFLIGHT PASS (28/28)`, `FB_STYLE_GATE PASS (112/112)`, `FB_SELF_REVIEW PASS (8 shots, 0 defects)`.
+  - `L_OldWorldRotunda` (`captures/ue/ashgate-20261225-021548-180-36476/`): **13/13 live proofs PASS** (`all_ok: true`, including real normal-input `portico_walk_into_rotunda` `(-853,0,94)`, real 20-step swept `whispering_gallery_walkable` `(53,998,514)`, `level_manifest_loaded`, `cafe_deja_vu_door_present`, 4-hour sky clock, and breach persistence).
+  - Visually inspected 2×2 sheet (`captures/previews/rotunda-review-sheet.png`), Coffered Dome + Sky Oculus (`18-rotunda-dome-day.png`), and Whispering Gallery (`19-rotunda-gallery-dusk.png`).
+- **Not yet checked:** Human playtest by Phoenix (`.\tools\ue-moment.ps1 rotunda_day`, `rotunda_dome`, `rotunda_gallery`).

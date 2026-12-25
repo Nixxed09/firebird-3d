@@ -1,0 +1,34 @@
+{
+  "schema": "gamesos/arch-kit/v1",
+  "kit_id": "old_world_pantheon_rotunda_1888",
+  "ue_material_dir": "/Game/Firebird/Materials/Rotunda",
+  "ue_mesh_dir": "/Game/Firebird/ArtKitV01/Rotunda",
+  "conventions": {
+    "inward_face": "+Y",
+    "origin": "bottom_center",
+    "dome_radius_cm": 1280.0,
+    "oculus_diameter_cm": 740.0
+  },
+  "builder_scripts": [
+    "tools/editor/import_rotunda_kit.py",
+    "tools/editor/build_rotunda.py"
+  ],
+  "pbr_materials": [
+    { "name": "M_ROT_Travertine",    "texture_prefix": "T_ROT_Travertine",    "albedo_range": [0.42, 0.84] },
+    { "name": "M_ROT_CofferedStone", "texture_prefix": "T_ROT_CofferedStone", "albedo_range": [0.44, 0.86] },
+    { "name": "M_ROT_RadialMarble",  "texture_prefix": "T_ROT_RadialMarble",  "albedo_range": [0.30, 0.78] },
+    { "name": "M_ROT_ImperialPorph", "texture_prefix": "T_ROT_ImperialPorph", "albedo_range": [0.16, 0.56] },
+    { "name": "M_ROT_PatinaDome",    "texture_prefix": "T_ROT_PatinaDome",    "albedo_range": [0.20, 0.62] },
+    { "name": "M_ROT_DarkWalnut",    "texture_prefix": "T_ROT_DarkWalnut",    "albedo_range": [0.06, 0.36] }
+  ],
+  "meshes": [
+    { "name": "SM_ROT_OculusDome",         "fbx": "SM_ROT_OculusDome.fbx",         "complex_as_simple": false },
+    { "name": "SM_ROT_CorinthianBay",      "fbx": "SM_ROT_CorinthianBay.fbx",      "complex_as_simple": true },
+    { "name": "SM_ROT_PantheonPortico",    "fbx": "SM_ROT_PantheonPortico.fbx",    "complex_as_simple": true },
+    { "name": "SM_ROT_TriumphalArch",      "fbx": "SM_ROT_TriumphalArch.fbx",      "complex_as_simple": true },
+    { "name": "SM_ROT_CelestialAstrolabe", "fbx": "SM_ROT_CelestialAstrolabe.fbx", "complex_as_simple": true },
+    { "name": "SM_ROT_BronzeBrazier",      "fbx": "SM_ROT_BronzeBrazier.fbx",      "complex_as_simple": false },
+    { "name": "SM_ROT_MarbleExedraBench",  "fbx": "SM_ROT_MarbleExedraBench.fbx",  "complex_as_simple": true },
+    { "name": "SM_ROT_GalleryBalustrade",  "fbx": "SM_ROT_GalleryBalustrade.fbx",  "complex_as_simple": false }
+  ]
+}

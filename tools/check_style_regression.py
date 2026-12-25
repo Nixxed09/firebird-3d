@@ -77,6 +77,18 @@ CATHEDRAL_KIT_ASSETS = [
     ("Firebird/Data/Levels/cathedral.json", 512),
 ]
 
+ROTUNDA_KIT_ASSETS = [
+    ("Firebird/ArtKitV01/Rotunda/SM_ROT_OculusDome.uasset", 4096),
+    ("Firebird/ArtKitV01/Rotunda/SM_ROT_CorinthianBay.uasset", 4096),
+    ("Firebird/ArtKitV01/Rotunda/SM_ROT_PantheonPortico.uasset", 4096),
+    ("Firebird/ArtKitV01/Rotunda/SM_ROT_TriumphalArch.uasset", 4096),
+    ("Firebird/ArtKitV01/Rotunda/SM_ROT_CelestialAstrolabe.uasset", 4096),
+    ("Firebird/Materials/Rotunda/M_ROT_Travertine.uasset", 1024),
+    ("Firebird/Materials/Rotunda/M_ROT_CofferedStone.uasset", 1024),
+    ("Firebird/Materials/Rotunda/M_ROT_RadialMarble.uasset", 1024),
+    ("Firebird/Data/Levels/rotunda.json", 512),
+]
+
 WEAPON_PBR_SETS = [
     ("Packs/PeriodArms/Sixgun", "sixgun"),
     ("Packs/PeriodArms", "lever_rifle"),
@@ -291,6 +303,9 @@ def main() -> int:
             check_file(rel, min_b, errors, passed)
 
         for rel, min_b in CATHEDRAL_KIT_ASSETS:
+            check_file(rel, min_b, errors, passed)
+
+        for rel, min_b in ROTUNDA_KIT_ASSETS:
             check_file(rel, min_b, errors, passed)
 
         check_district_builders(errors, passed)

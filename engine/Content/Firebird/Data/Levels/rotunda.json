@@ -1,0 +1,116 @@
+{
+  "schema": "firebird/level-manifest/v1",
+  "slug": "rotunda",
+  "map_path": "/Game/Firebird/Maps/L_OldWorldRotunda",
+  "map_short": "L_OldWorldRotunda",
+  "place_id": "old_world_pantheon_rotunda_1888",
+  "lat": 41.8986,
+  "lon": 12.4769,
+  "cafe_spot": "SW Forecourt Wall (X=-2180, Y=-1442)",
+  "is_town": true,
+  "default_duel": true,
+  "place": {
+    "bounds_min": [-2860, -1560],
+    "bounds_max": [1560, 1560],
+    "enemy_sites": [
+      [-2120, 0, 118],
+      [-2480, -860, 118],
+      [-2480, 860, 118],
+      [-620, 0, 118],
+      [520, 0, 118],
+      [0, -640, 118],
+      [0, 640, 118],
+      [1340, 0, 118],
+      [680, -1120, 118],
+      [680, 1120, 118],
+      [0, 1040, 538],
+      [0, -1040, 538]
+    ],
+    "boss_sites": [
+      [-460, 0, 208],
+      [460, 0, 208]
+    ],
+    "pickups": [
+      [-1960, 0],
+      [-480, 0],
+      [480, 0],
+      [0, -820],
+      [0, 820],
+      [1340, 0]
+    ]
+  },
+  "menus": [
+    {
+      "mode": "Co-op",
+      "name": "Pantheon Rotunda",
+      "tag": "Old World 1888",
+      "art": "rotunda",
+      "tip": "Hold the restored Pantheon Coffered Dome beneath the open 7.4 m Sky Oculus and brass Celestial Armillary.",
+      "move": "Fight through the octostyle portico and climb the ambulatory stairs to the 2nd-story Whispering Gallery. Press H to shift the sky clock.",
+      "local": "town_rotunda",
+      "host": "host_town_rotunda",
+      "rules": 1
+    },
+    {
+      "mode": "Duel",
+      "name": "Pantheon Rotunda",
+      "tag": "Old World 1888",
+      "art": "rotunda",
+      "tip": "Radial 1v1 duel beneath the open Pantheon Sky Oculus, Corinthian colonnade, and 2nd-story Whispering Galleries.",
+      "move": "Flank through the circular ambulatory or seize the Whispering Gallery high ground. First to three tags wins.",
+      "local": "town_rotunda",
+      "host": "host_town_rotunda",
+      "rules": 3
+    }
+  ],
+  "moments": [
+    {
+      "name": "rotunda_dawn",
+      "pos": [-2660, -180, 118],
+      "yaw": 4,
+      "pitch": 8,
+      "hour": "dawn",
+      "label": "PANTHEON ROTUNDA  •  FORECOURT DAWN"
+    },
+    {
+      "name": "rotunda_day",
+      "pos": [-2660, -180, 118],
+      "yaw": 4,
+      "pitch": 8,
+      "hour": "day",
+      "label": "PANTHEON ROTUNDA  •  RESTORED 1888"
+    },
+    {
+      "name": "rotunda_dusk",
+      "pos": [-2660, -180, 118],
+      "yaw": 4,
+      "pitch": 8,
+      "hour": "dusk",
+      "label": "PANTHEON ROTUNDA  •  PORTICO DUSK"
+    },
+    {
+      "name": "rotunda_night",
+      "pos": [-2660, -180, 118],
+      "yaw": 4,
+      "pitch": 8,
+      "hour": "night",
+      "label": "PANTHEON ROTUNDA  •  SKY OCULUS NIGHT"
+    },
+    {
+      "name": "rotunda_dome",
+      "pos": [-880, 0, 118],
+      "yaw": 0,
+      "pitch": 18,
+      "hour": "day",
+      "label": "PANTHEON ROTUNDA  •  OCULUS & ARMILLARY"
+    },
+    {
+      "name": "rotunda_gallery",
+      "pos": [0, 1030, 538],
+      "yaw": -90,
+      "pitch": -14,
+      "hour": "dusk",
+      "label": "PANTHEON ROTUNDA  •  WHISPERING GALLERY"
+    }
+  ]
+}
