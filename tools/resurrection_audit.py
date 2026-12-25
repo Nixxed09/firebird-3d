@@ -333,9 +333,9 @@ def render_board(rows: list) -> str:
         "",
         "| Priority | Monument | True-Earth GPS | Architectural Signature | Target Entry Tier |",
         "|---|---|---|---|---|",
-        "| Next | **Byzantine Hagia Sophia Pendentive Basilica** (`hagia_sophia`) | Istanbul, Turkey (`41.0086, 28.9802`) | 31 m pendentive dome on 40 clerestory base windows, gold mosaic semi-domes, imperial marble galleries | Tier 1 |",
-        "| Queued | **Sunken Cathedral Cloister & Catacomb Crypt** (`sunken_crypt`) | Tartaria Sub-Level (`48.8340, 2.3324`) | Voluntary scary descent into flooded Gothic cloister + candlelit ossuary catacombs (extractable anytime) | Tier 1 |",
+        "| Next | **Sunken Cathedral Cloister & Catacomb Crypt** (`sunken_crypt`) | Tartaria Sub-Level (`48.8340, 2.3324`) | Voluntary scary descent into flooded Gothic cloister + candlelit ossuary catacombs (extractable anytime) | Tier 1 |",
         "| Queued | **Crystal Palace Great Exhibition Hall 1851** (`crystal_palace`) | London, UK (`51.5030, -0.1710`) | Cast-iron & glass transept enclosing living mature elm trees & cast-iron upper galleries | Tier 1 |",
+        "| Queued | **Tier-1 Remaster Pass (`barcelona`, `cathedral`, `rotunda`)** | Barcelona / Paris / Rome | Upgrade Tier-0 monuments with UE5 Nanite + Weathered Stone + Distant Old-World Horizon Rings | Tier 1 |",
         "",
     ]
     return "\n".join(lines)

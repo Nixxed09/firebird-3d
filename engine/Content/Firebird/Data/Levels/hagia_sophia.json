@@ -1,0 +1,148 @@
+{
+  "schema": "firebird/level-manifest/v1",
+  "slug": "hagia_sophia",
+  "map_path": "/Game/Firebird/Maps/L_HagiaSophia",
+  "map_short": "L_HagiaSophia",
+  "place_id": "hagia_sophia_basilica_0537",
+  "lat": 41.0086,
+  "lon": 28.9802,
+  "cafe_spot": "SW Imperial Forecourt Cloister (X=-2580, Y=-1385)",
+  "is_town": true,
+  "default_duel": true,
+  "monument": {
+    "historical_name": "Hagia Sophia Pendentive Basilica",
+    "city": "Istanbul",
+    "country": "Turkey",
+    "era_year": 537,
+    "kit_path": "engine/Content/Firebird/RawArt/HagiaSophia/kit.json",
+    "real_dimensions_m": {
+      "dome_diameter_m": 31.8,
+      "dome_apex_height_m": 55.6,
+      "nave_length_m": 82.0,
+      "total_width_m": 73.0,
+      "gallery_height_m": 12.2
+    },
+    "arena_dimensions_m": {
+      "dome_diameter_m": 22.4,
+      "dome_apex_height_m": 24.8,
+      "nave_length_m": 38.4,
+      "total_width_m": 28.8,
+      "gallery_height_m": 4.2
+    },
+    "scale_rule": "1:1 human colonnade bay pitch (4.8 m), Imperial Portal clearance (5.2 x 7.4 m), and playable 2nd-story Imperial Gallery height (4.2 m); 5-bay central nave + cascading semi-domes for crisp FPS verticality",
+    "aaa_tier": 1,
+    "nanite_enabled": true,
+    "weathered_materials": true,
+    "horizon_ring": true,
+    "reference_targets": [
+      "537 AD Anthemius & Isidore 22.4 m gold-mosaic pendentive dome riding on sunlit base clerestory windows",
+      "Two-story open walk-through Verd Antique green-marble and Imperial Porphyry nave colonnades",
+      "Low-hanging circular gilded-bronze Polycandelon ring chandeliers over the inlaid Omphalion coronation circle"
+    ],
+    "human_playtested": false
+  },
+  "place": {
+    "bounds_min": [-3200, -1400],
+    "bounds_max": [1880, 1400],
+    "enemy_sites": [
+      [-2360, -320, 118],
+      [-2360, 320, 118],
+      [-1180, 0, 118],
+      [-420, 0, 118],
+      [0, -480, 118],
+      [0, 480, 118],
+      [420, 0, 118],
+      [1340, 0, 118],
+      [0, -1140, 118],
+      [0, 1140, 118],
+      [0, 1020, 538],
+      [0, -1020, 538]
+    ],
+    "boss_sites": [
+      [-360, 0, 208],
+      [360, 0, 208]
+    ],
+    "pickups": [
+      [-2160, 0],
+      [-860, 0],
+      [0, 0],
+      [1080, 0],
+      [0, -1120],
+      [0, 1120]
+    ]
+  },
+  "menus": [
+    {
+      "mode": "Co-op",
+      "name": "Hagia Sophia",
+      "tag": "Constantinople 537",
+      "art": "hagia_sophia",
+      "tip": "Hold the golden Pendentive Basilica beneath the 24-window dome ring, low-hanging bronze polycandelon chandeliers, and Imperial Galleries.",
+      "move": "Flank through the open Verd Antique colonnade side aisles or climb the 20-step marble stairs to the Imperial Gallery. Press H to shift the sky clock.",
+      "local": "town_hagia_sophia",
+      "host": "host_town_hagia_sophia",
+      "rules": 1
+    },
+    {
+      "mode": "Duel",
+      "name": "Hagia Sophia",
+      "tag": "Constantinople 537",
+      "art": "hagia_sophia",
+      "tip": "Vertical 1v1 duel across the inlaid Omphalion coronation circle, open side-aisle colonnades, and 2nd-story Imperial Galleries.",
+      "move": "Seize the Imperial Gallery marble parapets to command the golden nave. First to three tags wins.",
+      "local": "town_hagia_sophia",
+      "host": "host_town_hagia_sophia",
+      "rules": 3
+    }
+  ],
+  "moments": [
+    {
+      "name": "hagia_sophia_dawn",
+      "pos": [-3160, -160, 142],
+      "yaw": 3,
+      "pitch": 12,
+      "hour": "dawn",
+      "label": "HAGIA SOPHIA  •  FORECOURT DAWN"
+    },
+    {
+      "name": "hagia_sophia_day",
+      "pos": [-3160, -160, 142],
+      "yaw": 3,
+      "pitch": 12,
+      "hour": "day",
+      "label": "HAGIA SOPHIA  •  RESTORED BASILICA"
+    },
+    {
+      "name": "hagia_sophia_dusk",
+      "pos": [-3160, -160, 142],
+      "yaw": 3,
+      "pitch": 12,
+      "hour": "dusk",
+      "label": "HAGIA SOPHIA  •  GOLDEN HORN DUSK"
+    },
+    {
+      "name": "hagia_sophia_night",
+      "pos": [-3160, -160, 142],
+      "yaw": 3,
+      "pitch": 12,
+      "hour": "night",
+      "label": "HAGIA SOPHIA  •  POLYCANDELON NIGHT"
+    },
+    {
+      "name": "hagia_sophia_dome",
+      "pos": [-1080, 0, 118],
+      "yaw": 0,
+      "pitch": 19,
+      "hour": "day",
+      "label": "HAGIA SOPHIA  •  PENDENTIVE DOME"
+    },
+    {
+      "name": "hagia_sophia_gallery",
+      "pos": [-160, 1060, 538],
+      "yaw": -42,
+      "pitch": -14,
+      "hour": "dusk",
+      "label": "HAGIA SOPHIA  •  IMPERIAL GALLERY"
+    }
+  ]
+}

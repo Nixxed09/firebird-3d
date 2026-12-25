@@ -1,0 +1,39 @@
+{
+  "schema": "gamesos/arch-kit/v1",
+  "kit_id": "hagia_sophia_basilica_0537",
+  "ue_material_dir": "/Game/Firebird/Materials/HagiaSophia",
+  "ue_mesh_dir": "/Game/Firebird/ArtKitV01/HagiaSophia",
+  "nanite": true,
+  "weathered_materials": true,
+  "conventions": {
+    "inward_face": "symmetric",
+    "origin": "bottom_center",
+    "bay_width_cm": 480.0,
+    "dome_diameter_cm": 2240.0,
+    "gallery_height_cm": 420.0
+  },
+  "builder_scripts": [
+    "tools/editor/import_hagia_sophia_kit.py",
+    "tools/editor/build_hagia_sophia.py"
+  ],
+  "pbr_materials": [
+    { "name": "M_HS_ByzantineBrick",     "texture_prefix": "T_HS_ByzantineBrick",     "albedo_range": [0.36, 0.80] },
+    { "name": "M_HS_ProconnesianMarble", "texture_prefix": "T_HS_ProconnesianMarble", "albedo_range": [0.40, 0.84] },
+    { "name": "M_HS_GoldMosaic",         "texture_prefix": "T_HS_GoldMosaic",         "albedo_range": [0.30, 0.76] },
+    { "name": "M_HS_VerdAntique",        "texture_prefix": "T_HS_VerdAntique",        "albedo_range": [0.14, 0.56] },
+    { "name": "M_HS_ImperialPorphyry",   "texture_prefix": "T_HS_ImperialPorphyry",   "albedo_range": [0.14, 0.54] },
+    { "name": "M_HS_OmphalionFloor",     "texture_prefix": "T_HS_OmphalionFloor",     "albedo_range": [0.30, 0.78] },
+    { "name": "M_HS_LeadDomeRoof",       "texture_prefix": "T_HS_LeadDomeRoof",       "albedo_range": [0.16, 0.55] }
+  ],
+  "meshes": [
+    { "name": "SM_HS_PendentiveDome", "fbx": "SM_HS_PendentiveDome.fbx", "complex_as_simple": false, "nanite": true },
+    { "name": "SM_HS_SemiDome",       "fbx": "SM_HS_SemiDome.fbx",       "complex_as_simple": false, "nanite": true },
+    { "name": "SM_HS_ByzantineBay",   "fbx": "SM_HS_ByzantineBay.fbx",   "complex_as_simple": true,  "nanite": true },
+    { "name": "SM_HS_ImperialFacade", "fbx": "SM_HS_ImperialFacade.fbx", "complex_as_simple": true,  "nanite": true },
+    { "name": "SM_HS_SpireTower",     "fbx": "SM_HS_SpireTower.fbx",     "complex_as_simple": false, "nanite": true },
+    { "name": "SM_HS_Polycandelon",   "fbx": "SM_HS_Polycandelon.fbx",   "complex_as_simple": false, "nanite": true },
+    { "name": "SM_HS_StandingLamp",   "fbx": "SM_HS_StandingLamp.fbx",   "complex_as_simple": false, "nanite": true },
+    { "name": "SM_HS_ImperialPulpit", "fbx": "SM_HS_ImperialPulpit.fbx", "complex_as_simple": true,  "nanite": true },
+    { "name": "SM_HS_MarbleParapet",  "fbx": "SM_HS_MarbleParapet.fbx",  "complex_as_simple": false, "nanite": true }
+  ]
+}

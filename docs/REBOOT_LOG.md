@@ -2,6 +2,24 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-25, late morning: Resurrected Monument #5 — Byzantine Hagia Sophia Pendentive Basilica (537 AD, Tier-1 AAA)
+
+**Phoenix said.** *"Continue"*
+
+**Did.**
+- **Resurrected Monument #5 — Byzantine Hagia Sophia Pendentive Basilica (`L_HagiaSophia`, 2nd Tier-1 AAA Monument):**
+  - Anchored at real Istanbul / Constantinople coordinates (`41.0086° N, 28.9802° E`) with 1:1 human colonnade bay pitch (`4.8 m`), `5.2 × 7.4 m` Imperial Portal clearance, and `4.2 m` playable 2nd-story Imperial Marble Galleries.
+  - Built 7 Byzantine PBR sets (`make_hagia_sophia_textures.py`: banded opus-mixtum brick, book-matched Proconnesian marble, 6th-century gold-leaf glass tesserae mosaic, desaturated Thessalian Verd Antique, royal Imperial Porphyry, Omphalion floor, weathered ribbed lead roof) and 9 smooth-shaded Blender FBXs (`make_hagia_sophia_meshes.py`: 22.4 m 24-ribbed gold-mosaic pendentive dome perched on 24 sunlit base clerestory windows, East/West cascading semi-domes, symmetric open walk-through 2-story Verd Antique & Porphyry colonnade bays, triple-portal Imperial Facade, four 32 m Constantinople spire towers, 8 low-hanging circular gilded-bronze Polycandelon ring chandeliers, standing oil lamps, carved marble pulpits, and gallery parapet screens).
+  - Imported all 9 FBXs with **UE 5.8 Nanite (`nanite=True`)**, 9 Weathered PBR materials (`aaa_material_kit.py`), and surrounded `L_HagiaSophia` (547 actors) with the 1888 Constantinople Horizon Ring (`old_world_horizon.py`).
+  - Pass 1 real swept-walk + visual review caught a gallery deck overhang at Step 17 (`X=-1140` -> shifted cleanly to `X=-1060`), horizontal tympanum medallions (rotated vertical flat against gold mosaic), and gallery shot motion blur (added standstill settle) — all fixed and proven on Pass 2.
+
+**Checked.**
+- **Automated / Bot-Played + Pixel-Audited (not yet human-played):**
+  - `FB_KIT_PREFLIGHT PASS [hagia_sophia_basilica_0537] (32 checks, 0 warnings)`, `FB_BUILD ok` (10.0 s), `FB_STYLE_GATE PASS (103/103)`.
+  - Live `ue-capture.ps1 -Scenario ashgate -Map /Game/Firebird/Maps/L_HagiaSophia` (`captures/ue/ashgate-20261225-100503-343-42528/`): **13/13 proofs PASS** (swept `imperial_portal_walk_into_basilica walked_to=(-1063,0,94)`, 20-step `imperial_gallery_walkable climbed_to=(-244,1018,514)`, 4-hour Istanbul sky clock, night curfew breach + persistence, SW Forecourt Café Déjà Vu).
+  - `FB_SELF_REVIEW PASS (8 shots, 0 defects)` + 2×2 `captures/previews/hagia_sophia-review-sheet.png` + `UI/Play/hagia_sophia.jpg`.
+  - `python tools/resurrection_audit.py --write --strict`: **5/5 monuments at 100% SOP compliance** (`galleria` & `hagia_sophia` = **Tier 1**; `barcelona`, `cathedral`, `rotunda` = Tier 0).
+
 ## 2026-12-25, morning: Old-World Monument Resurrection AAA System + Compliance Auditor + Milan Galleria Vittorio Emanuele II (1877, Tier-1 AAA)
 
 **Phoenix said.** *"keep resurrecting more Old-World cathedrals & palaces (e.g., Glass-Vaulted Milan Galleria / Crystal Palace Arcade, Byzantine Hagia Sophia Pendentive Basilica, or Sunken Cathedral Cloister & Catacomb Crypt); help us make a system for doing this and walking us all the way to aaa. So when were resurrecring these buildings we know how to achive tje best reaults for our steps and wjat model does what, and how we get realistic sizes and exact locations om buildings then continwlly bring in eveytbing needed to get to aaa wuality. Make sure the process is clear and we know if were following it"*
