@@ -76,6 +76,7 @@ struct FFBWorldDramaState
     int32 ConvoysPassed = 0;
     int32 DealsCut = 0;
     int32 DealsDefied = 0;
+    TSet<FString> ClearedContracts; // Persisted solved contracts unlocking Reckoner Conspiracy Clues in [U] Ledger
     TMap<FName, FName> FireStates;  // Persisted FBState:<node_id> phases across shifts & restarts
 };
 

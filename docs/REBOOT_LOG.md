@@ -2,6 +2,29 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-24, evening: Story Engine v1 Cross-Director Compilation + Epilogues + Object Custody + Dynamic Memory Callbacks (83/83 Voiced)
+
+**Phoenix said.** *"Check on all the other director files in the system ... can you see how this informs our story making logic"* → *"Make sure akl these story linkinf syztems are cross references so we xan compile a story making system. Maybe we need a story-engine, like we have design-engine. Yes build the upgrade"*
+
+**Did.**
+- **Compiled `story-engine` v1 Modeled on `design-engine` (`ProductOS/docs/STORY_ENGINE_ARCHITECTURE.md`, `ProductOS/GamesOS/tools/story-engine/{story_engine.py,directors.json,test_story_engine.py}`):**
+  - Cross-referenced all **7 ecosystem directors (21 files)** across `video-engine` (Story Studio Director, `story-frameworks.json`), `teneo-production` (Narrative Control Compiler & `STORYSCOPE`), `ProductOS/GamesOS` (`talk_director.py`, `talk_story.py`, `year-story.js`, `hollow_director.gd`, `keep_director.gd`, `BELLWAKE/DIRECTORS_VISION.md`), `TE-Movie` (`te-movie-believed-director`), and `firebird-ue`. Registered in `GamesOS/LOOKUP.md` and cross-linked from `docs/STORYTELLING_ENHANCEMENT_BIBLE.md`.
+  - Built deterministic Story Linter (`story_engine.py check-firebird --gate`) enforcing StoryScope anti-slop rules, speech pacing, physical artifact custody, quiet post-boss epilogues, dynamic memory callbacks, and 1:1 WAV/UE `.uasset` audio parity.
+- **Upgraded Firebird C++ With All 4 Cross-Director Storytelling Laws (`FBContract.h/.cpp`, `FirebirdHUD.cpp`):**
+  - **Quiet-After-Loud Warm Epilogues (Talk Director law):** Added `EpilogueRadio` on all 7 contracts — triggered cleanly once on contract victory (`radio_<id>_epilogue`) so every boss fight settles into a warm, human cool-down beat.
+  - **Dynamic Neighbor-Memory Callbacks (`One Year on Linden Street` law):** Added `FFBMemoryCallbackDef` (`FBContracts::MemoryCallbacks()`) with 6 callbacks wired live into Act III (`greatfire`) grounded in real `FBWorldDrama` history (`cleared_fire`, `cleared_canton`, `convoys_2`, `cleared_antkin`, `deals_cut`, `grudge_high`) — e.g. The Reckoner remarks if you took Syndicate brass earlier in the week.
+  - **Physical Conspiracy Object Custody (`Teneo Fiction OBJECT_STATE_TIMELINE` law):** Added `ArtifactName` on all 7 contracts and live custody badges (`AT LARGE` / `TRACED` / `RECOVERED`) on the `[U]` **RECKONER CONSPIRACY** board.
+  - **StoryScope Anti-Slop Polish:** Replaced Phoenix's preachy Act III line with concrete bell-grid physical detail (`Canton's bronze bell answering the Spire five miles across the water`).
+- **83 / 83 Voiced 1889 Radio Assets (`tools/gen_radio_voices.py`, `tools/ue-import-radio-voices.ps1`):**
+  - Updated `gen_radio_voices.py` to parse epilogues & memory callbacks directly from `FBContract.cpp`, synthesized the 13 new + 1 refreshed WAVs (`83` total, `562.9s` / 9.4 min), and imported all `13/13` new clips into `/Game/Firebird/Audio/Radio/` (`FB_RADIO_UASSETS=83/83`).
+
+**Checked.**
+- **C++ Compile (`BUILT` rung proven):** `tools/ue-build.ps1` succeeded cleanly (`Result: Succeeded`, `FB_BUILD ok`, `18.35s`, zero errors/warnings).
+- **UE Assets Verified on Disk:** `83 / 83` radio SoundWave `.uasset`s in `engine/Content/Firebird/Audio/Radio/` + `3 / 3` photoreal HUD portrait `.uasset`s in `engine/Content/Firebird/UI/Portraits/`.
+- **Audio QA:** Auditioned `radio_canton_epilogue.wav` (Elder Lin) and `radio_mem_reckoner_deal.wav` (Reckoner dynamic deal callback).
+- **Story Engine Gate & Unit Tests:** `story_engine.py directors` (`7/7` directors, `21/21` files, `0` missing), `story_engine.py check-firebird --gate` (`7` contracts, `6` memory callbacks, `83/83` WAV, `83/83` `.uasset`, `0` fails), `test_story_engine.py` (`4/4` tests OK).
+- **Not yet run:** Live PIE / packaged playthrough (`WORKS` rung) verifying Act III memory callbacks and post-boss epilogue playback in-game.
+
 ## 2026-12-24, afternoon: Act III Climax Contract 7 (`THE GREAT FIRE`) + Persistent `[U]` Reckoner Conspiracy Board + 70/70 Voiced Radio Assets
 
 **Phoenix said.** *"keep going hand me finished products"*

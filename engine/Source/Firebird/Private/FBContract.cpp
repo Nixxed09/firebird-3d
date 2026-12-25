@@ -29,6 +29,8 @@ namespace FBContracts
                 TEXT("CANTON QUARTER SAVED"),
                 TEXT("ELDER LIN: They stepped over three chests of silver for my grandfather's brass astrolabe — brace, their heavy's here!"),
                 TEXT("RECKONER: Item 14, Canton Quarter — celestial brass secured. Balance: 61%. Dispatching one Titan to audit the remainder."),
+                TEXT("ELDER LIN: The jasmine pot is still warm. Next time, finish your cup before you jump off my balcony."),
+                TEXT("Elder Lin's Brass Astrolabe"),
                 TEXT("ASHGATE CHRONICLE: \"CANTON MOON-GATE REOPENS AT NOON; SILK GUILD REPORTS HEIRLOOM ASTROLABE STOLEN\""),
                 TEXT("LEDGER CLUE 1 / 6  •  RED-CHALK TALLY #14 FOUND ON THE TEA HOUSE BEAM — SIGNED \"R.\""),
                 FVector(-580.f, -120.f, 208.f),
@@ -82,6 +84,8 @@ namespace FBContracts
                 TEXT("ASSAY BANK SECURED"),
                 TEXT("CLARA: Vault's holding, but their Foreman just rolled a Forge Titan straight through the Square arches!"),
                 TEXT("RECKONER: Gold is decorative; copper conducts the Reset. Thank you for holding the street while we cleared the cellar."),
+                TEXT("CLARA: Vault's locked, coffee's cold, and the bank manager suddenly remembers his own address. Good morning's work."),
+                TEXT("Square Copper Lightning Coils"),
                 TEXT("ASHGATE CHRONICLE: \"GOLD EXCHANGE SAVED — BUT TOWN SQUARE'S ANCIENT COPPER COILS VANISHED\""),
                 TEXT("LEDGER CLUE 2 / 6  •  VAULT BRIBE RECEIPT: \"CLEAR WATCH SHIFT — PAID IN ASH-STAMPED BULLION\""),
                 FVector(1500.f, 400.f, 208.f),
@@ -135,6 +139,8 @@ namespace FBContracts
                 TEXT("WATER LINE RESTORED"),
                 TEXT("CAPT. VANE: Eighty pounds on the gauge — hoses are roaring! Drop that Iron Colossus before it crushes my bridge!"),
                 TEXT("RECKONER: Dry canals reduce extinguishment variance by 84%. Captain Vane's devotion is noted — and overpriced."),
+                TEXT("CAPT. VANE: Hoses are coiled and the gauge sits steady at eighty. Come on — I owe you a dry coat and a hot bowl."),
+                TEXT("Red-Mercury Sluice Lock"),
                 TEXT("ASHGATE CHRONICLE: \"FIRE BRIGADE SAVES CANAL QUAY; VANE FINDS SLUICES JAMMED WITH FOUNDRY MERCURY\""),
                 TEXT("LEDGER CLUE 3 / 6  •  SLUICE LOCK TAGGED: \"FIRE TEST #3 — DRY TIME 11 MINUTES — R.\""),
                 FVector(-3950.f, 0.f, 208.f),
@@ -188,6 +194,8 @@ namespace FBContracts
                 TEXT("HARBOR QUAY DEFENDED"),
                 TEXT("HARBOR MASTER: Mooring tether's holding — brace yourself, a Bell Giant just tore straight through Customs!"),
                 TEXT("RECKONER: Miss Riley's margin notes on your flank habits are remarkably tidy. Let us test page nineteen against a Bell Giant."),
+                TEXT("HARBOR MASTER: Tide's turning and the barge didn't lose a single bar. I'm writing your names in the free-port log — in ink."),
+                TEXT("Riley's Page-19 Field Notebook"),
                 TEXT("ASHGATE CHRONICLE: \"MOORING SPIRE TETHER HOLDS ABOVE HARBOR; UNAUTHORIZED SIGNAL BOX SEIZED\""),
                 TEXT("LEDGER CLUE 4 / 6  •  TORN PAGE FROM RILEY'S NOTEBOOK ON THE WINCH: \"THEY KNOW HOW WE MOVE\""),
                 FVector(320.f, 200.f, 208.f),
@@ -241,6 +249,8 @@ namespace FBContracts
                 TEXT("BURIED SEALS DEFENDED"),
                 TEXT("ODO: The Deep Keepers heard your chord! Bring down that Rebuilder Iron Colossus before it shatters the tracks!"),
                 TEXT("RECKONER: Stratum minus-one was scheduled to stay silent until Tuesday. Closing the subterranean account now."),
+                TEXT("ODO: Put your boot on the rail. Hear that low C-sharp hum? That's the Deep Keepers saying thank you in bronze."),
+                TEXT("Ant-Kin Foundation Seal"),
                 TEXT("ASHGATE CHRONICLE: \"SUBWAY TREMORS CEASE AT DAWN; ANCIENT BRONZE SEALS FOUND LOCKED FROM BELOW\""),
                 TEXT("LEDGER CLUE 5 / 6  •  REBUILDER BLAST MAP DATED FOR FRIDAY: \"IGNITE FOUR CORNERS — POUR PLAIN BLOCKS\""),
                 FVector(0.f, 0.f, -1032.f),
@@ -294,6 +304,8 @@ namespace FBContracts
                 TEXT("HOME BLOCK SAVED"),
                 TEXT("CLARA: South barricade's splintering — Cartel Heavy in the courtyard! Hold our front porch!"),
                 TEXT("RECKONER: Ashgate is 97% counted. Remainder: one stubborn block and one bright flame. Let us settle the balance at your door."),
+                TEXT("PHOENIX: Every porch lantern on our block just clicked back on. Leave the red chalk on the door — let him see who lives here."),
+                TEXT("Twin Yards Cellar Ledger"),
                 TEXT("ASHGATE CHRONICLE: \"TWIN YARDS STANDS THROUGH CURFEW; NEIGHBORS SCRUB RED-CHALK MARKS OFF EVERY DOOR\""),
                 TEXT("LEDGER CLUE 6 / 6  •  FINAL ENTRY IN CELLAR: \"ASHGATE RESET — SUNSET TOMORROW — SIGN THE SKYLARK\""),
                 FVector(0.f, -560.f, 208.f),
@@ -347,6 +359,8 @@ namespace FBContracts
                 TEXT("THE GREAT FIRE BROKEN"),
                 TEXT("CLARA: Every pier is holding — look out! The Reckoner's flagship Bell Giant just dropped off The Skylark's gantry!"),
                 TEXT("RECKONER: Ashgate: 99% counted. Remainder... refuses to close. Error in column one. Sending the final weight myself."),
+                TEXT("CLARA: Sun's coming up over a quiet harbor. Vane's already arguing with Elder Lin about whose lanterns saved the quay."),
+                TEXT("The Skylark's Master Ledger"),
                 TEXT("ASHGATE CHRONICLE EXTRA: \"GREAT FIRE BROKEN AT HARBOR QUAY — ALL SIX QUARTERS STAND; THE SKYLARK FLEES THE BAY\""),
                 TEXT("LEDGER CLOSED  •  ASHGATE REMAINS UNCOUNTABLE  •  THE BELLS STILL RING"),
                 FVector(320.f, 200.f, 208.f),
@@ -384,12 +398,43 @@ namespace FBContracts
                         TEXT("RINGING BELL GRID"),
                         FVector(-175.f, -240.f, 370.f), 340.f, 3.5f, 8, 3,
                         TEXT("ODO: Climb the Brass Mooring Spire and strike the master chord! Every bell from Canton to Twin Yards is waiting to sing back!"),
-                        TEXT("PHOENIX: Hear that? Six districts ringing in harmony. You can't write off a city that refuses to forget!")
+                        TEXT("PHOENIX: Hear that? Canton's bronze bell just answered the Spire — five miles across the water, right on beat.")
                     }
                 }
             }
         };
         return All;
+    }
+
+    const TArray<FFBMemoryCallbackDef>& MemoryCallbacks()
+    {
+        static const TArray<FFBMemoryCallbackDef> Mem = {
+            {
+                TEXT("vane_sluices"), 0, TEXT("cleared_fire"),
+                TEXT("CAPT. VANE: You gave me my canal sluices back last shift — every pump on this wharf is roaring because of you.")
+            },
+            {
+                TEXT("lin_weavers"), 1, TEXT("cleared_canton"),
+                TEXT("ELDER LIN: You brought my tea-house weavers down off that balcony alive. Tonight Canton lights the whole pier for you.")
+            },
+            {
+                TEXT("harbor_convoys"), 2, TEXT("convoys_2"),
+                TEXT("HARBOR MASTER: Heard you wrecked cartel wagons across the bridges — glad that arm is on our East Crane tonight.")
+            },
+            {
+                TEXT("odo_antkin"), 3, TEXT("cleared_antkin"),
+                TEXT("ODO: You kept faith down in Stratum minus-one — the Ant-Kin just struck the lower foundation bell right under our boots!")
+            },
+            {
+                TEXT("reckoner_deal"), 100, TEXT("deals_cut"),
+                TEXT("RECKONER: Curious. You took Syndicate brass earlier this week, yet you choose to stand in the rain on this pier.")
+            },
+            {
+                TEXT("clara_grudge"), 100, TEXT("grudge_high"),
+                TEXT("CLARA: Half the harbor syndicates swore a blood grudge against you — and not one of them dared cross our line tonight.")
+            }
+        };
+        return Mem;
     }
 
     int32 Count() { return Table().Num(); }

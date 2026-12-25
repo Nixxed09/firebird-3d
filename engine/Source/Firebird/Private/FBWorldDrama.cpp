@@ -37,11 +37,12 @@ namespace FBWorldDrama
 
     static FName FireNodeForContract(const FString& ContractId)
     {
-        if (ContractId == TEXT("canton")) return FName(TEXT("canton_silk_guildhouse"));
-        if (ContractId == TEXT("bank"))   return FName(TEXT("square_south_arcade"));
-        if (ContractId == TEXT("fire"))   return FName(TEXT("canal_sluice_bridge"));
-        if (ContractId == TEXT("harbor")) return FName(TEXT("harbor_west_customs"));
-        if (ContractId == TEXT("twin"))   return FName(TEXT("hanseatic_sun_house"));
+        if (ContractId == TEXT("canton"))    return FName(TEXT("canton_silk_guildhouse"));
+        if (ContractId == TEXT("bank"))      return FName(TEXT("square_south_arcade"));
+        if (ContractId == TEXT("fire"))      return FName(TEXT("canal_sluice_bridge"));
+        if (ContractId == TEXT("harbor"))    return FName(TEXT("harbor_west_customs"));
+        if (ContractId == TEXT("twin"))      return FName(TEXT("hanseatic_sun_house"));
+        if (ContractId == TEXT("greatfire")) return FName(TEXT("harbor_west_customs"));
         return NAME_None;
     }
 
@@ -188,6 +189,12 @@ namespace FBWorldDrama
             S.HotContractIndex, S.bTurfWarActive ? 1 : 0,
             S.ConvoysIntercepted, S.ConvoysPassed, S.DealsCut, S.DealsDefied,
             *S.LastOutcomeNote.Replace(TEXT("\r"), TEXT(" ")).Replace(TEXT("\n"), TEXT(" ")));
+        if (!S.ClearedContracts.IsEmpty())
+        {
+            TArray<FString> Sorted = S.ClearedContracts.Array();
+            Sorted.Sort();
+            Out += FString::Printf(TEXT("cleared=%s\r\n"), *FString::Join(Sorted, TEXT(",")));
+        }
         for (const auto& Pair : S.FireStates)
             if (!Pair.Key.IsNone() && !Pair.Value.IsNone())
                 Out += FString::Printf(TEXT("fire_%s=%s\r\n"), *Pair.Key.ToString(), *Pair.Value.ToString());
@@ -220,6 +227,16 @@ namespace FBWorldDrama
         {
             if (Line.StartsWith(TEXT("last_note=")))
                 S.LastOutcomeNote = Line.Mid(10).TrimStartAndEnd();
+            else if (Line.StartsWith(TEXT("cleared=")))
+            {
+                TArray<FString> Ids;
+                Line.Mid(8).ParseIntoArray(Ids, TEXT(","), true);
+                for (const FString& Cid : Ids)
+                {
+                    const FString Clean = Cid.TrimStartAndEnd().ToLower();
+                    if (!Clean.IsEmpty()) S.ClearedContracts.Add(Clean);
+                }
+            }
             else if (Line.StartsWith(TEXT("fire_")))
             {
                 FString K, V;
@@ -289,6 +306,8 @@ namespace FBWorldDrama
                 W += S.RebuilderReadiness / 2 + FMath::Max(0, 30 - S.AntKinTrust);
             else if (Id == TEXT("twin"))
                 W += S.SyndicateGrudge / 2 + S.RebuilderReadiness / 3;
+            else if (Id == TEXT("greatfire"))
+                W += S.RebuilderReadiness / 2 + S.ClearedContracts.Num() * 14;
             Weights[i] = FMath::Max(5, W);
         }
 
@@ -321,6 +340,8 @@ namespace FBWorldDrama
             S.Headline = TEXT("HOT DISPATCH: GOLD BARGE DOCKED UNDER MOORING SPIRE  •  RIVAL CREWS SWARMING PIERS");
         else if (HotId == TEXT("twin"))
             S.Headline = TEXT("HOT DISPATCH: RHENISH CELLAR CARTEL HIT TWIN YARDS AT CURFEW  •  DEFEND YOUR HOME BLOCK");
+        else if (HotId == TEXT("greatfire"))
+            S.Headline = TEXT("ACT III FLASHPOINT: THE SKYLARK DESCENDS OVER HARBOR QUAY  •  ALL SIX QUARTERS RALLYING");
         else
             S.Headline = TEXT("HOT DISPATCH: DEEP TREMORS UNDER CENTRAL STATION  •  ANT-KIN CLASHING WITH REBUILDER SAPPERS");
 
@@ -386,6 +407,25 @@ namespace FBWorldDrama
             S.LastOutcomeNote = bWon
                 ? TEXT("LAST SHIFT: TWIN YARDS HELD  •  SUN HOUSE RESTORED  •  CELLAR CARTEL DRIVEN BACK")
                 : TEXT("LAST SHIFT: SUN HOUSE BURNED  •  REBUILDERS CLAIMED THE HOME BLOCK");
+        }
+        else if (ContractId == TEXT("greatfire"))
+        {
+            S.WatchTrust = Clamp100(S.WatchTrust + 25 * Sign, -100, 100);
+            S.CantonTrust = Clamp100(S.CantonTrust + 20 * Sign, -100, 100);
+            S.FireBrigadeTrust = Clamp100(S.FireBrigadeTrust + 25 * Sign, -100, 100);
+            S.AntKinTrust = Clamp100(S.AntKinTrust + 20 * Sign, -100, 100);
+            S.RebuilderReadiness = Clamp100(S.RebuilderReadiness + (bWon ? -40 : 25));
+            S.LastOutcomeNote = bWon
+                ? TEXT("LAST SHIFT: THE GREAT FIRE BROKEN  •  ALL SIX QUARTERS STAND  •  THE SKYLARK FLED THE BAY")
+                : TEXT("LAST SHIFT: HARBOR QUAY BURNING  •  THE RECKONER'S RESET ENGINE ADVANCES");
+        }
+
+        if (bWon && !ContractId.IsEmpty())
+        {
+            S.ClearedContracts.Add(ContractId.ToLower());
+            const int32 Idx = FBContracts::FindById(ContractId);
+            if (Idx != INDEX_NONE && FBContracts::Get(Idx).ChronicleHeadline && FBContracts::Get(Idx).ChronicleHeadline[0])
+                PushEvent(FBContracts::Get(Idx).ChronicleHeadline);
         }
 
         // Persist building restoration vs. plain Rebuilder takeover for the contract's landmark node!

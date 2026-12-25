@@ -3,8 +3,9 @@
 The story of the "better than Doom and Duke" Firebird. It stays inside the
 canon in `STYLE_GUIDE.md`, `THEME_ALIGNMENT.md` (dragon-age-earth),
 `LILA_ALIGNMENT.md`, GamesOS `theme-packs/OLD_EARTH_CANON.md`,
-`theme-packs/hidden-cycle-earth` (the Overseer as a forecasting director) and
-`ai-infusion/RILEY_BOSS_SPEC.md`. Levels still follow
+`theme-packs/hidden-cycle-earth` (the Overseer as a forecasting director),
+`ai-infusion/RILEY_BOSS_SPEC.md`, and the unified Living-Port voice & contract
+conspiracy bible in [STORYTELLING_ENHANCEMENT_BIBLE.md](STORYTELLING_ENHANCEMENT_BIBLE.md). Levels still follow
 `games/LEVEL_DESIGN_CONTRACT.md`. This file says *what happens and why*; each
 level's brief in `v2/docs/LEVELS.md` (later the UE5 project's `docs/LEVELS.md`)
 says how it plays.

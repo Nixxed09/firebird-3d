@@ -1,0 +1,583 @@
+[
+  {
+    "name": "radio_canton_s0_a",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 6.78,
+    "line": "CLARA: Morning jasmine at Elder Lin's before watch shift \u2014 enjoy five quiet minutes while Ashgate lets us."
+  },
+  {
+    "name": "radio_canton_s0_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 5.07,
+    "line": "PHOENIX: Deal. Though if you hear the Moon-Gate chains rattle, I'm drinking mine on the run."
+  },
+  {
+    "name": "radio_canton_s1_a",
+    "speaker": "ELDER LIN",
+    "voice": "en-HK-SamNeural",
+    "duration_sec": 6.66,
+    "line": "ELDER LIN: Raiders bolted the Moon-Gate! They've locked my tea-house weavers on the northwest balcony!"
+  },
+  {
+    "name": "radio_canton_s1_b",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 5.58,
+    "line": "CLARA: Men who bolt the exits before drawing steel aren't street thieves. Move up the stairs!"
+  },
+  {
+    "name": "radio_canton_s2_a",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 7.31,
+    "line": "RILEY: Balcony clear \u2014 wait, Red-Lantern runners just jumped the raiders in Moon-Gate Alley! Grab our second neighbor!"
+  },
+  {
+    "name": "radio_canton_s2_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 3.67,
+    "line": "PHOENIX: Let the crews bleed each other. Keep our people breathing."
+  },
+  {
+    "name": "radio_canton_s3_a",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 6.12,
+    "line": "CLARA: Two safe! Elder Lin's pinned in the Silk Guild loft \u2014 they're prying something off the rafters!"
+  },
+  {
+    "name": "radio_canton_s3_b",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 6.6,
+    "line": "RILEY: Hold on \u2014 there's a fresh red-chalk tally mark on that beam. Same handwriting as the harbor reports."
+  },
+  {
+    "name": "radio_canton_boss",
+    "speaker": "ELDER LIN",
+    "voice": "en-HK-SamNeural",
+    "duration_sec": 6.65,
+    "line": "ELDER LIN: They stepped over three chests of silver for my grandfather's brass astrolabe \u2014 brace, their heavy's here!"
+  },
+  {
+    "name": "radio_canton_reckoner",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 10.74,
+    "line": "RECKONER: Item 14, Canton Quarter \u2014 celestial brass secured. Balance: 61%. Dispatching one Titan to audit the remainder."
+  },
+  {
+    "name": "radio_canton_epilogue",
+    "speaker": "ELDER LIN",
+    "voice": "en-HK-SamNeural",
+    "duration_sec": 7.2,
+    "line": "ELDER LIN: The jasmine pot is still warm. Next time, finish your cup before you jump off my balcony."
+  },
+  {
+    "name": "radio_bank_s0_a",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 8.62,
+    "line": "CLARA: Meet me by the Square Fountain. The bank manager dismissed my morning Watch detail an hour early \u2014 I don't like quiet banks."
+  },
+  {
+    "name": "radio_bank_s0_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 5.66,
+    "line": "PHOENIX: Nobody pays off a marshal shift for a routine bullion count. Let's check the North Arcade."
+  },
+  {
+    "name": "radio_bank_s1_a",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 5.9,
+    "line": "CLARA: There it is \u2014 alarm bells! Armed crew just blew the Assay Bank shutters in the North Arcade!"
+  },
+  {
+    "name": "radio_bank_s1_b",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 7.06,
+    "line": "RILEY: Wait \u2014 two different coats in there! Syndicate muscle at the front, gray Rebuilders slipping out the back!"
+  },
+  {
+    "name": "radio_bank_s2_a",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 7.14,
+    "line": "RILEY: Vault's clear, but haulers are sprinting chests across the East Terrace \u2014 and the Rebuilders are shooting at their own hired crew!"
+  },
+  {
+    "name": "radio_bank_s2_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 4.53,
+    "line": "PHOENIX: Classic clean-up. Pin the chests down before they hit the tramway!"
+  },
+  {
+    "name": "radio_bank_s3_a",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 8.13,
+    "line": "ODO: Forget the gold \u2014 they wrapped our Square's old copper bell-coils in velvet on top of the bullion! Stop that South Arcade wagon!"
+  },
+  {
+    "name": "radio_bank_s3_b",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 5.6,
+    "line": "CLARA: The robbery was smoke. Somebody's stripping Ashgate's lightning grid piece by piece."
+  },
+  {
+    "name": "radio_bank_boss",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 5.59,
+    "line": "CLARA: Vault's holding, but their Foreman just rolled a Forge Titan straight through the Square arches!"
+  },
+  {
+    "name": "radio_bank_reckoner",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 7.08,
+    "line": "RECKONER: Gold is decorative; copper conducts the Reset. Thank you for holding the street while we cleared the cellar."
+  },
+  {
+    "name": "radio_bank_epilogue",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 7.13,
+    "line": "CLARA: Vault's locked, coffee's cold, and the bank manager suddenly remembers his own address. Good morning's work."
+  },
+  {
+    "name": "radio_fire_s0_a",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 8.56,
+    "line": "CAPT. VANE: Glad you made it before dusk, friend. My brass gauge just dropped from eighty pounds to dead zero \u2014 and there isn't a leak on the quay."
+  },
+  {
+    "name": "radio_fire_s0_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 4.72,
+    "line": "PHOENIX: If the water died before a match was struck, somebody's planning a bonfire."
+  },
+  {
+    "name": "radio_fire_s1_a",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 7.99,
+    "line": "CAPT. VANE: Smoke on the West Quay! Torchmen packed the sluice teeth with red foundry mercury \u2014 break their grip and crank it open!"
+  },
+  {
+    "name": "radio_fire_s1_b",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 6.07,
+    "line": "CAPT. VANE: Forty pounds of pressure is all that stands between this canal and a funeral. Turn that wheel!"
+  },
+  {
+    "name": "radio_fire_s2_a",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 7.82,
+    "line": "CAPT. VANE: Half pressure! Look \u2014 the local canal crew just realized the Torchmen mean to burn their own homes and turned on 'em!"
+  },
+  {
+    "name": "radio_fire_s2_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 5.42,
+    "line": "PHOENIX: Good \u2014 let 'em fight. Push over the South Footbridge and free the second pump!"
+  },
+  {
+    "name": "radio_fire_s3_a",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 5.62,
+    "line": "RILEY: Rebuilder marksmen on the East Bank are pinning Vane's pump crew \u2014 flush them out and throw the main!"
+  },
+  {
+    "name": "radio_fire_s3_b",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 6.4,
+    "line": "CAPT. VANE: Nobody torches a canal with foundry paste for loot. They were timing how fast Ashgate burns dry."
+  },
+  {
+    "name": "radio_fire_boss",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 7.21,
+    "line": "CAPT. VANE: Eighty pounds on the gauge \u2014 hoses are roaring! Drop that Iron Colossus before it crushes my bridge!"
+  },
+  {
+    "name": "radio_fire_reckoner",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 8.41,
+    "line": "RECKONER: Dry canals reduce extinguishment variance by 84%. Captain Vane's devotion is noted \u2014 and overpriced."
+  },
+  {
+    "name": "radio_fire_epilogue",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 7.14,
+    "line": "CAPT. VANE: Hoses are coiled and the gauge sits steady at eighty. Come on \u2014 I owe you a dry coat and a hot bowl."
+  },
+  {
+    "name": "radio_harbor_s0_a",
+    "speaker": "HARBOR MASTER",
+    "voice": "en-AU-WilliamNeural",
+    "duration_sec": 7.54,
+    "line": "HARBOR MASTER: Morning bullion barge just tied up beneath The Skylark. Walk the quay with us \u2014 tide's quiet, which makes my knees itch."
+  },
+  {
+    "name": "radio_harbor_s0_b",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 7.03,
+    "line": "RILEY: Wait... that airship's shadow hasn't drifted a single yard in twenty minutes. Somebody's watching the piers."
+  },
+  {
+    "name": "radio_harbor_s1_a",
+    "speaker": "HARBOR MASTER",
+    "voice": "en-AU-WilliamNeural",
+    "duration_sec": 5.66,
+    "line": "HARBOR MASTER: Raiders over the West Pier pilings! Keep those wharf-rats off Ashgate's bullion crates!"
+  },
+  {
+    "name": "radio_harbor_s1_b",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 5.17,
+    "line": "CLARA: Hold the crane lane \u2014 they're moving in disciplined pairs, not a drunken raid."
+  },
+  {
+    "name": "radio_harbor_s2_a",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 5.83,
+    "line": "PHOENIX: West Pier's ours \u2014 second crew's swarming the East Crane Deck to box in the Harbor Master!"
+  },
+  {
+    "name": "radio_harbor_s2_b",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 6.91,
+    "line": "RILEY: Listen to their brass whistles! Those are MY bell-flank callouts \u2014 they've got my stolen field notebook!"
+  },
+  {
+    "name": "radio_harbor_s3_a",
+    "speaker": "HARBOR MASTER",
+    "voice": "en-AU-WilliamNeural",
+    "duration_sec": 5.9,
+    "line": "HARBOR MASTER: Cut that mooring cable and forty tons of ballast drops straight through Customs! Get up the Spire!"
+  },
+  {
+    "name": "radio_harbor_s3_b",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 5.33,
+    "line": "RILEY: Don't fight the same angle twice \u2014 he's timing every dash you made in Canton and the Square!"
+  },
+  {
+    "name": "radio_harbor_boss",
+    "speaker": "HARBOR MASTER",
+    "voice": "en-AU-WilliamNeural",
+    "duration_sec": 5.34,
+    "line": "HARBOR MASTER: Mooring tether's holding \u2014 brace yourself, a Bell Giant just tore straight through Customs!"
+  },
+  {
+    "name": "radio_harbor_reckoner",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 8.1,
+    "line": "RECKONER: Miss Riley's margin notes on your flank habits are remarkably tidy. Let us test page nineteen against a Bell Giant."
+  },
+  {
+    "name": "radio_harbor_epilogue",
+    "speaker": "HARBOR MASTER",
+    "voice": "en-AU-WilliamNeural",
+    "duration_sec": 6.76,
+    "line": "HARBOR MASTER: Tide's turning and the barge didn't lose a single bar. I'm writing your names in the free-port log \u2014 in ink."
+  },
+  {
+    "name": "radio_antkin_s0_a",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 8.82,
+    "line": "ODO: Last night train's tucked in the west tunnel. Put your hand on the rail \u2014 hear that C-sharp hum? Something's drilling into bronze."
+  },
+  {
+    "name": "radio_antkin_s0_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 5.03,
+    "line": "PHOENIX: If the old bells under the subway are singing at midnight, it isn't for a festival."
+  },
+  {
+    "name": "radio_antkin_s1_a",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 7.31,
+    "line": "ODO: Blast charges! Rebuilder sappers just cracked an Ant-Kin gallery \u2014 and the Deep Keepers are tearing into them!"
+  },
+  {
+    "name": "radio_antkin_s1_b",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 6.61,
+    "line": "ODO: Don't mistake who started this! The Ant-Kin remember the last Reset \u2014 they're bracing our foundation bell!"
+  },
+  {
+    "name": "radio_antkin_s2_a",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 6.5,
+    "line": "RILEY: Crossfire in the south culvert! Sappers are planting thermite right on the copper resonance conduit!"
+  },
+  {
+    "name": "radio_antkin_s2_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 4.71,
+    "line": "PHOENIX: Clear the culvert and pull those charges before Stratum minus-one caves in!"
+  },
+  {
+    "name": "radio_antkin_s3_a",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 7.68,
+    "line": "ODO: Ride the pneumatic vents to the Brass Overpass! Hold the rail-bell so the Ant-Kin hear we're friends and bolt the lower gates!"
+  },
+  {
+    "name": "radio_antkin_s3_b",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 7.39,
+    "line": "RILEY: Wait \u2014 look at the sapper map on the grate. Four corner ignition points across Ashgate... dated for tomorrow night!"
+  },
+  {
+    "name": "radio_antkin_boss",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 6.72,
+    "line": "ODO: The Deep Keepers heard your chord! Bring down that Rebuilder Iron Colossus before it shatters the tracks!"
+  },
+  {
+    "name": "radio_antkin_reckoner",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 7.23,
+    "line": "RECKONER: Stratum minus-one was scheduled to stay silent until Tuesday. Closing the subterranean account now."
+  },
+  {
+    "name": "radio_antkin_epilogue",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 7.47,
+    "line": "ODO: Put your boot on the rail. Hear that low C-sharp hum? That's the Deep Keepers saying thank you in bronze."
+  },
+  {
+    "name": "radio_twin_s0_a",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 9.06,
+    "line": "CLARA: Long shift. Let's cut through the Bell-Shrine courtyard before curfew \u2014 wait. Why did every porch lantern on our block just go dark?"
+  },
+  {
+    "name": "radio_twin_s0_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 5.3,
+    "line": "PHOENIX: Look at our front door. Fresh red chalk. We just became personal business."
+  },
+  {
+    "name": "radio_twin_s1_a",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 6.85,
+    "line": "CLARA: Rhenish Cartel hit Sun House with fire-oil! Take the second-floor gallery before they torch the shutters!"
+  },
+  {
+    "name": "radio_twin_s1_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 4.73,
+    "line": "PHOENIX: Tea can wait till dawn. Nobody burns our neighbors out of their own beds."
+  },
+  {
+    "name": "radio_twin_s2_a",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 7.64,
+    "line": "RILEY: Cellar hatches are wide open! The Bung-Hammer Coopers realized they were hired to burn their own block and turned on the Cartel!"
+  },
+  {
+    "name": "radio_twin_s2_b",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 5.95,
+    "line": "ODO: Good lads! Drop into the cellar and grab whatever ledger that Cartel captain is carrying!"
+  },
+  {
+    "name": "radio_twin_s3_a",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 6.4,
+    "line": "ODO: Across the high timber bridge to Moon House! Sweep the eaves before the wind carries sparks to the market!"
+  },
+  {
+    "name": "radio_twin_s3_b",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 7.44,
+    "line": "CLARA: We've got the cellar ledger. Every raid, every missing coil, every dry canal \u2014 it all signs back to The Skylark."
+  },
+  {
+    "name": "radio_twin_boss",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 6.4,
+    "line": "CLARA: South barricade's splintering \u2014 Cartel Heavy in the courtyard! Hold our front porch!"
+  },
+  {
+    "name": "radio_twin_reckoner",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 10.13,
+    "line": "RECKONER: Ashgate is 97% counted. Remainder: one stubborn block and one bright flame. Let us settle the balance at your door."
+  },
+  {
+    "name": "radio_twin_epilogue",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 7.48,
+    "line": "PHOENIX: Every porch lantern on our block just clicked back on. Leave the red chalk on the door \u2014 let him see who lives here."
+  },
+  {
+    "name": "radio_greatfire_s0_a",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 9.14,
+    "line": "CLARA: Six quarters answered the bell. Vane's fire-pumper is on the wharf, Elder Lin's lanterns lit the lanes, and Odo's Ant-Kin braced the vaults."
+  },
+  {
+    "name": "radio_greatfire_s0_b",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 6.71,
+    "line": "CAPT. VANE: Eighty pounds on every hose and a whole city at our backs. Let the bastard try to burn Ashgate tonight!"
+  },
+  {
+    "name": "radio_greatfire_s1_a",
+    "speaker": "ELDER LIN",
+    "voice": "en-HK-SamNeural",
+    "duration_sec": 8.25,
+    "line": "ELDER LIN: Canton silk-lanterns are up \u2014 the whole harbor can see them coming! Break the Rebuilder torch line on the West Pier!"
+  },
+  {
+    "name": "radio_greatfire_s1_b",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 4.96,
+    "line": "CAPT. VANE: Push 'em off the timber pilings! Keep that fire-oil out of our canal wind!"
+  },
+  {
+    "name": "radio_greatfire_s2_a",
+    "speaker": "HARBOR MASTER",
+    "voice": "en-AU-WilliamNeural",
+    "duration_sec": 6.29,
+    "line": "HARBOR MASTER: They're lowering incendiary ballast onto the East Crane Deck! Cut their rigging before the warehouse catches!"
+  },
+  {
+    "name": "radio_greatfire_s2_b",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 7.32,
+    "line": "RILEY: He's broadcasting my page-nineteen timings straight from The Skylark's bridge \u2014 break pattern, don't fight the same angle twice!"
+  },
+  {
+    "name": "radio_greatfire_s3_a",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 7.19,
+    "line": "ODO: Climb the Brass Mooring Spire and strike the master chord! Every bell from Canton to Twin Yards is waiting to sing back!"
+  },
+  {
+    "name": "radio_greatfire_s3_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 6.93,
+    "line": "PHOENIX: Hear that? Canton's bronze bell just answered the Spire \u2014 five miles across the water, right on beat."
+  },
+  {
+    "name": "radio_greatfire_boss",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 6.83,
+    "line": "CLARA: Every pier is holding \u2014 look out! The Reckoner's flagship Bell Giant just dropped off The Skylark's gantry!"
+  },
+  {
+    "name": "radio_greatfire_reckoner",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 11.21,
+    "line": "RECKONER: Ashgate: 99% counted. Remainder... refuses to close. Error in column one. Sending the final weight myself."
+  },
+  {
+    "name": "radio_greatfire_epilogue",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 7.01,
+    "line": "CLARA: Sun's coming up over a quiet harbor. Vane's already arguing with Elder Lin about whose lanterns saved the quay."
+  },
+  {
+    "name": "radio_mem_vane_sluices",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 6.23,
+    "line": "CAPT. VANE: You gave me my canal sluices back last shift \u2014 every pump on this wharf is roaring because of you."
+  },
+  {
+    "name": "radio_mem_lin_weavers",
+    "speaker": "ELDER LIN",
+    "voice": "en-HK-SamNeural",
+    "duration_sec": 7.53,
+    "line": "ELDER LIN: You brought my tea-house weavers down off that balcony alive. Tonight Canton lights the whole pier for you."
+  },
+  {
+    "name": "radio_mem_harbor_convoys",
+    "speaker": "HARBOR MASTER",
+    "voice": "en-AU-WilliamNeural",
+    "duration_sec": 5.42,
+    "line": "HARBOR MASTER: Heard you wrecked cartel wagons across the bridges \u2014 glad that arm is on our East Crane tonight."
+  },
+  {
+    "name": "radio_mem_odo_antkin",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 6.27,
+    "line": "ODO: You kept faith down in Stratum minus-one \u2014 the Ant-Kin just struck the lower foundation bell right under our boots!"
+  },
+  {
+    "name": "radio_mem_reckoner_deal",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 6.55,
+    "line": "RECKONER: Curious. You took Syndicate brass earlier this week, yet you choose to stand in the rain on this pier."
+  },
+  {
+    "name": "radio_mem_clara_grudge",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 6.43,
+    "line": "CLARA: Half the harbor syndicates swore a blood grudge against you \u2014 and not one of them dared cross our line tonight."
+  }
+]

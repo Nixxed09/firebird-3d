@@ -2,7 +2,7 @@
 
 > **Phoenix's Direction (2026-12-17):** Ashgate isn't just a warzone you drop into — **you live here.** It's a bustling 1870–1906 global free-trade port *and* a tight-knit small town at the same time. You wake up in your neighborhood, grocery shop in the Grand Market, grab tea in the Canton Quarter, commute on the pneumatic subway, and hang out with friends. Because so much gold, silk, tea, and old-world brass flows through the port, looters and raiders are always testing the town. You work as a trusted local fixer/deputy on friendly terms with the Sheriff's staff, the Fire Brigade, Harbor Customs, and every guild merchant — and your friends join you for jobs (or are already hanging out with you when trouble breaks out).
 
-This document sits alongside [MASTER_NODE_ROADMAP.md](MASTER_NODE_ROADMAP.md), [PRIMITIVES_REFERENCE.md](PRIMITIVES_REFERENCE.md), [ASHGATE_BIOMES_AND_CULTURES.md](ASHGATE_BIOMES_AND_CULTURES.md), [ASHGATE_FACTIONS_AND_WORLD_SCALE.md](ASHGATE_FACTIONS_AND_WORLD_SCALE.md), [WORLD_PLAN.md](WORLD_PLAN.md), [MAP_LOGIC_BIBLE.md](MAP_LOGIC_BIBLE.md), [SETTING_BRIEF.md](SETTING_BRIEF.md), and [STORY_BIBLE.md](STORY_BIBLE.md).
+This document sits alongside [STORYTELLING_ENHANCEMENT_BIBLE.md](STORYTELLING_ENHANCEMENT_BIBLE.md), [MASTER_NODE_ROADMAP.md](MASTER_NODE_ROADMAP.md), [PRIMITIVES_REFERENCE.md](PRIMITIVES_REFERENCE.md), [ASHGATE_BIOMES_AND_CULTURES.md](ASHGATE_BIOMES_AND_CULTURES.md), [ASHGATE_FACTIONS_AND_WORLD_SCALE.md](ASHGATE_FACTIONS_AND_WORLD_SCALE.md), [WORLD_PLAN.md](WORLD_PLAN.md), [MAP_LOGIC_BIBLE.md](MAP_LOGIC_BIBLE.md), [SETTING_BRIEF.md](SETTING_BRIEF.md), and [STORY_BIBLE.md](STORY_BIBLE.md).
 
 ---
 

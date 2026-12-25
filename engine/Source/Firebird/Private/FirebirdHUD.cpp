@@ -1191,6 +1191,23 @@ void AFirebirdHUD::DrawHUD()
                         const FName ReckCue(*FString::Printf(TEXT("radio_%s_reckoner"), Hall->Contract().Id));
                         QueueSay(Hall->Contract().ReckonerBossRadio, 6.2f, FBUI::Blood, ReckCue);
                     }
+                    // Dynamic Neighbor-Memory Callback in Act III (greatfire) grounded in real FBWorldDrama state
+                    if (FCString::Stricmp(Hall->Contract().Id, TEXT("greatfire")) == 0)
+                    {
+                        const FFBWorldDramaState& Drama = FBWorldDrama::State();
+                        for (const FFBMemoryCallbackDef& Mem : FBContracts::MemoryCallbacks())
+                        {
+                            if (Mem.StageSlot != 100) continue;
+                            const bool bMatch = (FCString::Stricmp(Mem.TriggerKey, TEXT("deals_cut")) == 0 && Drama.DealsCut > 0)
+                                || (FCString::Stricmp(Mem.TriggerKey, TEXT("grudge_high")) == 0 && Drama.DealsCut == 0 && Drama.SyndicateGrudge >= 45);
+                            if (bMatch)
+                            {
+                                const FName MemCue(*FString::Printf(TEXT("radio_mem_%s"), Mem.Id));
+                                QueueSay(Mem.Radio, 5.6f, SpeakerTone(Mem.Radio), MemCue);
+                                break;
+                            }
+                        }
+                    }
                 }
                 else
                 {
@@ -1244,7 +1261,27 @@ void AFirebirdHUD::DrawHUD()
                 const FString Line = St.Radio;
                 const FName CueA(*FString::Printf(TEXT("radio_%s_s%d_a"), Hall->Contract().Id, Hall->Step));
                 Say(Line, 5.4f, SpeakerTone(Line), CueA);
-                if (St.FollowUpRadio && St.FollowUpRadio[0])
+                bool bQueuedMem = false;
+                if (FCString::Stricmp(Hall->Contract().Id, TEXT("greatfire")) == 0)
+                {
+                    const FFBWorldDramaState& Drama = FBWorldDrama::State();
+                    for (const FFBMemoryCallbackDef& Mem : FBContracts::MemoryCallbacks())
+                    {
+                        if (Mem.StageSlot != Hall->Step) continue;
+                        const bool bMatch = (FCString::Stricmp(Mem.TriggerKey, TEXT("cleared_fire")) == 0 && Drama.ClearedContracts.Contains(TEXT("fire")))
+                            || (FCString::Stricmp(Mem.TriggerKey, TEXT("cleared_canton")) == 0 && Drama.ClearedContracts.Contains(TEXT("canton")))
+                            || (FCString::Stricmp(Mem.TriggerKey, TEXT("convoys_2")) == 0 && Drama.ConvoysIntercepted >= 2)
+                            || (FCString::Stricmp(Mem.TriggerKey, TEXT("cleared_antkin")) == 0 && Drama.ClearedContracts.Contains(TEXT("antkin")));
+                        if (bMatch)
+                        {
+                            const FName MemCue(*FString::Printf(TEXT("radio_mem_%s"), Mem.Id));
+                            QueueSay(Mem.Radio, 5.4f, SpeakerTone(Mem.Radio), MemCue);
+                            bQueuedMem = true;
+                            break;
+                        }
+                    }
+                }
+                if (!bQueuedMem && St.FollowUpRadio && St.FollowUpRadio[0])
                 {
                     const FName CueB(*FString::Printf(TEXT("radio_%s_s%d_b"), Hall->Contract().Id, Hall->Step));
                     QueueSay(St.FollowUpRadio, 5.2f, SpeakerTone(St.FollowUpRadio), CueB);
@@ -1367,6 +1404,15 @@ void AFirebirdHUD::DrawHUD()
         Txt(Goal, GoalFont, FBUI::Cream, Cx, Y + (19.f - GoalFont * 0.6f) * S, 1, true, true, true);
         if (Hall->Winner >= 0)
         {
+            // Quiet-after-loud warm post-boss epilogue beat (Talk Director / Linden Street pattern)
+            if (Hall->bContract && Hall->Winner == 0 && SaidLeg < 200 && Hall->Contract().EpilogueRadio && Hall->Contract().EpilogueRadio[0])
+            {
+                SaidLeg = 200;
+                const FString Epi(Hall->Contract().EpilogueRadio);
+                const FName EpiCue(*FString::Printf(TEXT("radio_%s_epilogue"), Hall->Contract().Id));
+                Say(Epi, 6.2f, SpeakerTone(Epi), EpiCue);
+                UE_LOG(LogFirebird, Display, TEXT("FB_RADIO %s"), *Epi);
+            }
             const auto& Match = Hall->Together;
             const FString Result = Hall->IsRivet() && Hall->Winner >= 1 && Hall->Winner <= 2 && Hall->RivetSeats[Hall->Winner-1] >= 0 ?
                 FString::Printf(TEXT("%s WINS"), FBRivet::Name(Hall->RivetSeats[Hall->Winner-1])) :
@@ -1848,10 +1894,16 @@ void AFirebirdHUD::DrawUnderworld(AFirebirdCharacter* P, bool bPad, float Dt)
             {
                 const FFBContractDef& C = FBContracts::Get(i);
                 const bool bDone = Drama.ClearedContracts.Contains(FString(C.Id).ToLower());
-                const FLinearColor DotCol = bDone ? FBUI::Gold : FBUI::BrassDark;
+                const bool bHot = (i == Drama.HotContractIndex);
+                const FLinearColor DotCol = bDone ? FBUI::Gold : bHot ? FBUI::Ember : FBUI::BrassDark;
+                const TCHAR* CustodyTag = bDone ? TEXT("RECOVERED") : bHot ? TEXT("TRACED") : TEXT("AT LARGE");
+                const FLinearColor CustodyCol = bDone ? FBUI::Moss : bHot ? FBUI::Ember : FBUI::Blood;
                 Diamond(RSlideX + 20.f * S, Ry + 7.f * S, 3.8f * S, FBUI::A(DotCol, Alpha));
-                Txt(FString::Printf(TEXT("%d. %s"), i + 1, C.Name), 11.f, FBUI::A(bDone ? FBUI::Gold : FBUI::Parchment, Alpha), RSlideX + 32.f * S, Ry, 0, true, true, true);
-                Txt(bDone ? TEXT("SOLVED") : C.Tag, 10.f, FBUI::A(bDone ? FBUI::Moss : FBUI::Muted, Alpha), RSlideX + Rw - 16.f * S, Ry + 1.f * S, 2, true, false, true);
+                const FString ArtLabel = (C.ArtifactName && C.ArtifactName[0])
+                    ? FString::Printf(TEXT("%d. %s  •  %s"), i + 1, C.Name, C.ArtifactName)
+                    : FString::Printf(TEXT("%d. %s"), i + 1, C.Name);
+                Txt(ArtLabel.Len() > 42 ? ArtLabel.Left(39) + TEXT("...") : ArtLabel, 10.5f, FBUI::A(bDone ? FBUI::Gold : FBUI::Parchment, Alpha), RSlideX + 32.f * S, Ry, 0, true, true, true);
+                Txt(CustodyTag, 9.8f, FBUI::A(CustodyCol, Alpha), RSlideX + Rw - 16.f * S, Ry + 1.f * S, 2, true, false, true);
 
                 FString ClueTxt = bDone && C.LedgerClue && C.LedgerClue[0]
                     ? FString(C.LedgerClue)

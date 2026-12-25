@@ -30,6 +30,8 @@ struct FFBContractDef
     const TCHAR* VictoryTitle;  // Post-mission victory banner
     const TCHAR* BossRadio;     // Ally radio dispatch when the climax boss arrives
     const TCHAR* ReckonerBossRadio; // Cold Reckoner ledger interruption queued right after BossRadio
+    const TCHAR* EpilogueRadio;     // Quiet, warm post-boss cool-down line on victory (Talk Director loud->quiet->warm end)
+    const TCHAR* ArtifactName;      // Physical conspiracy object tracked in [U] Custody Timeline (AT LARGE -> TRACED -> RECOVERED)
     const TCHAR* ChronicleHeadline; // Post-mission Ashgate Chronicle front-page aftermath headline
     const TCHAR* LedgerClue;        // Numbered Reckoner conspiracy clue revealed on contract victory
     FVector BossAt;             // Climax boss spawn location
@@ -39,10 +41,21 @@ struct FFBContractDef
     TArray<FFBContractStage> Stages;
 };
 
+// One dynamic Neighbor-Memory Callback (One Year on Linden Street pattern -> FBWorldDrama):
+// Fired in Act III (greatfire) when the player's real recorded history matches TriggerKey.
+struct FFBMemoryCallbackDef
+{
+    const TCHAR* Id;            // Cue suffix -> radio_mem_<Id>
+    int32 StageSlot;            // 0..3 = contract stage; 100 = boss finale
+    const TCHAR* TriggerKey;    // "cleared_fire", "cleared_canton", "convoys_2", "cleared_antkin", "deals_cut", "grudge_high"
+    const TCHAR* Radio;         // Spoken memory callback grounded in what the player actually did
+};
+
 namespace FBContracts
 {
     int32 Count();
     int32 ClampIndex(int32 Index);
     const FFBContractDef& Get(int32 Index);
     int32 FindById(const FString& Id);
+    const TArray<FFBMemoryCallbackDef>& MemoryCallbacks();
 }
