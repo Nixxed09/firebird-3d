@@ -1,0 +1,38 @@
+{
+  "schema": "gamesos/arch-kit/v1",
+  "kit_id": "sunken_cathedral_cloister_crypt_1786",
+  "ue_material_dir": "/Game/Firebird/Materials/SunkenCrypt",
+  "ue_mesh_dir": "/Game/Firebird/ArtKitV01/SunkenCrypt",
+  "nanite": true,
+  "weathered_materials": true,
+  "conventions": {
+    "inward_face": "symmetric",
+    "origin": "bottom_center",
+    "bay_width_cm": 480.0,
+    "gallery_height_cm": 420.0,
+    "crypt_depth_cm": -714.0
+  },
+  "builder_scripts": [
+    "tools/editor/import_sunken_crypt_kit.py",
+    "tools/editor/build_sunken_crypt.py"
+  ],
+  "pbr_materials": [
+    { "name": "M_SC_LutetianStone", "texture_prefix": "T_SC_LutetianStone", "albedo_range": [0.38, 0.82] },
+    { "name": "M_SC_CloisterSlate", "texture_prefix": "T_SC_CloisterSlate", "albedo_range": [0.24, 0.68] },
+    { "name": "M_SC_CryptBasalt",   "texture_prefix": "T_SC_CryptBasalt",   "albedo_range": [0.10, 0.42] },
+    { "name": "M_SC_OssuaryWall",   "texture_prefix": "T_SC_OssuaryWall",   "albedo_range": [0.22, 0.68] },
+    { "name": "M_SC_FloodedMarble", "texture_prefix": "T_SC_FloodedMarble", "albedo_range": [0.08, 0.40] },
+    { "name": "M_SC_AgedTimber",    "texture_prefix": "T_SC_AgedTimber",    "albedo_range": [0.06, 0.36] },
+    { "name": "M_SC_PatinaRoof",    "texture_prefix": "T_SC_PatinaRoof",    "albedo_range": [0.14, 0.52] }
+  ],
+  "meshes": [
+    { "name": "SM_SC_CloisterBay",   "fbx": "SM_SC_CloisterBay.fbx",   "complex_as_simple": true,  "nanite": true },
+    { "name": "SM_SC_CloisterWell",  "fbx": "SM_SC_CloisterWell.fbx",  "complex_as_simple": true,  "nanite": true },
+    { "name": "SM_SC_CryptPortal",   "fbx": "SM_SC_CryptPortal.fbx",   "complex_as_simple": true,  "nanite": true },
+    { "name": "SM_SC_CryptVaultBay", "fbx": "SM_SC_CryptVaultBay.fbx", "complex_as_simple": false, "nanite": true },
+    { "name": "SM_SC_Sarcophagus",   "fbx": "SM_SC_Sarcophagus.fbx",   "complex_as_simple": true,  "nanite": true },
+    { "name": "SM_SC_TallowBrazier", "fbx": "SM_SC_TallowBrazier.fbx", "complex_as_simple": false, "nanite": true },
+    { "name": "SM_SC_CloisterLamp",  "fbx": "SM_SC_CloisterLamp.fbx",  "complex_as_simple": false, "nanite": true },
+    { "name": "SM_SC_CryptAltar",    "fbx": "SM_SC_CryptAltar.fbx",    "complex_as_simple": true,  "nanite": true }
+  ]
+}

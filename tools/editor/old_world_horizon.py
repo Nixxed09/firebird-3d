@@ -48,6 +48,7 @@ def spawn_old_world_horizon(
     copper_mat=None,
     city_seed: int = 1877,
     folder: str = "WorldHorizon",
+    apron_z_cm: float = -65.0,
 ) -> int:
     """Spawn a 360-degree Old-World city skyline, rolling hills, and cypress foliage ring."""
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
@@ -74,7 +75,7 @@ def spawn_old_world_horizon(
 
     def put_part(mesh, x, y, z, sx, sy, sz, mat, yaw=0.0):
         nonlocal count
-        a = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(x, y, z), u.Rotator(0.0, yaw, 0.0))
+        a = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(x, y, z), u.Rotator(pitch=0.0, yaw=yaw, roll=0.0))
         a.set_folder_path(folder)
         a.set_editor_property("tags", [tag, nocol_tag])
         c = a.static_mesh_component
@@ -90,8 +91,8 @@ def spawn_old_world_horizon(
         v = math.sin(i * 12.9898 + city_seed * 78.233) * 43758.5453
         return v - math.floor(v)
 
-    # 1. Extended Ground Apron sitting cleanly below playable floor (Z = -48 cm) so no void gap ever appears
-    put_part(cube, cx, cy, -65.0, 420.0, 420.0, 0.30, m_ground, yaw=0.0)
+    # 1. Extended Ground Apron sitting cleanly below playable/subterranean floor so no void gap or stair slice appears
+    put_part(cube, cx, cy, float(apron_z_cm), 420.0, 420.0, 0.30, m_ground, yaw=0.0)
 
     # 2. Inner Old-World City Blocks & Palazzos Ring (24 perimeter buildings around inner_radius + 800..2600 cm)
     n_bldg = 24

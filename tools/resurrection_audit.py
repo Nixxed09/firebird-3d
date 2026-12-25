@@ -333,9 +333,9 @@ def render_board(rows: list) -> str:
         "",
         "| Priority | Monument | True-Earth GPS | Architectural Signature | Target Entry Tier |",
         "|---|---|---|---|---|",
-        "| Next | **Sunken Cathedral Cloister & Catacomb Crypt** (`sunken_crypt`) | Tartaria Sub-Level (`48.8340, 2.3324`) | Voluntary scary descent into flooded Gothic cloister + candlelit ossuary catacombs (extractable anytime) | Tier 1 |",
+        "| Next | **Tier-1 Remaster Pass (`barcelona`, `cathedral`, `rotunda`)** | Barcelona / Paris / Rome | Upgrade Tier-0 monuments with UE5 Nanite + Weathered Stone + upright Distant Old-World Horizon Rings | Tier 1 |",
         "| Queued | **Crystal Palace Great Exhibition Hall 1851** (`crystal_palace`) | London, UK (`51.5030, -0.1710`) | Cast-iron & glass transept enclosing living mature elm trees & cast-iron upper galleries | Tier 1 |",
-        "| Queued | **Tier-1 Remaster Pass (`barcelona`, `cathedral`, `rotunda`)** | Barcelona / Paris / Rome | Upgrade Tier-0 monuments with UE5 Nanite + Weathered Stone + Distant Old-World Horizon Rings | Tier 1 |",
+        "| Queued | **Tier-2 Photoreal Remaster Pass** (first flagship) | Milan Galleria / Hagia Sophia | 4K scanned/FLUX PBR + high-poly 100k-tri sculpted Nanite hero assets + photo-anchored critic loop | Tier 2 |",
         "",
     ]
     return "\n".join(lines)

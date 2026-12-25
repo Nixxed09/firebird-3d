@@ -1,0 +1,148 @@
+{
+  "schema": "firebird/level-manifest/v1",
+  "slug": "sunken_crypt",
+  "map_path": "/Game/Firebird/Maps/L_SunkenCrypt",
+  "map_short": "L_SunkenCrypt",
+  "place_id": "sunken_cathedral_cloister_crypt_1786",
+  "lat": 48.8340,
+  "lon": 2.3324,
+  "cafe_spot": "SW Gothic Cloister Walk (X=-1980, Y=-1390)",
+  "is_town": true,
+  "default_duel": true,
+  "monument": {
+    "historical_name": "Sunken Cathedral Cloister & Catacomb Crypt (Denfert-Rochereau)",
+    "city": "Paris",
+    "country": "France",
+    "era_year": 1786,
+    "kit_path": "engine/Content/Firebird/RawArt/SunkenCrypt/kit.json",
+    "real_dimensions_m": {
+      "cloister_quadrangle_m": 48.0,
+      "cloister_bay_pitch_m": 4.8,
+      "crypt_depth_m": 20.0,
+      "ossuary_gallery_width_m": 9.6,
+      "vault_height_m": 5.6
+    },
+    "arena_dimensions_m": {
+      "cloister_quadrangle_m": 48.0,
+      "cloister_bay_pitch_m": 4.8,
+      "crypt_depth_m": 7.14,
+      "ossuary_gallery_width_m": 9.6,
+      "vault_height_m": 5.6
+    },
+    "scale_rule": "1:1 human Gothic cloister bay pitch (4.8 m), 2nd-story Cloister Triforium height (4.2 m), and 34-step voluntary descent into the flooded ossuary Catacomb Crypt",
+    "aaa_tier": 1,
+    "nanite_enabled": true,
+    "weathered_materials": true,
+    "horizon_ring": true,
+    "reference_targets": [
+      "1786 Parisian Denfert-Rochereau Lutetian limestone Gothic cloister arcades & central stone wellhead",
+      "Open voluntary descent gatehouse leading down 34 candlelit basalt steps into flooded Nero Marquina catacombs",
+      "Ribbed Gothic groin-vaulted ossuary crypt patrolled by AFBBuriedStalker with extractable Forbidden Relic"
+    ],
+    "human_playtested": false
+  },
+  "place": {
+    "bounds_min": [-2320, -1380],
+    "bounds_max": [2320, 1380],
+    "enemy_sites": [
+      [-840, 480, 118],
+      [840, 480, 118],
+      [-840, -480, 118],
+      [840, -480, 118],
+      [0, -760, 118],
+      [0, 1180, 118],
+      [-1720, 320, 118],
+      [1720, -320, 118],
+      [-1720, -960, 118],
+      [1720, -960, 118],
+      [-420, 1180, 538],
+      [420, 1180, 538]
+    ],
+    "boss_sites": [
+      [-480, 260, 208],
+      [480, -260, 208]
+    ],
+    "pickups": [
+      [-560, 480],
+      [560, 480],
+      [-560, -480],
+      [560, -480],
+      [0, 1180],
+      [0, -1180]
+    ]
+  },
+  "menus": [
+    {
+      "mode": "Co-op",
+      "name": "Sunken Cloister",
+      "tag": "Paris Crypt 1786",
+      "art": "sunken_crypt",
+      "tip": "Hold the sunlit Gothic Cloister courtyard — or dare the voluntary 34-step descent into the flooded Catacomb Crypt.",
+      "move": "Fight upstairs around the Cloister Wellhead and Triforium, or step through the South Crypt Portal to claim the Forbidden Relic before the Stalker cuts off the stairs.",
+      "local": "town_sunken_crypt",
+      "host": "host_town_sunken_crypt",
+      "rules": 1
+    },
+    {
+      "mode": "Duel",
+      "name": "Sunken Cloister",
+      "tag": "Paris Crypt 1786",
+      "art": "sunken_crypt",
+      "tip": "Gothic Cloister 1v1 duel with a voluntary flooded Catacomb Crypt below — risk the dark stairs at your peril.",
+      "move": "Command the 2nd-story North Cloister Gallery or lure rivals toward the South Crypt descent. First to three tags wins.",
+      "local": "town_sunken_crypt",
+      "host": "host_town_sunken_crypt",
+      "rules": 3
+    }
+  ],
+  "moments": [
+    {
+      "name": "sunken_crypt_dawn",
+      "pos": [-820, 420, 132],
+      "yaw": -46,
+      "pitch": 4,
+      "hour": "dawn",
+      "label": "SUNKEN CLOISTER  •  COURTYARD DAWN"
+    },
+    {
+      "name": "sunken_crypt_day",
+      "pos": [-820, 420, 132],
+      "yaw": -46,
+      "pitch": 4,
+      "hour": "day",
+      "label": "SUNKEN CLOISTER  •  GOTHIC WELLHEAD"
+    },
+    {
+      "name": "sunken_crypt_dusk",
+      "pos": [-820, 420, 132],
+      "yaw": -46,
+      "pitch": 4,
+      "hour": "dusk",
+      "label": "SUNKEN CLOISTER  •  VESPER DUSK"
+    },
+    {
+      "name": "sunken_crypt_night",
+      "pos": [-820, 420, 132],
+      "yaw": -46,
+      "pitch": 4,
+      "hour": "night",
+      "label": "SUNKEN CLOISTER  •  TALLOW NIGHT"
+    },
+    {
+      "name": "sunken_crypt_stairs",
+      "pos": [0, -1120, 128],
+      "yaw": -90,
+      "pitch": -14,
+      "hour": "dusk",
+      "label": "SUNKEN CLOISTER  •  CRYPT DESCENT THRESHOLD"
+    },
+    {
+      "name": "sunken_crypt_vault",
+      "pos": [0, -2860, -596],
+      "yaw": -90,
+      "pitch": -4,
+      "hour": "night",
+      "label": "CATACOMB CRYPT  •  FLOODED OSSUARY"
+    }
+  ]
+}

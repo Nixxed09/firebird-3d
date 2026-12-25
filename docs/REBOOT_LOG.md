@@ -2,6 +2,25 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-25, afternoon: Resurrected Monument #6 — Sunken Cathedral Cloister & Catacomb Crypt (1786, Tier-1 AAA, Voluntary Horror Descent)
+
+**Phoenix said.** *"continue"*
+
+**Did.**
+- **Resurrected Monument #6 — Sunken Cathedral Cloister & Catacomb Crypt (`L_SunkenCrypt`, 3rd Tier-1 AAA Monument):**
+  - Anchored at real Paris Denfert-Rochereau Catacombs coordinates (`48.8340° N, 2.3324° E`) with a two-stratum architecture:
+    - **Stratum 0 (Sunlit Parisian Gothic Cloister, `Z = 0`):** Open walk-through pointed-arch Lutetian limestone cloister arcades, octagonal courtyard wellhead with bronze bell, playable 2nd-story Cloister Triforium Gallery (`Z = 420 cm`, smooth 20-step limestone stairs), quiet SW Café Déjà Vu door (`FBCafeDejaVu`), Night breachable curfew gate (`gate_sc_mid_breach`), and upright 1888 Paris Horizon Ring (copper domes, spires, cypress trees).
+    - **Stratum -2 (Voluntary Scary Catacomb Crypt, `Z = -714 cm`):** Open South Crypt Descent Portal descending 34 candlelit basalt steps into a flooded reflective Nero Marquina ossuary crypt patrolled by a live `AFBBuriedStalker` (`VaultMaxY = -2050, VaultMaxZ = -220`, `StairCutoff = (0, -2540, -618)`) guarding a Forbidden Relic altar (`AFBWeaponPickup`). 100% voluntary and extractable back up the exact same 34 steps anytime.
+  - Built 7 calibrated PBR sets (`make_sunken_crypt_textures.py`) and 8 smooth-shaded Blender FBXs (`make_sunken_crypt_meshes.py`), imported with **UE 5.8 Nanite (`nanite=True`)** and Weathered PBR (`aaa_material_kit.py`, 569 actors).
+  - **Shared Tier-1 Horizon Fix (`tools/editor/old_world_horizon.py`):** Pass 1 visual self-review caught positional `u.Rotator(0.0, yaw, 0.0)` pitching distant palazzos/domes sideways in UE Python (fixed to explicit `u.Rotator(pitch=0.0, yaw=yaw, roll=0.0)`!) and added `apron_z_cm` so the ground apron sits cleanly below subterranean crypt stairwells (`-920 cm`). Also thickened the descending stairwell roof blocks to be 100% light-tight and cleared 2 enemy sites off lamp posts.
+
+**Checked.**
+- **Automated / Bot-Played + Pixel-Audited (not yet human-played):**
+  - `FB_KIT_PREFLIGHT PASS [sunken_cathedral_cloister_crypt_1786] (31 checks, 0 warnings)`, `FB_BUILD ok` (9.5 s), `FB_STYLE_GATE PASS (103/103)`.
+  - Live `ue-capture.ps1 -Scenario ashgate -Map /Game/Firebird/Maps/L_SunkenCrypt` (`captures/ue/ashgate-20261225-143600-278-60432/`): **13/13 proofs PASS** (20-step `cloister_gallery_walkable climbed_to=(-620,1210,514)`, live `catacomb_crypt_dread_and_stalker stalker=1 dread=0.49 phase=2 alert=1.00 relic_twist=1`, 4-hour Paris sky clock, night breach + persistence, SW Café Déjà Vu).
+  - `FB_SELF_REVIEW PASS (8 shots, 0 defects)` + 2×2 `captures/previews/sunken_crypt-review-sheet.png` + `UI/Play/sunken_crypt.jpg`.
+  - `python tools/resurrection_audit.py --write --strict`: **6/6 monuments at 100% SOP compliance** (`galleria`, `hagia_sophia`, `sunken_crypt` = **Tier 1**; `barcelona`, `cathedral`, `rotunda` = Tier 0).
+
 ## 2026-12-25, late morning: Resurrected Monument #5 — Byzantine Hagia Sophia Pendentive Basilica (537 AD, Tier-1 AAA)
 
 **Phoenix said.** *"Continue"*
