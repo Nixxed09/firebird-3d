@@ -333,9 +333,9 @@ def render_board(rows: list) -> str:
         "",
         "| Priority | Monument | True-Earth GPS | Architectural Signature | Target Entry Tier |",
         "|---|---|---|---|---|",
-        "| Next | **Tier-1 Remaster Pass (`barcelona`, `cathedral`, `rotunda`)** | Barcelona / Paris / Rome | Upgrade Tier-0 monuments with UE5 Nanite + Weathered Stone + upright Distant Old-World Horizon Rings | Tier 1 |",
-        "| Queued | **Crystal Palace Great Exhibition Hall 1851** (`crystal_palace`) | London, UK (`51.5030, -0.1710`) | Cast-iron & glass transept enclosing living mature elm trees & cast-iron upper galleries | Tier 1 |",
-        "| Queued | **Tier-2 Photoreal Remaster Pass** (first flagship) | Milan Galleria / Hagia Sophia | 4K scanned/FLUX PBR + high-poly 100k-tri sculpted Nanite hero assets + photo-anchored critic loop | Tier 2 |",
+        "| Next | **Crystal Palace Great Exhibition Hall 1851** (`crystal_palace`) | London, UK (`51.5030, -0.1710`) | Cast-iron & glass transept enclosing living mature elm trees & cast-iron upper galleries | Tier 1 |",
+        "| Next | **Tier-2 Photoreal Remaster Pass** (first flagship) | Milan Galleria / Hagia Sophia / Sunken Crypt | 4K scanned/FLUX PBR + high-poly 100k-tri sculpted Nanite hero assets + photo-anchored critic loop | Tier 2 |",
+        "| Queued | **Tier-3 Human Playtest Sign-Off** | All 6 Tier-1 Monuments | Founder live sessions via `ue-moment.ps1` verifying feel, fun, sightlines, and horror tension | Tier 3 (AAA) |",
         "",
     ]
     return "\n".join(lines)

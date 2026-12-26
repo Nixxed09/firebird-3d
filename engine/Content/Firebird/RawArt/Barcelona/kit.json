@@ -3,6 +3,8 @@
   "kit_id": "barcelona_placa_reial_1888",
   "ue_material_dir": "/Game/Firebird/Materials/Barcelona",
   "ue_mesh_dir": "/Game/Firebird/ArtKitV01/Barcelona",
+  "nanite": true,
+  "weathered_materials": true,
   "conventions": {
     "inward_face": "+Y",
     "origin": "bottom_center",

@@ -34,10 +34,10 @@
       "bay_pitch_m": 4.6
     },
     "scale_rule": "1:1 human nave span (12.4 m), bay pitch (4.6 m), and Triforium gallery height (4.2 m); 6 nave bays + Parvis square for high-tempo FPS loops",
-    "aaa_tier": 0,
-    "nanite_enabled": false,
-    "weathered_materials": false,
-    "horizon_ring": false,
+    "aaa_tier": 1,
+    "nanite_enabled": true,
+    "weathered_materials": true,
+    "horizon_ring": true,
     "reference_targets": [
       "Twin Gothic bell towers and triple pointed West portals with 7.2 m stained-glass Rose Window",
       "Compound pier nave arcades, ribbed groin vaults, exterior flying buttresses, and 31-pipe gilded organ",

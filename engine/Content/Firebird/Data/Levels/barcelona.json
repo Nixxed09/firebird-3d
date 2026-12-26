@@ -30,10 +30,10 @@
       "facade_height_m": 13.8
     },
     "scale_rule": "1:1 human arcade bay pitch (3.8 m) and portico height (4.2 m); compressed courtyard bay count for tight 45-second FPS sightlines",
-    "aaa_tier": 0,
-    "nanite_enabled": false,
-    "weathered_materials": false,
-    "horizon_ring": false,
+    "aaa_tier": 1,
+    "nanite_enabled": true,
+    "weathered_materials": true,
+    "horizon_ring": true,
     "reference_targets": [
       "1888 Francesc Daniel Molina Plaça Reial Montjuïc ashlar ground arcade",
       "Antoni Gaudí six-branch wrought-iron streetlamps around Three Graces fountain",

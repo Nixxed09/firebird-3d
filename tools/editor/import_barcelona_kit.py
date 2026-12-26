@@ -5,8 +5,14 @@ builds clean PBR materials, and binds every FBX material slot cleanly by name.
 Run via: .\tools\ue-barcelona.ps1 -SkipBuild (or full build)
 """
 import os
+import sys
 import traceback
 import unreal as u
+
+THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+if THIS_DIR not in sys.path:
+    sys.path.insert(0, THIS_DIR)
+import aaa_material_kit as aaa  # noqa: E402
 
 E = u.EditorAssetLibrary
 L = u.MaterialEditingLibrary
@@ -103,18 +109,41 @@ def make_pbr_mat(name, tex_prefix, tile=1.0, rough_scale=1.0, tint=(1.0, 1.0, 1.
         tc.set_editor_property("u_tiling", tile)
         tc.set_editor_property("v_tiling", tile)
 
-        s_bc = L.create_material_expression(m, u.MaterialExpressionTextureSample, -480, -180)
+        s_bc = L.create_material_expression(m, u.MaterialExpressionTextureSample, -680, -180)
         s_bc.set_editor_property("texture", bc)
         L.connect_material_expressions(tc, "", s_bc, "UVs")
+        # Tier-1 AAA world-space macro stone/stucco weathering breakup (eliminates repeating bay tiling!)
+        wp = L.create_material_expression(m, u.MaterialExpressionWorldPosition, -980, -340)
+        noise = L.create_material_expression(m, u.MaterialExpressionNoise, -760, -340)
+        try:
+            noise.set_editor_property("scale", 0.0024)
+            noise.set_editor_property("levels", 3)
+            noise.set_editor_property("output_min", 0.0)
+            noise.set_editor_property("output_max", 1.0)
+        except Exception:
+            pass
+        L.connect_material_expressions(wp, "", noise, "Position")
+        c_wa = L.create_material_expression(m, u.MaterialExpressionConstant, -620, -400)
+        c_wa.r = 0.89
+        c_wb = L.create_material_expression(m, u.MaterialExpressionConstant, -620, -330)
+        c_wb.r = 1.05
+        w_lerp = L.create_material_expression(m, u.MaterialExpressionLinearInterpolate, -460, -360)
+        L.connect_material_expressions(c_wa, "", w_lerp, "A")
+        L.connect_material_expressions(c_wb, "", w_lerp, "B")
+        L.connect_material_expressions(noise, "", w_lerp, "Alpha")
+        w_mul = L.create_material_expression(m, u.MaterialExpressionMultiply, -320, -240)
+        L.connect_material_expressions(s_bc, "RGB", w_mul, "A")
+        L.connect_material_expressions(w_lerp, "", w_mul, "B")
+
         if tint != (1.0, 1.0, 1.0):
-            t_col = L.create_material_expression(m, u.MaterialExpressionConstant3Vector, -460, -340)
+            t_col = L.create_material_expression(m, u.MaterialExpressionConstant3Vector, -460, -120)
             t_col.set_editor_property("constant", u.LinearColor(tint[0], tint[1], tint[2], 1.0))
-            mul_c = L.create_material_expression(m, u.MaterialExpressionMultiply, -200, -180)
-            L.connect_material_expressions(s_bc, "RGB", mul_c, "A")
+            mul_c = L.create_material_expression(m, u.MaterialExpressionMultiply, -180, -180)
+            L.connect_material_expressions(w_mul, "", mul_c, "A")
             L.connect_material_expressions(t_col, "", mul_c, "B")
             L.connect_material_property(mul_c, "", u.MaterialProperty.MP_BASE_COLOR)
         else:
-            L.connect_material_property(s_bc, "RGB", u.MaterialProperty.MP_BASE_COLOR)
+            L.connect_material_property(w_mul, "", u.MaterialProperty.MP_BASE_COLOR)
 
         s_orm = L.create_material_expression(m, u.MaterialExpressionTextureSample, -480, 60)
         s_orm.set_editor_property("texture", orm)
@@ -190,6 +219,10 @@ def import_mesh(name, slot_map):
     opts.static_mesh_import_data.generate_lightmap_u_vs = True
     opts.static_mesh_import_data.convert_scene = True
     opts.static_mesh_import_data.force_front_x_axis = False
+    try:
+        opts.static_mesh_import_data.build_nanite = True
+    except Exception:
+        pass
 
     task = u.AssetImportTask()
     task.filename = src
@@ -204,6 +237,7 @@ def import_mesh(name, slot_map):
     mesh = u.load_asset(asset_path)
     if not mesh:
         raise RuntimeError("Failed to load imported mesh: " + asset_path)
+    nanite_ok = aaa.enable_nanite(mesh, True)
 
     # Bind every material slot cleanly to our canonical 2K Barcelona PBR materials!
     for i, slot in enumerate(mesh.static_materials):
@@ -221,7 +255,7 @@ def import_mesh(name, slot_map):
         if body:
             body.set_editor_property("collision_trace_flag", u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     E.save_asset(asset_path, only_if_is_dirty=False)
-    log(f"imported mesh {asset_path} ({len(mesh.static_materials)} slots)")
+    log(f"imported mesh {asset_path} ({len(mesh.static_materials)} slots, nanite={nanite_ok})")
     return mesh
 
 

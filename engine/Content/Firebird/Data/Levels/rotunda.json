@@ -30,10 +30,10 @@
       "column_height_m": 8.6
     },
     "scale_rule": "1:1 human portico walk clearance, Whispering Gallery height (4.2 m), and 7.4 m open Sky Oculus light shaft; radial drum proportioned for crisp radial FPS duels",
-    "aaa_tier": 0,
-    "nanite_enabled": false,
-    "weathered_materials": false,
-    "horizon_ring": false,
+    "aaa_tier": 1,
+    "nanite_enabled": true,
+    "weathered_materials": true,
+    "horizon_ring": true,
     "reference_targets": [
       "Roman Pantheon octostyle Corinthian portico with Imperial Porphyry monolithic columns",
       "Watertight 5-ring coffered concrete/travertine hemisphere dome with open circular Sky Oculus",

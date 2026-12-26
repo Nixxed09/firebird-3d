@@ -7,10 +7,16 @@ Creates:
     CTF_USE_COMPLEX_AS_SIMPLE on walkable pointed arches, triple Gothic portal facade, and carved oak pews.
 """
 import os
+import sys
 import traceback
 import unreal as u
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+if THIS_DIR not in sys.path:
+    sys.path.insert(0, THIS_DIR)
+import aaa_material_kit as aaa  # noqa: E402
+
+ROOT = os.path.abspath(os.path.join(THIS_DIR, "..", ".."))
 RAW_DIR = os.path.join(ROOT, "engine", "Content", "Firebird", "RawArt", "Cathedral")
 MAT_DIR = "/Game/Firebird/Materials/Cathedral"
 TEX_DIR = "/Game/Firebird/Materials/Cathedral/Textures"
@@ -54,6 +60,9 @@ def make_pbr_mat(mat_name, prefix, emissive_boost=0.0):
     t_nrm = import_tex(f"{prefix}_Normal.png", f"{prefix}_Normal", False, True)
     t_orm = import_tex(f"{prefix}_ORM.png", f"{prefix}_ORM", False, False)
 
+    if emissive_boost <= 0.0:
+        return aaa.make_weathered_pbr_mat(MAT_DIR, mat_name, t_col, t_nrm, t_orm, two_sided=False, weather_strength=0.11)
+
     full = f"{MAT_DIR}/{mat_name}"
     if eal.does_asset_exist(full):
         eal.delete_asset(full)
@@ -63,11 +72,10 @@ def make_pbr_mat(mat_name, prefix, emissive_boost=0.0):
     s_col.texture = t_col
     mel.connect_material_property(s_col, "RGB", u.MaterialProperty.MP_BASE_COLOR)
 
-    if emissive_boost > 0.0:
-        mul = mel.create_material_expression(mat, u.MaterialExpressionMultiply, -140, -100)
-        mul.set_editor_property("const_b", float(emissive_boost))
-        mel.connect_material_expressions(s_col, "RGB", mul, "A")
-        mel.connect_material_property(mul, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+    mul = mel.create_material_expression(mat, u.MaterialExpressionMultiply, -140, -100)
+    mul.set_editor_property("const_b", float(emissive_boost))
+    mel.connect_material_expressions(s_col, "RGB", mul, "A")
+    mel.connect_material_property(mul, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
 
     s_nrm = mel.create_material_expression(mat, u.MaterialExpressionTextureSample, -420, 40)
     s_nrm.texture = t_nrm
@@ -127,6 +135,10 @@ def import_mesh(mesh_name, mats_by_name, complex_as_simple=False):
     opts.static_mesh_import_data.combine_meshes = True
     opts.static_mesh_import_data.auto_generate_collision = not complex_as_simple
     opts.static_mesh_import_data.convert_scene = True
+    try:
+        opts.static_mesh_import_data.build_nanite = True
+    except Exception:
+        pass
 
     task = u.AssetImportTask()
     task.filename = src
@@ -141,6 +153,7 @@ def import_mesh(mesh_name, mats_by_name, complex_as_simple=False):
     sm = u.load_asset(f"{MESH_DIR}/{mesh_name}")
     if not sm:
         raise RuntimeError("Failed to import mesh: " + mesh_name)
+    nanite_ok = aaa.enable_nanite(sm, True)
     if complex_as_simple:
         bs = sm.get_editor_property("body_setup")
         if bs:
@@ -157,7 +170,7 @@ def import_mesh(mesh_name, mats_by_name, complex_as_simple=False):
         if mat:
             sm.set_material(idx, mat)
     eal.save_loaded_asset(sm)
-    log(f"imported {mesh_name} ({len(sm.static_materials)} slots, complex={complex_as_simple})")
+    log(f"imported {mesh_name} ({len(sm.static_materials)} slots, complex={complex_as_simple}, nanite={nanite_ok})")
 
 
 try:

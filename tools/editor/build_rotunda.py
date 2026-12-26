@@ -25,8 +25,15 @@ radial + cruciform outdoor-to-indoor Firebird arena:
 Run: .\tools\ue-rotunda.ps1
 """
 import math
+import os
+import sys
 import traceback
 import unreal as u
+
+THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+if THIS_DIR not in sys.path:
+    sys.path.insert(0, THIS_DIR)
+import old_world_horizon as horizon  # noqa: E402
 
 E = u.EditorAssetLibrary
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -430,6 +437,17 @@ def build_sky_clock_and_audio():
         aw = spawn(world_cls, 0, 0, 0, "Gates")
         setp(aw, "active_hour", u.Name("day"))
         log("placed live FBAshgateWorld for 4-hour sky clock (H key)")
+
+    # Tier-1 AAA 1888 Rome Pantheon Quarter Skyline, Hills & Umbrella Pine Horizon Ring
+    horizon.spawn_old_world_horizon(
+        tag_name="ROT",
+        center_xy=(-600.0, 0.0),
+        inner_radius_cm=3850.0,
+        stone_mat=M["travertine"],
+        copper_mat=M["patina"],
+        city_seed=1888,
+        folder="WorldHorizon",
+    )
 
 
 def build_starts():

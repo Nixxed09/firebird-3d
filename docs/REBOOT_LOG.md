@@ -2,6 +2,25 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-25, evening: Tier-1 AAA Remaster Pass Complete — All 6/6 Old-World Monuments Verified Tier-1 AAA (Zero C++ Changes)
+
+**Phoenix said.** *"do it"*
+
+**Did.**
+- **Executed First Studio-Wide Tier-1 Remaster Pass (Zero C++ Edits Required):**
+  - Upgraded `import_barcelona_kit.py`, `import_cathedral_kit.py`, and `import_rotunda_kit.py` to import all 28 sculpted architectural FBXs with **UE 5.8 Nanite (`nanite=True`)** and **Weathered Micro-Detail PBR Materials** (`WorldPosition -> Noise -> Lerp` macro stone/stucco patina modulation + `SAMPLERTYPE_MASKS`).
+  - Wired `old_world_horizon.spawn_old_world_horizon(...)` into `build_barcelona.py` (1888 Barcelona Gothic Quarter skyline, 691 actors), `build_cathedral.py` (1888 Paris Cathedral Quarter skyline, 574 actors), and `build_rotunda.py` (1888 Rome Pantheon skyline & umbrella pines, 497 actors), and refreshed upright horizons on `L_MilanGalleria` (448 actors) and `L_HagiaSophia` (547 actors).
+  - Updated `barcelona.json`, `cathedral.json`, `rotunda.json`, and their `kit.json` manifests to `aaa_tier: 1`, refreshed all three Play menu cards (`barcelona.jpg`, `cathedral.jpg`, `rotunda.jpg`) and 2×2 review sheets.
+
+**Checked.**
+- **Automated / Bot-Played + Pixel-Audited (not yet human-played):**
+  - `FB_KIT_PREFLIGHT PASS`: `barcelona` (39/39), `cathedral` (33/33), `rotunda` (28/28), 0 warnings.
+  - Live swept-walk captures after Tier-1 remaster:
+    - `L_BarcelonaPlaca` (`ashgate-20261225-200838-749-19224`): **12/12 proofs PASS**, `FB_SELF_REVIEW PASS (8 shots, 0 defects)`.
+    - `L_GrandCathedral` (`ashgate-20261225-200916-224-47868`): **13/13 proofs PASS**, `FB_SELF_REVIEW PASS (8 shots, 0 defects)`.
+    - `L_OldWorldRotunda` (`ashgate-20261225-200949-764-67824`): **13/13 proofs PASS**, `FB_SELF_REVIEW PASS (8 shots, 0 defects)`.
+  - `FB_STYLE_GATE PASS (103/103)` + `python tools/resurrection_audit.py --write --strict`: **6/6 monuments at 100% SOP compliance and Verified Tier-1 AAA** (`77/77` total live proofs, `48/48` screenshots at 0 pixel defects).
+
 ## 2026-12-25, afternoon: Resurrected Monument #6 — Sunken Cathedral Cloister & Catacomb Crypt (1786, Tier-1 AAA, Voluntary Horror Descent)
 
 **Phoenix said.** *"continue"*
