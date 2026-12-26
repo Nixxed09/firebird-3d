@@ -11,6 +11,11 @@ PORTRAITS = [
     ("clara_marshal", os.path.join(ROOT, "art", "human-forge", "clara-marshal", "hero", "hud_portrait_256.png")),
     ("captain_vane",  os.path.join(ROOT, "art", "human-forge", "captain-vane",  "hero", "hud_portrait_256.png")),
     ("the_reckoner",  os.path.join(ROOT, "art", "human-forge", "the-reckoner",  "hero", "hud_portrait_256.png")),
+    ("elder_lin",     os.path.join(ROOT, "art", "human-forge", "elder-lin",     "hero", "hud_portrait_256.png")),
+    ("riley",         os.path.join(ROOT, "art", "human-forge", "riley",         "hero", "hud_portrait_256.png")),
+    ("odo",           os.path.join(ROOT, "art", "human-forge", "bellwright-odo","hero", "hud_portrait_256.png")),
+    ("harbor_master", os.path.join(ROOT, "art", "human-forge", "harbor-master", "hero", "hud_portrait_256.png")),
+    ("phoenix",       os.path.join(ROOT, "art", "human-forge", "phoenix",       "hero", "hud_portrait_256.png")),
 ]
 DEST_PATH = "/Game/Firebird/UI/Portraits"
 
