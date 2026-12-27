@@ -1,5 +1,5 @@
 r"""
-FIREBIRD — BYZANTINE HAGIA SOPHIA PENDENTIVE BASILICA (537 AD / RESTORED 1888, TIER-1 AAA)
+FIREBIRD — BYZANTINE HAGIA SOPHIA PENDENTIVE BASILICA (537 AD / RESTORED 1888, TIER-2 PHOTOREAL AAA)
 Map: /Game/Firebird/Maps/L_HagiaSophia
 
 Resurrects Anthemius & Isidore's Great Church of Constantinople following the 7-Stage Old-World
@@ -76,6 +76,8 @@ def load_kit():
         ("lead",     "M_HS_LeadDomeRoof"),
         ("bronze",   "M_HS_AgedBronze"),
         ("candle",   "M_HS_CandleGlass"),
+        ("bark",     "M_HS_CypressBark"),
+        ("foliage",  "M_HS_MediterraneanFoliage"),
     ):
         mat = u.load_asset(MAT_DIR + name)
         if not mat:
@@ -92,12 +94,15 @@ def load_kit():
         ("lamp",      "SM_HS_StandingLamp"),
         ("pulpit",    "SM_HS_ImperialPulpit"),
         ("parapet",   "SM_HS_MarbleParapet"),
+        ("urn",       "SM_HS_MarbleUrn"),
+        ("ivy",       "SM_HS_IvyCluster"),
+        ("cypress",   "SM_HS_CypressTree"),
     ):
         mesh = u.load_asset(MESH_DIR + name)
         if not mesh:
             raise RuntimeError("Missing Hagia Sophia mesh: " + MESH_DIR + name)
         SM[k] = mesh
-    log("loaded Hagia Sophia Tier-1 AAA kit (9 weathered mats, 9 Nanite meshes)")
+    log("loaded Hagia Sophia Tier-2 Photoreal AAA kit (11 mats, 12 Nanite/botanical meshes)")
 
 
 def spawn(cls, x, y, z, folder, yaw=0.0, pitch=0.0, tags=None):
@@ -216,11 +221,15 @@ def build_basilica_structure():
     """Imperial Triple-Portal Facade + 4 Constantinople Spire Towers + 2-Story Colonnades + Pendentive Dome & Semi-Domes!"""
     # 1. WEST IMPERIAL TRIPLE-PORTAL ENTRANCE FACADE (X = -1920, Y = 0, yaw = -90)
     put_mesh(SM["facade"], -1920.0, 0.0, 0.0, yaw=-90.0, folder="ImperialFacade", solid=True)
-    # Connect West Facade shoulders (Y = +-780..+-1440) to outer Basilica walls in banded Byzantine brick!
+    # Connect West Facade shoulders (Y = +-780..+-1440) to outer Basilica walls in crisp 1:1-scaled tiled brick!
     for sy in (-1.0, 1.0):
-        y0, y1 = (780.0, OUTER_Y + 40.0) if sy > 0 else (-OUTER_Y - 40.0, -780.0)
-        box(-1975.0, -1865.0, y0, y1, 0.0, 420.0, "marble", "ImperialFacade", solid=True)
-        box(-1975.0, -1865.0, y0, y1, 420.0, 1180.0, "brick", "ImperialFacade", solid=True)
+        y_a = 780.0 if sy > 0 else -1480.0
+        y_m = 1130.0 if sy > 0 else -1130.0
+        y_b = 1480.0 if sy > 0 else -780.0
+        for ya, yb in ((y_a, y_m), (y_m, y_b)):
+            box(-1975.0, -1865.0, ya, yb, 0.0, 420.0, "marble", "ImperialFacade", solid=True)
+            box(-1975.0, -1865.0, ya, yb, 420.0, 800.0, "brick", "ImperialFacade", solid=True)
+            box(-1975.0, -1865.0, ya, yb, 800.0, 1180.0, "brick", "ImperialFacade", solid=True)
 
     # 2. FOUR SOARING 32 M CONSTANTINOPLE SPIRE TOWERS framing all 4 exterior corners!
     for tx, ty in (
@@ -357,6 +366,53 @@ def build_chandeliers_furniture_and_hours():
         candle_light(-2640.0, py, 275.0, intensity=16.0, radius=1180.0, folder="HourNight", hours="dusk,night")
 
 
+def build_tier2_constantinople_dressing():
+    """TIER-2 PHOTOREAL LAYER: Constantinople courtyard cypresses, arched Mediterranean ivy & Pergamon marble urns!"""
+    # 1. Monumental Proconnesian & Porphyry Byzantine Ablution Urns (real Hagia Sophia landmarks!)
+    #    Flanking the Imperial West Portal & the 4 colossal Nave Buttress Piers (strictly off spawns & walk paths!)
+    urn_placements = [
+        (-2140.0,  -660.0, 0.0,   0.0, (1.05, 1.05, 1.05)),
+        (-2140.0,   660.0, 0.0, 180.0, (1.05, 1.05, 1.05)),
+        (-1100.0,  -690.0, 0.0,  35.0, (1.00, 1.00, 1.00)),
+        (-1100.0,   690.0, 0.0, -35.0, (1.00, 1.00, 1.00)),
+        ( 1100.0,  -690.0, 0.0, 145.0, (1.00, 1.00, 1.00)),
+        ( 1100.0,   690.0, 0.0, -145.0, (1.00, 1.00, 1.00)),
+    ]
+    for ux, uy, uz, uyaw, usc in urn_placements:
+        put_mesh(SM["urn"], ux, uy, uz, yaw=uyaw, folder="Tier2Dressing", scale=usc, solid=False)
+
+    # 2. Tall Columnar Constantinople Courtyard Cypresses framing the Forecourt & Imperial Facade against the sky!
+    cypress_placements = [
+        (-2220.0, -1080.0, 0.0,  15.0, (1.12, 1.12, 1.20)),
+        (-2220.0,  1080.0, 0.0, 130.0, (1.14, 1.14, 1.22)),
+        (-2860.0, -1240.0, 0.0,  65.0, (1.18, 1.18, 1.24)),
+        (-2860.0,  1240.0, 0.0, 210.0, (1.15, 1.15, 1.20)),
+        # Tall garden cypresses rising behind the outer North & South Forecourt walls!
+        (-1960.0, -1680.0, 0.0,  40.0, (1.38, 1.38, 1.48)),
+        (-1960.0,  1680.0, 0.0, 195.0, (1.38, 1.38, 1.48)),
+        (-2660.0, -1720.0, 0.0, 110.0, (1.30, 1.30, 1.38)),
+        (-2660.0,  1720.0, 0.0, 275.0, (1.32, 1.32, 1.40)),
+    ]
+    for cx, cy, cz, cyaw, csc in cypress_placements:
+        put_mesh(SM["cypress"], cx, cy, cz, yaw=cyaw, folder="Tier2Foliage", scale=csc, solid=False)
+
+    # 3. Arched Trailing Mediterranean Vines draping cleanly OUTWARD from Forecourt Brick Walls & West Facade Shoulders!
+    ivy_placements = [
+        (-2920.0, -1385.0, 460.0, 180.0, (1.15, 1.0, 1.10)),
+        (-2480.0, -1385.0, 465.0, 180.0, (1.10, 1.0, 1.12)),
+        (-2920.0,  1385.0, 460.0,   0.0, (1.15, 1.0, 1.10)),
+        (-2480.0,  1385.0, 465.0,   0.0, (1.12, 1.0, 1.08)),
+        # Draped cleanly in front of West Facade shoulder walls (X=-2005, yaw=-90 bends OUTWARD toward West Forecourt!)
+        (-2005.0,  -980.0, 540.0, -90.0, (1.18, 1.0, 1.15)),
+        (-2005.0,   980.0, 540.0, -90.0, (1.18, 1.0, 1.15)),
+    ]
+    for ix, iy, iz, iyaw, isc in ivy_placements:
+        put_mesh(SM["ivy"], ix, iy, iz, yaw=iyaw, folder="Tier2Foliage", scale=isc, solid=False)
+
+    log("placed Tier-2 Constantinople layer (%d marble urns, %d cypresses, %d ivy drapes)" % (
+        len(urn_placements), len(cypress_placements), len(ivy_placements)))
+
+
 def build_cafe_sky_and_horizon():
     """SW Cloister Cafe Deja Vu Door + 4 Spawns + True-Earth Sky Clock (Istanbul) + Constantinople Horizon Ring!"""
     # 1. Quiet SW Forecourt Cloister Cafe Deja Vu Door (FBCafeDejaVu)
@@ -378,7 +434,30 @@ def build_cafe_sky_and_horizon():
     lc.set_intensity(8.6)
     lc.set_light_color(u.LinearColor(1.0, 0.94, 0.85))
     setp(lc, "atmosphere_sun_light", True)
-    setp(lc, "volumetric_scattering_intensity", 0.72)
+    setp(lc, "volumetric_scattering_intensity", 1.45)
+    setp(lc, "enable_light_shaft_occlusion", True)
+    setp(lc, "enable_light_shaft_bloom", True)
+
+    # Tier-2 Volumetric Golden Clerestory God-Ray Shafts pouring down from the 24-window Dome ring onto the Omphalion!
+    for gx, gy, gz, gyaw, gpitch in (
+        (-520.0, -520.0, 1280.0,  45.0, -52.0),
+        ( 420.0, -560.0, 1280.0, 125.0, -52.0),
+        (   0.0, -680.0, 1320.0,  90.0, -56.0),
+    ):
+        try:
+            god = spawn(u.SpotLight, gx, gy, gz, "Lights", yaw=gyaw, pitch=gpitch,
+                        tags=[u.Name("FBNoCol"), u.Name("FBHour:dawn,day,dusk")])
+            glc = god.spot_light_component
+            glc.set_mobility(u.ComponentMobility.MOVABLE)
+            glc.set_intensity(42.0)
+            glc.set_light_color(u.LinearColor(1.0, 0.88, 0.66))
+            setp(glc, "attenuation_radius", 2400.0)
+            setp(glc, "inner_cone_angle", 12.0)
+            setp(glc, "outer_cone_angle", 26.0)
+            setp(glc, "volumetric_scattering_intensity", 3.4)
+            setp(glc, "cast_shadows", False)
+        except Exception as ex:
+            log("WARN DomeGodRay SpotLight: " + str(ex)[:100])
 
     sky = spawn(u.SkyAtmosphere, 0, 0, 0, "Lights").get_component_by_class(u.SkyAtmosphereComponent)
     setp(sky, "sky_luminance_factor", u.LinearColor(1.0, 1.0, 1.0))
@@ -389,10 +468,12 @@ def build_cafe_sky_and_horizon():
     sl.set_intensity(1.85)
 
     fog = spawn(u.ExponentialHeightFog, 0, 0, 120, "Lights").component
-    setp(fog, "fog_density", 0.0030)
+    setp(fog, "fog_density", 0.0042)
     setp(fog, "fog_height_falloff", 0.08)
-    setp(fog, "fog_inscattering_luminance", u.LinearColor(0.30, 0.28, 0.24))
+    setp(fog, "fog_inscattering_luminance", u.LinearColor(0.32, 0.29, 0.24))
     setp(fog, "enable_volumetric_fog", True)
+    setp(fog, "volumetric_fog_scattering_distribution", 0.58)
+    setp(fog, "volumetric_fog_extinction_scale", 1.25)
 
     pp = spawn(u.PostProcessVolume, 0, 0, 0, "Lights")
     pp.set_editor_property("unbound", True)
@@ -466,6 +547,7 @@ try:
     build_basilica_structure()
     build_imperial_galleries_and_stairs()
     build_chandeliers_furniture_and_hours()
+    build_tier2_constantinople_dressing()
     build_cafe_sky_and_horizon()
 
     for a in actors.get_all_level_actors():

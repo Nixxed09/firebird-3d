@@ -2,6 +2,25 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-26, late evening: Second Verified Tier-2 Photoreal AAA Monument — Byzantine Hagia Sophia (`L_HagiaSophia`) + Reusable Tier-2 PBR Library
+
+**Phoenix said.** *"Comtinue"*
+
+**Did.**
+- **Extracted Shared Tier-2 Photographic PBR Compiler (`tools/art/tier2_pbr_lib.py`):** Reusable 2K photographic de-lighting, 3.5% edge-wrap seamlessness, DirectX `-Y` normal synthesis, micro-cavity AO, calibrated roughness + optional height-modulated metallic channel (for gold-leaf mosaic tesserae vs. matte mortar!), `*_Height.png` displacement export, scanned GamesOS PBR import, and botanical RGBA alpha-cutout foliage compilation.
+- **Upgraded `L_HagiaSophia` (Constantinople 537 AD) to Verified Tier-2 Photoreal AAA (Zero C++ Changes):**
+  - **6 Photographic 2K Byzantine Material Plates (`tools/art/compile_tier2_hagia_sophia_pbr.py`):** Banded 6th-c. rose-terracotta Roman brick & pink lime mortar (`T_HS_ByzantineBrick`), 4-way bookmatched Proconnesian Marmara marble (`T_HS_ProconnesianMarble`), shimmering metallic antique gold-leaf Byzantine glass mosaic tesserae (`T_HS_GoldMosaic`, `metallic_peak=0.62`), Thessalian Verd Antique serpentine (`T_HS_VerdAntique`), Egyptian Mons Porphyrites Imperial Purple Porphyry (`T_HS_ImperialPorphyry`), and Opus Sectile Omphalion floor flagstones (`T_HS_OmphalionFloor`), plus scanned lead dome roof & cypress bark and olive-emerald Mediterranean botanical foliage.
+  - **Material-Scoped High-Poly Displaced Nanite Sculpting (`tools/art/make_hagia_sophia_meshes.py`):** Upgraded `apply_photo_displacement(..., only_mats=...)` with vertex-group filtering so brick buttress piers & marble plinths get real 3D height displacement while polished gilded-bronze finials, medallions, and turned Porphyry/Verd Antique columns stay razor-smooth! Added 3 new Tier-2 meshes: monumental Pergamon marble ablution urns (`SM_HS_MarbleUrn`), arched Mediterranean vine drapes (`SM_HS_IvyCluster`), and columnar Constantinople courtyard cypresses (`SM_HS_CypressTree`).
+  - **Tier-2 Shaders, Constantinople Flora & Volumetric Dome God Rays (`tools/editor/import_hagia_sophia_kit.py`, `tools/editor/build_hagia_sophia.py`):** Wired base-of-wall ground dampness on brick/marble, subtle reflective sheen on the Omphalion floor, 6 Pergamon marble urns, 8 Constantinople cypresses, 6 outward-draped vine clusters, 1:1 brick-scaled West facade shoulders, directional sun light shafts, and 3 golden volumetric clerestory `SpotLight` shafts pouring down from the 24-window dome ring (`578 actors`).
+  - **Self-Review Polish Pass:** Caught and fixed three Pass-1 visual defects before presenting to Phoenix — added material-scoped vertex groups so bronze finials/turned columns stay smooth instead of displaced, flipped facade-shoulder ivy outward (`yaw=-90`), and tiled the West facade shoulder walls 1:1 to match the central piers.
+
+**Checked.**
+- **Automated / Bot-Played + Pixel-Audited (not yet human-played):**
+  - `FB_KIT_PREFLIGHT PASS [hagia_sophia_basilica_0537] (41 checks, 0 warnings)`.
+  - Live `ue-capture.ps1 -Scenario ashgate -Map /Game/Firebird/Maps/L_HagiaSophia` (`captures/ue/ashgate-20261226-214352-416-12360/`): **13/13 proofs PASS**, `FB_SELF_REVIEW PASS (8 shots, 0 defects, 0 warnings)`.
+  - Visual proof artifacts generated & verified: Before/After `captures/previews/hagia_sophia-tier1-vs-tier2.png`, updated 2×2 `captures/previews/hagia_sophia-review-sheet.png`, updated Play menu card `engine/Content/Firebird/UI/Play/hagia_sophia.jpg`.
+  - `FB_STYLE_GATE PASS (103 checks, 0 failed)` + `python tools/resurrection_audit.py --write --strict`: **6/6 monuments at 100% SOP compliance** (**2 Verified Tier 2**: `sunken_crypt`, `hagia_sophia`; 4 Verified Tier 1).
+
 ## 2026-12-26, evening: First Verified Tier-2 Photoreal AAA Monument — Sunken Cathedral Cloister & Catacomb Crypt (`L_SunkenCrypt`)
 
 **Phoenix said.** *"this th ebest we can do?"* -> *"Do it you pick"*

@@ -30,10 +30,12 @@
       "gallery_height_m": 4.2
     },
     "scale_rule": "1:1 human colonnade bay pitch (4.8 m), Imperial Portal clearance (5.2 x 7.4 m), and playable 2nd-story Imperial Gallery height (4.2 m); 5-bay central nave + cascading semi-domes for crisp FPS verticality",
-    "aaa_tier": 1,
+    "aaa_tier": 2,
     "nanite_enabled": true,
     "weathered_materials": true,
     "horizon_ring": true,
+    "scanned_4k_pbr": true,
+    "high_poly_hero_swaps": true,
     "reference_targets": [
       "537 AD Anthemius & Isidore 22.4 m gold-mosaic pendentive dome riding on sunlit base clerestory windows",
       "Two-story open walk-through Verd Antique green-marble and Imperial Porphyry nave colonnades",

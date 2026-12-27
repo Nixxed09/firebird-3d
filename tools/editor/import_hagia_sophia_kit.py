@@ -1,10 +1,12 @@
-r"""Import the Byzantine Hagia Sophia Pendentive Basilica (537 AD / 1888) Tier-1 AAA Kit into UE 5.8.
+r"""Import the Byzantine Hagia Sophia Pendentive Basilica (537 AD / 1888) TIER-2 PHOTOREAL AAA Kit into UE 5.8.
 
-Follows OLD_WORLD_RESURRECTION_AAA_SYSTEM.md Tier-1 upgrades:
-  1. Uses `aaa_material_kit.make_weathered_pbr_mat(...)` for world-space macro stone/mosaic patina
-     and mandatory `SAMPLERTYPE_MASKS` on ORM textures (zero shader compile warnings!).
-  2. Enables UE 5.8 Nanite (`aaa_material_kit.enable_nanite(sm)`) on every sculpted FBX mesh.
-  3. Enforces `CTF_USE_COMPLEX_AS_SIMPLE` on walkable Byzantine Colonnade Bays, Imperial Facade, and Pulpits.
+Tier-2 Photoreal Upgrades:
+  1. 2K Photographic Byzantine PBRs (Brick, Proconnesian Marble, shimmering metallic Gold Mosaic,
+     Verd Antique, Imperial Porphyry, Opus Sectile Omphalion Floor) + scanned Lead Roof & Cypress Bark.
+  2. `aaa_material_kit.make_tier2_photoreal_mat(...)` with base-of-wall ground dampness gradient on exterior
+     brick/marble and polished reflective rainwater/marble sheen variation on the Basilica floor!
+  3. `aaa_material_kit.make_foliage_masked_mat(...)` for two-sided RGBA botanical Mediterranean cypress & vines.
+  4. UE 5.8 Nanite enabled on all 10 high-poly displaced stonework/architectural FBXs (`nanite=False` on foliage).
 """
 import os
 import sys
@@ -55,7 +57,7 @@ def import_tex(filename, asset_name, srgb=True, is_normal=False):
     return tex
 
 
-def make_const_mat(mat_name, rgb, rough=0.30, metal=0.90, emissive=None):
+def make_const_mat(mat_name, rgb, rough=0.26, metal=0.92, emissive=None):
     full = f"{MAT_DIR}/{mat_name}"
     if eal.does_asset_exist(full):
         eal.delete_asset(full)
@@ -83,7 +85,7 @@ def make_const_mat(mat_name, rgb, rough=0.30, metal=0.90, emissive=None):
     return mat
 
 
-def import_mesh(mesh_name, mats_by_name, complex_as_simple=False):
+def import_mesh(mesh_name, mats_by_name, complex_as_simple=False, nanite=True):
     src = os.path.join(RAW_DIR, f"{mesh_name}.fbx")
     if not os.path.isfile(src):
         raise RuntimeError("Missing FBX: " + src)
@@ -97,7 +99,7 @@ def import_mesh(mesh_name, mats_by_name, complex_as_simple=False):
     opts.static_mesh_import_data.auto_generate_collision = not complex_as_simple
     opts.static_mesh_import_data.convert_scene = True
     try:
-        opts.static_mesh_import_data.build_nanite = True
+        opts.static_mesh_import_data.build_nanite = bool(nanite)
     except Exception:
         pass
 
@@ -115,7 +117,7 @@ def import_mesh(mesh_name, mats_by_name, complex_as_simple=False):
     if not sm:
         raise RuntimeError("Failed to import mesh: " + mesh_name)
 
-    nanite_ok = aaa.enable_nanite(sm, True)
+    nanite_ok = aaa.enable_nanite(sm, bool(nanite)) if nanite else False
     if complex_as_simple:
         bs = sm.get_editor_property("body_setup")
         if bs:
@@ -137,36 +139,48 @@ def import_mesh(mesh_name, mats_by_name, complex_as_simple=False):
 
 try:
     mats = {}
-    for mname, prefix, w_str in (
-        ("M_HS_ByzantineBrick",     "T_HS_ByzantineBrick",     0.12),
-        ("M_HS_ProconnesianMarble", "T_HS_ProconnesianMarble", 0.10),
-        ("M_HS_GoldMosaic",         "T_HS_GoldMosaic",         0.09),
-        ("M_HS_VerdAntique",        "T_HS_VerdAntique",        0.08),
-        ("M_HS_ImperialPorphyry",   "T_HS_ImperialPorphyry",   0.08),
-        ("M_HS_OmphalionFloor",     "T_HS_OmphalionFloor",     0.08),
-        ("M_HS_LeadDomeRoof",       "T_HS_LeadDomeRoof",       0.11),
-    ):
+    # Tier-2 Photoreal Architectural Shaders (2K photo PBR + ground dampness + subtle reflective floor sheen!)
+    tier2_specs = (
+        ("M_HS_ByzantineBrick",     "T_HS_ByzantineBrick",     dict(weather_strength=0.14, ground_damp_z=0.0, ground_damp_height=180.0, ground_damp_darken=0.68)),
+        ("M_HS_ProconnesianMarble", "T_HS_ProconnesianMarble", dict(weather_strength=0.10, ground_damp_z=0.0, ground_damp_height=140.0, ground_damp_darken=0.76)),
+        ("M_HS_GoldMosaic",         "T_HS_GoldMosaic",         dict(weather_strength=0.08)),
+        ("M_HS_VerdAntique",        "T_HS_VerdAntique",        dict(weather_strength=0.07)),
+        ("M_HS_ImperialPorphyry",   "T_HS_ImperialPorphyry",   dict(weather_strength=0.07)),
+        ("M_HS_OmphalionFloor",     "T_HS_OmphalionFloor",     dict(weather_strength=0.10, puddle_strength=0.45)),
+        ("M_HS_LeadDomeRoof",       "T_HS_LeadDomeRoof",       dict(weather_strength=0.12)),
+        ("M_HS_CypressBark",        "T_HS_CypressBark",        dict(weather_strength=0.14)),
+    )
+    for mname, prefix, kw in tier2_specs:
         t_col = import_tex(f"{prefix}_BaseColor.png", f"{prefix}_BaseColor", True, False)
         t_nrm = import_tex(f"{prefix}_Normal.png", f"{prefix}_Normal", False, True)
         t_orm = import_tex(f"{prefix}_ORM.png", f"{prefix}_ORM", False, False)
-        mats[mname] = aaa.make_weathered_pbr_mat(MAT_DIR, mname, t_col, t_nrm, t_orm, two_sided=False, weather_strength=w_str)
+        mats[mname] = aaa.make_tier2_photoreal_mat(MAT_DIR, mname, t_col, t_nrm, t_orm, **kw)
 
-    mats["M_HS_AgedBronze"]  = make_const_mat("M_HS_AgedBronze",  (0.74, 0.56, 0.24), rough=0.26, metal=0.92)
+    # Masked Botanical Mediterranean Cypress & Vine Foliage
+    t_fc = import_tex("T_HS_MediterraneanFoliage_BaseColor.png", "T_HS_MediterraneanFoliage_BaseColor", True, False)
+    t_fn = import_tex("T_HS_MediterraneanFoliage_Normal.png", "T_HS_MediterraneanFoliage_Normal", False, True)
+    t_fo = import_tex("T_HS_MediterraneanFoliage_ORM.png", "T_HS_MediterraneanFoliage_ORM", False, False)
+    mats["M_HS_MediterraneanFoliage"] = aaa.make_foliage_masked_mat(MAT_DIR, "M_HS_MediterraneanFoliage", t_fc, t_fn, t_fo)
+
+    mats["M_HS_AgedBronze"]  = make_const_mat("M_HS_AgedBronze",  (0.76, 0.57, 0.24), rough=0.24, metal=0.92)
     # Strictly 1900K warm Byzantine oil-lamp & candle glow (zero cool LED white ever!)
-    mats["M_HS_CandleGlass"] = make_const_mat("M_HS_CandleGlass", (0.96, 0.72, 0.34), rough=0.22, metal=0.0, emissive=(2.7, 1.15, 0.30))
+    mats["M_HS_CandleGlass"] = make_const_mat("M_HS_CandleGlass", (0.96, 0.72, 0.34), rough=0.22, metal=0.0, emissive=(2.8, 1.18, 0.30))
 
-    for mesh_name, cas in (
-        ("SM_HS_PendentiveDome", False),
-        ("SM_HS_SemiDome",       False),
-        ("SM_HS_ByzantineBay",   True),
-        ("SM_HS_ImperialFacade", True),
-        ("SM_HS_SpireTower",     False),
-        ("SM_HS_Polycandelon",   False),
-        ("SM_HS_StandingLamp",   False),
-        ("SM_HS_ImperialPulpit", True),
-        ("SM_HS_MarbleParapet",  False),
+    for mesh_name, cas, use_nanite in (
+        ("SM_HS_PendentiveDome", False, True),
+        ("SM_HS_SemiDome",       False, True),
+        ("SM_HS_ByzantineBay",   True,  True),
+        ("SM_HS_ImperialFacade", True,  True),
+        ("SM_HS_SpireTower",     False, True),
+        ("SM_HS_Polycandelon",   False, True),
+        ("SM_HS_StandingLamp",   False, True),
+        ("SM_HS_ImperialPulpit", True,  True),
+        ("SM_HS_MarbleParapet",  False, True),
+        ("SM_HS_MarbleUrn",      False, True),
+        ("SM_HS_IvyCluster",     False, False),
+        ("SM_HS_CypressTree",    False, False),
     ):
-        import_mesh(mesh_name, mats, complex_as_simple=cas)
+        import_mesh(mesh_name, mats, complex_as_simple=cas, nanite=use_nanite)
 
     log("DONE")
 except Exception:
