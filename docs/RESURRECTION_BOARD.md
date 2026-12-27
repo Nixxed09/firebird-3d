@@ -1,6 +1,6 @@
 # FIREBIRD — Old-World Monument Resurrection Compliance Board
 
-_Generated automatically by `python tools/resurrection_audit.py --write` on 2026-12-25 20:10._
+_Generated automatically by `python tools/resurrection_audit.py --write` on 2026-12-26 17:05._
 _Playbook: [OLD_WORLD_RESURRECTION_AAA_SYSTEM.md](OLD_WORLD_RESURRECTION_AAA_SYSTEM.md)_
 
 > **Evidence Honesty Rule:** Every automated pass below is strictly `automated/bot-played + pixel-audited` until the **Human Playtest** column is marked `YES` after a real human session.
@@ -14,7 +14,7 @@ _Playbook: [OLD_WORLD_RESURRECTION_AAA_SYSTEM.md](OLD_WORLD_RESURRECTION_AAA_SYS
 | **Galleria Vittorio Emanuele II** (`galleria`) | Milan, Italy (`45.4658, 9.19`) | **100%** (10/10) | **Tier 1** | PASS | PASS | PASS | 13/13 (`ashgate-20261225-092625-600-56804`) | 8 shots, 0 defects | no (bot only) | Remaster to Tier 2: swap 4K scanned PBR + sculpted Nanite hero meshes (Hunyuan3D-2/Megascans) |
 | **Hagia Sophia Pendentive Basilica** (`hagia_sophia`) | Istanbul, Turkey (`41.0086, 28.9802`) | **100%** (10/10) | **Tier 1** | PASS | PASS | PASS | 13/13 (`ashgate-20261225-100503-343-42528`) | 8 shots, 0 defects | no (bot only) | Remaster to Tier 2: swap 4K scanned PBR + sculpted Nanite hero meshes (Hunyuan3D-2/Megascans) |
 | **Pantheon & Sky-Oculus Rotunda** (`rotunda`) | Rome, Italy (`41.8986, 12.4769`) | **100%** (10/10) | **Tier 1** | PASS | PASS | PASS | 13/13 (`ashgate-20261225-200949-764-67824`) | 8 shots, 0 defects | no (bot only) | Remaster to Tier 2: swap 4K scanned PBR + sculpted Nanite hero meshes (Hunyuan3D-2/Megascans) |
-| **Sunken Cathedral Cloister & Catacomb Crypt (Denfert-Rochereau)** (`sunken_crypt`) | Paris, France (`48.834, 2.3324`) | **100%** (10/10) | **Tier 1** | PASS | PASS | PASS | 13/13 (`ashgate-20261225-143600-278-60432`) | 8 shots, 0 defects | no (bot only) | Remaster to Tier 2: swap 4K scanned PBR + sculpted Nanite hero meshes (Hunyuan3D-2/Megascans) |
+| **Sunken Cathedral Cloister & Catacomb Crypt (Denfert-Rochereau)** (`sunken_crypt`) | Paris, France (`48.834, 2.3324`) | **100%** (10/10) | **Tier 2** | PASS | PASS | PASS | 13/13 (`ashgate-20261226-170332-936-80168`) | 8 shots, 0 defects | no (bot only) | Promote to Tier 3: ambient life + 60 FPS GPU check + Founder live playtest via ue-moment.ps1 |
 
 ## Detailed 10-Gate SOP Matrix
 

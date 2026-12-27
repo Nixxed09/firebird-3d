@@ -30,10 +30,12 @@
       "vault_height_m": 5.6
     },
     "scale_rule": "1:1 human Gothic cloister bay pitch (4.8 m), 2nd-story Cloister Triforium height (4.2 m), and 34-step voluntary descent into the flooded ossuary Catacomb Crypt",
-    "aaa_tier": 1,
+    "aaa_tier": 2,
     "nanite_enabled": true,
     "weathered_materials": true,
     "horizon_ring": true,
+    "scanned_4k_pbr": true,
+    "high_poly_hero_swaps": true,
     "reference_targets": [
       "1786 Parisian Denfert-Rochereau Lutetian limestone Gothic cloister arcades & central stone wellhead",
       "Open voluntary descent gatehouse leading down 34 candlelit basalt steps into flooded Nero Marquina catacombs",

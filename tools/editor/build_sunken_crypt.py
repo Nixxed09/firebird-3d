@@ -1,5 +1,5 @@
 r"""
-FIREBIRD — SUNKEN CATHEDRAL CLOISTER & CATACOMB CRYPT (1786 / RESTORED 1888, TIER-1 AAA)
+FIREBIRD — SUNKEN CATHEDRAL CLOISTER & CATACOMB CRYPT (1786 / RESTORED 1888, TIER-2 PHOTOREAL AAA)
 Map: /Game/Firebird/Maps/L_SunkenCrypt
 
 Two-Stratum Old-World Gothic Cloister + Voluntary Scary Catacomb Descent following the
@@ -69,6 +69,7 @@ def load_kit():
         ("iron",    "M_SC_WroughtIron"),
         ("bronze",  "M_SC_AgedBronze"),
         ("candle",  "M_SC_CandleGlass"),
+        ("ivy",     "M_SC_CloisterIvy"),
     ):
         mat = u.load_asset(MAT_DIR + name)
         if not mat:
@@ -84,12 +85,15 @@ def load_kit():
         ("brazier", "SM_SC_TallowBrazier"),
         ("lamp",    "SM_SC_CloisterLamp"),
         ("altar",   "SM_SC_CryptAltar"),
+        ("ivy",     "SM_SC_IvyCluster"),
+        ("rubble",  "SM_SC_StoneRubble"),
+        ("tree",    "SM_SC_GnarledTree"),
     ):
         mesh = u.load_asset(MESH_DIR + name)
         if not mesh:
             raise RuntimeError("Missing SunkenCrypt mesh: " + MESH_DIR + name)
         SM[k] = mesh
-    log("loaded Sunken Cathedral Cloister & Crypt Tier-1 AAA kit (10 weathered mats, 8 Nanite meshes)")
+    log("loaded Sunken Cathedral Cloister & Crypt Tier-2 Photoreal AAA kit (11 mats, 11 Nanite/foliage meshes)")
 
 
 def spawn(cls, x, y, z, folder, yaw=0.0, pitch=0.0, tags=None):
@@ -271,12 +275,15 @@ def build_voluntary_catacomb_descent_and_crypt():
         y_lo = y_hi - (tread + 6.0)
         z_top = -(s + 1) * drop
         box(-195.0, 195.0, y_lo, y_hi, z_top - 48.0, z_top, "basalt", "CryptStairs", solid=True)
-        # Stepped basalt stairwell side walls & thick overlapping ceiling blocks (100% light-tight!)
+        # Stepped basalt stairwell side walls & thick overlapping ceiling blocks (100% light-tight, square 1:1 stone UVs!)
         if s % 4 == 0:
-            sy0 = y_hi - 4.0 * tread - 24.0
-            sy1 = y_hi + 24.0
-            box(-235.0, -195.0, sy0, sy1, z_top - 140.0, z_top + 480.0, "ossuary", "CryptStairs", solid=True)
-            box( 195.0,  235.0, sy0, sy1, z_top - 140.0, z_top + 480.0, "ossuary", "CryptStairs", solid=True)
+            sy0 = y_hi - 4.0 * tread - 32.0
+            sy1 = y_hi + 48.0
+            # Lower + upper 240 cm tiers keep masonry courses crisp 1:1 with zero vertical stretching!
+            box(-235.0, -195.0, sy0, sy1, z_top - 48.0, z_top + 200.0, "ossuary", "CryptStairs", solid=True)
+            box( 195.0,  235.0, sy0, sy1, z_top - 48.0, z_top + 200.0, "ossuary", "CryptStairs", solid=True)
+            box(-235.0, -195.0, sy0, sy1, z_top + 200.0, z_top + 448.0, "ossuary", "CryptStairs", solid=True)
+            box( 195.0,  235.0, sy0, sy1, z_top + 200.0, z_top + 448.0, "ossuary", "CryptStairs", solid=True)
             # Thick overlapping roof blocks keep 350 cm headroom while sealing every sky gap cleanly!
             box(-250.0,  250.0, sy0, sy1, z_top + 350.0, z_top + 540.0, "basalt", "CryptStairs", solid=True)
         if s in (8, 18, 28):
@@ -352,6 +359,78 @@ def build_voluntary_catacomb_descent_and_crypt():
         log("placed live AFBBuriedStalker in Catacomb Crypt (VaultMaxY=-2050, VaultMaxZ=-220)")
 
 
+def build_tier2_organic_storytelling():
+    """TIER-2 PHOTOREAL LAYER: Botanical hanging ivy, sculpted gnarled trees & displaced mossy rubble breaking 90-deg seams!"""
+    # 1. Draping Botanical English Ivy (SM_SC_IvyCluster hangs downward from pivot Z)
+    #    Cascading over Cloister inner arches, South Crypt Descent Portal, and damp outer stone walls!
+    ivy_placements = [
+        # Cloister North & South inner arcade spandrels (visible from main courtyard view!)
+        (-720.0,   915.0, 525.0,   0.0, (1.10, 1.0, 1.05)),
+        ( 240.0,   915.0, 535.0,   0.0, (1.05, 1.0, 1.12)),
+        ( 720.0,   915.0, 510.0,   0.0, (0.95, 1.0, 0.95)),
+        (-720.0,  -915.0, 525.0, 180.0, (1.12, 1.0, 1.08)),
+        ( 720.0,  -915.0, 520.0, 180.0, (1.08, 1.0, 1.15)),
+        # East & West inner cloister arcades
+        (-1155.0, -480.0, 520.0,  90.0, (1.05, 1.0, 1.05)),
+        (-1155.0,  480.0, 530.0,  90.0, (1.00, 1.0, 0.98)),
+        ( 1155.0, -480.0, 525.0, -90.0, (1.10, 1.0, 1.10)),
+        ( 1155.0,  480.0, 515.0, -90.0, (1.02, 1.0, 1.00)),
+        # South Crypt Descent Portal — heavy ancient vines framing the dark threshold!
+        (-255.0, -1355.0, 620.0, 180.0, (1.15, 1.0, 1.15)),
+        ( 255.0, -1355.0, 620.0, 180.0, (1.15, 1.0, 1.18)),
+        (   0.0, -1355.0, 740.0, 180.0, (1.35, 1.0, 0.85)),
+        # Damp outer courtyard walls
+        (-1820.0,  1385.0, 660.0,   0.0, (1.20, 1.0, 1.15)),
+        ( 1820.0,  1385.0, 640.0,   0.0, (1.15, 1.0, 1.10)),
+        (-2345.0,  -680.0, 600.0,  90.0, (1.18, 1.0, 1.12)),
+        ( 2345.0,  -680.0, 610.0, -90.0, (1.18, 1.0, 1.12)),
+    ]
+    for ix, iy, iz, iyaw, isc in ivy_placements:
+        put_mesh(SM["ivy"], ix, iy, iz, yaw=iyaw, folder="Tier2Foliage", scale=isc, solid=False)
+
+    # 2. Sculpted Multi-Branching Gothic Courtyard & Churchyard Trees (layered photographic leaf cards!)
+    #    Strictly tucked in outer corners & perimeter walls — zero overlap with spawns, enemy sites, or stairs!
+    tree_placements = [
+        # Four outer Cloister courtyard corner trees framing the quadrangle
+        (-2020.0,  1020.0, 0.0,  18.0, (1.02, 1.02, 1.05)),
+        ( 2020.0,  1020.0, 0.0, 142.0, (1.05, 1.05, 1.08)),
+        (-2040.0, -1040.0, 0.0,  74.0, (0.98, 0.98, 1.02)),
+        ( 2040.0, -1040.0, 0.0, 215.0, (1.04, 1.04, 1.06)),
+        # Tall churchyard trees rising right behind the outer limestone cloister walls against the sky!
+        ( -960.0,  1720.0, 0.0,  35.0, (1.42, 1.42, 1.48)),
+        (  960.0,  1720.0, 0.0, 195.0, (1.38, 1.38, 1.44)),
+        ( -920.0, -1680.0, 0.0, 110.0, (1.45, 1.45, 1.50)),
+        (  520.0, -1680.0, 0.0, 210.0, (1.50, 1.50, 1.56)),
+        ( 1420.0, -1620.0, 0.0, 275.0, (1.42, 1.42, 1.48)),
+    ]
+    for tx, ty, tz, tyaw, tsc in tree_placements:
+        put_mesh(SM["tree"], tx, ty, tz, yaw=tyaw, folder="Tier2Foliage", scale=tsc, solid=False)
+
+    # 3. Displaced Mossy Fallen Masonry Rubble Clusters (breaking sterile 90-deg floor/wall & pier seams!)
+    rubble_placements = [
+        # Cloister Wellhead base & South Crypt Portal shoulders
+        ( -235.0,  -225.0, 0.0,  25.0, (0.85, 0.85, 0.78)),
+        (  240.0,   215.0, 0.0, 140.0, (0.80, 0.80, 0.72)),
+        ( -355.0, -1355.0, 0.0,  15.0, (1.10, 1.10, 1.05)),
+        (  355.0, -1355.0, 0.0, 168.0, (1.10, 1.10, 1.05)),
+        # Outer Cloister perimeter wall seams
+        (-2290.0,   480.0, 0.0,  85.0, (1.15, 1.15, 1.05)),
+        ( 2290.0,   480.0, 0.0, -92.0, (1.15, 1.15, 1.05)),
+        (-2290.0,  -480.0, 0.0,  78.0, (1.05, 1.05, 0.95)),
+        ( 2290.0,  -480.0, 0.0, -78.0, (1.05, 1.05, 0.95)),
+        # Subterranean Flooded Catacomb Crypt pier bases (adds real ancient ruin weight down in the dark!)
+        ( -565.0, -2865.0, CRYPT_Z,  32.0, (1.00, 1.00, 0.95)),
+        (  565.0, -2865.0, CRYPT_Z, 148.0, (1.00, 1.00, 0.95)),
+        ( -565.0, -3810.0, CRYPT_Z, -44.0, (1.08, 1.08, 1.00)),
+        (  565.0, -3810.0, CRYPT_Z, 210.0, (1.08, 1.08, 1.00)),
+    ]
+    for rx, ry, rz, ryaw, rsc in rubble_placements:
+        put_mesh(SM["rubble"], rx, ry, rz, yaw=ryaw, folder="Tier2Rubble", scale=rsc, solid=False)
+
+    log("placed Tier-2 organic layer (%d ivy clusters, %d gnarled trees, %d displaced stone rubble clusters)" % (
+        len(ivy_placements), len(tree_placements), len(rubble_placements)))
+
+
 def build_cafe_sky_and_horizon():
     """SW Cloister Cafe Deja Vu + 4 Spawns + True-Earth Sky Clock (Paris 48.8340 N) + 1888 Paris Horizon Ring!"""
     # 1. Quiet SW Cloister Cafe Deja Vu Door (FBCafeDejaVu)
@@ -373,7 +452,25 @@ def build_cafe_sky_and_horizon():
     lc.set_intensity(8.6)
     lc.set_light_color(u.LinearColor(1.0, 0.94, 0.85))
     setp(lc, "atmosphere_sun_light", True)
-    setp(lc, "volumetric_scattering_intensity", 0.72)
+    setp(lc, "volumetric_scattering_intensity", 1.45)
+    setp(lc, "enable_light_shaft_occlusion", True)
+    setp(lc, "enable_light_shaft_bloom", True)
+
+    # Tier-2 Volumetric God-Ray Shaft pouring diagonally down the open South Crypt Descent Portal stairs!
+    try:
+        god = spawn(u.SpotLight, 0.0, -1350.0, 470.0, "Lights", yaw=-90.0, pitch=-44.0,
+                    tags=[u.Name("FBNoCol"), u.Name("FBHour:dawn,day,dusk")])
+        glc = god.spot_light_component
+        glc.set_mobility(u.ComponentMobility.MOVABLE)
+        glc.set_intensity(48.0)
+        glc.set_light_color(u.LinearColor(1.0, 0.84, 0.62))
+        setp(glc, "attenuation_radius", 1550.0)
+        setp(glc, "inner_cone_angle", 14.0)
+        setp(glc, "outer_cone_angle", 30.0)
+        setp(glc, "volumetric_scattering_intensity", 3.2)
+        setp(glc, "cast_shadows", False)
+    except Exception as ex:
+        log("WARN CryptGodRay SpotLight: " + str(ex)[:100])
 
     sky = spawn(u.SkyAtmosphere, 0, 0, 0, "Lights").get_component_by_class(u.SkyAtmosphereComponent)
     setp(sky, "sky_luminance_factor", u.LinearColor(1.0, 1.0, 1.0))
@@ -384,10 +481,12 @@ def build_cafe_sky_and_horizon():
     sl.set_intensity(1.85)
 
     fog = spawn(u.ExponentialHeightFog, 0, 0, 120, "Lights").component
-    setp(fog, "fog_density", 0.0030)
+    setp(fog, "fog_density", 0.0040)
     setp(fog, "fog_height_falloff", 0.08)
     setp(fog, "fog_inscattering_luminance", u.LinearColor(0.28, 0.27, 0.25))
     setp(fog, "enable_volumetric_fog", True)
+    setp(fog, "volumetric_fog_scattering_distribution", 0.55)
+    setp(fog, "volumetric_fog_extinction_scale", 1.25)
 
     pp = spawn(u.PostProcessVolume, 0, 0, 0, "Lights")
     pp.set_editor_property("unbound", True)
@@ -461,6 +560,7 @@ try:
 
     build_upper_cloister()
     build_voluntary_catacomb_descent_and_crypt()
+    build_tier2_organic_storytelling()
     build_cafe_sky_and_horizon()
 
     for a in actors.get_all_level_actors():

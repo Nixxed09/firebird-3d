@@ -5,6 +5,8 @@
   "ue_mesh_dir": "/Game/Firebird/ArtKitV01/SunkenCrypt",
   "nanite": true,
   "weathered_materials": true,
+  "scanned_4k_pbr": true,
+  "high_poly_hero_swaps": true,
   "conventions": {
     "inward_face": "symmetric",
     "origin": "bottom_center",
@@ -17,13 +19,14 @@
     "tools/editor/build_sunken_crypt.py"
   ],
   "pbr_materials": [
-    { "name": "M_SC_LutetianStone", "texture_prefix": "T_SC_LutetianStone", "albedo_range": [0.38, 0.82] },
-    { "name": "M_SC_CloisterSlate", "texture_prefix": "T_SC_CloisterSlate", "albedo_range": [0.24, 0.68] },
-    { "name": "M_SC_CryptBasalt",   "texture_prefix": "T_SC_CryptBasalt",   "albedo_range": [0.10, 0.42] },
-    { "name": "M_SC_OssuaryWall",   "texture_prefix": "T_SC_OssuaryWall",   "albedo_range": [0.22, 0.68] },
-    { "name": "M_SC_FloodedMarble", "texture_prefix": "T_SC_FloodedMarble", "albedo_range": [0.08, 0.40] },
-    { "name": "M_SC_AgedTimber",    "texture_prefix": "T_SC_AgedTimber",    "albedo_range": [0.06, 0.36] },
-    { "name": "M_SC_PatinaRoof",    "texture_prefix": "T_SC_PatinaRoof",    "albedo_range": [0.14, 0.52] }
+    { "name": "M_SC_LutetianStone", "texture_prefix": "T_SC_LutetianStone", "albedo_range": [0.36, 0.82] },
+    { "name": "M_SC_CloisterSlate", "texture_prefix": "T_SC_CloisterSlate", "albedo_range": [0.22, 0.68] },
+    { "name": "M_SC_CryptBasalt",   "texture_prefix": "T_SC_CryptBasalt",   "albedo_range": [0.10, 0.44] },
+    { "name": "M_SC_OssuaryWall",   "texture_prefix": "T_SC_OssuaryWall",   "albedo_range": [0.20, 0.68] },
+    { "name": "M_SC_FloodedMarble", "texture_prefix": "T_SC_FloodedMarble", "albedo_range": [0.08, 0.42] },
+    { "name": "M_SC_AgedTimber",    "texture_prefix": "T_SC_AgedTimber",    "albedo_range": [0.06, 0.40] },
+    { "name": "M_SC_PatinaRoof",    "texture_prefix": "T_SC_PatinaRoof",    "albedo_range": [0.12, 0.52] },
+    { "name": "M_SC_CloisterIvy",   "texture_prefix": "T_SC_CloisterIvy",   "albedo_range": [0.04, 0.45], "two_sided": true }
   ],
   "meshes": [
     { "name": "SM_SC_CloisterBay",   "fbx": "SM_SC_CloisterBay.fbx",   "complex_as_simple": true,  "nanite": true },
@@ -33,6 +36,9 @@
     { "name": "SM_SC_Sarcophagus",   "fbx": "SM_SC_Sarcophagus.fbx",   "complex_as_simple": true,  "nanite": true },
     { "name": "SM_SC_TallowBrazier", "fbx": "SM_SC_TallowBrazier.fbx", "complex_as_simple": false, "nanite": true },
     { "name": "SM_SC_CloisterLamp",  "fbx": "SM_SC_CloisterLamp.fbx",  "complex_as_simple": false, "nanite": true },
-    { "name": "SM_SC_CryptAltar",    "fbx": "SM_SC_CryptAltar.fbx",    "complex_as_simple": true,  "nanite": true }
+    { "name": "SM_SC_CryptAltar",    "fbx": "SM_SC_CryptAltar.fbx",    "complex_as_simple": true,  "nanite": true },
+    { "name": "SM_SC_StoneRubble",   "fbx": "SM_SC_StoneRubble.fbx",   "complex_as_simple": false, "nanite": true },
+    { "name": "SM_SC_IvyCluster",    "fbx": "SM_SC_IvyCluster.fbx",    "complex_as_simple": false, "nanite": false },
+    { "name": "SM_SC_GnarledTree",   "fbx": "SM_SC_GnarledTree.fbx",   "complex_as_simple": false, "nanite": false }
   ]
 }

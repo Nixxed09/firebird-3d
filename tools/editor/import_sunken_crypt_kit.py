@@ -1,10 +1,14 @@
-r"""Import the Sunken Cathedral Cloister & Catacomb Crypt (1786 / 1888) Tier-1 AAA Kit into UE 5.8.
+r"""Import the TIER-2 PHOTOREAL Sunken Cathedral Cloister & Catacomb Crypt Kit into UE 5.8.
 
-Follows OLD_WORLD_RESURRECTION_AAA_SYSTEM.md Tier-1 upgrades:
-  1. Uses `aaa_material_kit.make_weathered_pbr_mat(...)` for world-space macro limestone/basalt weathering
-     and mandatory `SAMPLERTYPE_MASKS` on ORM textures.
-  2. Enables UE 5.8 Nanite (`aaa_material_kit.enable_nanite(sm)`) on every sculpted FBX mesh.
-  3. Enforces `CTF_USE_COMPLEX_AS_SIMPLE` on walkable Cloister Bays, Crypt Portal, Well, Sarcophagus, and Altar.
+Tier-2 AAA Upgrades:
+  1. 2K photographic & scanned PBR textures (`compile_tier2_sunken_crypt_pbr.py`).
+  2. `aaa_material_kit.make_tier2_photoreal_mat(...)`:
+     - Base-of-wall ground dampness & moss/grime height gradient (`WorldPosition.Z`) on stone & basalt walls.
+     - Reflective rainwater puddles (`puddle_strength`) on Cloister Courtyard slate and Flooded Crypt marble!
+  3. `aaa_material_kit.make_foliage_masked_mat(...)`:
+     - Real alpha-cutout two-sided botanical `M_SC_CloisterIvy` for climbing vines & gnarled courtyard trees.
+  4. UE 5.8 Nanite (`enable_nanite`) on all high-poly displaced stone meshes (kept off masked foliage cards
+     if alpha-clipping needs crisp standard rendering, or enabled cleanly on all stone).
 """
 import os
 import sys
@@ -83,7 +87,7 @@ def make_const_mat(mat_name, rgb, rough=0.32, metal=0.88, emissive=None):
     return mat
 
 
-def import_mesh(mesh_name, mats_by_name, complex_as_simple=False):
+def import_mesh(mesh_name, mats_by_name, complex_as_simple=False, use_nanite=True):
     src = os.path.join(RAW_DIR, f"{mesh_name}.fbx")
     if not os.path.isfile(src):
         raise RuntimeError("Missing FBX: " + src)
@@ -96,10 +100,11 @@ def import_mesh(mesh_name, mats_by_name, complex_as_simple=False):
     opts.static_mesh_import_data.combine_meshes = True
     opts.static_mesh_import_data.auto_generate_collision = not complex_as_simple
     opts.static_mesh_import_data.convert_scene = True
-    try:
-        opts.static_mesh_import_data.build_nanite = True
-    except Exception:
-        pass
+    if use_nanite:
+        try:
+            opts.static_mesh_import_data.build_nanite = True
+        except Exception:
+            pass
 
     task = u.AssetImportTask()
     task.filename = src
@@ -115,7 +120,7 @@ def import_mesh(mesh_name, mats_by_name, complex_as_simple=False):
     if not sm:
         raise RuntimeError("Failed to import mesh: " + mesh_name)
 
-    nanite_ok = aaa.enable_nanite(sm, True)
+    nanite_ok = aaa.enable_nanite(sm, use_nanite)
     if complex_as_simple:
         bs = sm.get_editor_property("body_setup")
         if bs:
@@ -137,36 +142,51 @@ def import_mesh(mesh_name, mats_by_name, complex_as_simple=False):
 
 try:
     mats = {}
-    for mname, prefix, w_str in (
-        ("M_SC_LutetianStone", "T_SC_LutetianStone", 0.12),
-        ("M_SC_CloisterSlate", "T_SC_CloisterSlate", 0.11),
-        ("M_SC_CryptBasalt",   "T_SC_CryptBasalt",   0.13),
-        ("M_SC_OssuaryWall",   "T_SC_OssuaryWall",   0.10),
-        ("M_SC_FloodedMarble", "T_SC_FloodedMarble", 0.08),
-        ("M_SC_AgedTimber",    "T_SC_AgedTimber",    0.07),
-        ("M_SC_PatinaRoof",    "T_SC_PatinaRoof",    0.11),
+    # Tier-2 Photoreal 2K Master Materials with ground-dampness height gradients & rainwater puddles!
+    for mname, prefix, w_str, damp_z, puddle in (
+        ("M_SC_LutetianStone", "T_SC_LutetianStone", 0.13,    0.0, 0.00),
+        ("M_SC_CloisterSlate", "T_SC_CloisterSlate", 0.11,   None, 0.72),
+        ("M_SC_CryptBasalt",   "T_SC_CryptBasalt",   0.14, -714.0, 0.00),
+        ("M_SC_OssuaryWall",   "T_SC_OssuaryWall",   0.12, -714.0, 0.00),
+        ("M_SC_FloodedMarble", "T_SC_FloodedMarble", 0.08,   None, 0.88),
+        ("M_SC_AgedTimber",    "T_SC_AgedTimber",    0.09,   None, 0.00),
+        ("M_SC_PatinaRoof",    "T_SC_PatinaRoof",    0.12,   None, 0.00),
     ):
         t_col = import_tex(f"{prefix}_BaseColor.png", f"{prefix}_BaseColor", True, False)
         t_nrm = import_tex(f"{prefix}_Normal.png", f"{prefix}_Normal", False, True)
         t_orm = import_tex(f"{prefix}_ORM.png", f"{prefix}_ORM", False, False)
-        mats[mname] = aaa.make_weathered_pbr_mat(MAT_DIR, mname, t_col, t_nrm, t_orm, two_sided=False, weather_strength=w_str)
+        mats[mname] = aaa.make_tier2_photoreal_mat(
+            MAT_DIR, mname, t_col, t_nrm, t_orm,
+            two_sided=False, weather_strength=w_str,
+            ground_damp_z=damp_z, ground_damp_height=115.0, ground_damp_darken=0.62,
+            puddle_strength=puddle,
+        )
 
-    mats["M_SC_WroughtIron"] = make_const_mat("M_SC_WroughtIron", (0.07, 0.07, 0.08), rough=0.46, metal=0.88)
-    mats["M_SC_AgedBronze"]  = make_const_mat("M_SC_AgedBronze",  (0.70, 0.52, 0.23), rough=0.28, metal=0.90)
-    # Strictly 1900K warm beeswax tallow candle flame (zero cool LED whites ever!)
+    # Tier-2 Masked Botanical Ivy & Tree Foliage Material (real photographic English Ivy!)
+    t_ivy_col = import_tex("T_SC_CloisterIvy_BaseColor.png", "T_SC_CloisterIvy_BaseColor", True, False)
+    t_ivy_nrm = import_tex("T_SC_CloisterIvy_Normal.png", "T_SC_CloisterIvy_Normal", False, True)
+    t_ivy_orm = import_tex("T_SC_CloisterIvy_ORM.png", "T_SC_CloisterIvy_ORM", False, False)
+    mats["M_SC_CloisterIvy"] = aaa.make_foliage_masked_mat(MAT_DIR, "M_SC_CloisterIvy", t_ivy_col, t_ivy_nrm, t_ivy_orm)
+
+    mats["M_SC_WroughtIron"] = make_const_mat("M_SC_WroughtIron", (0.06, 0.06, 0.07), rough=0.42, metal=0.90)
+    mats["M_SC_AgedBronze"]  = make_const_mat("M_SC_AgedBronze",  (0.66, 0.49, 0.22), rough=0.28, metal=0.92)
+    # Strictly 1900K warm beeswax tallow candle flame
     mats["M_SC_CandleGlass"] = make_const_mat("M_SC_CandleGlass", (0.96, 0.70, 0.32), rough=0.22, metal=0.0, emissive=(2.7, 1.12, 0.28))
 
-    for mesh_name, cas in (
-        ("SM_SC_CloisterBay",   True),
-        ("SM_SC_CloisterWell",  True),
-        ("SM_SC_CryptPortal",   True),
-        ("SM_SC_CryptVaultBay", False),
-        ("SM_SC_Sarcophagus",   True),
-        ("SM_SC_TallowBrazier", False),
-        ("SM_SC_CloisterLamp",  False),
-        ("SM_SC_CryptAltar",    True),
+    for mesh_name, cas, nanite in (
+        ("SM_SC_CloisterBay",   True,  True),
+        ("SM_SC_CloisterWell",  True,  True),
+        ("SM_SC_CryptPortal",   True,  True),
+        ("SM_SC_CryptVaultBay", False, True),
+        ("SM_SC_Sarcophagus",   True,  True),
+        ("SM_SC_TallowBrazier", False, True),
+        ("SM_SC_CloisterLamp",  False, True),
+        ("SM_SC_CryptAltar",    True,  True),
+        ("SM_SC_StoneRubble",   False, True),
+        ("SM_SC_IvyCluster",    False, False),
+        ("SM_SC_GnarledTree",   False, False),
     ):
-        import_mesh(mesh_name, mats, complex_as_simple=cas)
+        import_mesh(mesh_name, mats, complex_as_simple=cas, use_nanite=nanite)
 
     log("DONE")
 except Exception:

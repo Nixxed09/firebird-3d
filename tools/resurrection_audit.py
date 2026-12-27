@@ -212,8 +212,15 @@ def audit_monument(manifest_path: Path) -> dict:
     horizon_code = ("old_world_horizon" in combined_builders) or ("spawn_old_world_horizon" in combined_builders)
     horizon_ok = bool(mon.get("horizon_ring")) and horizon_code
 
-    # --- Tier 2 & 3 Checks ---
-    tier2_ok = bool(mon.get("scanned_4k_pbr")) and bool(mon.get("high_poly_hero_swaps"))
+    # --- Tier 2 & 3 Checks (code & disk verified!) ---
+    photos_dir = (kit_path.parent / "photos") if kit_path else None
+    has_photo_plates = bool(photos_dir and photos_dir.exists() and any(photos_dir.glob("*.jpg")))
+    has_tier2_shader = ("make_tier2_photoreal_mat" in combined_builders) or ("make_foliage_masked_mat" in combined_builders)
+    tier2_ok = (
+        bool(mon.get("scanned_4k_pbr"))
+        and bool(mon.get("high_poly_hero_swaps"))
+        and (has_photo_plates or has_tier2_shader)
+    )
     human_ok = bool(mon.get("human_playtested"))
 
     core_keys = [
