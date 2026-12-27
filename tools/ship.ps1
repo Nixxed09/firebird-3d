@@ -124,6 +124,17 @@ if ($ReuseBuild -and $haveBuild) {
   $hall = Join-Path $copy 'tools\ue-hall-test.ps1'
   (Get-Content -LiteralPath $hall -Raw).Replace('{ 420 } else { 190 }', '{ 420 } else { 330 }') | Set-Content -LiteralPath $hall -NoNewline
 
+  # ---- 3b. fast story-engine preflight (0.3s): catch missing voices, portraits, MapsToCook, or NonUFS staging before a 40-min cook
+  $storyEngine = Join-Path (Split-Path -Parent $ProductOS) 'story-engine\story_engine.py'
+  if (Test-Path -LiteralPath $storyEngine) {
+    $seOut = & python $storyEngine check-firebird --root $copy --gate 2>&1
+    $seOut | Add-Content -LiteralPath $log
+    if ($LASTEXITCODE -ne 0) {
+      Stop-Ship 'SHIP_REFUSED' ("story-engine gate failed before packaging: " + (($seOut | Select-Object -First 4) -join ' | '))
+    }
+    Say ("story-engine gate ok: " + (($seOut | Select-Object -First 1) -as [string]).Trim())
+  }
+
   # ---- 4. package (only one Unreal compile at a time on this PC; wait for others and retry a clash)
   for ($try = 1; $try -le 12; $try++) {
     while (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'UnrealBuildTool\.dll' }) { Start-Sleep 20 }

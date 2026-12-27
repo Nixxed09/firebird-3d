@@ -71,6 +71,7 @@ private:
     void TickTown(AFirebirdCharacter* P, float DeltaSeconds);  // -FBScenario=town: pictures and safe places (FirebirdAutomationTown.cpp)
     void TickAshgate(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=ashgate: live Day<->Night, breachable gates, marks & vents (FirebirdAutomationAshgate.cpp)
     void TickContract(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=contract: Dispatch Board & Canton Hostage Rescue (FirebirdAutomationContract.cpp)
+    void TickStoryParity(AFirebirdCharacter* P); // -FBScenario=story_parity: packaged runtime check for JSON contracts, levels, 8/8 portraits & radio voices
     void TickUnderworld(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=underworld: Rolling Bridge Convoys, Timed Syndicate Offers & [U] Ledger
     void TickKinds(AFirebirdCharacter* P, float DeltaSeconds); // -FBScenario=kinds: Hound and Bellkeeper answered (FirebirdAutomationKinds.cpp)
     void TickMarket(AFirebirdCharacter* P, float Dt);

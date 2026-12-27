@@ -7,6 +7,9 @@
 #include "Firebird.h"
 #include "FBHall.h"
 #include "FBContract.h"
+#include "FBLevelRegistry.h"
+#include "Engine/Texture2D.h"
+#include "Sound/SoundWave.h"
 #include "FBWorldDrama.h"
 #include "FBAshgateWorld.h"
 #include "FirebirdSession.h"
@@ -200,4 +203,59 @@ void UFirebirdAutomation::TickContract(AFirebirdCharacter* P, float Dt)
         Finish();
         Stage = 99;
     }
+}
+
+// -FBScenario=story_parity: fast packaged runtime smoke proof verifying that NonUFS JSON
+// contracts/levels, all 8 photoreal HUD portraits, and C++ + JSON voiced radio assets load live.
+void UFirebirdAutomation::TickStoryParity(AFirebirdCharacter* P)
+{
+    if (Stage != 0) return;
+    Stage = 99;
+
+    const int32 ContractCount = FBContracts::Count();
+    const bool bContractsOk = ContractCount >= 13
+        && FBContracts::FindById(TEXT("greatfire")) != INDEX_NONE
+        && FBContracts::FindById(TEXT("cathedral")) != INDEX_NONE
+        && FBContracts::FindById(TEXT("sunken_crypt")) != INDEX_NONE;
+    Proof(TEXT("json_contracts_loaded"), bContractsOk, FString::Printf(TEXT("contracts=%d"), ContractCount));
+
+    const int32 LevelCount = FBLevelRegistry::All().Num();
+    Proof(TEXT("json_levels_loaded"), LevelCount >= 6, FString::Printf(TEXT("levels=%d"), LevelCount));
+
+    static const TCHAR* PortraitIds[] = {
+        TEXT("clara_marshal"), TEXT("captain_vane"), TEXT("the_reckoner"), TEXT("elder_lin"),
+        TEXT("riley"), TEXT("odo"), TEXT("harbor_master"), TEXT("phoenix")
+    };
+    int32 PortraitsOk = 0;
+    for (const TCHAR* Id : PortraitIds)
+    {
+        const FString Path = FString::Printf(TEXT("/Game/Firebird/UI/Portraits/T_Portrait_%s.T_Portrait_%s"), Id, Id);
+        if (LoadObject<UTexture2D>(nullptr, *Path)) ++PortraitsOk;
+    }
+    Proof(TEXT("portraits_8_of_8_loaded"), PortraitsOk == UE_ARRAY_COUNT(PortraitIds),
+        FString::Printf(TEXT("portraits=%d/%d"), PortraitsOk, (int32)UE_ARRAY_COUNT(PortraitIds)));
+
+    static const TCHAR* SampleCues[] = {
+        TEXT("radio_canton_s0_a"),
+        TEXT("radio_greatfire_epilogue"),
+        TEXT("radio_cathedral_s0_a"),
+        TEXT("radio_rotunda_reckoner"),
+        TEXT("radio_sunken_crypt_epilogue")
+    };
+    int32 VoicesOk = 0;
+    for (const TCHAR* Cue : SampleCues)
+    {
+        const FString Path = FString::Printf(TEXT("/Game/Firebird/Audio/Radio/%s.%s"), Cue, Cue);
+        if (LoadObject<USoundWave>(nullptr, *Path)) ++VoicesOk;
+    }
+    Proof(TEXT("radio_voices_resolved"), VoicesOk == UE_ARRAY_COUNT(SampleCues),
+        FString::Printf(TEXT("voices=%d/%d"), VoicesOk, (int32)UE_ARRAY_COUNT(SampleCues)));
+
+    const bool bAllOk = bContractsOk && LevelCount >= 6
+        && PortraitsOk == UE_ARRAY_COUNT(PortraitIds)
+        && VoicesOk == UE_ARRAY_COUNT(SampleCues);
+    UE_LOG(LogFirebird, Display, TEXT("%s contracts=%d levels=%d portraits=%d/8 voices=%d/5"),
+        bAllOk ? TEXT("FB_STORY_PARITY_PASS") : TEXT("FB_STORY_PARITY_FAIL"),
+        ContractCount, LevelCount, PortraitsOk, VoicesOk);
+    Finish();
 }
