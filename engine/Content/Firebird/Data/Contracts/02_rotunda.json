@@ -1,0 +1,70 @@
+{
+  "schema": "firebird/contract/v1",
+  "id": "rotunda",
+  "name": "THE SKY OCULUS",
+  "tag": "ROME 1888  •  ROTUNDA",
+  "summary": "Syndicate sappers rig the Pantheon Rotunda beneath the open Sky Oculus to cut loose the brass Celestial Armillary.",
+  "map": "/Game/Firebird/Maps/L_OldWorldRotunda",
+  "fire_node": "",
+  "victory_title": "SKY OCULUS RECLAIMED",
+  "boss_radio": "ELDER LIN: Step back from the porphyry columns — a Forge Titan just marched straight through the octostyle portico!",
+  "reckoner_radio": "RECKONER: Item 20, Rome Rotunda — an open roof invites rain and untidy astronomy. Closing the skylight permanently.",
+  "epilogue_radio": "ELDER LIN: Look down at the marble floor. The noon sunbeam hit the brass meridian right on the second.",
+  "artifact_name": "Gilded Celestial Armillary Ring",
+  "chronicle_headline": "ASHGATE CHRONICLE: \"PANTHEON CELESTIAL ARMILLARY SAVED AS NOON LIGHT BREAKS OVER ROTUNDA FLOOR\"",
+  "ledger_clue": "LEDGER CLUE 9 / 13  •  LATITUDE CHART MARGIN NOTE: \"REMOVE STAR MARKERS BEFORE NEXT SURVEY — R.\"",
+  "boss_at": [460.0, 0.0, 208.0],
+  "boss_kind": 0,
+  "primary_faction": 2,
+  "rival_faction": 0,
+  "stages": [
+    {
+      "goal": "WALK THE FORECOURT PORTICO   •   MEET ELDER LIN",
+      "marker": "PORTICO",
+      "verb": "MEETING LIN",
+      "at": [-2120.0, 0.0, 118.0],
+      "radius": 320.0,
+      "hold_sec": 0.0,
+      "foes": 0,
+      "level": 1,
+      "radio": "ELDER LIN: My grandfather drew this rotunda's brass armillary in ink fifty years ago. Someone just locked the bronze doors from inside.",
+      "followup": "PHOENIX: Hear the chisel ringing under the dome? They're not admiring the marble — let's move."
+    },
+    {
+      "goal": "SECURE THE ARMILLARY FLOOR   •   BREAK THE PORTICO GUARD",
+      "marker": "ARMILLARY",
+      "verb": "HOLDING FLOOR",
+      "at": [-620.0, 0.0, 118.0],
+      "radius": 320.0,
+      "hold_sec": 3.0,
+      "foes": 5,
+      "level": 2,
+      "radio": "RILEY: Watch the crossfire from the porphyry colonnade! Keep them away from the bronze armillary pedestal in the center!",
+      "followup": "ELDER LIN: They wrapped the star rings in burlap so nobody hears them clink — classic Reckoner ledger work."
+    },
+    {
+      "goal": "SWEEP THE WHISPERING GALLERY   •   SILENCE THE SPOTTERS",
+      "marker": "WHISPER GALLERY",
+      "verb": "CLEARING GALLERY",
+      "at": [0.0, 1040.0, 538.0],
+      "radius": 300.0,
+      "hold_sec": 3.5,
+      "foes": 6,
+      "level": 2,
+      "radio": "RILEY: Climb the ambulatory stair to the Whispering Gallery! I can hear their spotter counting our footsteps right through the coffered dome!",
+      "followup": "CLARA: Good ears, Riley — flush their spotter off the balustrade before they pin the floor."
+    },
+    {
+      "goal": "LOCK THE EAST APSE BARRICADE   •   ANCHOR THE MERIDIAN",
+      "marker": "EAST APSE",
+      "verb": "ANCHORING RING",
+      "at": [1340.0, 0.0, 118.0],
+      "radius": 340.0,
+      "hold_sec": 4.0,
+      "foes": 7,
+      "level": 3,
+      "radio": "ELDER LIN: Bolt the gilded meridian ring at the East Apse! Once the bronze pin seats, no winch in Europe can haul it!",
+      "followup": "RECKONER: Sentimental geometry, Elder Lin. Let us see how marble holds against foundry iron."
+    }
+  ]
+}

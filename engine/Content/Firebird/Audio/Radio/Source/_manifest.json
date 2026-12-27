@@ -579,5 +579,467 @@
     "voice": "en-US-AvaMultilingualNeural",
     "duration_sec": 6.43,
     "line": "CLARA: Half the harbor syndicates swore a blood grudge against you \u2014 and not one of them dared cross our line tonight."
+  },
+  {
+    "name": "radio_cathedral_boss",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 5.54,
+    "line": "ODO: Watch the chancel arches \u2014 they brought a Bell Giant right up the marble aisle to silence the south tower!"
+  },
+  {
+    "name": "radio_cathedral_reckoner",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 8.11,
+    "line": "RECKONER: Item 19, Paris Parvis \u2014 gothic bronze weighs four tons too much for a modern ledger. Clearing the nave now."
+  },
+  {
+    "name": "radio_cathedral_epilogue",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 5.7,
+    "line": "ODO: Tea's steeping on the vestry bench. Come sit down while that south bronze cools."
+  },
+  {
+    "name": "radio_cathedral_s0_a",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 7.14,
+    "line": "ODO: Hear how flat the morning air feels? Somebody chained the West Portals and stole the south tower's bronze clapper."
+  },
+  {
+    "name": "radio_cathedral_s0_b",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 7.24,
+    "line": "CLARA: Fresh wagon ruts on the parvis cobbles \u2014 iron tires, heavy load. Stay sharp as we cross the threshold."
+  },
+  {
+    "name": "radio_cathedral_s1_a",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 7.16,
+    "line": "CLARA: Gray coats behind the oak pews! Keep them off the stained-glass rose wall and push down the center aisle!"
+  },
+  {
+    "name": "radio_cathedral_s1_b",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 5.88,
+    "line": "RILEY: They're prying the low-C pipes straight off the grand organ \u2014 those pipes tune the whole district's bells!"
+  },
+  {
+    "name": "radio_cathedral_s2_a",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 7.15,
+    "line": "ODO: Take the north stone stair up to the Triforium! Their hoist crew slung my cast-bronze clapper over the gallery rail!"
+  },
+  {
+    "name": "radio_cathedral_s2_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 4.97,
+    "line": "PHOENIX: High ground is ours \u2014 cutting the winch rope before they drop it through the chandelier!"
+  },
+  {
+    "name": "radio_cathedral_s3_a",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 6.68,
+    "line": "RILEY: Hold the chancel floor for four seconds while I seat the brass bellows pin \u2014 once that chord rings, their jammer dies!"
+  },
+  {
+    "name": "radio_cathedral_s3_b",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 6.94,
+    "line": "RECKONER: Admirable acoustics, Miss Riley. Unfortunately, noise does not balance an overdue column."
+  },
+  {
+    "name": "radio_rotunda_boss",
+    "speaker": "ELDER LIN",
+    "voice": "en-HK-SamNeural",
+    "duration_sec": 6.37,
+    "line": "ELDER LIN: Step back from the porphyry columns \u2014 a Forge Titan just marched straight through the octostyle portico!"
+  },
+  {
+    "name": "radio_rotunda_reckoner",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 8.28,
+    "line": "RECKONER: Item 20, Rome Rotunda \u2014 an open roof invites rain and untidy astronomy. Closing the skylight permanently."
+  },
+  {
+    "name": "radio_rotunda_epilogue",
+    "speaker": "ELDER LIN",
+    "voice": "en-HK-SamNeural",
+    "duration_sec": 6.92,
+    "line": "ELDER LIN: Look down at the marble floor. The noon sunbeam hit the brass meridian right on the second."
+  },
+  {
+    "name": "radio_rotunda_s0_a",
+    "speaker": "ELDER LIN",
+    "voice": "en-HK-SamNeural",
+    "duration_sec": 9.06,
+    "line": "ELDER LIN: My grandfather drew this rotunda's brass armillary in ink fifty years ago. Someone just locked the bronze doors from inside."
+  },
+  {
+    "name": "radio_rotunda_s0_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 5.63,
+    "line": "PHOENIX: Hear the chisel ringing under the dome? They're not admiring the marble \u2014 let's move."
+  },
+  {
+    "name": "radio_rotunda_s1_a",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 6.9,
+    "line": "RILEY: Watch the crossfire from the porphyry colonnade! Keep them away from the bronze armillary pedestal in the center!"
+  },
+  {
+    "name": "radio_rotunda_s1_b",
+    "speaker": "ELDER LIN",
+    "voice": "en-HK-SamNeural",
+    "duration_sec": 6.12,
+    "line": "ELDER LIN: They wrapped the star rings in burlap so nobody hears them clink \u2014 classic Reckoner ledger work."
+  },
+  {
+    "name": "radio_rotunda_s2_a",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 7.46,
+    "line": "RILEY: Climb the ambulatory stair to the Whispering Gallery! I can hear their spotter counting our footsteps right through the coffered dome!"
+  },
+  {
+    "name": "radio_rotunda_s2_b",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 5.14,
+    "line": "CLARA: Good ears, Riley \u2014 flush their spotter off the balustrade before they pin the floor."
+  },
+  {
+    "name": "radio_rotunda_s3_a",
+    "speaker": "ELDER LIN",
+    "voice": "en-HK-SamNeural",
+    "duration_sec": 8.04,
+    "line": "ELDER LIN: Bolt the gilded meridian ring at the East Apse! Once the bronze pin seats, no winch in Europe can haul it!"
+  },
+  {
+    "name": "radio_rotunda_s3_b",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 6.54,
+    "line": "RECKONER: Sentimental geometry, Elder Lin. Let us see how marble holds against foundry iron."
+  },
+  {
+    "name": "radio_hagia_sophia_boss",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 6.32,
+    "line": "CAPT. VANE: Floor's shaking under the polycandelon chains \u2014 an Iron Colossus just breached the Imperial Portal!"
+  },
+  {
+    "name": "radio_hagia_sophia_reckoner",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 8.86,
+    "line": "RECKONER: Item 21, Eastern Basilica \u2014 fourteen centuries of gold mosaic create unacceptable glare. Filing under demolition."
+  },
+  {
+    "name": "radio_hagia_sophia_epilogue",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 5.72,
+    "line": "CAPT. VANE: Eighty pounds on the hose, zero smoke on the gold leaf. Odo, you owe me coffee."
+  },
+  {
+    "name": "radio_hagia_sophia_s0_a",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 7.33,
+    "line": "CAPT. VANE: Smell that kerosene leaking under the Imperial Portal? Somebody tipped ten barrels of whale oil across the green marble."
+  },
+  {
+    "name": "radio_hagia_sophia_s0_b",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 7.36,
+    "line": "ODO: Those bronze polycandelon rings hang on tuned chains. If they burn through, the whole dome chord snaps."
+  },
+  {
+    "name": "radio_hagia_sophia_s1_a",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 7.88,
+    "line": "CLARA: Keep the Torchmen off the inlaid coronation circle! Use the Verd Antique colonnade pillars for hard cover!"
+  },
+  {
+    "name": "radio_hagia_sophia_s1_b",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 4.45,
+    "line": "CAPT. VANE: Shut those oil drums down before one spark turns the nave into a chimney!"
+  },
+  {
+    "name": "radio_hagia_sophia_s2_a",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 7.32,
+    "line": "ODO: Take the twenty marble steps up to the Imperial Gallery! They rigged iron grappling hooks onto the bronze chandelier rings!"
+  },
+  {
+    "name": "radio_hagia_sophia_s2_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 5.48,
+    "line": "PHOENIX: Hooks cut! Chandeliers are swinging true again \u2014 moving east toward the apse."
+  },
+  {
+    "name": "radio_hagia_sophia_s3_a",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 6.1,
+    "line": "CAPT. VANE: Hold the East Apse while Odo drops the bronze bar across the Omphalion vault \u2014 don't give them an inch!"
+  },
+  {
+    "name": "radio_hagia_sophia_s3_b",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 7.12,
+    "line": "RECKONER: You cling to old brass as if stone remembers who stood on it. Sending an Iron Colossus to correct the record."
+  },
+  {
+    "name": "radio_galleria_boss",
+    "speaker": "HARBOR MASTER",
+    "voice": "en-AU-WilliamNeural",
+    "duration_sec": 5.44,
+    "line": "HARBOR MASTER: Glass is raining down from the octagon ribs \u2014 a Bell Giant just walked through the Triumphal Arch!"
+  },
+  {
+    "name": "radio_galleria_reckoner",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 8.28,
+    "line": "RECKONER: Item 22, Milan Arcade \u2014 iron and glass invite public loitering. Replacing with plain brick by Tuesday."
+  },
+  {
+    "name": "radio_galleria_epilogue",
+    "speaker": "HARBOR MASTER",
+    "voice": "en-AU-WilliamNeural",
+    "duration_sec": 6.57,
+    "line": "HARBOR MASTER: Swept the frosted glass off the corner marble table. Sit down \u2014 two hot espressos coming up."
+  },
+  {
+    "name": "radio_galleria_s0_a",
+    "speaker": "HARBOR MASTER",
+    "voice": "en-AU-WilliamNeural",
+    "duration_sec": 8.33,
+    "line": "HARBOR MASTER: Mengoni built this glass vault so merchants from ten ports could shake hands dry. Somebody just strung copper blast wire down the west nave."
+  },
+  {
+    "name": "radio_galleria_s0_b",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 6.54,
+    "line": "RILEY: That's a synchronized timer wire \u2014 if they pull the octagon pin, forty tons of frosted glass drops at once."
+  },
+  {
+    "name": "radio_galleria_s1_a",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 7.77,
+    "line": "CLARA: Syndicate riflemen inside the cafe arches! Clear the West Nave and disarm that first copper fuse box!"
+  },
+  {
+    "name": "radio_galleria_s1_b",
+    "speaker": "HARBOR MASTER",
+    "voice": "en-AU-WilliamNeural",
+    "duration_sec": 5.52,
+    "line": "HARBOR MASTER: Keep your muzzle low near the frosted glass \u2014 we're here to save this ceiling, not remodel it!"
+  },
+  {
+    "name": "radio_galleria_s2_a",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 7.97,
+    "line": "RILEY: Up the travertine stair to the Iron Promenade! Their foreman stashed Mengoni's brass blueprint tube beside the north balcony!"
+  },
+  {
+    "name": "radio_galleria_s2_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 4.77,
+    "line": "PHOENIX: Got the tube \u2014 seal's unbroken and the stress tables are still inside!"
+  },
+  {
+    "name": "radio_galleria_s3_a",
+    "speaker": "HARBOR MASTER",
+    "voice": "en-AU-WilliamNeural",
+    "duration_sec": 4.82,
+    "line": "HARBOR MASTER: Pull the master blasting switch at the East Arcade before their backup crew triggers the dome!"
+  },
+  {
+    "name": "radio_galleria_s3_b",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 6.74,
+    "line": "RECKONER: Clever hands. Let us test whether cast-iron ribs survive a Bell Giant at close quarters."
+  },
+  {
+    "name": "radio_barcelona_boss",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 5.46,
+    "line": "CAPT. VANE: Palms are shaking around the fountain \u2014 a Forge Titan just crushed the north arcade gate!"
+  },
+  {
+    "name": "radio_barcelona_reckoner",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 8.73,
+    "line": "RECKONER: Item 23, Barcelona Square \u2014 decorative iron lamps waste seven percent of municipal pressure. Turning the square dark."
+  },
+  {
+    "name": "radio_barcelona_epilogue",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 6.71,
+    "line": "PHOENIX: One lucifer match on the corner lamp \u2014 watch all six wrought-iron branches catch gold across the palms."
+  },
+  {
+    "name": "radio_barcelona_s0_a",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 7.87,
+    "line": "PHOENIX: Every dark-green shutter on the square slammed shut at four o'clock. Somebody stole the wrought-iron gas key off the fountain main."
+  },
+  {
+    "name": "radio_barcelona_s0_b",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 5.39,
+    "line": "CAPT. VANE: No gas means no streetlamps by dusk \u2014 and you know who loves an unlit courtyard."
+  },
+  {
+    "name": "radio_barcelona_s1_a",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 6.8,
+    "line": "CAPT. VANE: Flush them out of the shaded north portico arches! Keep moving from palm planter to limestone pier!"
+  },
+  {
+    "name": "radio_barcelona_s1_b",
+    "speaker": "ELDER LIN",
+    "voice": "en-HK-SamNeural",
+    "duration_sec": 6.16,
+    "line": "ELDER LIN: Watch those upper balconies \u2014 men paid in red-chalk coin always shoot from somebody else's parlor."
+  },
+  {
+    "name": "radio_barcelona_s2_a",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 7.81,
+    "line": "CLARA: Take the corner stair up to the West Piano Nobile balcony! Their captain has the six-branch gas valve key on his belt!"
+  },
+  {
+    "name": "radio_barcelona_s2_b",
+    "speaker": "PHOENIX",
+    "voice": "en-US-BrianMultilingualNeural",
+    "duration_sec": 5.23,
+    "line": "PHOENIX: Valve key's in my pocket \u2014 heading across the courtyard to crack the south gas main!"
+  },
+  {
+    "name": "radio_barcelona_s3_a",
+    "speaker": "CAPT. VANE",
+    "voice": "en-US-SteffanNeural",
+    "duration_sec": 6.11,
+    "line": "CAPT. VANE: Turn that brass key on the South Portico main and hold four seconds until the pressure needle climbs!"
+  },
+  {
+    "name": "radio_barcelona_s3_b",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 6.35,
+    "line": "RECKONER: Lanterns are a stubborn habit. Let us see how your fountain holds against a Forge Titan."
+  },
+  {
+    "name": "radio_sunken_crypt_boss",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 6.82,
+    "line": "CLARA: Stone dust pouring off the cloister arches \u2014 an Iron Colossus just climbed straight past the wellhead!"
+  },
+  {
+    "name": "radio_sunken_crypt_reckoner",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 9.11,
+    "line": "RECKONER: Item 24, Denfert Cloister \u2014 buried stone remembers far too much. Pouring fresh mortar down all thirty-four steps."
+  },
+  {
+    "name": "radio_sunken_crypt_epilogue",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 6.64,
+    "line": "CLARA: Iron gate's locked and the tuning fork is still warm in my pocket. Come on \u2014 back up into the sun."
+  },
+  {
+    "name": "radio_sunken_crypt_s0_a",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 7.92,
+    "line": "ODO: Put your hand on the limestone wellhead. Thirty-four steps down in the flooded crypt, something bronze is humming back at us."
+  },
+  {
+    "name": "radio_sunken_crypt_s0_b",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 5.93,
+    "line": "CLARA: And Rebuilder drillers just blew the padlock off the South Crypt Portal. We don't let them touch that vault."
+  },
+  {
+    "name": "radio_sunken_crypt_s1_a",
+    "speaker": "CLARA",
+    "voice": "en-US-AvaMultilingualNeural",
+    "duration_sec": 5.97,
+    "line": "CLARA: Sappers stacking dynamite crates at the South Crypt Portal! Keep them off the basalt stairs!"
+  },
+  {
+    "name": "radio_sunken_crypt_s1_b",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 5.42,
+    "line": "RILEY: My compass needle is spinning straight down the steps \u2014 the sealed tuning fork is still down there!"
+  },
+  {
+    "name": "radio_sunken_crypt_s2_a",
+    "speaker": "RILEY",
+    "voice": "en-GB-SoniaNeural",
+    "duration_sec": 7.48,
+    "line": "RILEY: Sweep the upper Cloister Triforium! Rebuilder riflemen are firing down into the courtyard from the stone lancets!"
+  },
+  {
+    "name": "radio_sunken_crypt_s2_b",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 5.15,
+    "line": "ODO: Upper gallery's clear \u2014 now drop down to the east arcade and grab the sealed bronze fork!"
+  },
+  {
+    "name": "radio_sunken_crypt_s3_a",
+    "speaker": "ODO",
+    "voice": "en-IE-ConnorNeural",
+    "duration_sec": 6.2,
+    "line": "ODO: Hold the East Cloister arch while I strike the sealed fork against the stone \u2014 hear how clear that note rings!"
+  },
+  {
+    "name": "radio_sunken_crypt_s3_b",
+    "speaker": "RECKONER",
+    "voice": "en-GB-RyanNeural",
+    "duration_sec": 7.4,
+    "line": "RECKONER: Thirty-four steps down and still you refuse to close the column. Sending an Iron Colossus to finish the burial."
   }
 ]

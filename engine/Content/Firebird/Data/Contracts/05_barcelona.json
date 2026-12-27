@@ -1,0 +1,70 @@
+{
+  "schema": "firebird/contract/v1",
+  "id": "barcelona",
+  "name": "SIX-BRANCH LAMPLIGHT",
+  "tag": "BARCELONA 1888  •  PLAÇA REIAL",
+  "summary": "Curfew squads shut the gas mains in Plaça Reial and seize the Piano Nobile balconies before sundown.",
+  "map": "/Game/Firebird/Maps/L_BarcelonaPlaca",
+  "fire_node": "",
+  "victory_title": "PLAÇA REIAL LIT AGAIN",
+  "boss_radio": "CAPT. VANE: Palms are shaking around the fountain — a Forge Titan just crushed the north arcade gate!",
+  "reckoner_radio": "RECKONER: Item 23, Barcelona Square — decorative iron lamps waste seven percent of municipal pressure. Turning the square dark.",
+  "epilogue_radio": "PHOENIX: One lucifer match on the corner lamp — watch all six wrought-iron branches catch gold across the palms.",
+  "artifact_name": "Gaudi Six-Branch Gas Valve Key",
+  "chronicle_headline": "ASHGATE CHRONICLE: \"SIX-BRANCH WROUGHT-IRON LAMPS BLAZE AGAIN OVER PLAÇA REIAL AFTER CURFEW STAND\"",
+  "ledger_clue": "LEDGER CLUE 12 / 13  •  SHUTTER CHALK MARK: \"DARKEN THE COURTYARD BEFORE MIDNIGHT — SIGNED R.\"",
+  "boss_at": [0.0, 780.0, 208.0],
+  "boss_kind": 0,
+  "primary_faction": 1,
+  "rival_faction": 0,
+  "stages": [
+    {
+      "goal": "MEET PHOENIX BY THE THREE GRACES FOUNTAIN",
+      "marker": "FOUNTAIN",
+      "verb": "CHECKING MAIN",
+      "at": [-620.0, 820.0, 118.0],
+      "radius": 320.0,
+      "hold_sec": 0.0,
+      "foes": 0,
+      "level": 1,
+      "radio": "PHOENIX: Every dark-green shutter on the square slammed shut at four o'clock. Somebody stole the wrought-iron gas key off the fountain main.",
+      "followup": "CAPT. VANE: No gas means no streetlamps by dusk — and you know who loves an unlit courtyard."
+    },
+    {
+      "goal": "CLEAR THE NORTH MONTJUÏC PORTICO   •   PUSH THE CURFEW CREW",
+      "marker": "NORTH PORTICO",
+      "verb": "CLEARING ARCHES",
+      "at": [0.0, 1520.0, 118.0],
+      "radius": 320.0,
+      "hold_sec": 3.0,
+      "foes": 5,
+      "level": 2,
+      "radio": "CAPT. VANE: Flush them out of the shaded north portico arches! Keep moving from palm planter to limestone pier!",
+      "followup": "ELDER LIN: Watch those upper balconies — men paid in red-chalk coin always shoot from somebody else's parlor."
+    },
+    {
+      "goal": "STORM THE PIANO NOBILE BALCONY   •   RETAKE THE VALVE KEY",
+      "marker": "WEST BALCONY",
+      "verb": "RECOVERING KEY",
+      "at": [-1520.0, 1160.0, 538.0],
+      "radius": 300.0,
+      "hold_sec": 3.5,
+      "foes": 6,
+      "level": 2,
+      "radio": "CLARA: Take the corner stair up to the West Piano Nobile balcony! Their captain has the six-branch gas valve key on his belt!",
+      "followup": "PHOENIX: Valve key's in my pocket — heading across the courtyard to crack the south gas main!"
+    },
+    {
+      "goal": "CRACK THE SOUTH GAS MAIN   •   LIGHT ALL SIX BRANCHES",
+      "marker": "SOUTH PORTICO",
+      "verb": "OPENING GAS MAIN",
+      "at": [0.0, -1520.0, 118.0],
+      "radius": 340.0,
+      "hold_sec": 4.0,
+      "foes": 7,
+      "level": 3,
+      "radio": "CAPT. VANE: Turn that brass key on the South Portico main and hold four seconds until the pressure needle climbs!",
+      "followup": "RECKONER: Lanterns are a stubborn habit. Let us see how your fountain holds against a Forge Titan."
+    }
+  ]
+}

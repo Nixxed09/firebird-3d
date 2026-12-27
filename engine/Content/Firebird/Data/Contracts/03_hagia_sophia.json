@@ -1,0 +1,70 @@
+{
+  "schema": "firebird/contract/v1",
+  "id": "hagia_sophia",
+  "name": "THE GOLDEN PENDENTIVE",
+  "tag": "CONSTANTINOPLE  •  BASILICA",
+  "summary": "Torchmen flood the Verd Antique colonnades with lamp oil while Rebuilder sappers pry the Omphalion medallion loose.",
+  "map": "/Game/Firebird/Maps/L_HagiaSophia",
+  "fire_node": "",
+  "victory_title": "BASILICA DOME PROTECTED",
+  "boss_radio": "CAPT. VANE: Floor's shaking under the polycandelon chains — an Iron Colossus just breached the Imperial Portal!",
+  "reckoner_radio": "RECKONER: Item 21, Eastern Basilica — fourteen centuries of gold mosaic create unacceptable glare. Filing under demolition.",
+  "epilogue_radio": "CAPT. VANE: Eighty pounds on the hose, zero smoke on the gold leaf. Odo, you owe me coffee.",
+  "artifact_name": "Omphalion Resonance Medallion",
+  "chronicle_headline": "ASHGATE CHRONICLE: \"FIRE BRIGADE & BELLWRIGHTS SAVE BASILICA MOSAICS FROM OIL SABOTAGE\"",
+  "ledger_clue": "LEDGER CLUE 10 / 13  •  LAMP OIL CRATE MANIFEST: \"SOAK THE MARBLE CORONATION CIRCLE — SIGNED R.\"",
+  "boss_at": [360.0, 0.0, 208.0],
+  "boss_kind": 1,
+  "primary_faction": 0,
+  "rival_faction": 1,
+  "stages": [
+    {
+      "goal": "MEET CAPTAIN VANE AT THE IMPERIAL FORECOURT",
+      "marker": "FORECOURT",
+      "verb": "CHECKING LAMPS",
+      "at": [-2360.0, -320.0, 118.0],
+      "radius": 320.0,
+      "hold_sec": 0.0,
+      "foes": 0,
+      "level": 1,
+      "radio": "CAPT. VANE: Smell that kerosene leaking under the Imperial Portal? Somebody tipped ten barrels of whale oil across the green marble.",
+      "followup": "ODO: Those bronze polycandelon rings hang on tuned chains. If they burn through, the whole dome chord snaps."
+    },
+    {
+      "goal": "DEFEND THE OMPHALION CIRCLE   •   STOP THE TORCHMEN",
+      "marker": "OMPHALION",
+      "verb": "GUARDING CIRCLE",
+      "at": [-420.0, 0.0, 118.0],
+      "radius": 320.0,
+      "hold_sec": 3.0,
+      "foes": 5,
+      "level": 2,
+      "radio": "CLARA: Keep the Torchmen off the inlaid coronation circle! Use the Verd Antique colonnade pillars for hard cover!",
+      "followup": "CAPT. VANE: Shut those oil drums down before one spark turns the nave into a chimney!"
+    },
+    {
+      "goal": "SEIZE THE IMPERIAL GALLERY   •   CUT THE SAPPER WINCH",
+      "marker": "IMPERIAL GALLERY",
+      "verb": "CUTTING WINCH",
+      "at": [0.0, 1020.0, 538.0],
+      "radius": 300.0,
+      "hold_sec": 3.5,
+      "foes": 6,
+      "level": 2,
+      "radio": "ODO: Take the twenty marble steps up to the Imperial Gallery! They rigged iron grappling hooks onto the bronze chandelier rings!",
+      "followup": "PHOENIX: Hooks cut! Chandeliers are swinging true again — moving east toward the apse."
+    },
+    {
+      "goal": "HOLD THE EAST APSE   •   SEAL THE MEDALLION VAULT",
+      "marker": "EAST APSE",
+      "verb": "SEALING VAULT",
+      "at": [1340.0, 0.0, 118.0],
+      "radius": 340.0,
+      "hold_sec": 4.0,
+      "foes": 7,
+      "level": 3,
+      "radio": "CAPT. VANE: Hold the East Apse while Odo drops the bronze bar across the Omphalion vault — don't give them an inch!",
+      "followup": "RECKONER: You cling to old brass as if stone remembers who stood on it. Sending an Iron Colossus to correct the record."
+    }
+  ]
+}

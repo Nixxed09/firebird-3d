@@ -28,6 +28,7 @@ from scipy import signal
 SR = 44100
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTRACT_CPP = os.path.join(ROOT, "engine", "Source", "Firebird", "Private", "FBContract.cpp")
+CONTRACTS_JSON_DIR = os.path.join(ROOT, "engine", "Content", "Firebird", "Data", "Contracts")
 OUT_DIR = os.path.join(ROOT, "engine", "Content", "Firebird", "Audio", "Radio", "Source")
 REEL_PATH = os.path.join(ROOT, "docs", "evidence", "ue-sound", "radio-cast-reel.wav")
 FFMPEG = shutil.which("ffmpeg") or "ffmpeg"
@@ -56,7 +57,7 @@ def parse_contracts(cpp_path: str):
 
     # Match each contract block starting from // <idx>: ... { TEXT("id"),
     # Extract string literals per contract reliably by splitting on the All = { ... }; table.
-    m_table = re.search(r"static const TArray<FFBContractDef> All = \{(.*?)\n        \};", text, re.S)
+    m_table = re.search(r"static (?:const )?TArray<FFBContractDef> All = \{(.*?)\n        \};", text, re.S)
     if not m_table:
         raise RuntimeError("Could not locate All contract table in FBContract.cpp")
     body = m_table.group(1)
@@ -103,6 +104,28 @@ def parse_contracts(cpp_path: str):
             mid, _trig, mradio = mem_strs[j], mem_strs[j + 1], mem_strs[j + 2]
             cues.append((f"radio_mem_{mid}", mradio))
             j += 3
+
+    # Also parse zero-C++ JSON contracts in engine/Content/Firebird/Data/Contracts/*.json
+    if os.path.isdir(CONTRACTS_JSON_DIR):
+        seen_cues = {k for k, _ in cues}
+        for fname in sorted(os.listdir(CONTRACTS_JSON_DIR)):
+            if not fname.endswith(".json"):
+                continue
+            with open(os.path.join(CONTRACTS_JSON_DIR, fname), "r", encoding="utf-8") as jf:
+                data = json.load(jf)
+            cid = str(data.get("id") or "").strip()
+            if not cid:
+                continue
+            def add_cue(k: str, text: str):
+                if text and text.strip() and k not in seen_cues:
+                    seen_cues.add(k)
+                    cues.append((k, text.strip()))
+            add_cue(f"radio_{cid}_boss", str(data.get("boss_radio") or ""))
+            add_cue(f"radio_{cid}_reckoner", str(data.get("reckoner_radio") or ""))
+            add_cue(f"radio_{cid}_epilogue", str(data.get("epilogue_radio") or ""))
+            for si, st in enumerate(data.get("stages") or []):
+                add_cue(f"radio_{cid}_s{si}_a", str(st.get("radio") or ""))
+                add_cue(f"radio_{cid}_s{si}_b", str(st.get("followup") or ""))
     return cues
 
 

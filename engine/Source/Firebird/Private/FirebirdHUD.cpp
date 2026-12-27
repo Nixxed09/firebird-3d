@@ -1890,6 +1890,9 @@ void AFirebirdHUD::DrawUnderworld(AFirebirdCharacter* P, bool bPad, float Dt)
             FiligreeRule(RSlideX + Rw * 0.5f, Ly + 36.f * S, Rw * 0.43f, FBUI::Brass, 0.82f * Alpha);
 
             float Ry = Ly + 45.f * S;
+            const float AvailH = FMath::Max(160.f * S, Lh - 76.f * S);
+            const float RowStep = FMath::Clamp(AvailH / float(FMath::Max(1, TotalC)), 20.f * S, 41.5f * S);
+            const bool bCompactRows = RowStep < 32.f * S;
             for (int32 i = 0; i < TotalC; ++i)
             {
                 const FFBContractDef& C = FBContracts::Get(i);
@@ -1898,19 +1901,22 @@ void AFirebirdHUD::DrawUnderworld(AFirebirdCharacter* P, bool bPad, float Dt)
                 const FLinearColor DotCol = bDone ? FBUI::Gold : bHot ? FBUI::Ember : FBUI::BrassDark;
                 const TCHAR* CustodyTag = bDone ? TEXT("RECOVERED") : bHot ? TEXT("TRACED") : TEXT("AT LARGE");
                 const FLinearColor CustodyCol = bDone ? FBUI::Moss : bHot ? FBUI::Ember : FBUI::Blood;
-                Diamond(RSlideX + 20.f * S, Ry + 7.f * S, 3.8f * S, FBUI::A(DotCol, Alpha));
+                Diamond(RSlideX + 20.f * S, Ry + 6.5f * S, 3.5f * S, FBUI::A(DotCol, Alpha));
                 const FString ArtLabel = (C.ArtifactName && C.ArtifactName[0])
                     ? FString::Printf(TEXT("%d. %s  •  %s"), i + 1, C.Name, C.ArtifactName)
                     : FString::Printf(TEXT("%d. %s"), i + 1, C.Name);
-                Txt(ArtLabel.Len() > 42 ? ArtLabel.Left(39) + TEXT("...") : ArtLabel, 10.5f, FBUI::A(bDone ? FBUI::Gold : FBUI::Parchment, Alpha), RSlideX + 32.f * S, Ry, 0, true, true, true);
-                Txt(CustodyTag, 9.8f, FBUI::A(CustodyCol, Alpha), RSlideX + Rw - 16.f * S, Ry + 1.f * S, 2, true, false, true);
+                Txt(ArtLabel.Len() > 42 ? ArtLabel.Left(39) + TEXT("...") : ArtLabel, bCompactRows ? 9.8f : 10.5f, FBUI::A(bDone ? FBUI::Gold : FBUI::Parchment, Alpha), RSlideX + 32.f * S, Ry, 0, true, true, true);
+                Txt(CustodyTag, bCompactRows ? 9.2f : 9.8f, FBUI::A(CustodyCol, Alpha), RSlideX + Rw - 16.f * S, Ry + 1.f * S, 2, true, false, true);
 
-                FString ClueTxt = bDone && C.LedgerClue && C.LedgerClue[0]
-                    ? FString(C.LedgerClue)
-                    : FString(TEXT("[ REDACTED — RUN CONTRACT TO RECOVER CLUE ]"));
-                if (ClueTxt.Len() > 62) ClueTxt = ClueTxt.Left(59) + TEXT("...");
-                Txt(ClueTxt, 10.f, FBUI::A(bDone ? FBUI::Cream : FBUI::Muted, Alpha), RSlideX + 32.f * S, Ry + 15.f * S, 0, false);
-                Ry += 41.5f * S;
+                if (!bCompactRows)
+                {
+                    FString ClueTxt = bDone && C.LedgerClue && C.LedgerClue[0]
+                        ? FString(C.LedgerClue)
+                        : FString(TEXT("[ REDACTED — RUN CONTRACT TO RECOVER CLUE ]"));
+                    if (ClueTxt.Len() > 62) ClueTxt = ClueTxt.Left(59) + TEXT("...");
+                    Txt(ClueTxt, 10.f, FBUI::A(bDone ? FBUI::Cream : FBUI::Muted, Alpha), RSlideX + 32.f * S, Ry + 15.f * S, 0, false);
+                }
+                Ry += RowStep;
             }
             BrassBar(RSlideX + 16.f * S, Ly + Lh - 22.f * S, Rw - 32.f * S, 7.f * S,
                 TotalC > 0 ? float(Solved) / float(TotalC) : 0.f, 0.f, Solved >= TotalC ? FBUI::Gold : FBUI::Ember, 0.94f * Alpha, FMath::Max(1, TotalC));

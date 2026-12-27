@@ -12,12 +12,138 @@
 #include "Hollow.h"
 #include "ForgeTitan.h"
 #include "EngineUtils.h"
+#include "Dom/JsonObject.h"
+#include "HAL/FileManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 
 namespace FBContracts
 {
+    static const TCHAR* InternStr(const FString& In)
+    {
+        static TArray<TUniquePtr<FString>> Pool;
+        TUniquePtr<FString>& Slot = Pool.Add_GetRef(MakeUnique<FString>(In));
+        return **Slot;
+    }
+
+    static bool ParseVec3Json(const TSharedPtr<FJsonObject>& Obj, const TCHAR* Field, FVector& Out)
+    {
+        const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+        if (!Obj.IsValid() || !Obj->TryGetArrayField(Field, Arr) || !Arr || Arr->Num() < 3) return false;
+        Out.X = static_cast<float>((*Arr)[0]->AsNumber());
+        Out.Y = static_cast<float>((*Arr)[1]->AsNumber());
+        Out.Z = static_cast<float>((*Arr)[2]->AsNumber());
+        return true;
+    }
+
+    // Zero-C++ data-driven contracts loaded from Content/Firebird/Data/Contracts/*.json
+    // (mirrors FBLevelRegistry's Data/Levels/*.json pattern).
+    static void AppendJsonContracts(TArray<FFBContractDef>& OutAll)
+    {
+        const FString Dir = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Firebird/Data/Contracts"));
+        TArray<FString> Files;
+        IFileManager::Get().FindFiles(Files, *FPaths::Combine(Dir, TEXT("*.json")), true, false);
+        Files.Sort();
+
+        for (const FString& FileName : Files)
+        {
+            const FString FullPath = FPaths::Combine(Dir, FileName);
+            FString Raw;
+            if (!FFileHelper::LoadFileToString(Raw, *FullPath)) continue;
+
+            TSharedPtr<FJsonObject> Root;
+            TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Raw);
+            if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+            {
+                UE_LOG(LogFirebird, Warning, TEXT("FB_CONTRACT_JSON invalid JSON: %s"), *FullPath);
+                continue;
+            }
+
+            FString Id, Name, Map;
+            Root->TryGetStringField(TEXT("id"), Id);
+            Root->TryGetStringField(TEXT("name"), Name);
+            Root->TryGetStringField(TEXT("map"), Map);
+            if (Id.IsEmpty() || Name.IsEmpty() || Map.IsEmpty()) continue;
+
+            // Avoid duplicating an existing contract ID
+            bool bDup = false;
+            for (const FFBContractDef& Existing : OutAll)
+                if (Id.Equals(Existing.Id, ESearchCase::IgnoreCase)) { bDup = true; break; }
+            if (bDup) continue;
+
+            auto GetStr = [&](const TCHAR* Key, const TCHAR* Default = TEXT("")) -> const TCHAR*
+            {
+                FString Val;
+                if (Root->TryGetStringField(Key, Val) && !Val.IsEmpty()) return InternStr(Val);
+                return Default;
+            };
+
+            FFBContractDef Def;
+            Def.Id = InternStr(Id);
+            Def.Name = InternStr(Name);
+            Def.Tag = GetStr(TEXT("tag"), TEXT("OLD WORLD"));
+            Def.Summary = GetStr(TEXT("summary"), TEXT(""));
+            Def.Map = InternStr(Map);
+            Def.FireNodeId = GetStr(TEXT("fire_node"), TEXT(""));
+            Def.VictoryTitle = GetStr(TEXT("victory_title"), TEXT("MONUMENT SECURED"));
+            Def.BossRadio = GetStr(TEXT("boss_radio"), TEXT(""));
+            Def.ReckonerBossRadio = GetStr(TEXT("reckoner_radio"), TEXT(""));
+            Def.EpilogueRadio = GetStr(TEXT("epilogue_radio"), TEXT(""));
+            Def.ArtifactName = GetStr(TEXT("artifact_name"), TEXT(""));
+            Def.ChronicleHeadline = GetStr(TEXT("chronicle_headline"), TEXT(""));
+            Def.LedgerClue = GetStr(TEXT("ledger_clue"), TEXT(""));
+
+            Def.BossAt = FVector(0.f, 0.f, 208.f);
+            ParseVec3Json(Root, TEXT("boss_at"), Def.BossAt);
+            int32 IntVal = 0;
+            Def.BossKind = Root->TryGetNumberField(TEXT("boss_kind"), IntVal) ? static_cast<uint8>(FMath::Clamp(IntVal, 0, 2)) : 0;
+            Def.PrimaryFaction = Root->TryGetNumberField(TEXT("primary_faction"), IntVal) ? static_cast<uint8>(FMath::Clamp(IntVal, 0, 3)) : 0;
+            Def.RivalFaction = Root->TryGetNumberField(TEXT("rival_faction"), IntVal) ? static_cast<uint8>(FMath::Clamp(IntVal, 0, 3)) : 2;
+
+            const TArray<TSharedPtr<FJsonValue>>* StagesArr = nullptr;
+            if (Root->TryGetArrayField(TEXT("stages"), StagesArr) && StagesArr)
+            {
+                for (const TSharedPtr<FJsonValue>& SVal : *StagesArr)
+                {
+                    const TSharedPtr<FJsonObject>* SObj = nullptr;
+                    if (!SVal.IsValid() || !SVal->TryGetObject(SObj) || !SObj || !SObj->IsValid()) continue;
+                    auto GetStageStr = [&](const TCHAR* Key) -> const TCHAR*
+                    {
+                        FString V;
+                        return ((*SObj)->TryGetStringField(Key, V) && !V.IsEmpty()) ? InternStr(V) : TEXT("");
+                    };
+                    FFBContractStage St;
+                    St.Goal = GetStageStr(TEXT("goal"));
+                    St.Marker = GetStageStr(TEXT("marker"));
+                    St.ActionVerb = GetStageStr(TEXT("verb"));
+                    St.At = FVector::ZeroVector;
+                    ParseVec3Json(*SObj, TEXT("at"), St.At);
+                    double DVal = 0.0;
+                    St.Radius = (*SObj)->TryGetNumberField(TEXT("radius"), DVal) ? static_cast<float>(DVal) : 300.f;
+                    St.HoldSec = (*SObj)->TryGetNumberField(TEXT("hold_sec"), DVal) ? static_cast<float>(DVal) : 0.f;
+                    St.Foes = (*SObj)->TryGetNumberField(TEXT("foes"), IntVal) ? IntVal : 0;
+                    St.Level = (*SObj)->TryGetNumberField(TEXT("level"), IntVal) ? IntVal : 1;
+                    St.Radio = GetStageStr(TEXT("radio"));
+                    FString FollowUp;
+                    St.FollowUpRadio = ((*SObj)->TryGetStringField(TEXT("followup"), FollowUp) && !FollowUp.IsEmpty())
+                        ? InternStr(FollowUp) : nullptr;
+                    Def.Stages.Add(MoveTemp(St));
+                }
+            }
+
+            if (Def.Stages.Num() > 0)
+            {
+                OutAll.Add(MoveTemp(Def));
+                UE_LOG(LogFirebird, Display, TEXT("FB_CONTRACT_JSON loaded id=%s map=%s stages=%d"), *Id, *Map, OutAll.Last().Stages.Num());
+            }
+        }
+    }
+
     static const TArray<FFBContractDef>& Table()
     {
-        static const TArray<FFBContractDef> All = {
+        static TArray<FFBContractDef> All = {
             // 0: PILOT CONTRACT — SILK & SMOKE (Canton Lantern Quarter Hostage Rescue)
             {
                 TEXT("canton"),
@@ -403,6 +529,12 @@ namespace FBContracts
                 }
             }
         };
+        static bool bJsonLoaded = false;
+        if (!bJsonLoaded)
+        {
+            bJsonLoaded = true;
+            AppendJsonContracts(All);
+        }
         return All;
     }
 

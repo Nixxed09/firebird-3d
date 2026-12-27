@@ -1,0 +1,70 @@
+{
+  "schema": "firebird/contract/v1",
+  "id": "cathedral",
+  "name": "THE SILENT BELLS",
+  "tag": "PARIS 1888  •  CATHEDRAL",
+  "summary": "Rebuilder crews bar the West Portals to strip the bronze clapper and organ resonators from the Grand Cathedral.",
+  "map": "/Game/Firebird/Maps/L_GrandCathedral",
+  "fire_node": "",
+  "victory_title": "GRAND CATHEDRAL RINGS AGAIN",
+  "boss_radio": "ODO: Watch the chancel arches — they brought a Bell Giant right up the marble aisle to silence the south tower!",
+  "reckoner_radio": "RECKONER: Item 19, Paris Parvis — gothic bronze weighs four tons too much for a modern ledger. Clearing the nave now.",
+  "epilogue_radio": "ODO: Tea's steeping on the vestry bench. Come sit down while that south bronze cools.",
+  "artifact_name": "South Tower Cast-Bronze Clapper",
+  "chronicle_headline": "ASHGATE CHRONICLE: \"SOUTH TOWER RINGS AT DAWN AFTER REBUILDERS FAIL TO STRIP GRAND CATHEDRAL ORGAN\"",
+  "ledger_clue": "LEDGER CLUE 8 / 13  •  ORGAN PIPE WRAPPED IN CANVAS STAMPED \"MELT FOR CONCRETE FORMWORK — R.\"",
+  "boss_at": [620.0, 0.0, 208.0],
+  "boss_kind": 2,
+  "primary_faction": 0,
+  "rival_faction": 2,
+  "stages": [
+    {
+      "goal": "MEET ODO AT THE SUNLIT PARVIS   •   CHECK THE WEST PORTALS",
+      "marker": "WEST PORTALS",
+      "verb": "INSPECTING PORTAL",
+      "at": [-1820.0, 0.0, 118.0],
+      "radius": 320.0,
+      "hold_sec": 0.0,
+      "foes": 0,
+      "level": 1,
+      "radio": "ODO: Hear how flat the morning air feels? Somebody chained the West Portals and stole the south tower's bronze clapper.",
+      "followup": "CLARA: Fresh wagon ruts on the parvis cobbles — iron tires, heavy load. Stay sharp as we cross the threshold."
+    },
+    {
+      "goal": "BREACH THE RIBBED NAVE   •   CLEAR THE PEW BARRICADES",
+      "marker": "MARBLE NAVE",
+      "verb": "CLEARING NAVE",
+      "at": [-240.0, 0.0, 118.0],
+      "radius": 320.0,
+      "hold_sec": 3.0,
+      "foes": 5,
+      "level": 2,
+      "radio": "CLARA: Gray coats behind the oak pews! Keep them off the stained-glass rose wall and push down the center aisle!",
+      "followup": "RILEY: They're prying the low-C pipes straight off the grand organ — those pipes tune the whole district's bells!"
+    },
+    {
+      "goal": "CLIMB TO THE TRIFORIUM GALLERY   •   RECOVER THE CLAPPER",
+      "marker": "TRIFORIUM",
+      "verb": "SECURING CLAPPER",
+      "at": [-320.0, 520.0, 538.0],
+      "radius": 300.0,
+      "hold_sec": 3.5,
+      "foes": 6,
+      "level": 2,
+      "radio": "ODO: Take the north stone stair up to the Triforium! Their hoist crew slung my cast-bronze clapper over the gallery rail!",
+      "followup": "PHOENIX: High ground is ours — cutting the winch rope before they drop it through the chandelier!"
+    },
+    {
+      "goal": "HOLD THE CHANCEL ORGAN LOFT   •   STRIKE THE DAWN CHORD",
+      "marker": "CHANCEL ORGAN",
+      "verb": "TUNING ORGAN",
+      "at": [780.0, 0.0, 118.0],
+      "radius": 340.0,
+      "hold_sec": 4.0,
+      "foes": 7,
+      "level": 3,
+      "radio": "RILEY: Hold the chancel floor for four seconds while I seat the brass bellows pin — once that chord rings, their jammer dies!",
+      "followup": "RECKONER: Admirable acoustics, Miss Riley. Unfortunately, noise does not balance an overdue column."
+    }
+  ]
+}

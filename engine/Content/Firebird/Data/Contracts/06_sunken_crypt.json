@@ -1,0 +1,70 @@
+{
+  "schema": "firebird/contract/v1",
+  "id": "sunken_crypt",
+  "name": "THE THIRTY-FOUR STEPS",
+  "tag": "PARIS 1786  •  SUNKEN CRYPT",
+  "summary": "Rebuilder drillers breach the Gothic Cloister wellhead to steal the last sealed tuning fork from the flooded catacombs below.",
+  "map": "/Game/Firebird/Maps/L_SunkenCrypt",
+  "fire_node": "",
+  "victory_title": "SUNKEN CLOISTER SEALED",
+  "boss_radio": "CLARA: Stone dust pouring off the cloister arches — an Iron Colossus just climbed straight past the wellhead!",
+  "reckoner_radio": "RECKONER: Item 24, Denfert Cloister — buried stone remembers far too much. Pouring fresh mortar down all thirty-four steps.",
+  "epilogue_radio": "CLARA: Iron gate's locked and the tuning fork is still warm in my pocket. Come on — back up into the sun.",
+  "artifact_name": "Sealed Catacomb Tuning Fork",
+  "chronicle_headline": "ASHGATE CHRONICLE: \"CLOISTER CATACOMBS HELD INTACT; ANCIENT BRONZE TUNING FORK RESTORED TO GUILD\"",
+  "ledger_clue": "LEDGER CLUE 13 / 13  •  FINAL SURVEY NOTE: \"SEAL EVERY OLD-WORLD VAULT BEFORE THE GREAT RESET — R.\"",
+  "boss_at": [480.0, -260.0, 208.0],
+  "boss_kind": 1,
+  "primary_faction": 0,
+  "rival_faction": 3,
+  "stages": [
+    {
+      "goal": "MEET ODO AT THE CLOISTER WELLHEAD",
+      "marker": "STONE WELLHEAD",
+      "verb": "LISTENING BELOW",
+      "at": [-840.0, 480.0, 118.0],
+      "radius": 320.0,
+      "hold_sec": 0.0,
+      "foes": 0,
+      "level": 1,
+      "radio": "ODO: Put your hand on the limestone wellhead. Thirty-four steps down in the flooded crypt, something bronze is humming back at us.",
+      "followup": "CLARA: And Rebuilder drillers just blew the padlock off the South Crypt Portal. We don't let them touch that vault."
+    },
+    {
+      "goal": "HOLD THE CLOISTER QUADRANGLE   •   STOP THE DRILL CREW",
+      "marker": "SOUTH PORTAL",
+      "verb": "HOLDING PORTAL",
+      "at": [0.0, -760.0, 118.0],
+      "radius": 320.0,
+      "hold_sec": 3.0,
+      "foes": 5,
+      "level": 2,
+      "radio": "CLARA: Sappers stacking dynamite crates at the South Crypt Portal! Keep them off the basalt stairs!",
+      "followup": "RILEY: My compass needle is spinning straight down the steps — the sealed tuning fork is still down there!"
+    },
+    {
+      "goal": "CLEAR THE CLOISTER TRIFORIUM   •   BREAK THE OVERWATCH",
+      "marker": "TRIFORIUM WALK",
+      "verb": "CLEARING WALK",
+      "at": [-420.0, 1180.0, 538.0],
+      "radius": 300.0,
+      "hold_sec": 3.5,
+      "foes": 6,
+      "level": 2,
+      "radio": "RILEY: Sweep the upper Cloister Triforium! Rebuilder riflemen are firing down into the courtyard from the stone lancets!",
+      "followup": "ODO: Upper gallery's clear — now drop down to the east arcade and grab the sealed bronze fork!"
+    },
+    {
+      "goal": "RECOVER THE TUNING FORK   •   LOCK THE CRYPT GATE",
+      "marker": "EAST CLOISTER",
+      "verb": "SECURING FORK",
+      "at": [1720.0, -320.0, 118.0],
+      "radius": 340.0,
+      "hold_sec": 4.0,
+      "foes": 7,
+      "level": 3,
+      "radio": "ODO: Hold the East Cloister arch while I strike the sealed fork against the stone — hear how clear that note rings!",
+      "followup": "RECKONER: Thirty-four steps down and still you refuse to close the column. Sending an Iron Colossus to finish the burial."
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "schema": "firebird/contract/v1",
+  "id": "galleria",
+  "name": "GLASS & IRON",
+  "tag": "MILAN 1877  •  GALLERIA",
+  "summary": "Demolition crews wire the cast-iron ribs of the Milan Galleria to drop the frosted-glass octagon dome onto the trade floor.",
+  "map": "/Game/Firebird/Maps/L_MilanGalleria",
+  "fire_node": "",
+  "victory_title": "MILAN GALLERIA STANDS",
+  "boss_radio": "HARBOR MASTER: Glass is raining down from the octagon ribs — a Bell Giant just walked through the Triumphal Arch!",
+  "reckoner_radio": "RECKONER: Item 22, Milan Arcade — iron and glass invite public loitering. Replacing with plain brick by Tuesday.",
+  "epilogue_radio": "HARBOR MASTER: Swept the frosted glass off the corner marble table. Sit down — two hot espressos coming up.",
+  "artifact_name": "Mengoni Iron-Vault Blueprint Tube",
+  "chronicle_headline": "ASHGATE CHRONICLE: \"MILAN GALLERIA GLASS DOME SAVED; MENGONI ARCHIVE BLUEPRINTS RECOVERED INTACT\"",
+  "ledger_clue": "LEDGER CLUE 11 / 13  •  BLAST WIRE TAG ON RIB FOUR: \"DROP THE OCTAGON AT NOON CHIME — R.\"",
+  "boss_at": [420.0, 0.0, 208.0],
+  "boss_kind": 2,
+  "primary_faction": 0,
+  "rival_faction": 2,
+  "stages": [
+    {
+      "goal": "MEET THE HARBOR MASTER AT PIAZZA DEL DUOMO ARCH",
+      "marker": "TRIUMPHAL ARCH",
+      "verb": "MEETING HARBOR",
+      "at": [-2480.0, -320.0, 118.0],
+      "radius": 320.0,
+      "hold_sec": 0.0,
+      "foes": 0,
+      "level": 1,
+      "radio": "HARBOR MASTER: Mengoni built this glass vault so merchants from ten ports could shake hands dry. Somebody just strung copper blast wire down the west nave.",
+      "followup": "RILEY: That's a synchronized timer wire — if they pull the octagon pin, forty tons of frosted glass drops at once."
+    },
+    {
+      "goal": "CUT THE WEST NAVE CHARGES   •   HOLD THE CROSSING",
+      "marker": "WEST NAVE",
+      "verb": "CUTTING CHARGES",
+      "at": [-760.0, 0.0, 118.0],
+      "radius": 320.0,
+      "hold_sec": 3.0,
+      "foes": 5,
+      "level": 2,
+      "radio": "CLARA: Syndicate riflemen inside the cafe arches! Clear the West Nave and disarm that first copper fuse box!",
+      "followup": "HARBOR MASTER: Keep your muzzle low near the frosted glass — we're here to save this ceiling, not remodel it!"
+    },
+    {
+      "goal": "SWEEP THE 2ND-STORY IRON PROMENADE   •   GRAB THE BLUEPRINTS",
+      "marker": "IRON PROMENADE",
+      "verb": "RECOVERING TUBE",
+      "at": [0.0, 580.0, 538.0],
+      "radius": 300.0,
+      "hold_sec": 3.5,
+      "foes": 6,
+      "level": 2,
+      "radio": "RILEY: Up the travertine stair to the Iron Promenade! Their foreman stashed Mengoni's brass blueprint tube beside the north balcony!",
+      "followup": "PHOENIX: Got the tube — seal's unbroken and the stress tables are still inside!"
+    },
+    {
+      "goal": "DEFEND THE EAST ARCADE   •   PULL THE MASTER DETONATOR",
+      "marker": "EAST ARCADE",
+      "verb": "PULLING FUSE",
+      "at": [1520.0, 0.0, 118.0],
+      "radius": 340.0,
+      "hold_sec": 4.0,
+      "foes": 7,
+      "level": 3,
+      "radio": "HARBOR MASTER: Pull the master blasting switch at the East Arcade before their backup crew triggers the dome!",
+      "followup": "RECKONER: Clever hands. Let us test whether cast-iron ribs survive a Bell Giant at close quarters."
+    }
+  ]
+}
