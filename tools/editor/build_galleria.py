@@ -1,5 +1,5 @@
 r"""
-FIREBIRD — MILAN GALLERIA VITTORIO EMANUELE II (1877, TIER-1 AAA)
+FIREBIRD — MILAN GALLERIA VITTORIO EMANUELE II (1877, TIER-2 PHOTOREAL AAA)
 Map: /Game/Firebird/Maps/L_MilanGalleria
 
 Resurrects Giuseppe Mengoni's 1877 Milanese glass-and-iron shopping cathedral following the
@@ -71,7 +71,7 @@ def load_kit():
         ("iron",    "M_GAL_CastIronRibs"),
         ("glass",   "M_GAL_GlassSkylight"),
         ("bronze",  "M_GAL_AgedBronze"),
-        ("foliage", "M_GAL_CypressFoliage"),
+        ("foliage", "M_GAL_LaurelFoliage"),
         ("candle",  "M_GAL_CandleGlass"),
     ):
         mat = u.load_asset(MAT_DIR + name)
@@ -88,12 +88,14 @@ def load_kit():
         ("bistro",  "SM_GAL_BistroTable"),
         ("urn",     "SM_GAL_PlanterUrn"),
         ("rail",    "SM_GAL_PromenadeRail"),
+        ("laurel",  "SM_GAL_PottedLaurelTree"),
+        ("ivy",     "SM_GAL_BalconyIvy"),
     ):
         mesh = u.load_asset(MESH_DIR + name)
         if not mesh:
             raise RuntimeError("Missing Galleria mesh: " + MESH_DIR + name)
         SM[k] = mesh
-    log("loaded Milan Galleria 1877 Tier-1 AAA kit (10 weathered mats, 8 Nanite meshes)")
+    log("loaded Milan Galleria 1877 Tier-2 Photoreal AAA kit (10 mats, 10 Nanite/botanical meshes)")
 
 
 def spawn(cls, x, y, z, folder, yaw=0.0, pitch=0.0, tags=None):
@@ -351,6 +353,41 @@ def build_furniture_lights_and_hours():
         candle_light(-2640.0, py, 415.0, intensity=15.5, radius=1150.0, folder="HourNight", hours="dusk,night")
 
 
+def build_tier2_milanese_botanical_layer():
+    """TIER-2 PHOTOREAL LAYER: Potted Milanese Bay Laurel courtyard trees & arched balcony ivy!"""
+    # 1. Potted Italian Bay Laurel Trees flanking the Piazza del Duomo Forecourt & Triumphal Arch wings!
+    #    Strictly clear of all PlayerStarts (-2840, +-240) & enemy sites (-2480, +-320)!
+    laurel_placements = [
+        (-2340.0,  -880.0, 0.0,  22.0, (1.02, 1.02, 1.05)),
+        (-2340.0,   880.0, 0.0, 148.0, (1.02, 1.02, 1.05)),
+        (-2920.0, -1040.0, 0.0,  70.0, (1.08, 1.08, 1.12)),
+        (-2920.0,  1040.0, 0.0, 215.0, (1.08, 1.08, 1.12)),
+        # Crossing octagon corner ornamental bay laurels tucked cleanly against the 4 diagonal octagon piers!
+        ( -660.0,  -660.0, 0.0,  45.0, (0.86, 0.86, 0.88)),
+        (  660.0,  -660.0, 0.0, 135.0, (0.86, 0.86, 0.88)),
+        (  660.0,   660.0, 0.0, 225.0, (0.86, 0.86, 0.88)),
+        ( -660.0,   660.0, 0.0, -45.0, (0.86, 0.86, 0.88)),
+    ]
+    for lx, ly, lz, lyaw, lsc in laurel_placements:
+        put_mesh(SM["laurel"], lx, ly, lz, yaw=lyaw, folder="Tier2Foliage", scale=lsc, solid=False)
+
+    # 2. Refined Arched Balcony Vines spilling softly over the Forecourt 2nd-story cornices & Triumphal Arch wings!
+    ivy_placements = [
+        (-2880.0,  1240.0, 445.0,   0.0, (1.08, 1.0, 0.95)),
+        (-2400.0,  1240.0, 445.0,   0.0, (1.05, 1.0, 0.92)),
+        (-2880.0, -1240.0, 445.0, 180.0, (1.08, 1.0, 0.95)),
+        (-2400.0, -1240.0, 445.0, 180.0, (1.05, 1.0, 0.92)),
+        # Flanking Triumphal Arch side cornices (X=-2265, yaw=-90 drapes OUTWARD toward West Piazza!)
+        (-2265.0,  -980.0, 455.0, -90.0, (1.10, 1.0, 0.96)),
+        (-2265.0,   980.0, 455.0, -90.0, (1.10, 1.0, 0.96)),
+    ]
+    for ix, iy, iz, iyaw, isc in ivy_placements:
+        put_mesh(SM["ivy"], ix, iy, iz, yaw=iyaw, folder="Tier2Foliage", scale=isc, solid=False)
+
+    log("placed Tier-2 Milanese botanical layer (%d potted bay laurels, %d balcony ivy drapes)" % (
+        len(laurel_placements), len(ivy_placements)))
+
+
 def build_cafe_sky_and_horizon():
     """SW Caffe Camparino / Cafe Deja Vu Door + Single True-Earth Sky Clock + Old-World Milan Horizon Ring!"""
     # 1. Quiet SW Forecourt Cafe Deja Vu Door (FBCafeDejaVu)
@@ -372,7 +409,30 @@ def build_cafe_sky_and_horizon():
     lc.set_intensity(8.6)
     lc.set_light_color(u.LinearColor(1.0, 0.94, 0.85))
     setp(lc, "atmosphere_sun_light", True)
-    setp(lc, "volumetric_scattering_intensity", 0.72)
+    setp(lc, "volumetric_scattering_intensity", 1.45)
+    setp(lc, "enable_light_shaft_occlusion", True)
+    setp(lc, "enable_light_shaft_bloom", True)
+
+    # Tier-2 Volumetric Skylight Sun Shafts pouring diagonally down from the 22 m Octagon Glass Dome & West Barrel Vault!
+    for gx, gy, gz, gyaw, gpitch in (
+        ( -420.0, -480.0, 1420.0,  48.0, -56.0),
+        (  380.0, -480.0, 1420.0, 132.0, -56.0),
+        (-1380.0, -320.0, 1280.0,  62.0, -58.0),
+    ):
+        try:
+            god = spawn(u.SpotLight, gx, gy, gz, "Lights", yaw=gyaw, pitch=gpitch,
+                        tags=[u.Name("FBNoCol"), u.Name("FBHour:dawn,day,dusk")])
+            glc = god.spot_light_component
+            glc.set_mobility(u.ComponentMobility.MOVABLE)
+            glc.set_intensity(44.0)
+            glc.set_light_color(u.LinearColor(1.0, 0.90, 0.72))
+            setp(glc, "attenuation_radius", 2400.0)
+            setp(glc, "inner_cone_angle", 12.0)
+            setp(glc, "outer_cone_angle", 26.0)
+            setp(glc, "volumetric_scattering_intensity", 3.3)
+            setp(glc, "cast_shadows", False)
+        except Exception as ex:
+            log("WARN GalleriaGodRay SpotLight: " + str(ex)[:100])
 
     sky = spawn(u.SkyAtmosphere, 0, 0, 0, "Lights").get_component_by_class(u.SkyAtmosphereComponent)
     setp(sky, "sky_luminance_factor", u.LinearColor(1.0, 1.0, 1.0))
@@ -383,10 +443,12 @@ def build_cafe_sky_and_horizon():
     sl.set_intensity(1.85)
 
     fog = spawn(u.ExponentialHeightFog, 0, 0, 120, "Lights").component
-    setp(fog, "fog_density", 0.0030)
+    setp(fog, "fog_density", 0.0040)
     setp(fog, "fog_height_falloff", 0.08)
-    setp(fog, "fog_inscattering_luminance", u.LinearColor(0.30, 0.28, 0.24))
+    setp(fog, "fog_inscattering_luminance", u.LinearColor(0.32, 0.29, 0.24))
     setp(fog, "enable_volumetric_fog", True)
+    setp(fog, "volumetric_fog_scattering_distribution", 0.56)
+    setp(fog, "volumetric_fog_extinction_scale", 1.25)
 
     pp = spawn(u.PostProcessVolume, 0, 0, 0, "Lights")
     pp.set_editor_property("unbound", True)
@@ -459,6 +521,7 @@ try:
     build_galleria_structure()
     build_promenade_balconies_and_stairs()
     build_furniture_lights_and_hours()
+    build_tier2_milanese_botanical_layer()
     build_cafe_sky_and_horizon()
 
     for a in actors.get_all_level_actors():

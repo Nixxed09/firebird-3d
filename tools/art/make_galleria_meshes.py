@@ -1,19 +1,11 @@
 #!/usr/bin/env python3
-"""Blender 4.5 Procedural Sculptor for FIREBIRD — Milan Galleria Vittorio Emanuele II (1877).
+"""Blender 4.5 TIER-2 PHOTOREAL High-Poly Displaced Nanite Sculptor — Milan Galleria Vittorio Emanuele II (1877).
 
-Generates 8 high-detail, watertight, beveled Old-World architectural FBXs to
-engine/Content/Firebird/RawArt/Galleria/ (1 BU = 1 meter, origin = bottom_center, inward = +Y):
-  1. SM_GAL_TriumphalArch    (14.4 m wide x 16.8 m tall Mengoni Piazza del Duomo triple triumphal arch!)
-  2. SM_GAL_ArcadeBay        (4.8 m wide x 12.8 m tall 3-story Lombardy Renaissance boutique facade bay!)
-  3. SM_GAL_OctagonGlassDome (22.0 m dia octagonal iron-and-glass dome with arched ribs & lantern cupola!)
-  4. SM_GAL_GlassBarrelVault (4.8 m segment x 14.4 m span semicircular iron-and-glass vaulted skylight!)
-  5. SM_GAL_GalleriaLamp     (Ornate 1877 Milanese cast-iron & gilded-bronze 3-globe candelabra lamp!)
-  6. SM_GAL_BistroTable      (Milanese marble-top wrought-iron cafe table + bistro chairs!)
-  7. SM_GAL_PlanterUrn       (Carved Lombardy travertine neoclassical urn with muted olive shrub!)
-  8. SM_GAL_PromenadeRail    (4.8 m wrought-iron & stone-baluster 2nd-story promenade railing!)
-
-Run headless via Blender 4.5:
-  & "C:\Program Files\Blender Foundation\Blender 4.5\blender.exe" --background --python tools/art/make_galleria_meshes.py
+Upgrades architectural masonry with material-scoped Blender 4.5 Subdivision + Photographic Height-Map `DISPLACE`
+(keeping gilded bronze plaques, finials, walnut frames & ironwork razor-smooth!), replaces sphere shrubs inside
+planter urns with real layered photographic Bay Laurel cards, and adds 2 new Tier-2 botanical meshes:
+  - SM_GAL_PottedLaurelTree (tall potted Italian Bay Laurel tree in classical Lombardy urn!)
+  - SM_GAL_BalconyIvy       (organically arched hanging balcony vine drapes!)
 """
 import math
 import os
@@ -52,7 +44,69 @@ def add_uvs(bm, scale=0.35):
                 loop[uv_layer].uv = (co.x * scale, co.z * scale)
 
 
-def make_mesh_obj(name, parts):
+def subdivide_for_nanite(bm, cuts=2):
+    if cuts <= 0:
+        return
+    bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=cuts, use_grid_fill=True)
+
+
+def apply_photo_displacement(obj, height_png_name: str, strength: float = 0.026, mid_level: float = 0.5, subsurf_levels: int = 1, only_mats=None):
+    """Material-scoped Blender 4.5 height-map displacement (rough masonry displaces; bronze/iron/glass stay smooth!)."""
+    hpath = os.path.join(OUT_DIR, height_png_name)
+    if not os.path.isfile(hpath):
+        print(f"  WARN: missing height map {hpath}; skipping displacement")
+        return
+
+    vg_name = None
+    if only_mats:
+        allowed_idx = {i for i, m in enumerate(obj.data.materials) if m and m.name in only_mats}
+        if not allowed_idx:
+            return
+        vg = obj.vertex_groups.new(name="DispStone")
+        verts_in = set()
+        verts_out = set()
+        for p in obj.data.polygons:
+            if p.material_index in allowed_idx:
+                verts_in.update(p.vertices)
+            else:
+                verts_out.update(p.vertices)
+        clean_verts = sorted(verts_in - verts_out)
+        if not clean_verts:
+            return
+        vg.add(clean_verts, 1.0, 'REPLACE')
+        vg_name = vg.name
+
+    if subsurf_levels > 0:
+        ss = obj.modifiers.new(name="NaniteSubdiv", type='SUBSURF')
+        ss.subdivision_type = 'SIMPLE'
+        ss.levels = subsurf_levels
+        ss.render_levels = subsurf_levels
+
+    tex = bpy.data.textures.new(name=f"Disp_{height_png_name}", type='IMAGE')
+    tex.image = bpy.data.images.load(hpath, check_existing=True)
+    tex.extension = 'REPEAT'
+
+    disp = obj.modifiers.new(name="PhotoStoneDisplace", type='DISPLACE')
+    disp.texture = tex
+    disp.texture_coords = 'UV'
+    disp.strength = float(strength)
+    disp.mid_level = float(mid_level)
+    if vg_name:
+        disp.vertex_group = vg_name
+
+    ntex = bpy.data.textures.new(name="WeatherNoise", type='CLOUDS')
+    ntex.noise_scale = 0.45
+    ntex.noise_depth = 2
+    disp2 = obj.modifiers.new(name="OrganicEdgeWear", type='DISPLACE')
+    disp2.texture = ntex
+    disp2.texture_coords = 'LOCAL'
+    disp2.strength = float(strength) * 0.30
+    disp2.mid_level = 0.5
+    if vg_name:
+        disp2.vertex_group = vg_name
+
+
+def make_mesh_obj(name, parts, keep_existing_uvs=False):
     """parts = list of (bm_part, mat_name, uv_scale)"""
     mesh = bpy.data.meshes.new(name)
     obj = bpy.data.objects.new(name, mesh)
@@ -66,7 +120,8 @@ def make_mesh_obj(name, parts):
             mat_index[mat_name] = len(obj.data.materials)
             obj.data.materials.append(get_mat(mat_name))
         mi = mat_index[mat_name]
-        add_uvs(bm_part, uv_scale)
+        if not keep_existing_uvs and mat_name != "M_GAL_LaurelFoliage":
+            add_uvs(bm_part, uv_scale)
         tmp_mesh = bpy.data.meshes.new("_tmp")
         bm_part.to_mesh(tmp_mesh)
         bm_part.free()
@@ -78,27 +133,72 @@ def make_mesh_obj(name, parts):
     bm_all.normal_update()
     bm_all.to_mesh(mesh)
     bm_all.free()
-    # Smooth-shade curved surfaces (spheres/columns/lamps) while keeping sharp 90-deg stone edges crisp
     for p in mesh.polygons:
         p.use_smooth = True
     return obj
 
 
-def bm_box(cx, cy, cz, sx, sy, sz, bevel=0.0):
+def bm_box(cx, cy, cz, sx, sy, sz, bevel=0.0, subdiv=0):
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.scale(bm, vec=(sx, sy, sz), verts=bm.verts)
     if bevel > 0.0:
         bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=2, affect='EDGES', clamp_overlap=True)
+    if subdiv > 0:
+        subdivide_for_nanite(bm, cuts=subdiv)
     bmesh.ops.translate(bm, vec=(cx, cy, cz), verts=bm.verts)
     return bm
 
 
-def bm_cyl(cx, cy, cz, radius, height, segs=24, r_top=None):
+def bm_cyl(cx, cy, cz, radius, height, segs=24, r_top=None, subdiv=0):
     bm = bmesh.new()
     rt = radius if r_top is None else r_top
     bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs, radius1=radius, radius2=rt, depth=height)
+    if subdiv > 0:
+        subdivide_for_nanite(bm, cuts=subdiv)
     bmesh.ops.translate(bm, vec=(cx, cy, cz), verts=bm.verts)
+    return bm
+
+
+def bm_foliage_card(width, height, bend=0.22, rot_x=0.0, rot_y=0.0, rot_z=0.0, offset=(0, 0, 0)):
+    """Curved botanical 3D alpha card with arched organic top silhouette & clean 0..1 UVs."""
+    bm = bmesh.new()
+    nx, nz = 4, 6
+    grid = []
+    for iz in range(nz + 1):
+        v = iz / float(nz)
+        row = []
+        for ix in range(nx + 1):
+            u = ix / float(nx)
+            edge = (u - 0.5) * 2.0
+            x = (u - 0.5) * width
+            top_arch = (v ** 2) * (edge ** 2) * (height * 0.24)
+            z = (v - 1.0) * height - top_arch
+            y = math.sin(v * math.pi) * bend + math.cos((u - 0.5) * math.pi) * (bend * 0.45)
+            row.append(bm.verts.new((x, y, z)))
+        grid.append(row)
+    uv_layer = bm.loops.layers.uv.verify()
+    for iz in range(nz):
+        for ix in range(nx):
+            v00, v10 = grid[iz][ix], grid[iz][ix + 1]
+            v11, v01 = grid[iz + 1][ix + 1], grid[iz + 1][ix]
+            f = bm.faces.new((v00, v10, v11, v01))
+            uvs = [
+                (ix / float(nx), iz / float(nz)),
+                ((ix + 1) / float(nx), iz / float(nz)),
+                ((ix + 1) / float(nx), (iz + 1) / float(nz)),
+                (ix / float(nx), (iz + 1) / float(nz)),
+            ]
+            for loop, uv in zip(f.loops, uvs):
+                loop[uv_layer].uv = uv
+    if abs(rot_x) > 1e-5:
+        bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(rot_x, 3, 'X'))
+    if abs(rot_y) > 1e-5:
+        bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(rot_y, 3, 'Y'))
+    if abs(rot_z) > 1e-5:
+        bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(rot_z, 3, 'Z'))
+    bmesh.ops.translate(bm, vec=offset, verts=bm.verts)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm
 
 
@@ -157,7 +257,10 @@ def export_obj(obj, filename):
         use_mesh_modifiers=True,
         add_leaf_bones=False,
     )
-    print(f"  exported {filename} ({os.path.getsize(out_path) // 1024} KB)")
+    deps = bpy.context.evaluated_depsgraph_get()
+    eval_obj = obj.evaluated_get(deps)
+    tri_count = sum(max(1, len(p.vertices) - 2) for p in eval_obj.data.polygons)
+    print(f"  exported {filename} ({tri_count:,} tris, {os.path.getsize(out_path) // 1024} KB)")
 
 
 def build_triumphal_arch():
@@ -172,9 +275,9 @@ def build_triumphal_arch():
     pier_xs = [(-6.8, 1.2), (-3.5, 1.4), (3.5, 1.4), (6.8, 1.2)]
     for px, pw in pier_xs:
         # Rusticated plinth base
-        parts.append((bm_box(px, 0.0, 0.55, pw + 0.24, 2.30, 1.10, bevel=0.05), "M_GAL_LombardyStone", 0.30))
+        parts.append((bm_box(px, 0.0, 0.55, pw + 0.24, 2.30, 1.10, bevel=0.05, subdiv=2), "M_GAL_LombardyStone", 0.30))
         # Pier shaft up to 12.6 m
-        parts.append((bm_box(px, 0.0, 6.80, pw, 2.00, 11.40, bevel=0.04), "M_GAL_LombardyStone", 0.28))
+        parts.append((bm_box(px, 0.0, 6.80, pw, 2.00, 11.40, bevel=0.04, subdiv=3), "M_GAL_LombardyStone", 0.28))
         # Paired engaged Corinthian columns on West (-Y) & East (+Y) faces
         for side_y in (-1.06, 1.06):
             for dx in (-0.28, 0.28):
@@ -209,9 +312,10 @@ def build_triumphal_arch():
     parts.append((bm_box(0.0, 0.0, 15.65, 15.00, 2.48, 0.56, bevel=0.05), "M_GAL_LombardyStone", 0.24))
     for px in (-6.8, -3.5, 0.0, 3.5, 6.8):
         parts.append((bm_box(px, 0.0, 16.35, 0.92, 1.10, 0.86, bevel=0.04), "M_GAL_LombardyStone", 0.35))
-        parts.append((bm_sphere(px, 0.0, 16.95, 0.32, 0.32, 0.40, segs=12, rings=8), "M_GAL_AgedBronze", 0.40))
+        parts.append((bm_sphere(px, 0.0, 16.95, 0.32, 0.32, 0.40, segs=24, rings=16), "M_GAL_AgedBronze", 0.40))
 
     obj = make_mesh_obj("SM_GAL_TriumphalArch", parts)
+    apply_photo_displacement(obj, "T_GAL_LombardyStone_Height.png", strength=0.024, subsurf_levels=1, only_mats=("M_GAL_LombardyStone", "M_GAL_MilanOchre"))
     export_obj(obj, "SM_GAL_TriumphalArch.fbx")
 
 
@@ -263,6 +367,7 @@ def build_arcade_bay():
         parts.append((bm_cyl(bx, 0.86, 13.05, 0.08, 0.52, segs=8), "M_GAL_CastIronRibs", 0.40))
 
     obj = make_mesh_obj("SM_GAL_ArcadeBay", parts)
+    apply_photo_displacement(obj, "T_GAL_LombardyStone_Height.png", strength=0.020, subsurf_levels=1, only_mats=("M_GAL_LombardyStone", "M_GAL_MilanOchre"))
     export_obj(obj, "SM_GAL_ArcadeBay.fbx")
 
 
@@ -402,15 +507,15 @@ def build_galleria_lamp():
     # Fluted iron column shaft
     parts.append((bm_cyl(0.0, 0.0, 2.35, 0.13, 2.35, segs=12, r_top=0.09), "M_GAL_CastIronRibs", 0.50))
     parts.append((bm_cyl(0.0, 0.0, 3.55, 0.18, 0.22, segs=12), "M_GAL_AgedBronze", 0.50))
-    # Center crown 1900K warm frosted globe + bronze finial
-    parts.append((bm_sphere(0.0, 0.0, 4.02, 0.25, 0.25, 0.30, segs=12, rings=8), "M_GAL_CandleGlass", 0.50))
-    parts.append((bm_cyl(0.0, 0.0, 4.38, 0.24, 0.18, segs=12, r_top=0.04), "M_GAL_AgedBronze", 0.50))
+    # Center crown 1900K warm frosted globe + bronze finial (smooth high-seg spheres!)
+    parts.append((bm_sphere(0.0, 0.0, 4.02, 0.25, 0.25, 0.30, segs=24, rings=16), "M_GAL_CandleGlass", 0.50))
+    parts.append((bm_cyl(0.0, 0.0, 4.38, 0.24, 0.18, segs=20, r_top=0.04), "M_GAL_AgedBronze", 0.50))
     # Two symmetrical curved wrought-iron side arms holding warm candlelit globes
     for s in (-1.0, 1.0):
         parts.append((bm_box(s * 0.36, 0.0, 3.52, 0.68, 0.07, 0.08, bevel=0.01), "M_GAL_CastIronRibs", 0.50))
-        parts.append((bm_cyl(s * 0.68, 0.0, 3.68, 0.09, 0.26, segs=10), "M_GAL_AgedBronze", 0.50))
-        parts.append((bm_sphere(s * 0.68, 0.0, 3.96, 0.21, 0.21, 0.25, segs=12, rings=8), "M_GAL_CandleGlass", 0.50))
-        parts.append((bm_cyl(s * 0.68, 0.0, 4.24, 0.18, 0.14, segs=10, r_top=0.03), "M_GAL_AgedBronze", 0.50))
+        parts.append((bm_cyl(s * 0.68, 0.0, 3.68, 0.09, 0.26, segs=16), "M_GAL_AgedBronze", 0.50))
+        parts.append((bm_sphere(s * 0.68, 0.0, 3.96, 0.21, 0.21, 0.25, segs=24, rings=16), "M_GAL_CandleGlass", 0.50))
+        parts.append((bm_cyl(s * 0.68, 0.0, 4.24, 0.18, 0.14, segs=16, r_top=0.03), "M_GAL_AgedBronze", 0.50))
 
     obj = make_mesh_obj("SM_GAL_GalleriaLamp", parts)
     export_obj(obj, "SM_GAL_GalleriaLamp.fbx")
@@ -447,9 +552,14 @@ def build_planter_urn():
     parts.append((bm_box(0.0, 0.0, 0.64, 0.94, 0.94, 0.66, bevel=0.04), "M_GAL_LombardyStone", 0.40))
     parts.append((bm_box(0.0, 0.0, 0.64, 0.98, 0.98, 0.18, bevel=0.02), "M_GAL_AgedBronze", 0.45))
     parts.append((bm_box(0.0, 0.0, 1.04, 1.10, 1.10, 0.18, bevel=0.03), "M_GAL_LombardyStone", 0.40))
-    # Classical urn basin + sculpted muted dark-olive laurel foliage dome
-    parts.append((bm_cyl(0.0, 0.0, 1.24, 0.36, 0.32, segs=14, r_top=0.46), "M_GAL_LombardyStone", 0.45))
-    parts.append((bm_sphere(0.0, 0.0, 1.64, 0.50, 0.50, 0.42, segs=12, rings=8), "M_GAL_CypressFoliage", 0.50))
+    # Classical urn basin + layered botanical photographic Italian Bay Laurel foliage cards (ZERO sphere blobs!)
+    parts.append((bm_cyl(0.0, 0.0, 1.24, 0.36, 0.32, segs=20, r_top=0.48), "M_GAL_LombardyStone", 0.45))
+    parts.append((bm_cyl(0.0, 0.0, 1.48, 0.08, 0.42, segs=10), "M_GAL_BoutiqueWalnut", 0.50))
+    for k in range(10):
+        ang = (2.0 * math.pi * k) / 10.0
+        ox, oy = 0.28 * math.cos(ang), 0.28 * math.sin(ang)
+        bm_c = bm_foliage_card(0.92, 1.05, bend=0.18, rot_x=0.32, rot_z=ang + math.pi * 0.5, offset=(ox, oy, 2.25 + (k % 2) * 0.14))
+        parts.append((bm_c, "M_GAL_LaurelFoliage", 1.0))
 
     obj = make_mesh_obj("SM_GAL_PlanterUrn", parts)
     export_obj(obj, "SM_GAL_PlanterUrn.fbx")
@@ -474,11 +584,60 @@ def build_promenade_rail():
             parts.append((bm_sphere(bx, 0.0, 0.67, 0.055, 0.055, 0.075, segs=18, rings=12), "M_GAL_AgedBronze", 0.50))
 
     obj = make_mesh_obj("SM_GAL_PromenadeRail", parts)
+    apply_photo_displacement(obj, "T_GAL_LombardyStone_Height.png", strength=0.014, subsurf_levels=1, only_mats=("M_GAL_LombardyStone",))
     export_obj(obj, "SM_GAL_PromenadeRail.fbx")
 
 
+def build_potted_laurel_tree():
+    """NEW Tier-2 Tall Milanese Potted Bay Laurel / Olive Tree in Classical Stone & Bronze Planter!"""
+    clear_scene()
+    parts = []
+    parts.append((bm_box(0.0, 0.0, 0.20, 1.48, 1.48, 0.40, bevel=0.04), "M_GAL_LombardyStone", 0.40))
+    parts.append((bm_cyl(0.0, 0.0, 0.85, 0.58, 0.92, segs=22, r_top=0.72), "M_GAL_LombardyStone", 0.40))
+    parts.append((bm_cyl(0.0, 0.0, 1.34, 0.74, 0.10, segs=22), "M_GAL_AgedBronze", 0.45))
+    # Multi-branching dark trunk rising out of planter
+    parts.append((bm_cyl(0.0, 0.0, 2.55, 0.14, 2.60, segs=12, r_top=0.08), "M_GAL_BoutiqueWalnut", 0.50))
+    for i in range(4):
+        a = (2.0 * math.pi * i) / 4.0 + 0.4
+        bm_b = bm_cyl(0.0, 0.0, 0.0, 0.08, 1.65, segs=8, r_top=0.04)
+        bmesh.ops.rotate(bm_b, verts=bm_b.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(0.45, 3, 'Y'))
+        bmesh.ops.rotate(bm_b, verts=bm_b.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(a, 3, 'Z'))
+        bmesh.ops.translate(bm_b, vec=(0.45 * math.cos(a), 0.45 * math.sin(a), 3.25), verts=bm_b.verts)
+        parts.append((bm_b, "M_GAL_BoutiqueWalnut", 0.50))
+    # 24 lush layered photographic Bay Laurel leaf cards forming a refined Milanese courtyard crown!
+    for tier_z, rad, n_cards, cw, ch in (
+        (4.85, 1.10, 9, 1.65, 1.85),
+        (5.75, 0.85, 9, 1.50, 1.70),
+        (6.45, 0.45, 6, 1.25, 1.45),
+    ):
+        for k in range(n_cards):
+            ang = (2.0 * math.pi * k) / float(n_cards) + tier_z * 0.65
+            ox, oy = rad * math.cos(ang), rad * math.sin(ang)
+            bm_c = bm_foliage_card(cw, ch, bend=0.26, rot_x=0.26, rot_z=ang + math.pi * 0.5, offset=(ox, oy, tier_z))
+            parts.append((bm_c, "M_GAL_LaurelFoliage", 1.0))
+
+    obj = make_mesh_obj("SM_GAL_PottedLaurelTree", parts)
+    export_obj(obj, "SM_GAL_PottedLaurelTree.fbx")
+
+
+def build_balcony_ivy():
+    """NEW Tier-2 Organically Arched Hanging Balcony Vine Drapes for Milanese Forecourt & Promenades!"""
+    clear_scene()
+    parts = []
+    for dx, dy, dz, w, h, ry, rz in (
+        ( 0.00, 0.06,  0.12, 2.00, 2.35,  0.00,  0.00),
+        (-0.64, 0.14, -0.20, 1.50, 1.95,  0.14,  0.28),
+        ( 0.64, 0.14, -0.18, 1.45, 1.90, -0.14, -0.26),
+        (-0.20, 0.20, -0.30, 1.55, 1.75,  0.08,  0.15),
+        ( 0.26, 0.18, -0.26, 1.50, 2.05, -0.06, -0.16),
+    ):
+        parts.append((bm_foliage_card(w, h, bend=0.20, rot_y=ry, rot_z=rz, offset=(dx, dy, dz)), "M_GAL_LaurelFoliage", 1.0))
+    obj = make_mesh_obj("SM_GAL_BalconyIvy", parts, keep_existing_uvs=True)
+    export_obj(obj, "SM_GAL_BalconyIvy.fbx")
+
+
 if __name__ == "__main__":
-    print(f"Sculpting Milan Galleria Vittorio Emanuele II (1877) FBXs in {OUT_DIR} ...")
+    print(f"Sculpting TIER-2 High-Poly Displaced Milan Galleria (1877) FBXs in {OUT_DIR} ...")
     build_triumphal_arch()
     build_arcade_bay()
     build_octagon_glass_dome()
@@ -487,4 +646,6 @@ if __name__ == "__main__":
     build_bistro_table()
     build_planter_urn()
     build_promenade_rail()
+    build_potted_laurel_tree()
+    build_balcony_ivy()
     print("DONE")

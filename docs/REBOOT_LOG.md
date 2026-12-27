@@ -2,6 +2,23 @@
 
 Newest first. The plan is [REBOOT_PLAN.md](REBOOT_PLAN.md). The format is in its section 7.
 
+## 2026-12-27, morning: Third Verified Tier-2 Photoreal AAA Monument — Milan Galleria Vittorio Emanuele II (`L_MilanGalleria`)
+
+**Phoenix said.** *"Go"*
+
+**Did.**
+- **Upgraded `L_MilanGalleria` (Milan 1877) to FIREBIRD's Third Verified Tier-2 Photoreal AAA Monument (Zero C++ Changes):**
+  - **6 Photographic 2K Milanese Architectural Plates (`tools/art/compile_tier2_galleria_pbr.py`):** Warm Lombardy travertine ashlar (`T_GAL_LombardyStone`), aristocratic hand-troweled Milanese ochre lime stucco (`T_GAL_MilanOchre`), inlaid Savoy octagon Crema Marfil / Giallo Siena / Nero Marquina marble mosaic pavement (`T_GAL_MosaicOctagon`), Piazza del Duomo granite & porphyry slabs (`T_GAL_PiazzaPaving`), riveted 1877 Belle Époque cast-iron girders (`T_GAL_CastIronRibs`, `metallic_peak=0.72`), and leaded frosted conservatory skylight glass (`T_GAL_GlassSkylight`), plus scanned dark boutique walnut (`T_GAL_BoutiqueWalnut`) and RGBA botanical Italian Bay Laurel foliage (`T_GAL_LaurelFoliage`).
+  - **Material-Scoped High-Poly Displaced Nanite & Botanical Sculpting (`tools/art/make_galleria_meshes.py`):** Applied vertex-group-filtered Blender 4.5 photographic displacement (`SM_GAL_TriumphalArch` 55.8k tris, `SM_GAL_PromenadeRail` 21.0k tris, `SM_GAL_ArcadeBay` 7.3k tris) keeping bronze plaques, finials, walnut shopfronts, and cast iron smooth; smoothed triple-globe candelabra spheres (`24×16`); replaced sphere blobs inside `SM_GAL_PlanterUrn` with layered photographic Bay Laurel leaf cards; added tall potted Milanese Bay Laurel trees (`SM_GAL_PottedLaurelTree`) and arched balcony ivy (`SM_GAL_BalconyIvy`).
+  - **Tier-2 Shaders, Courtyard Greenery & Volumetric Skylight Sun Shafts (`tools/editor/import_galleria_kit.py`, `tools/editor/build_galleria.py`):** Wired rainwater puddles (`puddle_strength=0.68`) on Piazza paving, subtle reflective sheen (`0.38`) on the Savoy mosaic floor, base-of-wall dampness on stone & stucco, 8 potted bay laurel trees, 6 balcony ivy drapes, sun light shafts, and 3 golden volumetric `SpotLight` shafts angling down from the 22 m Glass Octagon Dome & West Barrel Vault (`465 actors`).
+
+**Checked.**
+- **Automated / Bot-Played + Pixel-Audited (not yet human-played):**
+  - `FB_KIT_PREFLIGHT PASS [milan_galleria_vittorio_1877] (36 checks, 0 warnings)`.
+  - Live `ue-capture.ps1 -Scenario ashgate -Map /Game/Firebird/Maps/L_MilanGalleria` (`captures/ue/ashgate-20261227-071025-188-5788/`): **13/13 proofs PASS**, `FB_SELF_REVIEW PASS (8 shots, 0 defects, 0 warnings)`.
+  - Visual proof artifacts generated & verified: Before/After `captures/previews/galleria-tier1-vs-tier2.png`, updated 2×2 `captures/previews/galleria-review-sheet.png`, updated Play menu card `engine/Content/Firebird/UI/Play/galleria.jpg`.
+  - `FB_STYLE_GATE PASS (103 checks, 0 failed)` + `python tools/resurrection_audit.py --write --strict`: **6/6 monuments at 100% SOP compliance** (**3 Verified Tier 2**: `galleria`, `hagia_sophia`, `sunken_crypt`; 3 Verified Tier 1 remaining).
+
 ## 2026-12-26, late evening: Second Verified Tier-2 Photoreal AAA Monument — Byzantine Hagia Sophia (`L_HagiaSophia`) + Reusable Tier-2 PBR Library
 
 **Phoenix said.** *"Comtinue"*

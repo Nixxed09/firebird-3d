@@ -32,10 +32,12 @@
       "story_height_m": 4.2
     },
     "scale_rule": "1:1 human arcade arm width (15.2 m), Renaissance bay pitch (4.8 m), and 2nd-story Promenade height (4.2 m); 3-bay nave arms + 2-bay transepts for high-tempo cruciform FPS duels",
-    "aaa_tier": 1,
+    "aaa_tier": 2,
     "nanite_enabled": true,
     "weathered_materials": true,
     "horizon_ring": true,
+    "scanned_4k_pbr": true,
+    "high_poly_hero_swaps": true,
     "reference_targets": [
       "1877 Giuseppe Mengoni Milan Galleria Piazza del Duomo triple triumphal arch",
       "Cruciform cast-iron and frosted-glass barrel vaults meeting the central octagonal glass dome",

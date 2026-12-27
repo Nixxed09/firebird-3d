@@ -1,10 +1,12 @@
 {
   "schema": "gamesos/arch-kit/v1",
   "kit_id": "milan_galleria_vittorio_1877",
+  "aaa_tier": 2,
   "ue_material_dir": "/Game/Firebird/Materials/Galleria",
   "ue_mesh_dir": "/Game/Firebird/ArtKitV01/Galleria",
   "nanite": true,
   "weathered_materials": true,
+  "scanned_4k_pbr": true,
   "conventions": {
     "inward_face": "+Y",
     "origin": "bottom_center",
@@ -18,12 +20,13 @@
   ],
   "pbr_materials": [
     { "name": "M_GAL_LombardyStone",  "texture_prefix": "T_GAL_LombardyStone",  "albedo_range": [0.42, 0.84] },
-    { "name": "M_GAL_MilanOchre",     "texture_prefix": "T_GAL_MilanOchre",     "albedo_range": [0.36, 0.78] },
+    { "name": "M_GAL_MilanOchre",     "texture_prefix": "T_GAL_MilanOchre",     "albedo_range": [0.34, 0.78] },
     { "name": "M_GAL_MosaicOctagon",  "texture_prefix": "T_GAL_MosaicOctagon",  "albedo_range": [0.30, 0.78] },
-    { "name": "M_GAL_PiazzaPaving",   "texture_prefix": "T_GAL_PiazzaPaving",   "albedo_range": [0.28, 0.72] },
-    { "name": "M_GAL_BoutiqueWalnut", "texture_prefix": "T_GAL_BoutiqueWalnut", "albedo_range": [0.06, 0.36] },
-    { "name": "M_GAL_CastIronRibs",   "texture_prefix": "T_GAL_CastIronRibs",   "albedo_range": [0.08, 0.38] },
-    { "name": "M_GAL_GlassSkylight",  "texture_prefix": "T_GAL_GlassSkylight",  "albedo_range": [0.32, 0.76], "two_sided": true }
+    { "name": "M_GAL_PiazzaPaving",   "texture_prefix": "T_GAL_PiazzaPaving",   "albedo_range": [0.26, 0.72] },
+    { "name": "M_GAL_BoutiqueWalnut", "texture_prefix": "T_GAL_BoutiqueWalnut", "albedo_range": [0.06, 0.38] },
+    { "name": "M_GAL_CastIronRibs",   "texture_prefix": "T_GAL_CastIronRibs",   "albedo_range": [0.08, 0.42] },
+    { "name": "M_GAL_GlassSkylight",  "texture_prefix": "T_GAL_GlassSkylight",  "albedo_range": [0.32, 0.78], "two_sided": true },
+    { "name": "M_GAL_LaurelFoliage",  "texture_prefix": "T_GAL_LaurelFoliage",  "albedo_range": [0.04, 0.45] }
   ],
   "meshes": [
     { "name": "SM_GAL_TriumphalArch",    "fbx": "SM_GAL_TriumphalArch.fbx",    "complex_as_simple": true,  "nanite": true },
@@ -32,7 +35,9 @@
     { "name": "SM_GAL_GlassBarrelVault", "fbx": "SM_GAL_GlassBarrelVault.fbx", "complex_as_simple": false, "nanite": true },
     { "name": "SM_GAL_GalleriaLamp",     "fbx": "SM_GAL_GalleriaLamp.fbx",     "complex_as_simple": false, "nanite": true },
     { "name": "SM_GAL_BistroTable",      "fbx": "SM_GAL_BistroTable.fbx",      "complex_as_simple": true,  "nanite": true },
-    { "name": "SM_GAL_PlanterUrn",       "fbx": "SM_GAL_PlanterUrn.fbx",       "complex_as_simple": true,  "nanite": true },
-    { "name": "SM_GAL_PromenadeRail",    "fbx": "SM_GAL_PromenadeRail.fbx",    "complex_as_simple": false, "nanite": true }
+    { "name": "SM_GAL_PlanterUrn",       "fbx": "SM_GAL_PlanterUrn.fbx",       "complex_as_simple": false, "nanite": false },
+    { "name": "SM_GAL_PromenadeRail",    "fbx": "SM_GAL_PromenadeRail.fbx",    "complex_as_simple": false, "nanite": true },
+    { "name": "SM_GAL_PottedLaurelTree", "fbx": "SM_GAL_PottedLaurelTree.fbx", "complex_as_simple": false, "nanite": false },
+    { "name": "SM_GAL_BalconyIvy",       "fbx": "SM_GAL_BalconyIvy.fbx",       "complex_as_simple": false, "nanite": false }
   ]
 }

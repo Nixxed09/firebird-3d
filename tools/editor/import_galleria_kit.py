@@ -1,10 +1,12 @@
-r"""Import the Milan Galleria Vittorio Emanuele II (1877) Tier-1 AAA Kit into UE 5.8.
+r"""Import the Milan Galleria Vittorio Emanuele II (1877) TIER-2 PHOTOREAL AAA Kit into UE 5.8.
 
-Follows OLD_WORLD_RESURRECTION_AAA_SYSTEM.md Tier-1 upgrades:
-  1. Uses `aaa_material_kit.make_weathered_pbr_mat(...)` for world-space macro stone patina
-     and mandatory `SAMPLERTYPE_MASKS` on ORM textures (zero shader compile warnings!).
-  2. Enables UE 5.8 Nanite (`aaa_material_kit.enable_nanite(sm)`) on every sculpted FBX mesh.
-  3. Enforces `CTF_USE_COMPLEX_AS_SIMPLE` on walkable Triumphal Arch, Arcade Bays, Bistro Tables, and Urns.
+Tier-2 Photoreal Upgrades:
+  1. 2K Photographic Milanese PBRs (Lombardy stone, Milan ochre stucco, Savoy mosaic octagon floor,
+     Piazza del Duomo paving, riveted cast iron ribs, frosted glass skylight) + scanned dark boutique walnut.
+  2. `aaa_material_kit.make_tier2_photoreal_mat(...)` with rainwater puddles on Piazza del Duomo paving,
+     honed reflective sheen on the Galleria mosaic floor, and base-of-wall dampness on stone & stucco!
+  3. `aaa_material_kit.make_foliage_masked_mat(...)` for two-sided RGBA Italian Bay Laurel & balcony vines.
+  4. UE 5.8 Nanite enabled on all 7 architectural/metal meshes (`nanite=False` on masked foliage meshes).
 """
 import os
 import sys
@@ -55,7 +57,7 @@ def import_tex(filename, asset_name, srgb=True, is_normal=False):
     return tex
 
 
-def make_const_mat(mat_name, rgb, rough=0.32, metal=0.88, emissive=None):
+def make_const_mat(mat_name, rgb, rough=0.28, metal=0.92, emissive=None):
     full = f"{MAT_DIR}/{mat_name}"
     if eal.does_asset_exist(full):
         eal.delete_asset(full)
@@ -83,7 +85,7 @@ def make_const_mat(mat_name, rgb, rough=0.32, metal=0.88, emissive=None):
     return mat
 
 
-def import_mesh(mesh_name, mats_by_name, complex_as_simple=False):
+def import_mesh(mesh_name, mats_by_name, complex_as_simple=False, nanite=True):
     src = os.path.join(RAW_DIR, f"{mesh_name}.fbx")
     if not os.path.isfile(src):
         raise RuntimeError("Missing FBX: " + src)
@@ -97,7 +99,7 @@ def import_mesh(mesh_name, mats_by_name, complex_as_simple=False):
     opts.static_mesh_import_data.auto_generate_collision = not complex_as_simple
     opts.static_mesh_import_data.convert_scene = True
     try:
-        opts.static_mesh_import_data.build_nanite = True
+        opts.static_mesh_import_data.build_nanite = bool(nanite)
     except Exception:
         pass
 
@@ -115,7 +117,7 @@ def import_mesh(mesh_name, mats_by_name, complex_as_simple=False):
     if not sm:
         raise RuntimeError("Failed to import mesh: " + mesh_name)
 
-    nanite_ok = aaa.enable_nanite(sm, True)
+    nanite_ok = aaa.enable_nanite(sm, bool(nanite)) if nanite else False
     if complex_as_simple:
         bs = sm.get_editor_property("body_setup")
         if bs:
@@ -137,38 +139,45 @@ def import_mesh(mesh_name, mats_by_name, complex_as_simple=False):
 
 try:
     mats = {}
-    for mname, prefix, two_sided, w_str in (
-        ("M_GAL_LombardyStone",  "T_GAL_LombardyStone",  False, 0.12),
-        ("M_GAL_MilanOchre",     "T_GAL_MilanOchre",     False, 0.13),
-        ("M_GAL_MosaicOctagon",  "T_GAL_MosaicOctagon",  False, 0.08),
-        ("M_GAL_PiazzaPaving",   "T_GAL_PiazzaPaving",   False, 0.12),
-        ("M_GAL_BoutiqueWalnut", "T_GAL_BoutiqueWalnut", False, 0.06),
-        ("M_GAL_CastIronRibs",   "T_GAL_CastIronRibs",   False, 0.08),
-        ("M_GAL_GlassSkylight",  "T_GAL_GlassSkylight",  True,  0.04),
-    ):
+    tier2_specs = (
+        ("M_GAL_LombardyStone",  "T_GAL_LombardyStone",  dict(weather_strength=0.12, ground_damp_z=0.0, ground_damp_height=165.0, ground_damp_darken=0.72)),
+        ("M_GAL_MilanOchre",     "T_GAL_MilanOchre",     dict(weather_strength=0.14, ground_damp_z=0.0, ground_damp_height=140.0, ground_damp_darken=0.76)),
+        ("M_GAL_MosaicOctagon",  "T_GAL_MosaicOctagon",  dict(weather_strength=0.08, puddle_strength=0.38)),
+        ("M_GAL_PiazzaPaving",   "T_GAL_PiazzaPaving",   dict(weather_strength=0.12, puddle_strength=0.68)),
+        ("M_GAL_BoutiqueWalnut", "T_GAL_BoutiqueWalnut", dict(weather_strength=0.08)),
+        ("M_GAL_CastIronRibs",   "T_GAL_CastIronRibs",   dict(weather_strength=0.08)),
+        ("M_GAL_GlassSkylight",  "T_GAL_GlassSkylight",  dict(two_sided=True, weather_strength=0.05)),
+    )
+    for mname, prefix, kw in tier2_specs:
         t_col = import_tex(f"{prefix}_BaseColor.png", f"{prefix}_BaseColor", True, False)
         t_nrm = import_tex(f"{prefix}_Normal.png", f"{prefix}_Normal", False, True)
         t_orm = import_tex(f"{prefix}_ORM.png", f"{prefix}_ORM", False, False)
-        mats[mname] = aaa.make_weathered_pbr_mat(
-            MAT_DIR, mname, t_col, t_nrm, t_orm, two_sided=two_sided, weather_strength=w_str
-        )
+        mats[mname] = aaa.make_tier2_photoreal_mat(MAT_DIR, mname, t_col, t_nrm, t_orm, **kw)
 
-    mats["M_GAL_AgedBronze"]      = make_const_mat("M_GAL_AgedBronze",      (0.72, 0.54, 0.24), rough=0.28, metal=0.92)
-    mats["M_GAL_CypressFoliage"]  = make_const_mat("M_GAL_CypressFoliage",  (0.14, 0.19, 0.12), rough=0.86, metal=0.0)
-    # Strictly 1900K warm amber candlelight/gaslight (zero cool LED white ever!)
-    mats["M_GAL_CandleGlass"]     = make_const_mat("M_GAL_CandleGlass",     (0.95, 0.72, 0.36), rough=0.22, metal=0.0, emissive=(2.6, 1.12, 0.30))
+    t_fc = import_tex("T_GAL_LaurelFoliage_BaseColor.png", "T_GAL_LaurelFoliage_BaseColor", True, False)
+    t_fn = import_tex("T_GAL_LaurelFoliage_Normal.png", "T_GAL_LaurelFoliage_Normal", False, True)
+    t_fo = import_tex("T_GAL_LaurelFoliage_ORM.png", "T_GAL_LaurelFoliage_ORM", False, False)
+    mats["M_GAL_LaurelFoliage"] = aaa.make_foliage_masked_mat(MAT_DIR, "M_GAL_LaurelFoliage", t_fc, t_fn, t_fo)
+    # Alias legacy CypressFoliage slot cleanly to our real botanical laurel material!
+    mats["M_GAL_CypressFoliage"] = mats["M_GAL_LaurelFoliage"]
 
-    for mesh_name, cas in (
-        ("SM_GAL_TriumphalArch",    True),
-        ("SM_GAL_ArcadeBay",        True),
-        ("SM_GAL_OctagonGlassDome", False),
-        ("SM_GAL_GlassBarrelVault", False),
-        ("SM_GAL_GalleriaLamp",     False),
-        ("SM_GAL_BistroTable",      True),
-        ("SM_GAL_PlanterUrn",       True),
-        ("SM_GAL_PromenadeRail",    False),
+    mats["M_GAL_AgedBronze"]  = make_const_mat("M_GAL_AgedBronze",  (0.74, 0.56, 0.24), rough=0.25, metal=0.92)
+    # Strictly 1900K warm amber gas/candlelight (zero cool LED white ever!)
+    mats["M_GAL_CandleGlass"] = make_const_mat("M_GAL_CandleGlass", (0.95, 0.72, 0.36), rough=0.22, metal=0.0, emissive=(2.7, 1.15, 0.30))
+
+    for mesh_name, cas, use_nanite in (
+        ("SM_GAL_TriumphalArch",    True,  True),
+        ("SM_GAL_ArcadeBay",        True,  True),
+        ("SM_GAL_OctagonGlassDome", False, True),
+        ("SM_GAL_GlassBarrelVault", False, True),
+        ("SM_GAL_GalleriaLamp",     False, True),
+        ("SM_GAL_BistroTable",      True,  True),
+        ("SM_GAL_PlanterUrn",       False, False),
+        ("SM_GAL_PromenadeRail",    False, True),
+        ("SM_GAL_PottedLaurelTree", False, False),
+        ("SM_GAL_BalconyIvy",       False, False),
     ):
-        import_mesh(mesh_name, mats, complex_as_simple=cas)
+        import_mesh(mesh_name, mats, complex_as_simple=cas, nanite=use_nanite)
 
     log("DONE")
 except Exception:
