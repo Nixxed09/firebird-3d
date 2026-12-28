@@ -251,11 +251,11 @@ void UFirebirdAutomation::TickStoryParity(AFirebirdCharacter* P)
     Proof(TEXT("radio_voices_resolved"), VoicesOk == UE_ARRAY_COUNT(SampleCues),
         FString::Printf(TEXT("voices=%d/%d"), VoicesOk, (int32)UE_ARRAY_COUNT(SampleCues)));
 
-    const bool bAllOk = bContractsOk && LevelCount >= 6
+    const bool bStoryParityOk = bContractsOk && LevelCount >= 6
         && PortraitsOk == UE_ARRAY_COUNT(PortraitIds)
         && VoicesOk == UE_ARRAY_COUNT(SampleCues);
     UE_LOG(LogFirebird, Display, TEXT("%s contracts=%d levels=%d portraits=%d/8 voices=%d/5"),
-        bAllOk ? TEXT("FB_STORY_PARITY_PASS") : TEXT("FB_STORY_PARITY_FAIL"),
+        bStoryParityOk ? TEXT("FB_STORY_PARITY_PASS") : TEXT("FB_STORY_PARITY_FAIL"),
         ContractCount, LevelCount, PortraitsOk, VoicesOk);
     Finish();
 }
